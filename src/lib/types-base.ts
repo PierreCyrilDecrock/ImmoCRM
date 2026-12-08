@@ -34,6 +34,7 @@ export type Database = {
           visite_points_positifs: string
           visite_suite: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           bien_id?: string | null
@@ -119,6 +120,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           contact_id: string
@@ -198,6 +200,7 @@ export type Database = {
           viager_rente: number | null
           ville: string
         }
+        ComputedFields: never
         Insert: {
           adresse: string
           annee_construction?: number | null
@@ -304,6 +307,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bien_id: string
           chemin: string
@@ -346,6 +350,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           bien_id: string
@@ -387,6 +392,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           bien_id: string
@@ -439,6 +445,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           bien_id: string
@@ -515,6 +522,7 @@ export type Database = {
           user_id: string
           ville: string
         }
+        ComputedFields: never
         Insert: {
           accord_appel?: string
           accord_appel_date?: string | null
@@ -622,6 +630,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action_1?: string
           action_2?: string
@@ -687,6 +696,7 @@ export type Database = {
           urgence: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accord_principe?: boolean
           apport?: number | null
@@ -819,6 +829,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           agences_consultees?: string
           archived_at?: string | null
@@ -894,7 +905,7 @@ export type Database = {
       }
       reglages: {
         Row: {
-          apparence: Json
+          apparence: NonNullable<Json>
           created_at: string
           dernier_export_le: string | null
           derniere_sauvegarde_le: string | null
@@ -907,8 +918,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          apparence?: Json
+          apparence?: NonNullable<Json>
           created_at?: string
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
@@ -922,7 +934,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
-          apparence?: Json
+          apparence?: NonNullable<Json>
           created_at?: string
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
@@ -962,6 +974,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           bien_id?: string | null
@@ -1220,14 +1233,14 @@ export type Database = {
         }
       }
       espace_photos: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           octets: number
           photos: number
         }[]
       }
       etiquettes_contacts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           etiquette: string
           nombre: number
@@ -1428,6 +1441,7 @@ export type Database = {
         Args: { p_id: string }
         Returns: number
       }
+      vider_donnees_test: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       [_ in never]: never

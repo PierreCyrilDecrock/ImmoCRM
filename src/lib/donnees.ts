@@ -124,6 +124,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   sortir_projet_acquereur: { ecrit: true },
   sortir_projet_vendeur: { ecrit: true },
   supprimer_contact_definitivement: { ecrit: true },
+  vider_donnees_test: { ecrit: true },
 }
 
 // ---------------------------------------------------------------------------
@@ -383,6 +384,28 @@ export function creer<T extends NomTable>(
 ): Promise<Resultat<Ligne<T>>> {
   return pendantEcriture(() =>
     executer<Ligne<T>>(client.from(table).insert(valeurs).select().single(), true),
+  )
+}
+
+/**
+ * Crée plusieurs lignes d'une même table en une seule requête et les renvoie complètes.
+ * Tout réussit ou rien n'est créé. Réservé aux données fictives (lots volumineux) : l'ordre
+ * des lignes renvoyées n'est pas garanti, on les retrouve par une colonne propre à chacune.
+ */
+export function creerPlusieurs<T extends NomTable>(
+  client: SupabaseClient,
+  table: T,
+  lignes: readonly Creation<T>[],
+): Promise<Resultat<Ligne<T>[]>> {
+  if (lignes.length === 0) return Promise.resolve({ ok: true, donnees: [] })
+  return pendantEcriture(() =>
+    executer<Ligne<T>[]>(
+      client
+        .from(table)
+        .insert([...lignes])
+        .select(),
+      false,
+    ),
   )
 }
 

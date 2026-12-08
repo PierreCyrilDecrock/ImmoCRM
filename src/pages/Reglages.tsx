@@ -47,6 +47,12 @@ import {
   formaterMoment,
   joursDepuisExport,
 } from '../features/sauvegarde/rappel-export'
+import FenetreViderTest from '../features/reglages/FenetreViderTest'
+import {
+  JEU_ACTIVITE_SIMULEE,
+  NOMBRE_BIENS_SIMULES,
+  NOMBRE_CONTACTS_SIMULES,
+} from '../lib/activite-simulee'
 import { controlerAccesAnonyme, type BilanAccesAnonyme } from '../lib/controle-acces-anonyme'
 import { TABLES } from '../lib/donnees'
 import {
@@ -512,21 +518,26 @@ function CarteSecurite() {
   )
 }
 
-/** Visible uniquement sur le projet de test : aperçu et ajout des données fictives. */
+/** Visible uniquement sur le projet de test : remplir la base de données fictives, ou la vider. */
 function CarteDonneesFictives() {
   const { notifier } = useNotifications()
-  const [envoi, setEnvoi] = useState<'tout' | 'aujourdhui' | null>(null)
+  const [envoi, setEnvoi] = useState<'activite' | 'tout' | 'aujourdhui' | null>(null)
+  const [viderOuvert, setViderOuvert] = useState(false)
 
-  async function ajouter(lot: 'tout' | 'aujourdhui') {
+  async function ajouter(lot: 'activite' | 'tout' | 'aujourdhui') {
     if (environnement === null) return
     setEnvoi(lot)
     const bilan = await insererDonneesFictives(
       exigerSupabase(),
       environnement,
-      lot === 'aujourdhui' ? [JEU_AUJOURDHUI_CHARGE] : JEUX_FICTIFS,
+      lot === 'activite'
+        ? [JEU_ACTIVITE_SIMULEE]
+        : lot === 'aujourdhui'
+          ? [JEU_AUJOURDHUI_CHARGE]
+          : JEUX_FICTIFS,
     )
     setEnvoi(null)
-    if (bilan.ok) notifier('succes', `${bilan.lignes} fiches fictives ajoutées`)
+    if (bilan.ok) notifier('succes', `${formaterNombre(bilan.lignes)} fiches fictives ajoutées`)
     else notifier('erreur', `L'ajout a échoué. ${bilan.message}`)
   }
 
@@ -549,6 +560,29 @@ function CarteDonneesFictives() {
             />
           ))}
         </Liste>
+
+        <h3 className="text-base font-semibold text-encre">Simuler une activité</h3>
+        <p className="text-sm text-encre-douce">
+          Quatre mois d'activité d'un mandataire, comme si l'application servait tous les jours :{' '}
+          {NOMBRE_CONTACTS_SIMULES} contacts (vendeurs, acquéreurs, prescripteurs, notaires,
+          prospects), {NOMBRE_BIENS_SIMULES} biens, des projets à toutes les étapes des deux
+          pipelines (mandats signés, offre acceptée, projets perdus ou à recontacter), environ 160
+          échanges au journal, une journée chargée (estimation, visite, signature chez le notaire),
+          quelques relances en retard et les semaines à venir. À faire de préférence sur une base
+          vide : videz-la d'abord.
+        </p>
+        <div className="md:self-start">
+          <Bouton
+            variante="secondaire"
+            pleineLargeur
+            disabled={envoi !== null}
+            onClick={() => void ajouter('activite')}
+          >
+            {envoi === 'activite' ? 'Simulation en cours…' : 'Simuler une activité'}
+          </Bouton>
+        </div>
+
+        <h3 className="text-base font-semibold text-encre">Cas d'essai</h3>
         <p className="text-sm text-encre-douce">
           Chaque appui ajoute {NOMBRE_CONTACTS_FICTIFS} contacts, {NOMBRE_BIENS_FICTIFS} biens et{' '}
           {NOMBRE_TACHES_FICTIVES} tâches fictifs (datées à partir d'aujourd'hui), même s'ils
@@ -580,7 +614,32 @@ function CarteDonneesFictives() {
             {envoi === 'aujourdhui' ? 'Ajout en cours…' : "Remplir l'écran Aujourd'hui"}
           </Bouton>
         </div>
+
+        <h3 className="text-base font-semibold text-encre">Repartir de zéro</h3>
+        <p className="text-sm text-encre-douce">
+          Efface toutes les fiches du projet de test (contacts, biens, photos, projets, tâches,
+          journal) pour essayer l'application depuis une base vide. Les réglages sont gardés.
+        </p>
+        <div className="md:self-start">
+          <Bouton
+            variante="danger"
+            pleineLargeur
+            disabled={envoi !== null}
+            onClick={() => setViderOuvert(true)}
+          >
+            Vider le projet de test…
+          </Bouton>
+        </div>
       </div>
+      {viderOuvert && (
+        <FenetreViderTest
+          onFermer={() => setViderOuvert(false)}
+          onVide={(lignes) => {
+            setViderOuvert(false)
+            notifier('succes', `Projet de test vidé : ${formaterNombre(lignes)} lignes effacées`)
+          }}
+        />
+      )}
     </Carte>
   )
 }
