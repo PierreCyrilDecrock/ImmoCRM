@@ -207,5 +207,7 @@ describe('activité simulée : enregistrement', () => {
     const envois = appels.filter((appel) => appel[0] === 'insert')
     expect(envois).toHaveLength(1)
     expect(envois[0]?.[1]).toHaveLength(NOMBRE_CONTACTS_SIMULES)
+    // Les champs absents d'une ligne prennent leur valeur par défaut, pas « vide ».
+    expect(envois[0]?.[2]).toEqual({ defaultToNull: false })
   })
 })
