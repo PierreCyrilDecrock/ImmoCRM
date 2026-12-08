@@ -402,7 +402,9 @@ export function creerPlusieurs<T extends NomTable>(
     executer<Ligne<T>[]>(
       client
         .from(table)
-        .insert([...lignes])
+        // Sans cette option, un champ absent d'une ligne mais présent dans une autre
+        // serait envoyé vide au lieu de prendre sa valeur par défaut.
+        .insert([...lignes], { defaultToNull: false })
         .select(),
       false,
     ),
