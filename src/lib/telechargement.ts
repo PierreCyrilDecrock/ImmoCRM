@@ -16,6 +16,14 @@ export function telechargerJson(nomFichier: string, contenu: string): void {
   telechargerFichier(nomFichier, new Blob([contenu], { type: 'application/json' }))
 }
 
+/**
+ * Fait ouvrir un fichier d'agenda (.ics) : sur téléphone, l'application Calendrier propose
+ * d'ajouter l'événement ; sur ordinateur, le fichier s'ouvre avec l'agenda installé.
+ */
+export function telechargerCalendrier(nomFichier: string, contenu: string): void {
+  telechargerFichier(nomFichier, new Blob([contenu], { type: 'text/calendar;charset=utf-8' }))
+}
+
 /** Fait enregistrer un fichier fabriqué dans l'appareil. */
 function telechargerFichier(nomFichier: string, fichier: Blob): void {
   const adresse = URL.createObjectURL(fichier)

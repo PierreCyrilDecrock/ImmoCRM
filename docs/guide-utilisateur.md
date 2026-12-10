@@ -71,6 +71,23 @@ Raccourcis : **/** ou **⌘K** (Ctrl K) pour chercher, **N** pour créer, **1 à
 
 Les objectifs et le tableau de bord de la revue arriveront avec la version 3.
 
+## Agenda du téléphone
+
+ImmoCRM envoie vos rendez-vous (les tâches qui ont une heure) vers l'agenda du téléphone. **Sens unique** : modifiez toujours un rendez-vous dans ImmoCRM ; un changement fait dans l'agenda n'y revient pas.
+
+**Un rendez-vous à la fois.** Ouvrez le rendez-vous (page Tâches) ou dépliez-le dans l'agenda d'Aujourd'hui, puis **« Ajouter à mon agenda »** : le téléphone propose de l'ajouter, avec l'heure, la durée, l'adresse et le lien vers la fiche. S'il change ensuite, ajoutez-le de nouveau.
+
+**Tous les rendez-vous, une fois pour toutes : le flux d'agenda.** Dans **Plus → Réglages → Agenda du téléphone**, touchez **« Créer mon lien d'agenda »**. Ce lien secret donne accès à vos rendez-vous à qui le connaît : ne le partagez pas. Le flux ne contient que le titre, l'heure, la durée, l'adresse et le lien vers la fiche (ni motif, ni téléphone, ni note), des 30 derniers jours et à venir.
+
+- **iPhone** : ouvrez ImmoCRM dans Safari sur l'iPhone, Réglages → Agenda du téléphone → **« S'abonner sur cet appareil »**, puis « S'abonner » et « Ajouter ». Sinon : « Copier le lien », puis Réglages de l'iPhone → Calendrier → Comptes → Ajouter un compte → Autre → **Ajouter un calendrier avec abonnement**, coller le lien, Suivant, Enregistrer. Le rythme d'actualisation se règle dans Réglages → Calendrier → Comptes → Nouvelles données (« Toutes les 15 minutes » conseillé).
+- **Android** (Google Agenda) : l'abonnement se fait depuis un ordinateur. Sur calendar.google.com, connecté au même compte Google que le téléphone : à gauche, **« Autres agendas » → « + » → « À partir de l'URL »**, coller le lien, **« Ajouter un agenda »**. Sur le téléphone, dans Google Agenda : Menu → Paramètres → l'agenda « ImmoCRM » → activer **Synchronisation**. Google relit le flux quelques fois par jour seulement (il ne se règle pas) : pour un rendez-vous pris le jour même, utilisez « Ajouter à mon agenda ».
+- **Ordinateur** :
+  - **Mac** (Calendrier) : « S'abonner sur cet appareil » dans Réglages, ou Fichier → Nouvel abonnement à un calendrier, coller le lien, choisir « Actualiser : toutes les 15 minutes ».
+  - **Outlook** : Ajouter un calendrier → **S'abonner à partir du web**, coller le lien, nommer l'agenda « ImmoCRM ».
+  - **Google Agenda** : comme pour Android ci-dessus.
+
+**Régénérer le lien** (Réglages → Agenda du téléphone → « Régénérer le lien… ») : à faire si le lien a pu être vu par quelqu'un d'autre, ou si un téléphone est perdu. L'ancien lien cesse aussitôt de fonctionner ; abonnez de nouveau chaque agenda avec le nouveau lien (et supprimez l'ancien abonnement, qui restera vide). **« Couper le flux… »** arrête tout, jusqu'à la création d'un nouveau lien. La ligne « Dernière lecture par un agenda » montre que l'abonnement fonctionne.
+
 ## Bon à savoir
 
 - **Les automatisations** (Plus → Réglages → Automatisations) : après une estimation, une visite ou la signature d'un acte, les tâches qui suivent se créent seules (un éclair les signale). Chaque règle s'active, se coupe et ses délais se règlent. Rien n'est jamais envoyé sans vous.

@@ -8,6 +8,7 @@ import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { ajouterJours, formaterDate, formaterJourCourt } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
+import BoutonAgenda from '../agenda/BoutonAgenda'
 import { adresseBien, type Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
 import ChoixLiens from '../liens/ChoixLiens'
@@ -226,6 +227,15 @@ export default function FormulaireTache({
         {echec !== null && <Message genre="erreur">{echec}</Message>}
         {existante !== null && aFaire && affichee?.contact != null && onEcrire !== undefined && (
           <EcrireDepuisTache tache={existante} contact={affichee.contact} onEcrire={onEcrire} />
+        )}
+        {existante !== null && aFaire && affichee !== undefined && existante.heure !== null && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-creux p-3">
+            <p className="text-sm text-encre">
+              Le rendez-vous tel qu’enregistré, dans l’agenda du téléphone. Sens unique : un
+              changement fait dans l’agenda ne revient pas ici.
+            </p>
+            <BoutonAgenda affichee={affichee} disabled={occupe} />
+          </div>
         )}
 
         <ChampSaisie

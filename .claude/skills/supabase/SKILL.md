@@ -35,6 +35,17 @@ Les conventions que toute table respecte sont dans `docs/donnees.md`.
 
 Une migration déjà appliquée ne se modifie pas : toute correction passe par un nouveau fichier numéroté.
 
+## Déployer une fonction Supabase (Edge Function)
+
+Une seule à ce jour : `agenda`, le flux d'agenda (code dans `supabase/functions/agenda/`, détail dans `docs/donnees.md`, « Synchronisation de l'agenda »).
+
+1. Le code du dépôt est la référence : `index.ts` et `ics.ts`, ce dernier copie exacte de `src/features/agenda/ics.ts` (`npm run test` le vérifie).
+2. Déployer sur le projet de test avec `deploy_edge_function` : nom `agenda`, point d'entrée `index.ts`, les deux fichiers tels quels, `verify_jwt` **à faux** (un agenda ne sait envoyer aucun identifiant ; le jeton du lien est la protection).
+3. Vérifier avec `get_edge_function` que le code en ligne est celui du dépôt.
+4. Projet réel : même déploiement, seulement avec l'accord explicite de l'utilisateur, après la migration correspondante.
+
+La fonction ne contient aucun secret : Supabase lui fournit sa clé. Ne jamais en ajouter une dans le code ou dans les secrets de la fonction.
+
 ## Projet réel
 
 Il contient les vraies fiches clients. Règles strictes :

@@ -38,6 +38,7 @@ export type TableArchivable = {
  */
 export const TABLES: Record<NomTable, { archivable: boolean }> = {
   activites: { archivable: true },
+  agenda_flux: { archivable: false },
   appels_sans_accord: { archivable: true },
   biens: { archivable: true },
   biens_photos: { archivable: false },
@@ -132,6 +133,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   boucler_tache: { ecrit: true },
   creer_tache_automatique: { ecrit: true },
   cloturer_tache: { ecrit: true },
+  couper_flux_agenda: { ecrit: true },
   dernieres_activites: { ecrit: false },
   dimanche_de_paques: { ecrit: false },
   doublons_contact: { ecrit: false },
@@ -140,6 +142,8 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   est_jour_non_ouvre: { ecrit: false },
   etiquettes_contacts: { ecrit: false },
   fin_retractation_mandat: { ecrit: false },
+  // Réservée à la fonction Supabase « agenda » : l'application ne l'appelle jamais.
+  flux_agenda: { ecrit: true },
   fusionner_contacts: { ecrit: true },
   generer_checklist_mandat: { ecrit: true },
   generer_echeancier_transaction: { ecrit: true },
@@ -166,6 +170,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   rapprochement_marge: { ecrit: false },
   rapprochement_score: { ecrit: false },
   rapprochements_nouveaux: { ecrit: false },
+  regenerer_jeton_agenda: { ecrit: true },
   regle_automatisation_connue: { ecrit: false },
   retablir_modele_checklist: { ecrit: true },
   retablir_modele_message: { ecrit: true },

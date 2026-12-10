@@ -10,6 +10,7 @@ import {
   lireToutesLesPages,
   nombreDeLignes,
   nomFichierExport,
+  TABLES_NON_EXPORTEES,
   tablesExportees,
   VERSION_FORMAT_EXPORT,
 } from './export-complet'
@@ -74,7 +75,9 @@ describe('lireToutesLesPages', () => {
 describe('tablesExportees', () => {
   it('comprend toutes les tables de l’application, chacune avec un libellé', () => {
     const tables = tablesExportees()
-    expect(tables).toHaveLength(Object.keys(TABLES).length)
+    expect(tables).toHaveLength(Object.keys(TABLES).length - TABLES_NON_EXPORTEES.length)
+    // Le jeton secret du flux d'agenda ne part jamais dans un fichier.
+    expect(tables).not.toContain('agenda_flux')
     for (const essentielle of ['contacts', 'biens', 'projets_vendeurs', 'taches', 'activites']) {
       expect(tables).toContain(essentielle)
     }

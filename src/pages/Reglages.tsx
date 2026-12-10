@@ -42,6 +42,7 @@ import {
   joursDepuisExport,
 } from '../features/sauvegarde/rappel-export'
 import FenetreViderTest from '../features/reglages/FenetreViderTest'
+import CarteAgenda from '../features/agenda/CarteAgenda'
 import CarteModelesChecklists from '../features/checklists/CarteModelesChecklists'
 import {
   JEU_ACTIVITE_SIMULEE,
@@ -576,7 +577,8 @@ function CarteDonneesFictives() {
 }
 
 /**
- * Réglages de l'application : automatisations, modèles de messages, projet connecté, sauvegarde, préférences, rythme des relances,
+ * Réglages de l'application : automatisations, modèles de messages, projet connecté, sauvegarde,
+ * agenda du téléphone, préférences, rythme des relances,
  * modèles de checklist, stockage, contrôle de sécurité.
  */
 export default function Reglages() {
@@ -600,6 +602,7 @@ export default function Reglages() {
         />
       </Liste>
       <CarteSauvegarde />
+      <CarteAgenda />
       <CartePreferences />
       <CarteModelesChecklists />
       <CarteStockage />

@@ -280,6 +280,8 @@ Pour le RGPD, le projet Supabase est à créer dans une région européenne dès
 
 L'absence de serveur a une limite : les fonctions qui doivent tourner sans que l'application soit ouverte, comme une notification de rappel ou la réception automatique d'une demande, demanderont plus tard les fonctions planifiées de Supabase. Rien de cela n'est nécessaire en V1.
 
+Première exception, à l'étape 2.9 : le flux d'agenda auquel le téléphone s'abonne est servi par une fonction Supabase (Edge Function), protégée par un jeton secret long régénérable dans Réglages. L'offre gratuite le permet : 500 000 appels par mois et 100 fonctions par projet (documentation de Supabase vérifiée le 10 décembre 2026) ; un agenda abonné en consomme environ 750 par mois.
+
 ## Décisions prises
 
 Les réponses du 16 novembre 2026 fixent le cadre : un outil personnel et léger, parti de zéro, qui grandit avec l'activité.

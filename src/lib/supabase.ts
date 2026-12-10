@@ -43,6 +43,9 @@ export const supabase: SupabaseClient | null = lecture.ok
     })
   : null
 
+/** Adresse du projet Supabase (celle du flux d'agenda en dépend), ou `null` sans configuration. */
+export const urlSupabase: string | null = lecture.ok ? lecture.config.url : null
+
 /** Client Supabase pour les écrans qui ne s'affichent que si la configuration est correcte. */
 export function exigerSupabase(): SupabaseClient {
   if (supabase === null) throw new Error(erreurConfigSupabase ?? 'Supabase non configuré')

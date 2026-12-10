@@ -4,6 +4,7 @@ import Bouton from '../../components/Bouton'
 import LienBouton from '../../components/LienBouton'
 import { VISIBLE_AU_SURVOL } from '../../components/survol'
 import { formaterHeure } from '../../lib/dates'
+import BoutonAgenda from '../agenda/BoutonAgenda'
 import { deNom, nomComplet } from '../contacts/contacts'
 import type { TacheAffichee } from '../taches/taches'
 import CaseTache from '../taches/CaseTache'
@@ -44,6 +45,7 @@ const CLASSES_ZONE =
  * contact). Aucun bouton sur la ligne (étape F.2, proposition 4) : le titre a toute la
  * largeur. Sur écran tactile, toucher la ligne la déplie : Itinéraire (adresse complète) et
  * l'ouverture de la fiche du bien, sinon du contact, sinon du rendez-vous ; Échap la replie.
+ * Dépliée, elle propose aussi « Ajouter à mon agenda » (fichier .ics, étape 2.9).
  * Sur ordinateur, la ligne mène à la fiche et Itinéraire apparaît au survol ou au clavier.
  * Le rendez-vous déjà montré par la carte « Maintenant » est simplement estompé.
  */
@@ -173,6 +175,7 @@ export default function LigneRendezVous({
               <span className="text-sm">Ouvrir</span>
             </Bouton>
           )}
+          <BoutonAgenda affichee={affichee} variante="discret" disabled={occupee} />
         </div>
       )}
     </li>
