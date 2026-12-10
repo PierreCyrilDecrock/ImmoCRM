@@ -12,6 +12,7 @@ import Liste from '../components/Liste'
 import MenuActions from '../components/MenuActions'
 import Message from '../components/Message'
 import Page from '../components/Page'
+import ChecklistMiseEnVente from '../features/checklists/ChecklistMiseEnVente'
 import { nomComplet } from '../features/contacts/contacts'
 import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
 import FenetreAvenant from '../features/mandats/FenetreAvenant'
@@ -80,7 +81,7 @@ const RETOUR = { vers: '/plus/mandats', libelle: 'Mandats' }
  * Fiche d'un mandat (étape 2.1) : son état, le contrat (type, numéro, dates, prix,
  * honoraires, rétractation), le bien, le vendeur et le projet, et ses avenants. Un mandat en
  * cours se modifie (sauf son prix), reçoit des avenants (prix, prolongation) et se clôture
- * (vendu, expiré, résilié) ; le bien suit.
+ * (vendu, expiré, résilié) ; le bien suit. En tête, la checklist de mise en vente (étape 2.5).
  */
 export default function FicheMandat() {
   const { id = '' } = useParams()
@@ -449,6 +450,13 @@ export default function FicheMandat() {
       {chiffres}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
+          <ChecklistMiseEnVente
+            mandat={mandat}
+            bien={bien}
+            aujourdhui={aujourdhui}
+            version={version}
+            onModifierMandat={() => setFenetre({ genre: 'modifier' })}
+          />
           {contrat}
           {sectionComptesRendus}
         </div>

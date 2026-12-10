@@ -483,6 +483,55 @@ export type Database = {
           },
         ]
       }
+      checklists_modeles: {
+        Row: {
+          archived_at: string | null
+          condition: string
+          controle: string | null
+          created_at: string
+          delai_jours: number | null
+          detail: string
+          id: string
+          libelle: string
+          modele: string
+          rang: number
+          updated_at: string
+          user_id: string
+          vigilance: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          condition?: string
+          controle?: string | null
+          created_at?: string
+          delai_jours?: number | null
+          detail?: string
+          id?: string
+          libelle: string
+          modele: string
+          rang?: number
+          updated_at?: string
+          user_id?: string
+          vigilance?: boolean
+        }
+        Update: {
+          archived_at?: string | null
+          condition?: string
+          controle?: string | null
+          created_at?: string
+          delai_jours?: number | null
+          detail?: string
+          id?: string
+          libelle?: string
+          modele?: string
+          rang?: number
+          updated_at?: string
+          user_id?: string
+          vigilance?: boolean
+        }
+        Relationships: []
+      }
       contacts: {
         Row: {
           accord_appel: string
@@ -763,6 +812,63 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'mandats_avenants_mandat_fk'
+            columns: ['user_id', 'mandat_id']
+            isOneToOne: false
+            referencedRelation: 'mandats'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
+      mandats_checklist: {
+        Row: {
+          archived_at: string | null
+          controle: string | null
+          created_at: string
+          detail: string
+          echeance_le: string | null
+          faite_le: string | null
+          id: string
+          libelle: string
+          mandat_id: string
+          note: string
+          rang: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          controle?: string | null
+          created_at?: string
+          detail?: string
+          echeance_le?: string | null
+          faite_le?: string | null
+          id?: string
+          libelle: string
+          mandat_id: string
+          note?: string
+          rang?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          controle?: string | null
+          created_at?: string
+          detail?: string
+          echeance_le?: string | null
+          faite_le?: string | null
+          id?: string
+          libelle?: string
+          mandat_id?: string
+          note?: string
+          rang?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'mandats_checklist_mandat_fk'
             columns: ['user_id', 'mandat_id']
             isOneToOne: false
             referencedRelation: 'mandats'
@@ -1198,6 +1304,7 @@ export type Database = {
           dernier_export_le: string | null
           derniere_sauvegarde_le: string | null
           id: string
+          mention_agent_commercial: string
           nom_affiche: string
           relance_chaud: string
           relance_froid: string
@@ -1213,6 +1320,7 @@ export type Database = {
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
           id?: string
+          mention_agent_commercial?: string
           nom_affiche?: string
           relance_chaud?: string
           relance_froid?: string
@@ -1227,6 +1335,7 @@ export type Database = {
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
           id?: string
+          mention_agent_commercial?: string
           nom_affiche?: string
           relance_chaud?: string
           relance_froid?: string
@@ -1252,6 +1361,7 @@ export type Database = {
           heure: string | null
           id: string
           lieu: string
+          mandat_checklist_id: string | null
           motif: string
           priorite: number
           projet_acquereur_id: string | null
@@ -1279,6 +1389,7 @@ export type Database = {
           heure?: string | null
           id?: string
           lieu?: string
+          mandat_checklist_id?: string | null
           motif?: string
           priorite?: number
           projet_acquereur_id?: string | null
@@ -1305,6 +1416,7 @@ export type Database = {
           heure?: string | null
           id?: string
           lieu?: string
+          mandat_checklist_id?: string | null
           motif?: string
           priorite?: number
           projet_acquereur_id?: string | null
@@ -1337,6 +1449,13 @@ export type Database = {
             columns: ['user_id', 'contact_id']
             isOneToOne: false
             referencedRelation: 'contacts'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'taches_mandat_checklist_fk'
+            columns: ['user_id', 'mandat_checklist_id']
+            isOneToOne: false
+            referencedRelation: 'mandats_checklist'
             referencedColumns: ['user_id', 'id']
           },
           {
@@ -1723,6 +1842,7 @@ export type Database = {
           heure: string | null
           id: string
           lieu: string
+          mandat_checklist_id: string | null
           motif: string
           priorite: number
           projet_acquereur_id: string | null
@@ -1763,6 +1883,7 @@ export type Database = {
           heure: string | null
           id: string
           lieu: string
+          mandat_checklist_id: string | null
           motif: string
           priorite: number
           projet_acquereur_id: string | null
@@ -1909,6 +2030,10 @@ export type Database = {
           nombre: number
         }[]
       }
+      fin_retractation_mandat: {
+        Args: { p_signature: string }
+        Returns: string
+      }
       fusionner_contacts: {
         Args: { p_absorbe: string; p_garde: string; p_valeurs: Json }
         Returns: {
@@ -1956,12 +2081,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      generer_checklist_mandat: {
+        Args: { p_avec_echeances: boolean; p_mandat: string }
+        Returns: undefined
+      }
       generer_echeancier_transaction: {
         Args: { p_transaction: string }
         Returns: undefined
       }
       generer_pieces_transaction: {
         Args: { p_transaction: string }
+        Returns: undefined
+      }
+      initialiser_modeles_checklists: {
+        Args: { p_user: string }
         Returns: undefined
       }
       jour_ouvrable: { Args: { p_jour: string }; Returns: string }
@@ -1990,6 +2123,19 @@ export type Database = {
           total: number
         }[]
       }
+      manques_annonce: { Args: { p_mandat: string }; Returns: string[] }
+      modele_checklist_conseille: {
+        Args: { p_modele: string }
+        Returns: {
+          condition: string
+          controle: string
+          delai_jours: number
+          detail: string
+          libelle: string
+          rang: number
+          vigilance: boolean
+        }[]
+      }
       modele_pieces_transaction: {
         Args: {
           p_categorie: string
@@ -2014,8 +2160,23 @@ export type Database = {
         Args: { p_bien_id: string; p_ids: string[] }
         Returns: undefined
       }
+      piece_concerne_vente: {
+        Args: {
+          p_categorie: string
+          p_commerce_nature: string
+          p_condition: string
+          p_copropriete: boolean
+          p_sans_pret: boolean
+          p_type: string
+        }
+        Returns: boolean
+      }
       planifier_compte_rendu_vendeur: {
         Args: { p_echeance: string; p_mandat: string }
+        Returns: undefined
+      }
+      planifier_tache_checklist: {
+        Args: { p_ligne: string }
         Returns: undefined
       }
       planifier_tache_echeance: {
@@ -2047,6 +2208,7 @@ export type Database = {
           heure: string | null
           id: string
           lieu: string
+          mandat_checklist_id: string | null
           motif: string
           priorite: number
           projet_acquereur_id: string | null
@@ -2079,6 +2241,7 @@ export type Database = {
           total: number
         }[]
       }
+      retablir_modele_checklist: { Args: { p_modele: string }; Returns: number }
       signer_mandat: {
         Args: {
           p_date_debut?: string
@@ -2154,6 +2317,7 @@ export type Database = {
           heure: string | null
           id: string
           lieu: string
+          mandat_checklist_id: string | null
           motif: string
           priorite: number
           projet_acquereur_id: string | null
@@ -2199,6 +2363,7 @@ export type Database = {
           heure: string | null
           id: string
           lieu: string
+          mandat_checklist_id: string | null
           motif: string
           priorite: number
           projet_acquereur_id: string | null

@@ -3,6 +3,7 @@ import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
 import ChampChoix from '../components/ChampChoix'
 import ChampSaisie from '../components/ChampSaisie'
+import ChampTexteLong from '../components/ChampTexteLong'
 import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
 import Liste from '../components/Liste'
@@ -28,8 +29,10 @@ import {
   enregistrerReglages,
   lireDatesSauvegarde,
   lireReglages,
+  LONGUEUR_MAX_MENTION_AGENT,
   LONGUEUR_MAX_NOM_AFFICHE,
   noterExport,
+  validerMentionAgent,
   validerNomAffiche,
   type DatesSauvegarde,
 } from '../features/reglages/reglages'
@@ -48,6 +51,7 @@ import {
   joursDepuisExport,
 } from '../features/sauvegarde/rappel-export'
 import FenetreViderTest from '../features/reglages/FenetreViderTest'
+import CarteModelesChecklists from '../features/checklists/CarteModelesChecklists'
 import {
   JEU_ACTIVITE_SIMULEE,
   NOMBRE_BIENS_SIMULES,
@@ -226,15 +230,20 @@ function CarteSauvegarde() {
   )
 }
 
-/** Premier réglage de l'application : le nom affiché. */
+/**
+ * Préférences : le nom affiché et la mention du statut d'agent commercial, obligatoire dans
+ * les annonces (sans elle, aucune annonce ne peut être dite « prête »).
+ */
 function CartePreferences() {
   const { notifier } = useNotifications()
   const [chargement, setChargement] = useState(true)
   const [erreurLecture, setErreurLecture] = useState<string | null>(null)
   const [nom, setNom] = useState('')
-  /** Le nom tel qu'il est enregistré : « Enregistrer » ne passe au bleu qu'après un changement. */
-  const [nomEnregistre, setNomEnregistre] = useState('')
+  const [mention, setMention] = useState('')
+  /** Les valeurs enregistrées : « Enregistrer » ne passe au bleu qu'après un changement. */
+  const [enregistre, setEnregistre] = useState({ nom: '', mention: '' })
   const [erreurNom, setErreurNom] = useState<string | null>(null)
+  const [erreurMention, setErreurMention] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
 
   useEffect(() => {
@@ -243,7 +252,11 @@ function CartePreferences() {
       if (!actif) return
       if (resultat.ok) {
         setNom(resultat.donnees.nom_affiche)
-        setNomEnregistre(resultat.donnees.nom_affiche)
+        setMention(resultat.donnees.mention_agent_commercial)
+        setEnregistre({
+          nom: resultat.donnees.nom_affiche,
+          mention: resultat.donnees.mention_agent_commercial,
+        })
       } else setErreurLecture(resultat.erreur.message)
       setChargement(false)
     })
@@ -255,19 +268,31 @@ function CartePreferences() {
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
     const erreur = validerNomAffiche(nom)
+    const erreurM = validerMentionAgent(mention)
     setErreurNom(erreur)
-    if (erreur !== null) return
+    setErreurMention(erreurM)
+    if (erreur !== null || erreurM !== null) return
     setEnvoi(true)
-    const resultat = await enregistrerReglages(exigerSupabase(), { nom_affiche: nom })
+    const resultat = await enregistrerReglages(exigerSupabase(), {
+      nom_affiche: nom,
+      mention_agent_commercial: mention,
+    })
     setEnvoi(false)
     if (resultat.ok) {
       setNom(resultat.donnees.nom_affiche)
-      setNomEnregistre(resultat.donnees.nom_affiche)
+      setMention(resultat.donnees.mention_agent_commercial)
+      setEnregistre({
+        nom: resultat.donnees.nom_affiche,
+        mention: resultat.donnees.mention_agent_commercial,
+      })
       notifier('succes', 'Réglages enregistrés')
     } else {
       notifier('erreur', `L'enregistrement a échoué. ${resultat.erreur.message}`)
     }
   }
+
+  const change =
+    nom.trim() !== enregistre.nom.trim() || mention.trim() !== enregistre.mention.trim()
 
   return (
     <Carte titre="Préférences">
@@ -287,10 +312,19 @@ function CartePreferences() {
             autoComplete="name"
             autoCapitalize="words"
           />
+          <ChampTexteLong
+            libelle="Mention de votre statut d'agent commercial"
+            aide="Obligatoire dans vos annonces : par exemple « Agent commercial immobilier indépendant, immatriculé au RSAC de … sous le n° …, mandataire du réseau … ». Sans elle, aucune annonce ne peut être dite prête."
+            erreur={erreurMention ?? undefined}
+            rows={3}
+            value={mention}
+            onChange={(evenement) => setMention(evenement.target.value)}
+            maxLength={LONGUEUR_MAX_MENTION_AGENT}
+          />
           <div className="md:self-start">
             <Bouton
               type="submit"
-              variante={nom.trim() !== nomEnregistre.trim() ? 'principal' : 'secondaire'}
+              variante={change ? 'principal' : 'secondaire'}
               pleineLargeur
               disabled={envoi}
             >
@@ -645,7 +679,10 @@ function CarteDonneesFictives() {
   )
 }
 
-/** Réglages de l'application : projet connecté, sauvegarde, préférences, contrôle de sécurité. */
+/**
+ * Réglages de l'application : projet connecté, sauvegarde, préférences, rythme des relances,
+ * modèles de checklist, stockage, contrôle de sécurité.
+ */
 export default function Reglages() {
   return (
     <Page titre="Réglages" retour={{ vers: '/plus', libelle: 'Plus' }}>
@@ -653,6 +690,7 @@ export default function Reglages() {
       <CarteSauvegarde />
       <CartePreferences />
       <CarteRelances />
+      <CarteModelesChecklists />
       <CarteStockage />
       <CarteSecurite />
       {environnement === 'test' && <CarteDonneesFictives />}
