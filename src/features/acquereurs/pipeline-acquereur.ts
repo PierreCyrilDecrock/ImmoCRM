@@ -556,34 +556,6 @@ export function preparerSortieAcquereur(
   }
 }
 
-export type BrouillonOffre = { bienId: string; offreLe: string }
-export type ErreursOffre = Partial<Record<keyof BrouillonOffre | 'visites', string>>
-
-/**
- * L'offre acceptée gagne le projet. Elle demande le bien (parmi ceux proposés) et la date,
- * passée, et au moins une visite consignée (critère de sortie des visites).
- */
-export function preparerOffre(
-  saisie: BrouillonOffre,
-  contexte: { aujourdhui: string; nbVisites: number },
-):
-  | { ok: true; valeurs: { etat: 'gagne'; offre_bien_id: string; offre_le: string } }
-  | { ok: false; erreurs: ErreursOffre } {
-  const erreurs: ErreursOffre = {}
-  if (contexte.nbVisites === 0) {
-    erreurs.visites = 'Consignez d’abord au moins une visite, avec son compte rendu.'
-  }
-  if (saisie.bienId === '') erreurs.bienId = 'Sur quel bien l’offre a-t-elle été acceptée ?'
-  if (!estDateValide(saisie.offreLe)) erreurs.offreLe = 'Choisissez une date.'
-  else if (saisie.offreLe > contexte.aujourdhui)
-    erreurs.offreLe = 'L’offre doit avoir été acceptée : la date est passée.'
-  if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }
-  return {
-    ok: true,
-    valeurs: { etat: 'gagne', offre_bien_id: saisie.bienId, offre_le: saisie.offreLe },
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Formulaire « Modifier la recherche »
 // ---------------------------------------------------------------------------
@@ -772,8 +744,9 @@ export function aideEtapeSuivanteAcquereur(
 }
 
 /**
- * À la dernière étape (« Visites »), ce que demande l'offre acceptée : au moins une visite
- * consignée (la règle de `preparerOffre`), en liste comme les critères de sortie.
+ * À la dernière étape (« Visites »), ce que demande l'acceptation d'une offre : au moins une
+ * visite consignée (la base le vérifie quand le projet est gagné), en liste comme les
+ * critères de sortie.
  */
 export function criteresOffre(nbVisites: number): CritereSortie[] {
   return [{ libelle: 'Au moins une visite consignée', acquis: nbVisites > 0 }]

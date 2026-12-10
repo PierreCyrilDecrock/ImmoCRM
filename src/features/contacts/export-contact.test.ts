@@ -5,6 +5,7 @@ import { activiteEssai } from '../activites/activite-essai'
 import { bienEssai } from '../biens/bien-essai'
 import { avenantEssai, mandatEssai } from '../mandats/mandat-essai'
 import { tacheEssai } from '../taches/tache-essai'
+import { offreEssai, transactionEssai } from '../transactions/transaction-essai'
 import { contactEssai } from './contact-essai'
 import {
   COLONNES_NON_EXPORTEES,
@@ -55,6 +56,8 @@ describe('texteExportContact', () => {
         projetsVendeurs: [],
         projetsAcquereurs: [],
         mandats: [],
+        offres: [],
+        ventes: [],
       },
       '2026-11-16',
     )
@@ -86,6 +89,8 @@ describe('texteExportContact', () => {
       projetsVendeurs: [],
       projetsAcquereurs: [],
       mandats: [],
+      offres: [],
+      ventes: [],
     })
     expect(texte).toContain('Adresse : non renseigné')
     expect(texte).toContain('Recommandé par : non renseigné')
@@ -102,6 +107,8 @@ describe('texteExportContact', () => {
       projetsVendeurs: [],
       projetsAcquereurs: [],
       mandats: [],
+      offres: [],
+      ventes: [],
     })
     expect(texte).toContain('Recommandé par : un autre contact du fichier')
     expect(texte).not.toContain('00000000-0000-4000-8000-000000000009')
@@ -218,6 +225,8 @@ describe('texteExportContact', () => {
       ],
       projetsAcquereurs: [],
       mandats: [],
+      offres: [],
+      ventes: [],
     })
     expect(texte).toContain('PROJETS DE VENTE\n')
     expect(texte).toContain(
@@ -269,6 +278,8 @@ describe('projets d’achat dans l’export', () => {
     activites: [],
     projetsVendeurs: [],
     mandats: [],
+    offres: [],
+    ventes: [],
   }
   const coAcquereur = contactEssai({ id: 'c2', prenom: 'Dominique', nom: 'Exemple' })
 
@@ -388,5 +399,38 @@ describe('projets d’achat dans l’export', () => {
     expect(texte).toMatch(/Exclusif n° FICTIF-001 — signé le 16 novembre 2026 — hors établissement/)
     expect(texte).toContain('en cours')
     expect(texte).toMatch(/· avenant du 20 novembre 2026 : 285\s000\s€ → 275\s000\s€/)
+  })
+
+  it('écrit les offres de ses projets d’achat et les ventes où il figure', () => {
+    const bien = bienEssai({ adresse: '2 impasse Fictive' })
+    const texte = texteExportContact({
+      ...vide,
+      projetsAcquereurs: [],
+      offres: [
+        {
+          offre: offreEssai({ etat: 'refusee', reponse_le: '2026-11-19', montant: 225000 }),
+          bien,
+        },
+      ],
+      ventes: [
+        {
+          transaction: transactionEssai({
+            etat: 'annulee',
+            annulee_le: '2026-12-01',
+            motif_annulation: 'refus_pret',
+          }),
+          bien,
+          roles: ['acquéreur'],
+        },
+      ],
+    })
+    expect(texte).toContain("OFFRES D'ACHAT\n")
+    expect(texte).toMatch(
+      /2 impasse Fictive.*225\s000\s€ le 18 novembre 2026 · refusée le 19 novembre 2026 — refusée/,
+    )
+    expect(texte).toContain('VENTES\n')
+    expect(texte).toMatch(
+      /acquéreur — prix : 240\s000\s€ — .*annulée le 1 décembre 2026 · refus de prêt/i,
+    )
   })
 })

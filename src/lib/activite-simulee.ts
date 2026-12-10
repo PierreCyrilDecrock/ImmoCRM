@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ajouterJours, ajouterMois, dateDuJour } from './dates'
 import {
+  appeler,
   creer,
   creerPlusieurs,
   modifier,
@@ -350,7 +351,7 @@ const MODELES_BIENS: readonly ModeleBien[] = [
   },
   maison('en_estimation', null, 140, 6, { annee_construction: 2004, etat: 'tres_bon' }),
   appart('en_estimation', null, 92, 4, { etat: 'bon' }),
-  // Mandats : le 11 a baissé de prix, le 12 est sous offre.
+  // Mandats : le 11 a baissé de prix, le 12 passera sous offre (offre acceptée, étape 2.3).
   maison('en_mandat', 329000, 112, 5, {
     annee_construction: 1968,
     etat: 'bon',
@@ -360,7 +361,7 @@ const MODELES_BIENS: readonly ModeleBien[] = [
     ges_valeur: 58,
     taxe_fonciere: 1450,
   }),
-  appart('sous_offre', 214000, 63, 3, {
+  appart('en_mandat', 214000, 63, 3, {
     annee_construction: 1990,
     etat: 'tres_bon',
     dpe_classe: 'C',
@@ -462,8 +463,25 @@ export type PlanActiviteSimulee = {
       'contact_id' | 'co_acquereur_id' | 'bien_origine_id' | 'offre_bien_id'
     >
     proposes: { bien: number; le: string; reaction: string | null; raison?: string }[]
-    /** Passage aux visites, et offre acceptée sur un bien. */
-    suite: null | { offre: null | { bien: number; le: string } }
+    /**
+     * Passage aux visites, et offre acceptée sur un bien (étape 2.3) : une offre refusée, puis
+     * une offre suivie d'une contre-proposition du vendeur, acceptée le `le` ; la transaction
+     * s'ouvre avec ses notaires (rangs de contacts) et son compromis signé.
+     */
+    suite: null | {
+      offre: null | {
+        bien: number
+        le: string
+        refusee: { montant: number; le: string; reponse: string }
+        montant: number
+        offreLe: string
+        contre: { montant: number; le: string }
+        notaires: { vendeur: number; acquereur: number }
+        part: number
+        compromisLe: string
+        actePrevuLe: string
+      }
+    }
   }[]
   activites: (Liens & { valeurs: SansLiens<'activites'> })[]
   taches: (Liens & { valeurs: SansLiens<'taches'> })[]
@@ -972,7 +990,20 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
         ...recherche(['appartement'], 180000, 230000, 'comptant', { urgence: 'moins_3_mois' }),
       },
       proposes: [{ bien: 12, le: jour(-25), reaction: 'interesse' }],
-      suite: { offre: { bien: 12, le: jour(-6) } },
+      suite: {
+        offre: {
+          bien: 12,
+          le: jour(-6),
+          refusee: { montant: 195000, le: jour(-12), reponse: jour(-11) },
+          montant: 205000,
+          offreLe: jour(-9),
+          contre: { montant: 210000, le: jour(-8) },
+          notaires: { vendeur: 37, acquereur: 39 },
+          part: 6300,
+          compromisLe: jour(-3),
+          actePrevuLe: jour(75),
+        },
+      },
     },
     {
       contact: 24,
@@ -1560,17 +1591,69 @@ export async function enregistrerActiviteSimulee(
   if (!activites.ok) return activites
   lignes += activites.donnees.length
 
-  // Les projets arrivés aux visites, puis l'offre acceptée (la visite est consignée).
+  // Les projets arrivés aux visites, puis leurs offres (la visite est consignée) : une offre
+  // refusée, une contre-proposition acceptée ; la transaction s'ouvre (le bien passe sous
+  // offre, le projet est gagné) et avance jusqu'au compromis signé.
   for (const { contact, suite } of plan.projetsAcquereurs) {
     if (suite === null) continue
     const id = projetAcquereurDuContact.get(contact) ?? ''
-    const avance = await modifier(client, 'projets_acquereurs', id, {
-      etape: 'visites',
-      ...(suite.offre === null
-        ? {}
-        : { etat: 'gagne', offre_bien_id: ib[suite.offre.bien] ?? null, offre_le: suite.offre.le }),
-    })
+    const avance = await modifier(client, 'projets_acquereurs', id, { etape: 'visites' })
     if (!avance.ok) return avance
+    if (suite.offre === null) continue
+    const offre = suite.offre
+    const bienId = ib[offre.bien] ?? ''
+    const refusee = await creer(client, 'offres', {
+      projet_acquereur_id: id,
+      bien_id: bienId,
+      montant: offre.refusee.montant,
+      offre_le: offre.refusee.le,
+      conditions: 'Sous condition de la vente de son appartement actuel.',
+    })
+    if (!refusee.ok) return refusee
+    const refus = await modifier(client, 'offres', refusee.donnees.id, {
+      etat: 'refusee',
+      reponse_le: offre.refusee.reponse,
+      details: 'Le vendeur ne veut pas d’une condition de revente.',
+    })
+    if (!refus.ok) return refus
+    const nouvelle = await creer(client, 'offres', {
+      projet_acquereur_id: id,
+      bien_id: bienId,
+      montant: offre.montant,
+      offre_le: offre.offreLe,
+      validite_le: ajouterJours(offre.offreLe, 7),
+      conditions: 'Achat comptant, sans condition de prêt.',
+    })
+    if (!nouvelle.ok) return nouvelle
+    const contre = await modifier(client, 'offres', nouvelle.donnees.id, {
+      etat: 'contre_proposition',
+      contre_montant: offre.contre.montant,
+      contre_le: offre.contre.le,
+    })
+    if (!contre.ok) return contre
+    const ouverte = await appeler(client, 'accepter_offre', {
+      p_offre: nouvelle.donnees.id,
+      p_accepte_le: offre.le,
+      p_honoraires_part: offre.part,
+      p_notaire_vendeur: ic[offre.notaires.vendeur] ?? '',
+      p_notaire_acquereur: ic[offre.notaires.acquereur] ?? '',
+    })
+    if (!ouverte.ok) return ouverte
+    const transaction = ouverte.donnees[0]
+    if (transaction === undefined) {
+      return {
+        ok: false,
+        erreur: { genre: 'inconnue', message: 'La transaction n’a pas été créée.' },
+      }
+    }
+    const compromis = await modifier(client, 'transactions', transaction.id, {
+      etape: 'compromis',
+      compromis_le: offre.compromisLe,
+      acte_prevu_le: offre.actePrevuLe,
+      notes: 'Transaction simulée.',
+    })
+    if (!compromis.ok) return compromis
+    lignes += 3
   }
 
   const taches = await creerPlusieurs(

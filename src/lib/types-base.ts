@@ -831,6 +831,79 @@ export type Database = {
           },
         ]
       }
+      offres: {
+        Row: {
+          archived_at: string | null
+          bien_id: string
+          conditions: string
+          contre_le: string | null
+          contre_montant: number | null
+          created_at: string
+          details: string
+          etat: string
+          id: string
+          montant: number
+          offre_le: string
+          projet_acquereur_id: string
+          reponse_le: string | null
+          updated_at: string
+          user_id: string
+          validite_le: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          bien_id: string
+          conditions?: string
+          contre_le?: string | null
+          contre_montant?: number | null
+          created_at?: string
+          details?: string
+          etat?: string
+          id?: string
+          montant: number
+          offre_le: string
+          projet_acquereur_id: string
+          reponse_le?: string | null
+          updated_at?: string
+          user_id?: string
+          validite_le?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          bien_id?: string
+          conditions?: string
+          contre_le?: string | null
+          contre_montant?: number | null
+          created_at?: string
+          details?: string
+          etat?: string
+          id?: string
+          montant?: number
+          offre_le?: string
+          projet_acquereur_id?: string
+          reponse_le?: string | null
+          updated_at?: string
+          user_id?: string
+          validite_le?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'offres_bien_fk'
+            columns: ['user_id', 'bien_id']
+            isOneToOne: false
+            referencedRelation: 'biens'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'offres_projet_acquereur_fk'
+            columns: ['user_id', 'projet_acquereur_id']
+            isOneToOne: false
+            referencedRelation: 'projets_acquereurs'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       priorites_du_jour: {
         Row: {
           action_1: string
@@ -1279,11 +1352,218 @@ export type Database = {
           },
         ]
       }
+      transactions: {
+        Row: {
+          accord_pret_le: string | null
+          acte_le: string | null
+          acte_prevu_le: string | null
+          annulee_le: string | null
+          archived_at: string | null
+          bien_id: string
+          compromis_le: string | null
+          compromis_prevu_le: string | null
+          created_at: string
+          etape: string
+          etape_le: string
+          etat: string
+          honoraires_encaisses_le: string | null
+          honoraires_part: number | null
+          honoraires_prevus: number | null
+          id: string
+          mandat_id: string
+          motif_annulation: string | null
+          motif_annulation_detail: string
+          notaire_acquereur_id: string | null
+          notaire_vendeur_id: string | null
+          notes: string
+          notification_le: string | null
+          offre_acceptee_le: string
+          offre_id: string | null
+          pret_limite_le: string | null
+          prix_vente: number
+          projet_acquereur_id: string | null
+          projet_vendeur_id: string | null
+          sans_pret: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accord_pret_le?: string | null
+          acte_le?: string | null
+          acte_prevu_le?: string | null
+          annulee_le?: string | null
+          archived_at?: string | null
+          bien_id: string
+          compromis_le?: string | null
+          compromis_prevu_le?: string | null
+          created_at?: string
+          etape?: string
+          etape_le?: string
+          etat?: string
+          honoraires_encaisses_le?: string | null
+          honoraires_part?: number | null
+          honoraires_prevus?: number | null
+          id?: string
+          mandat_id: string
+          motif_annulation?: string | null
+          motif_annulation_detail?: string
+          notaire_acquereur_id?: string | null
+          notaire_vendeur_id?: string | null
+          notes?: string
+          notification_le?: string | null
+          offre_acceptee_le: string
+          offre_id?: string | null
+          pret_limite_le?: string | null
+          prix_vente: number
+          projet_acquereur_id?: string | null
+          projet_vendeur_id?: string | null
+          sans_pret?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          accord_pret_le?: string | null
+          acte_le?: string | null
+          acte_prevu_le?: string | null
+          annulee_le?: string | null
+          archived_at?: string | null
+          bien_id?: string
+          compromis_le?: string | null
+          compromis_prevu_le?: string | null
+          created_at?: string
+          etape?: string
+          etape_le?: string
+          etat?: string
+          honoraires_encaisses_le?: string | null
+          honoraires_part?: number | null
+          honoraires_prevus?: number | null
+          id?: string
+          mandat_id?: string
+          motif_annulation?: string | null
+          motif_annulation_detail?: string
+          notaire_acquereur_id?: string | null
+          notaire_vendeur_id?: string | null
+          notes?: string
+          notification_le?: string | null
+          offre_acceptee_le?: string
+          offre_id?: string | null
+          pret_limite_le?: string | null
+          prix_vente?: number
+          projet_acquereur_id?: string | null
+          projet_vendeur_id?: string | null
+          sans_pret?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'transactions_bien_fk'
+            columns: ['user_id', 'bien_id']
+            isOneToOne: false
+            referencedRelation: 'biens'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'transactions_mandat_fk'
+            columns: ['user_id', 'mandat_id']
+            isOneToOne: false
+            referencedRelation: 'mandats'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'transactions_notaire_acquereur_fk'
+            columns: ['user_id', 'notaire_acquereur_id']
+            isOneToOne: false
+            referencedRelation: 'contacts'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'transactions_notaire_vendeur_fk'
+            columns: ['user_id', 'notaire_vendeur_id']
+            isOneToOne: false
+            referencedRelation: 'contacts'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'transactions_offre_fk'
+            columns: ['user_id', 'offre_id']
+            isOneToOne: false
+            referencedRelation: 'offres'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'transactions_projet_acquereur_fk'
+            columns: ['user_id', 'projet_acquereur_id']
+            isOneToOne: false
+            referencedRelation: 'projets_acquereurs'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'transactions_projet_vendeur_fk'
+            columns: ['user_id', 'projet_vendeur_id']
+            isOneToOne: false
+            referencedRelation: 'projets_vendeurs'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      accepter_offre: {
+        Args: {
+          p_accepte_le: string
+          p_compromis_prevu_le?: string
+          p_honoraires_part?: number
+          p_honoraires_prevus?: number
+          p_notaire_acquereur?: string
+          p_notaire_vendeur?: string
+          p_offre: string
+        }
+        Returns: {
+          accord_pret_le: string | null
+          acte_le: string | null
+          acte_prevu_le: string | null
+          annulee_le: string | null
+          archived_at: string | null
+          bien_id: string
+          compromis_le: string | null
+          compromis_prevu_le: string | null
+          created_at: string
+          etape: string
+          etape_le: string
+          etat: string
+          honoraires_encaisses_le: string | null
+          honoraires_part: number | null
+          honoraires_prevus: number | null
+          id: string
+          mandat_id: string
+          motif_annulation: string | null
+          motif_annulation_detail: string
+          notaire_acquereur_id: string | null
+          notaire_vendeur_id: string | null
+          notes: string
+          notification_le: string | null
+          offre_acceptee_le: string
+          offre_id: string | null
+          pret_limite_le: string | null
+          prix_vente: number
+          projet_acquereur_id: string | null
+          projet_vendeur_id: string | null
+          sans_pret: boolean
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'transactions'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       boucler_tache: {
         Args: {
           p_compte_rendu?: string

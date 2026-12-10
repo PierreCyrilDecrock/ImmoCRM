@@ -63,6 +63,7 @@ import { ficheDeBien } from '../features/saisie/fiches-consultees'
 import { useConsultation } from '../features/saisie/recents'
 import ProchaineTacheFiche from '../features/taches/ProchaineTacheFiche'
 import SectionTaches from '../features/taches/SectionTaches'
+import OffresDuBien from '../features/transactions/OffresDuBien'
 import { dateDuJour, formaterDate } from '../lib/dates'
 import { useTailleEcran } from '../lib/ecran'
 import {
@@ -494,6 +495,12 @@ export default function FicheBien() {
             />
             <SectionProjetsVendeurs bien={bien} lectureSeule={archive} avecEtapes />
             <SectionAcquereursDuBien bien={bien} lectureSeule={archive} />
+            <OffresDuBien
+              bien={bien}
+              lectureSeule={archive}
+              version={version}
+              onChangement={toutRelire}
+            />
           </>
         )
       case 'taches':

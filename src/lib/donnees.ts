@@ -48,11 +48,13 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   mandats: { archivable: true },
   mandats_avenants: { archivable: true },
   mandats_comptes_rendus: { archivable: true },
+  offres: { archivable: true },
   priorites_du_jour: { archivable: false },
   projets_acquereurs: { archivable: true },
   projets_vendeurs: { archivable: true },
   reglages: { archivable: false },
   taches: { archivable: true },
+  transactions: { archivable: true },
 }
 
 /** Résultat d'un accès aux données : les données, ou une erreur expliquée en français. */
@@ -113,6 +115,7 @@ export type NomFonction = keyof FonctionsBase
  * alors comme une écriture (voir « Écritures en cours » plus bas).
  */
 export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
+  accepter_offre: { ecrit: true },
   boucler_tache: { ecrit: true },
   cloturer_tache: { ecrit: true },
   dernieres_activites: { ecrit: false },

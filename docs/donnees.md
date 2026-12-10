@@ -394,6 +394,29 @@ Le CRM **crée des tâches et prépare des textes ; il n'envoie jamais rien** (m
 
 Code : `src/features/mandats/suivi-vendeur.ts`, `src/features/mandats/comptes-rendus.ts` ; page `src/pages/CompteRenduVendeur.tsx`.
 
+### Offres et transactions
+
+Une **transaction** est le dossier d'une vente, de l'offre acceptée à l'encaissement des honoraires (migration `0022_transactions`). Le CRM suit les dates et les étapes ; il ne rédige ni le compromis ni l'acte.
+
+| Élément | Contenu |
+| --- | --- |
+| Table `offres` | Projet d'achat et bien (obligatoires, supprimés avec eux), `montant`, `conditions`, `offre_le`, `validite_le` (facultative, au plus tôt le jour de l'offre), `etat` (`en_cours`, `acceptee`, `refusee`, `contre_proposition`), `contre_montant` et `contre_le` (la contre-proposition du vendeur), `reponse_le` (refus ou acceptation), `details` |
+| Table `transactions` | Mandat et bien (obligatoires), projet de vente, projet d'achat, offre acceptée, notaire du vendeur et notaire de l'acquéreur (contacts ; vidés si la fiche est supprimée, la vente reste), `prix_vente`, `honoraires_prevus`, `honoraires_part` (au plus les honoraires), `etape` (`offre_acceptee`, `compromis`, `financement`, `acte`, `honoraires`) et `etape_le`, dates clés (`offre_acceptee_le`, `compromis_prevu_le`, `compromis_le`, `notification_le`, `pret_limite_le`, `accord_pret_le` ou `sans_pret`, `acte_prevu_le`, `acte_le`, `honoraires_encaisses_le`), `etat` (`en_cours`, `vendue`, `annulee`), `annulee_le`, `motif_annulation` (`refus_pret`, `retractation`, `condition_suspensive`, `desistement_acquereur`, `desistement_vendeur`, `autre`) et sa précision, `notes` |
+| Contraintes | Chaque étape exige ses dates : compromis signé dès « Compromis », accord de prêt (ou achat sans prêt) dès « Acte », acte signé dès « Honoraires », encaissement pour « vendue », date et motif pour « annulée ». **Une seule vente en cours par bien** ; une offre n'ouvre qu'une transaction |
+| Déclencheur `offres_verifier` | Une offre ne se saisit que sur un projet d'achat dans le pipeline ; un refus ou une acceptation est définitif ; une contre-proposition ne répond qu'à une offre en attente ; « acceptée » ne s'écrit que par `accepter_offre` |
+| Fonction `accepter_offre(...)` | Accepte une offre en attente ou sa contre-proposition, sur un bien qui a un mandat actif : crée la transaction au prix convenu (honoraires proposés d'après le mandat ; achat comptant = sans prêt), marque l'offre acceptée et le projet d'achat gagné (étape Visites, au moins une visite consignée). Tout ou rien |
+| Déclencheur `transactions_verifier` | Une transaction ne change ni de bien, ni de mandat, ni d'acquéreur ; terminée, elle ne change plus ; l'acte signé ne se retire pas ; le passage au financement attend la fin du délai de rétractation de l'acquéreur |
+| Déclencheur `transactions_suivre` | Ouverture : le bien passe « Sous offre ». Acte signé : le mandat passe « vendu » (le bien « Vendu »). Annulation : le bien revient « En mandat » (« En veille » si le mandat n'est plus actif), le projet d'achat revient dans le pipeline, aux visites, et l'offre acceptée y est effacée |
+| Garde-fous | Un projet d'achat dont la vente est en cours ou signée ne se « remet » pas dans le pipeline ; un mandat dont la vente est en cours ne se clôture pas à la main (l'acte le fera) |
+
+**Choix de modélisation.** Le projet d'achat est gagné dès l'offre acceptée (comme avant l'étape 2.3) et le projet de vente l'est depuis la signature du mandat ; la signature de l'acte termine le mandat (« vendu »), et c'est elle qui rend la vente définitive. Une annulation les remet dans l'état d'avant l'offre.
+
+**Calculs** (`src/features/transactions/regles-transaction.ts`, testés) : prix convenu (offre ou contre-proposition), résumé et expiration d'une offre, honoraires proposés (pourcentage du mandat appliqué au prix, sinon son montant), **délai de rétractation de l'acquéreur** (10 jours à compter du lendemain de la notification du compromis, ou du compromis s'il n'y en a pas ; un délai qui finirait un samedi, un dimanche ou un jour férié va jusqu'au premier jour ouvrable suivant), prochaine échéance selon l'étape, informations demandées à chaque passage, passages impossibles, validation des formulaires (offre, réponse, acceptation, passage, modification, encaissement, annulation). La base, elle, vérifie la rétractation sans les jours fériés (10 jours après la notification) : l'application est la plus stricte des deux. Ces règles sont **à faire valider par un juriste**.
+
+**Écrans.** Pipelines → onglet **Transactions** : cinq colonnes (Offre acceptée, Compromis, Financement, Acte, Honoraires), cartes avec le bien, les parties (« Vendeur → Acquéreur »), le prix, les honoraires et la prochaine échéance ; vues « Vendues » et « Annulées ». Fiche d'une transaction (`#/pipelines/transactions/<id>`) : frise des étapes, échéance, dossier (dates clés, rétractation, financement), parties et notaires ; « Modifier », « Honoraires encaissés… », « Annuler la vente… » (avant l'acte, avec motif). Rubrique **Offres** sur la fiche d'un projet d'achat (onglet Biens proposés, et « Nouvelle offre… » aux visites) et sur la fiche d'un bien (onglet Projets) : saisir, refuser, contre-proposer, accepter. Les offres et les ventes figurent dans l'export d'un contact et dans l'export complet ; la fusion de deux fiches transfère leur rôle de notaire.
+
+Code : `src/features/transactions/` ; page `src/pages/FicheTransaction.tsx`.
+
 ### Consentement et RGPD des contacts
 
 Ces règles traduisent la section Conformité du cadrage. Elles sont **à faire valider par un juriste**.
