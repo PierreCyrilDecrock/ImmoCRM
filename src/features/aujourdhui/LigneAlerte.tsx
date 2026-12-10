@@ -11,6 +11,7 @@ import { rolesDuContact, teinteRole } from '../contacts/ligne-contact'
 import { titreMandat, type Mandat } from '../mandats/regles-mandat'
 import { phraseEcheance, phraseSansNouvelles } from '../mandats/suivi-vendeur'
 import { libelleEtape } from '../projets/pipeline-vendeur'
+import { phraseEcheanceProche } from '../transactions/echeancier'
 import { ancienneteExport } from '../sauvegarde/rappel-export'
 import { initialesDe } from '../saisie/recents'
 import BoutonAppel from './BoutonAppel'
@@ -34,7 +35,10 @@ const CLASSES_LIGNE =
 
 /**
  * Une alerte de l'écran Aujourd'hui, avec le geste qui la traite. Chaque genre d'alerte a
- * son affichage ; l'étape 2.4 ajoutera ici les échéances de transaction.
+ * son affichage.
+ *
+ * Une échéance de vente proche ou dépassée (étape 2.4) mène à la fiche de la vente, où
+ * l'échéancier se met à jour ; Appeler (l'acquéreur) à côté.
  *
  * Un mandat qui arrive à échéance (étape 2.2) porte ses trois issues : renouveler (avenant de
  * prolongation), renégocier le prix (avenant de prix), clôturer. Un vendeur sans nouvelles
@@ -139,6 +143,38 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
           </span>
         </Link>
         {suivi.contact !== null && <BoutonAppel contact={suivi.contact} rond />}
+      </li>
+    )
+  }
+
+  if (alerte.genre === 'echeance_vente') {
+    const { echeance } = alerte
+    const qui = echeance.contact === null ? null : nomComplet(echeance.contact)
+    return (
+      <li className="flex items-center gap-2 pr-1">
+        <Link to={`/pipelines/transactions/${echeance.transactionId}`} className={CLASSES_LIGNE}>
+          <Icone nom="document" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold break-words text-encre">
+              {echeance.libelle}
+            </span>
+            <span className="block text-sm break-words text-encre-douce">
+              {[
+                qui === null ? null : `Vente à ${qui}`,
+                echeance.bien === null ? null : adresseBien(echeance.bien),
+              ]
+                .filter((morceau) => morceau !== null)
+                .join(' · ')}
+            </span>
+            <span
+              className={`block text-sm font-semibold ${echeance.jours < 0 ? 'text-danger' : 'text-alerte'}`}
+            >
+              {phraseEcheanceProche(echeance.jours)}
+            </span>
+            <span className="sr-only">, ouvrir la vente</span>
+          </span>
+        </Link>
+        {echeance.contact !== null && <BoutonAppel contact={echeance.contact} rond />}
       </li>
     )
   }

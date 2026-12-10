@@ -85,6 +85,8 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   reglages: 'réglages',
   taches: 'tâches',
   transactions: 'transactions',
+  transactions_echeances: 'échéanciers des ventes',
+  transactions_pieces: 'pièces des dossiers de vente',
 }
 
 /** Les tables exportées, dans l'ordre alphabétique : toutes celles que connaît l'application. */

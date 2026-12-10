@@ -4,8 +4,9 @@ import ChampSaisie from '../../components/ChampSaisie'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
-import { dateDuJour } from '../../lib/dates'
+import { dateDuJour, estDateValide, formaterDate } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
+import { echeancierPropose } from './echeancier'
 import {
   brouillonPassage,
   informationsManquantes,
@@ -22,6 +23,7 @@ import { changerEtapeTransaction } from './transactions'
  * Fenêtre du passage d'étape d'une transaction : elle demande les dates qui manquent
  * (signature du compromis, accord de prêt ou achat sans prêt, signature de l'acte), les
  * enregistre et change l'étape. Signer l'acte termine le mandat : le bien passe « Vendu ».
+ * À la signature du compromis, la fenêtre montre l'échéancier que la base va créer (étape 2.4).
  */
 export default function FenetrePassageTransaction({
   transaction,
@@ -43,6 +45,17 @@ export default function FenetrePassageTransaction({
   const [erreurs, setErreurs] = useState<ErreursPassage>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  // L'échéancier qui sera créé, d'après les dates saisies (seulement si elles sont lisibles).
+  const apercu =
+    manquantes.includes('compromis') && estDateValide(saisie.compromisLe)
+      ? echeancierPropose({
+          compromis_le: saisie.compromisLe,
+          notification_le: estDateValide(saisie.notificationLe) ? saisie.notificationLe : null,
+          sans_pret: transaction.sans_pret,
+          pret_limite_le: estDateValide(saisie.pretLimiteLe) ? saisie.pretLimiteLe : null,
+          acte_prevu_le: transaction.acte_prevu_le,
+        })
+      : []
   const changer = <C extends keyof BrouillonPassage>(champ: C, valeur: BrouillonPassage[C]) =>
     setSaisie((actuelle) => ({ ...actuelle, [champ]: valeur }))
 
@@ -120,6 +133,21 @@ export default function FenetrePassageTransaction({
               onChange={(evenement) => changer('pretLimiteLe', evenement.target.value)}
               erreur={erreurs.pretLimiteLe}
             />
+            {apercu.length > 0 && (
+              <div className="rounded-lg bg-creux p-3 text-sm text-encre">
+                <p className="font-semibold">Échéancier créé, avec une tâche par échéance :</p>
+                <ul className="mt-1 flex flex-col gap-0.5">
+                  {apercu.map((echeance) => (
+                    <li key={echeance.nature}>
+                      {echeance.libelle} : {formaterDate(echeance.date)}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-encre-douce">
+                  Modifiable ensuite sur la fiche de la vente.
+                </p>
+              </div>
+            )}
           </>
         )}
         {manquantes.includes('financement') && (

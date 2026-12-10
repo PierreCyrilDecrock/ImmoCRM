@@ -35,6 +35,8 @@ export function transactionEssai(valeurs: Partial<Transaction> = {}): Transactio
     motif_annulation: null,
     motif_annulation_detail: '',
     notes: '',
+    vigilance_fonds_le: null,
+    vigilance_fonds_note: '',
     ...valeurs,
   }
 }

@@ -38,6 +38,7 @@ export const LIMITES = {
   projetsSansActivite: 10,
   mandatsEcheance: 10,
   vendeursSansNouvelles: 10,
+  echeancesVentes: 10,
   nouveautes: 10,
 } as const
 
