@@ -233,6 +233,7 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
               onPlanifier={(contact) =>
                 notifier('succes', `Planifier une action avec ${contact.prenom} (exemple).`)
               }
+              onIssueMandat={() => undefined}
             />
           ))}
         </ul>

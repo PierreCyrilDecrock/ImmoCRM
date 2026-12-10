@@ -24,6 +24,7 @@ import Connexion from './pages/Connexion'
 import Contacts from './pages/Contacts'
 import FicheBien from './pages/FicheBien'
 import FicheContact from './pages/FicheContact'
+import CompteRenduVendeur from './pages/CompteRenduVendeur'
 import FicheMandat from './pages/FicheMandat'
 import FicheProjetVendeur from './pages/FicheProjetVendeur'
 import FicheProjetAcquereur from './pages/FicheProjetAcquereur'
@@ -115,6 +116,7 @@ function Pages() {
           <Route path="/plus/journal" element={<Journal />} />
           <Route path="/plus/mandats" element={<Mandats />} />
           <Route path="/plus/mandats/:id" element={<FicheMandat />} />
+          <Route path="/plus/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
           <Route path="/plus/reglages" element={<Reglages />} />
           <Route path="/plus/apparence" element={<Apparence />} />
           <Route path="/plus/apparence/themes/nouveau" element={<ModifierTheme />} />

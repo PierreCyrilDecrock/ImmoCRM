@@ -25,6 +25,7 @@ export function tacheEssai(valeurs: Partial<Tache> = {}): Tache {
     recurrence: null,
     recurrence_ancre: null,
     recurrence_rang: 0,
+    compte_rendu_mandat_id: null,
     ...valeurs,
   }
 }

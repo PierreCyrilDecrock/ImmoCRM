@@ -35,6 +35,17 @@ describe('lireJournee', () => {
       'projets_sans_activite',
       { p_aujourdhui: '2026-11-17', p_jours: 15, p_limite: LIMITES.projetsSansActivite },
     ])
+    // Les alertes des mandats (étape 2.2) : échéances à 30 et 15 jours, vendeurs sans nouvelles.
+    expect(appels).toContainEqual([
+      'rpc',
+      'mandats_a_echeance',
+      { p_aujourdhui: '2026-11-17', p_limite: LIMITES.mandatsEcheance },
+    ])
+    expect(appels).toContainEqual([
+      'rpc',
+      'mandats_sans_nouvelles',
+      { p_aujourdhui: '2026-11-17', p_jours: 15, p_limite: LIMITES.vendeursSansNouvelles },
+    ])
   })
 
   it('ne rappelle pas d’exporter quand le dernier export est récent', async () => {

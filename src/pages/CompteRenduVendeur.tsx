@@ -1,0 +1,305 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import Bouton from '../components/Bouton'
+import Carte from '../components/Carte'
+import ChampTexteLong from '../components/ChampTexteLong'
+import ChoixSegmente from '../components/ChoixSegmente'
+import EtatChargement from '../components/EtatChargement'
+import Information from '../components/Information'
+import LienBouton from '../components/LienBouton'
+import Message from '../components/Message'
+import Page from '../components/Page'
+import { useNotifications } from '../components/notifications-contexte'
+import { adresseBien } from '../features/biens/biens'
+import { nomComplet } from '../features/contacts/contacts'
+import {
+  consignerCompteRendu,
+  lireDonneesCompteRendu,
+  type DonneesCompteRendu,
+} from '../features/mandats/comptes-rendus'
+import {
+  CANAUX_COMPTE_RENDU,
+  canalPropose,
+  evolutionProposee,
+  JOURS_ENTRE_COMPTES_RENDUS,
+  lienCourrielAvecTexte,
+  lienSmsAvecTexte,
+  LONGUEUR_MAX_COMPTE_RENDU,
+  retourVisite,
+  texteCompteRendu,
+  type CanalCompteRendu,
+} from '../features/mandats/suivi-vendeur'
+import { ajouterJours, dateDuJour, ecartJours, formaterDate } from '../lib/dates'
+import { accorder } from '../lib/nombres'
+import { copierTexte } from '../lib/presse-papiers'
+import { exigerSupabase } from '../lib/supabase'
+
+type Etat =
+  | { phase: 'chargement' }
+  | { phase: 'erreur'; message: string }
+  | { phase: 'pret'; donnees: DonneesCompteRendu; prepare: string }
+
+/** Le texte préparé à partir de ce qui a été lu. */
+function preparer(donnees: DonneesCompteRendu, aujourdhui: string): string {
+  const { mandat, bien, contact } = donnees.affiche
+  return texteCompteRendu({
+    prenom: contact?.prenom ?? '',
+    adresse: bien === null ? 'votre bien' : adresseBien(bien),
+    depuis: donnees.periode.jour,
+    visites: donnees.visites,
+    visitesPrevues: donnees.visitesPrevues,
+    demandes: donnees.demandes,
+    evolution: evolutionProposee({
+      visites: donnees.visites,
+      demandes: donnees.demandes,
+      joursEnVente: ecartJours(mandat.date_debut ?? mandat.date_signature, aujourdhui),
+    }),
+    signature: donnees.signature,
+  })
+}
+
+/**
+ * Compte rendu au vendeur (étape 2.2). À l'ouverture, le CRM prépare le texte : visites
+ * depuis le dernier compte rendu (ou le début du mandat), retours des visiteurs tirés de
+ * leurs comptes rendus, visites prévues, demandes reçues, évolution proposée. On le relit,
+ * on le corrige, puis on l'envoie depuis l'application de SMS ou de messagerie du téléphone ;
+ * l'envoi se consigne ensuite d'un geste (journal, liste des comptes rendus, tâche suivante à
+ * 15 jours). Le CRM n'envoie jamais rien lui-même.
+ */
+export default function CompteRenduVendeur() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { notifier } = useNotifications()
+  const aujourdhui = dateDuJour()
+  const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
+  const [texte, setTexte] = useState('')
+  const [canal, setCanal] = useState<CanalCompteRendu>('sms')
+  const [ouvert, setOuvert] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
+  const [echec, setEchec] = useState<string | null>(null)
+  const retour = { vers: `/plus/mandats/${id}`, libelle: 'Mandat' }
+
+  useEffect(() => {
+    let actif = true
+    void lireDonneesCompteRendu(exigerSupabase(), id, dateDuJour()).then((lu) => {
+      if (!actif) return
+      if (!lu.ok) {
+        setEtat({ phase: 'erreur', message: lu.erreur.message })
+        return
+      }
+      const prepare = preparer(lu.donnees, dateDuJour())
+      setEtat({ phase: 'pret', donnees: lu.donnees, prepare })
+      setTexte(prepare)
+      setCanal(canalPropose(lu.donnees.affiche.contact))
+    })
+    return () => {
+      actif = false
+    }
+  }, [id])
+
+  if (etat.phase === 'chargement') {
+    return (
+      <Page fiche titre="Compte rendu au vendeur" retour={retour}>
+        <EtatChargement />
+      </Page>
+    )
+  }
+  if (etat.phase === 'erreur') {
+    return (
+      <Page fiche titre="Compte rendu au vendeur" retour={retour}>
+        <Message genre="erreur">Le compte rendu n'a pas pu être préparé. {etat.message}</Message>
+      </Page>
+    )
+  }
+
+  const { donnees, prepare } = etat
+  const { mandat, bien, contact } = donnees.affiche
+  const enCours = mandat.etat === 'actif' && mandat.archived_at === null
+  const telephone = contact?.telephones[0]
+  const courriel = contact?.courriels[0]
+  const objet = `Point sur la vente${bien === null ? '' : ` — ${adresseBien(bien)}`}`
+  const lien =
+    canal === 'sms' && telephone !== undefined
+      ? lienSmsAvecTexte(telephone, texte)
+      : canal === 'courriel' && courriel !== undefined
+        ? lienCourrielAvecTexte(courriel, objet, texte)
+        : null
+  const trop = texte.length > LONGUEUR_MAX_COMPTE_RENDU
+
+  async function copier() {
+    const reussi = await copierTexte(texte)
+    if (reussi) {
+      notifier('succes', 'Texte copié : collez-le dans votre messagerie')
+      setOuvert(true)
+    } else notifier('erreur', 'Le navigateur a refusé la copie : sélectionnez le texte à la main.')
+  }
+
+  async function consigner() {
+    if (texte.trim() === '' || trop) return
+    setEnvoi(true)
+    setEchec(null)
+    const resultat = await consignerCompteRendu(exigerSupabase(), {
+      mandatId: mandat.id,
+      canal,
+      texte,
+      depuis: donnees.periode.jour,
+      nbVisites: donnees.visites.length,
+    })
+    setEnvoi(false)
+    if (!resultat.ok) {
+      setEchec(`L'envoi n'a pas été consigné. ${resultat.erreur.message}`)
+      return
+    }
+    notifier(
+      'succes',
+      `Compte rendu consigné. Le prochain est prévu le ${formaterDate(
+        ajouterJours(aujourdhui, JOURS_ENTRE_COMPTES_RENDUS),
+      )}`,
+    )
+    navigate(`/plus/mandats/${mandat.id}`)
+  }
+
+  const resume = (
+    <Carte titre="Ce que le texte reprend">
+      <dl className="divide-y divide-bord">
+        <Information nom="Période">
+          Depuis le {formaterDate(donnees.periode.jour)}
+          <span className="block text-sm text-encre-douce">
+            {donnees.dernier === null ? 'Début du mandat' : 'Dernier compte rendu envoyé'}
+          </span>
+        </Information>
+        <Information nom="Visites">
+          {donnees.visites.length === 0 ? 'Aucune' : accorder(donnees.visites.length, 'visite')}
+          {donnees.visitesPrevues > 0 && (
+            <span className="block text-sm text-encre-douce">
+              {accorder(donnees.visitesPrevues, 'autre prévue', 'autres prévues')}
+            </span>
+          )}
+        </Information>
+        <Information nom="Demandes reçues">
+          {donnees.demandes === 0 ? 'Aucune' : donnees.demandes}
+        </Information>
+        <Information nom="Vendeur">
+          {contact === null ? (
+            <span className="text-encre-douce">Inconnu : rattachez le mandat à un projet</span>
+          ) : (
+            nomComplet(contact)
+          )}
+        </Information>
+      </dl>
+      {donnees.visites.length > 0 && (
+        <>
+          <h3 className="mt-3 text-sm font-semibold text-encre-douce">Retours des visiteurs</h3>
+          <ul className="mt-1 flex flex-col gap-1 text-sm break-words text-encre">
+            {donnees.visites.map((visite, rang) => (
+              <li key={`${visite.date_activite}-${visite.heure}-${rang}`}>
+                {retourVisite(visite)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Carte>
+  )
+
+  return (
+    <Page fiche titre="Compte rendu au vendeur" retour={retour}>
+      <p className="text-sm text-encre-douce">
+        {bien === null ? 'Bien introuvable' : adresseBien(bien)}
+        {donnees.tache !== null &&
+          ` · prévu ${donnees.tache.echeance <= aujourdhui ? 'aujourd’hui' : `le ${formaterDate(donnees.tache.echeance)}`}`}
+      </p>
+      {!enCours && (
+        <Message genre="info">
+          Ce mandat est terminé : il n'y a plus de compte rendu à envoyer.
+        </Message>
+      )}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <ChampTexteLong
+            libelle="Texte à envoyer"
+            aide="Relisez et corrigez : rien ne part sans vous."
+            value={texte}
+            onChange={(evenement) => setTexte(evenement.target.value)}
+            rows={16}
+            erreur={
+              trop
+                ? `${LONGUEUR_MAX_COMPTE_RENDU} caractères au plus.`
+                : texte.trim() === ''
+                  ? 'Le texte est vide.'
+                  : undefined
+            }
+          />
+          {texte !== prepare && (
+            <div>
+              <Bouton variante="discret" icone="retablir" onClick={() => setTexte(prepare)}>
+                Revenir au texte préparé
+              </Bouton>
+            </div>
+          )}
+          {enCours && (
+            <>
+              <ChoixSegmente
+                libelle="Envoyer par"
+                options={CANAUX_COMPTE_RENDU}
+                valeur={canal}
+                onChange={(valeur) => {
+                  setCanal(valeur)
+                  setOuvert(false)
+                }}
+              />
+              {canal === 'sms' && telephone === undefined && (
+                <p className="text-sm text-alerte">
+                  Le vendeur n'a pas de numéro : copiez le texte, ou choisissez le courriel.
+                </p>
+              )}
+              {canal === 'courriel' && courriel === undefined && (
+                <p className="text-sm text-alerte">
+                  Le vendeur n'a pas d'adresse de courriel : copiez le texte, ou choisissez le SMS.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {lien !== null && (
+                  <LienBouton
+                    icone={canal === 'sms' ? 'sms' : 'courriel'}
+                    href={lien}
+                    variante={ouvert ? 'secondaire' : 'principal'}
+                    onClick={() => setOuvert(true)}
+                  >
+                    {canal === 'sms' ? 'Ouvrir dans Messages' : 'Ouvrir dans la messagerie'}
+                  </LienBouton>
+                )}
+                <Bouton
+                  variante={lien === null && !ouvert ? 'principal' : 'secondaire'}
+                  icone="copier"
+                  onClick={() => void copier()}
+                >
+                  Copier le texte
+                </Bouton>
+              </div>
+              {echec !== null && <Message genre="erreur">{echec}</Message>}
+              <div className="flex flex-col gap-2 rounded-lg bg-creux p-3">
+                <p className="text-sm text-encre">
+                  {ouvert
+                    ? 'Le message est parti ? Consignez-le : il entre au journal et le prochain compte rendu est prévu dans 15 jours.'
+                    : 'Une fois le message envoyé depuis votre téléphone, consignez-le ici.'}
+                </p>
+                <div>
+                  <Bouton
+                    variante={ouvert ? 'principal' : 'secondaire'}
+                    icone="succes"
+                    disabled={envoi || trop || texte.trim() === ''}
+                    onClick={() => void consigner()}
+                  >
+                    {envoi ? 'Consignation…' : 'Consigner l’envoi'}
+                  </Bouton>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="flex flex-col gap-4">{resume}</div>
+      </div>
+    </Page>
+  )
+}

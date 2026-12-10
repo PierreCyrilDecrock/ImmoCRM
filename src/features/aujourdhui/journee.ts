@@ -36,6 +36,8 @@ export const LIMITES = {
   // Rangés ensuite par rôle et température (`ordreSansAction`) : on en lit plus qu'on n'en montre.
   contactsSansAction: 30,
   projetsSansActivite: 10,
+  mandatsEcheance: 10,
+  vendeursSansNouvelles: 10,
   nouveautes: 10,
 } as const
 

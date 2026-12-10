@@ -13,6 +13,8 @@ import type { ProjetAcquereur } from '../acquereurs/pipeline-acquereur'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
 import { ordreSansAction, SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
+import type { Mandat } from '../mandats/regles-mandat'
+import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
 import { lireReglagesEtSauvegardes, type DatesSauvegarde } from '../reglages/reglages'
 import { exportARappeler, joursDepuisExport } from '../sauvegarde/rappel-export'
 import { fichesDe, lireFiches, type AvecLiens, type FichesLues } from '../liens/fiches-liees'
@@ -51,9 +53,30 @@ export type ProjetCalme = {
   bien: Bien | null
 }
 
+/** Un mandat qui approche de son terme (30 jours, 15 jours) ou qui est échu. */
+export type MandatAEcheance = {
+  mandat: Mandat
+  jours: number
+  /** 30, 15 ou 0 (échu). */
+  palier: number
+  contact: Contact | null
+  bien: Bien | null
+}
+
+/** Un mandat actif dont le vendeur n'a pas eu de nouvelles depuis 15 jours. */
+export type VendeurSansNouvelles = {
+  mandatId: string
+  /** Jour de la dernière nouvelle, ou du début du mandat s'il est plus récent. */
+  depuis: string
+  /** Jour du dernier échange avec le vendeur, `null` s'il n'y en a eu aucun. */
+  derniere: string | null
+  contact: Contact | null
+  bien: Bien | null
+}
+
 /**
- * Une alerte. Chaque genre a son affichage. La version 2 ajoutera les échéances de mandat
- * et les conditions suspensives des transactions.
+ * Une alerte. Chaque genre a son affichage. L'étape 2.4 ajoutera les conditions
+ * suspensives des transactions.
  */
 export type Alerte =
   | {
@@ -70,6 +93,8 @@ export type Alerte =
       jamaisContacte: boolean | undefined
     }
   | { genre: 'projet_sans_activite'; cle: string; projet: ProjetCalme }
+  | { genre: 'mandat_echeance'; cle: string; echeance: MandatAEcheance }
+  | { genre: 'vendeur_sans_nouvelles'; cle: string; suivi: VendeurSansNouvelles }
 
 /** Un groupe d'alertes du même genre, avec son nombre total. */
 export type GroupeAlertes = {
@@ -129,6 +154,24 @@ type LigneProjetCalme = {
   total: number
 }
 
+type LigneEcheance = {
+  mandat_id: string
+  bien_id: string | null
+  contact_id: string | null
+  jours: number
+  palier: number
+  total: number
+}
+
+type LigneSansNouvelles = {
+  mandat_id: string
+  bien_id: string | null
+  contact_id: string | null
+  derniere_nouvelle_le: string | null
+  sans_nouvelles_depuis: string
+  total: number
+}
+
 /** Réunit deux parties lues (en retard, d'aujourd'hui) en un bloc, si les deux ont réussi. */
 function reunir<L>(
   parties: readonly Resultat<PageLignes<L>>[],
@@ -160,6 +203,8 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     demandes,
     reglages,
     faitesDuJour,
+    echeances,
+    sansNouvelles,
   ] = await Promise.all([
     lireTaches(client, conditionsAgenda(aujourdhui), LIMITES.agenda),
     lireTaches(client, conditionsRelances('en_retard', aujourdhui), LIMITES.relances),
@@ -199,6 +244,15 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
         { colonne: 'cloturee_le', genre: 'min', valeur: instantDeParis(aujourdhui, '00:00') },
       ],
     }),
+    appeler(client, 'mandats_a_echeance', {
+      p_aujourdhui: aujourdhui,
+      p_limite: LIMITES.mandatsEcheance,
+    }),
+    appeler(client, 'mandats_sans_nouvelles', {
+      p_aujourdhui: aujourdhui,
+      p_jours: JOURS_SANS_NOUVELLES,
+      p_limite: LIMITES.vendeursSansNouvelles,
+    }),
   ])
   const sauvegardes = reglages.ok ? reglages.donnees.sauvegardes : null
   const nomAffiche = reglages.ok ? reglages.donnees.reglages.nom_affiche : ''
@@ -207,6 +261,8 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
   const blocRelances = reunir([relancesEnRetard, relancesDuJour], LIMITES.relances)
   const blocTaches = reunir([tachesEnRetard, tachesDuJour], LIMITES.taches)
   const lignesCalmes: LigneProjetCalme[] = calmes.ok ? calmes.donnees : []
+  const lignesEcheances: LigneEcheance[] = echeances.ok ? echeances.donnees : []
+  const lignesSansNouvelles: LigneSansNouvelles[] = sansNouvelles.ok ? sansNouvelles.donnees : []
 
   // Seconde vague : les fiches liées à toutes ces lignes, et la dernière activité des
   // contacts à relancer et des contacts sans prochaine action.
@@ -215,6 +271,8 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     ...(blocRelances.ok ? blocRelances.donnees.lignes : []),
     ...(blocTaches.ok ? blocTaches.donnees.lignes : []),
     ...lignesCalmes,
+    ...lignesEcheances,
+    ...lignesSansNouvelles,
     ...(demandes.ok
       ? demandes.donnees.lignes.map((p) => ({
           contact_id: p.contact_id,
@@ -230,11 +288,23 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       ...(sansAction.ok ? sansAction.donnees.lignes.map((contact) => contact.id) : []),
     ]),
   ]
-  const [fiches, dernieres] = await Promise.all([
+  const idsEcheances = lignesEcheances.map((ligne) => ligne.mandat_id)
+  const [fiches, dernieres, mandatsAEcheance] = await Promise.all([
     lireFiches(client, liees),
     contactsARelancer.length > 0
       ? appeler(client, 'dernieres_activites', { p_contacts: contactsARelancer })
       : Promise.resolve({ ok: true, donnees: [] } as Resultat<Activite[]>),
+    // Les mandats à échéance en entier : renouveler, renégocier et clôturer en ont besoin.
+    idsEcheances.length > 0
+      ? listerPage(client, 'mandats', {
+          filtres: [{ colonne: 'id', genre: 'parmi', valeur: idsEcheances }],
+          tri: [{ colonne: 'id' }],
+          debut: 0,
+          taille: idsEcheances.length,
+        })
+      : Promise.resolve({ ok: true, donnees: { lignes: [], total: 0 } } as Resultat<
+          PageLignes<Mandat>
+        >),
   ])
   if (!fiches.ok) {
     return {
@@ -268,6 +338,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       sansAction,
       dernieres.ok ? (id) => !derniereDe.has(id) : () => undefined,
       calmes.ok ? { ok: true, donnees: lignesCalmes } : calmes,
+      suiviMandats(echeances, mandatsAEcheance, sansNouvelles, lues),
       lues,
       // Si les réglages n'ont pas pu être lus, le rappel est simplement omis.
       sauvegardes,
@@ -304,19 +375,75 @@ function avecFiches<L>(
 
 /**
  * Les groupes d'alertes, dans l'ordre d'importance : la sauvegarde des données (le fichier
- * clients est l'actif principal), les projets en cours qui s'endorment, puis les contacts
- * sans prochaine action. Un groupe vide n'apparaît pas.
+ * clients est l'actif principal), les mandats qui arrivent à échéance, les vendeurs sans
+ * nouvelles, les projets en cours qui s'endorment, puis les contacts sans prochaine action. Un groupe vide n'apparaît pas.
  */
+/** Les alertes des mandats : échéances, puis vendeurs sans nouvelles. */
+function suiviMandats(
+  echeances: Resultat<LigneEcheance[]>,
+  mandats: Resultat<PageLignes<Mandat>>,
+  sansNouvelles: Resultat<LigneSansNouvelles[]>,
+  fiches: FichesLues,
+): Resultat<GroupeAlertes[]> {
+  if (!echeances.ok) return echeances
+  if (!mandats.ok) return mandats
+  if (!sansNouvelles.ok) return sansNouvelles
+  const parId = new Map(mandats.donnees.lignes.map((mandat) => [mandat.id, mandat]))
+  return {
+    ok: true,
+    donnees: [
+      {
+        cle: 'mandat_echeance',
+        titre: 'Mandats qui arrivent à échéance',
+        total: echeances.donnees[0]?.total ?? 0,
+        alertes: echeances.donnees.flatMap((ligne): Alerte[] => {
+          const mandat = parId.get(ligne.mandat_id)
+          if (mandat === undefined) return []
+          return [
+            {
+              genre: 'mandat_echeance',
+              cle: `echeance-${ligne.mandat_id}`,
+              echeance: {
+                mandat,
+                jours: ligne.jours,
+                palier: ligne.palier,
+                ...fichesDe(ligne, fiches),
+              },
+            },
+          ]
+        }),
+      },
+      {
+        cle: 'vendeur_sans_nouvelles',
+        titre: `Vendeurs sans nouvelles depuis ${JOURS_SANS_NOUVELLES} jours`,
+        total: sansNouvelles.donnees[0]?.total ?? 0,
+        alertes: sansNouvelles.donnees.map((ligne) => ({
+          genre: 'vendeur_sans_nouvelles',
+          cle: `nouvelles-${ligne.mandat_id}`,
+          suivi: {
+            mandatId: ligne.mandat_id,
+            depuis: ligne.sans_nouvelles_depuis,
+            derniere: ligne.derniere_nouvelle_le,
+            ...fichesDe(ligne, fiches),
+          },
+        })),
+      },
+    ],
+  }
+}
+
 function construireAlertes(
   sansAction: Resultat<PageLignes<Contact>>,
   jamaisContacte: (id: string) => boolean | undefined,
   calmes: Resultat<LigneProjetCalme[]>,
+  mandats: Resultat<GroupeAlertes[]>,
   fiches: FichesLues,
   sauvegardes: DatesSauvegarde | null,
   aujourdhui: string,
 ): Resultat<GroupeAlertes[]> {
   if (!sansAction.ok) return sansAction
   if (!calmes.ok) return calmes
+  if (!mandats.ok) return mandats
   const rappelExport =
     sauvegardes !== null && exportARappeler(sauvegardes.dernier_export_le, aujourdhui)
   const groupes: GroupeAlertes[] = [
@@ -334,6 +461,7 @@ function construireAlertes(
           ]
         : [],
     },
+    ...mandats.donnees,
     {
       cle: 'projet_sans_activite',
       titre: `Projets sans activité depuis ${JOURS_SANS_ACTIVITE} jours`,

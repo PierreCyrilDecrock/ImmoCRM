@@ -6,6 +6,7 @@ import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
 import Icone from '../components/Icone'
 import Information from '../components/Information'
+import LienBouton from '../components/LienBouton'
 import LigneListe from '../components/LigneListe'
 import Liste from '../components/Liste'
 import MenuActions from '../components/MenuActions'
@@ -16,6 +17,11 @@ import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
 import FenetreAvenant from '../features/mandats/FenetreAvenant'
 import FenetreClotureMandat from '../features/mandats/FenetreClotureMandat'
 import FenetreMandat from '../features/mandats/FenetreMandat'
+import {
+  compterVisitesDuMandat,
+  listerComptesRendus,
+  tacheCompteRendu,
+} from '../features/mandats/comptes-rendus'
 import { lireMandatAffiche, listerAvenants, type MandatAffiche } from '../features/mandats/mandats'
 import {
   etatAffiche,
@@ -30,8 +36,14 @@ import {
   type Avenant,
   type NatureAvenant,
 } from '../features/mandats/regles-mandat'
+import {
+  JOURS_ENTRE_COMPTES_RENDUS,
+  resumeCompteRendu,
+  type CompteRendu,
+} from '../features/mandats/suivi-vendeur'
 import { libelleEtape } from '../features/projets/pipeline-vendeur'
-import { dateDuJour, formaterDate } from '../lib/dates'
+import type { Tache } from '../features/taches/taches'
+import { dateDuJour, ecartJours, formaterDate } from '../lib/dates'
 import { listeEnFrancais } from '../lib/etapes'
 import { accorder, formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
@@ -39,7 +51,17 @@ import { exigerSupabase } from '../lib/supabase'
 type Etat =
   | { phase: 'chargement' }
   | { phase: 'erreur'; message: string }
-  | { phase: 'pret'; affiche: MandatAffiche; avenants: Avenant[] | null }
+  | {
+      phase: 'pret'
+      affiche: MandatAffiche
+      avenants: Avenant[] | null
+      /** Le suivi du vendeur ; `null` : il n'a pas pu être lu. */
+      suivi: {
+        visites: number
+        comptesRendus: CompteRendu[]
+        prochain: Tache | null
+      } | null
+    }
 
 type Fenetre =
   { genre: 'modifier' } | { genre: 'avenant'; nature: NatureAvenant } | { genre: 'cloture' }
@@ -66,9 +88,26 @@ export default function FicheMandat() {
       const client = exigerSupabase()
       const lu = await lireMandatAffiche(client, id)
       if (!lu.ok) return { phase: 'erreur', message: lu.erreur.message }
-      // Les avenants : leur absence n'empêche pas d'afficher la fiche.
-      const avenants = await listerAvenants(client, id)
-      return { phase: 'pret', affiche: lu.donnees, avenants: avenants.ok ? avenants.donnees : null }
+      // Les avenants et le suivi du vendeur : leur absence n'empêche pas d'afficher la fiche.
+      const [avenants, visites, comptesRendus, prochain] = await Promise.all([
+        listerAvenants(client, id),
+        compterVisitesDuMandat(client, lu.donnees.mandat),
+        listerComptesRendus(client, id),
+        tacheCompteRendu(client, id),
+      ])
+      return {
+        phase: 'pret',
+        affiche: lu.donnees,
+        avenants: avenants.ok ? avenants.donnees : null,
+        suivi:
+          visites.ok && comptesRendus.ok && prochain.ok
+            ? {
+                visites: visites.donnees,
+                comptesRendus: comptesRendus.donnees,
+                prochain: prochain.donnees,
+              }
+            : null,
+      }
     }
     void charger().then((suivant) => {
       if (actif) setEtat(suivant)
@@ -93,7 +132,7 @@ export default function FicheMandat() {
     )
   }
 
-  const { affiche, avenants } = etat
+  const { affiche, avenants, suivi } = etat
   const { mandat, bien, projet, contact } = affiche
   const enCours = mandat.etat === 'actif' && mandat.archived_at === null
   const pastille = etatAffiche(mandat, aujourdhui)
@@ -142,6 +181,15 @@ export default function FicheMandat() {
         </h1>
       </div>
       <div className="flex shrink-0 gap-2">
+        {enCours && (
+          <LienBouton
+            icone="sms"
+            variante="principal"
+            vers={`/plus/mandats/${mandat.id}/compte-rendu`}
+          >
+            Compte rendu
+          </LienBouton>
+        )}
         {modifier}
         {menu}
       </div>
@@ -246,6 +294,80 @@ export default function FicheMandat() {
     </Liste>
   )
 
+  const jours = mandat.date_fin === null ? null : ecartJours(aujourdhui, mandat.date_fin)
+  const chiffres = (
+    <dl className="grid grid-cols-3 gap-2">
+      {[
+        {
+          nom: enCours ? 'Jours restants' : 'Fin',
+          valeur: enCours ? (jours === null ? '—' : String(Math.max(jours, 0))) : '—',
+          alerte: enCours && jours !== null && jours <= 30,
+        },
+        { nom: 'Visites', valeur: suivi === null ? '—' : String(suivi.visites), alerte: false },
+        {
+          nom: 'Comptes rendus',
+          valeur: suivi === null ? '—' : String(suivi.comptesRendus.length),
+          alerte: false,
+        },
+      ].map((chiffre) => (
+        <div
+          key={chiffre.nom}
+          className="rounded-lg bg-surface p-3 shadow-xs ring-1 ring-bord ring-inset"
+        >
+          <dt className="text-sm text-encre-douce">{chiffre.nom}</dt>
+          <dd
+            className={`text-2xl font-bold tabular-nums ${chiffre.alerte ? 'text-alerte' : 'text-encre'}`}
+          >
+            {chiffre.valeur}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+
+  const sectionComptesRendus = (
+    <Carte titre="Comptes rendus au vendeur">
+      {suivi === null ? (
+        <p className="text-sm text-danger">Le suivi du vendeur n’a pas pu être lu.</p>
+      ) : (
+        <>
+          {enCours && (
+            <p className="mb-2 text-sm text-encre-douce">
+              {suivi.prochain === null
+                ? `Un compte rendu tous les ${JOURS_ENTRE_COMPTES_RENDUS} jours.`
+                : `Prochain compte rendu : ${formaterDate(suivi.prochain.echeance)}${
+                    suivi.prochain.echeance < aujourdhui ? ' (en retard)' : ''
+                  }.`}
+            </p>
+          )}
+          {suivi.comptesRendus.length === 0 ? (
+            <p className="text-sm text-encre-douce">Aucun compte rendu envoyé pour l’instant.</p>
+          ) : (
+            <ul className="divide-y divide-bord">
+              {suivi.comptesRendus.map((compteRendu) => (
+                <li key={compteRendu.id} className="py-2">
+                  <details>
+                    <summary className="flex min-h-11 cursor-pointer flex-col justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
+                      <span className="text-base text-encre">
+                        Envoyé le {formaterDate(dateDuJour(new Date(compteRendu.envoye_le)))}
+                      </span>
+                      <span className="text-sm text-encre-douce">
+                        {resumeCompteRendu(compteRendu)}
+                      </span>
+                    </summary>
+                    <p className="mt-2 text-sm break-words whitespace-pre-wrap text-encre">
+                      {compteRendu.texte}
+                    </p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </Carte>
+  )
+
   const sectionAvenants = (
     <Carte titre="Avenants">
       {avenants === null ? (
@@ -301,8 +423,12 @@ export default function FicheMandat() {
           compléter.
         </p>
       )}
+      {chiffres}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">{contrat}</div>
+        <div className="flex flex-col gap-4">
+          {contrat}
+          {sectionComptesRendus}
+        </div>
         <div className="flex flex-col gap-4">
           {liens}
           {sectionAvenants}
