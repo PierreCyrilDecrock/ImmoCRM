@@ -60,6 +60,15 @@ import {
   listerProjetsAcquereursDuContact,
   type ProjetAcquereurAffiche,
 } from '../acquereurs/projets-acquereurs'
+import { listerAvenants, listerMandatsLies } from '../mandats/mandats'
+import {
+  phraseFinMandat,
+  resumeAvenant,
+  resumeHonoraires,
+  titreMandat,
+  type Avenant,
+  type Mandat,
+} from '../mandats/regles-mandat'
 
 /**
  * Export d'un contact (droit d'accès) : un fichier texte lisible par tous, qui contient
@@ -87,6 +96,8 @@ export type DonneesContact = {
    * biens qui lui ont été proposés.
    */
   projetsAcquereurs: { affiche: ProjetAcquereurAffiche; proposes: BienProposeAffiche[] }[]
+  /** Les mandats de ses projets de vente, archivés compris, chacun avec ses avenants. */
+  mandats: { mandat: Mandat; avenants: Avenant[] }[]
 }
 
 const ouiNon = (valeur: boolean) => (valeur ? 'Oui' : 'Non')
@@ -363,7 +374,7 @@ function resumeProjetAcquereurExport(
 /** Le contenu du fichier d'export, en clair. `date` : le jour de l'export (`2026-11-16`). */
 export function texteExportContact(donnees: DonneesContact, date: string = dateDuJour()): string {
   const { contact, fichesFusionnees, appels, biens, taches, activites, projetsVendeurs } = donnees
-  const { projetsAcquereurs } = donnees
+  const { projetsAcquereurs, mandats } = donnees
   const idsFiches = new Set([contact.id, ...fichesFusionnees.map((fiche) => fiche.id)])
   const lignes = [
     `DONNÉES PERSONNELLES — ${nomComplet(contact)}`,
@@ -397,6 +408,26 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
   if (projetsVendeurs.length === 0) lignes.push('Aucun.')
   for (const { projet, bien } of projetsVendeurs)
     lignes.push(`- ${resumeProjetExport(projet, bien)}`)
+  lignes.push(...titre('Mandats'))
+  if (mandats.length === 0) lignes.push('Aucun.')
+  for (const { mandat, avenants } of mandats) {
+    const morceaux = [
+      titreMandat(mandat),
+      `signé le ${formaterDate(mandat.date_signature)}`,
+      mandat.hors_etablissement ? 'hors établissement' : null,
+      mandat.date_fin === null ? null : `fin le ${formaterDate(mandat.date_fin)}`,
+      `prix : ${formaterPrix(mandat.prix_vente)}`,
+      resumeHonoraires(mandat, formaterPrix),
+      mandat.etat === 'actif' ? 'en cours' : phraseFinMandat(mandat, date).toLowerCase(),
+      mandat.archived_at === null ? null : `archivé le ${formaterDate(mandat.archived_at)}`,
+    ]
+    lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
+    for (const avenant of avenants) {
+      lignes.push(
+        `  · avenant du ${formaterDate(avenant.date_avenant)} : ${resumeAvenant(avenant, formaterPrix)}`,
+      )
+    }
+  }
   lignes.push(...titre("Projets d'achat"))
   if (projetsAcquereurs.length === 0) lignes.push('Aucun.')
   for (const { affiche, proposes } of projetsAcquereurs) {
@@ -540,6 +571,18 @@ export async function rassemblerDonneesContact(
       projetsAcquereurs.push({ affiche, proposes: proposes.donnees })
     }
   }
+  const mandats: DonneesContact['mandats'] = []
+  const lus = await listerMandatsLies(
+    client,
+    { projetIds: projetsVendeurs.map((affiche) => affiche.id) },
+    'avec',
+  )
+  if (!lus.ok) return lus
+  for (const mandat of lus.donnees) {
+    const avenants = await listerAvenants(client, mandat.id)
+    if (!avenants.ok) return avenants
+    mandats.push({ mandat, avenants: avenants.donnees })
+  }
   appels.sort((a, b) => b.created_at.localeCompare(a.created_at))
   // Le plus récent d'abord, toutes fiches confondues.
   activites.sort((a, b) =>
@@ -559,6 +602,7 @@ export async function rassemblerDonneesContact(
       activites,
       projetsVendeurs,
       projetsAcquereurs,
+      mandats,
     },
   }
 }

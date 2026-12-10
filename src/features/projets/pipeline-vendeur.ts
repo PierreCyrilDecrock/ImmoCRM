@@ -17,7 +17,7 @@ export type EtapeVendeur =
 export type EtatProjet = 'actif' | 'a_recontacter' | 'perdu' | 'gagne'
 export type MotifPerte =
   'mandat_ailleurs' | 'vente_particuliers' | 'abandon' | 'achat_confrere' | 'autre'
-export type TypeMandat = 'simple' | 'exclusif'
+export type TypeMandat = 'simple' | 'exclusif' | 'semi_exclusif'
 
 type Option<V extends string> = { valeur: V; libelle: string }
 
@@ -48,7 +48,13 @@ export const MOTIFS_PERTE: readonly Option<MotifPerte>[] = [
 export const TYPES_MANDAT: readonly Option<TypeMandat>[] = [
   { valeur: 'simple', libelle: 'Simple' },
   { valeur: 'exclusif', libelle: 'Exclusif' },
+  { valeur: 'semi_exclusif', libelle: 'Semi-exclusif' },
 ]
+
+/** Vrai pour un type de mandat connu. */
+export function estTypeMandatProjet(valeur: string | null): valeur is TypeMandat {
+  return TYPES_MANDAT.some((option) => option.valeur === valeur)
+}
 
 /** Motifs de vente fréquents, proposés d'un toucher (le champ reste libre). */
 export const MOTIFS_VENTE_COURANTS = [
@@ -322,10 +328,7 @@ export function brouillonPassage(projet: ProjetVendeur, aujourdhui: string): Bro
     estimationHaute: projet.estimation_haute === null ? '' : String(projet.estimation_haute),
     // Le plus souvent, l'avis de valeur ou le mandat se notent le jour même.
     avisRemisLe: projet.avis_remis_le ?? aujourdhui,
-    mandatType:
-      projet.mandat_type === 'simple' || projet.mandat_type === 'exclusif'
-        ? projet.mandat_type
-        : '',
+    mandatType: estTypeMandatProjet(projet.mandat_type) ? projet.mandat_type : '',
     mandatLe: projet.mandat_le ?? aujourdhui,
   }
 }
@@ -415,7 +418,7 @@ export function preparerPassage(
     else passage.projet.avis_remis_le = saisie.avisRemisLe
   }
   if (manquantes.has('mandat_type')) {
-    if (saisie.mandatType === '') erreurs.mandatType = 'Simple ou exclusif ?'
+    if (saisie.mandatType === '') erreurs.mandatType = 'Simple, exclusif ou semi-exclusif ?'
     else passage.projet.mandat_type = saisie.mandatType
   }
   if (manquantes.has('mandat_le')) {

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ajouterJours, dateDuJour } from './dates'
+import { ajouterJours, ajouterMois, dateDuJour } from './dates'
 import { creer, listerPage, modifier, type Creation, type Resultat } from './donnees'
 import type { Environnement } from './environnement'
 
@@ -278,6 +278,79 @@ const JEU_BIENS: JeuFictif = {
 }
 
 /**
+ * Rangs, parmi les biens fictifs les plus récents, des biens qui reçoivent un mandat : le
+ * premier modèle (appartement « En mandat », créé en dernier) et l'appartement neuf en veille,
+ * deux biens sans projet de vente fictif.
+ */
+const RANG_BIEN_EN_MANDAT = NOMBRE_BIENS_FICTIFS - 1
+const RANG_BIEN_MANDAT_A_DOMICILE = NOMBRE_BIENS_FICTIFS - 2
+
+/** Nombre de lignes du lot Mandats : deux mandats et un avenant. */
+export const NOMBRE_LIGNES_MANDATS_FICTIFS = 3
+
+/**
+ * Deux mandats (étape 2.1) : un exclusif signé il y a 40 jours, avec un avenant de baisse
+ * de prix, sur l'appartement en mandat (la visite fictive porte sur lui) ; un simple signé
+ * aujourd'hui au domicile du vendeur, sur l'appartement neuf, qui bloque sa diffusion
+ * pendant le délai de rétractation. Le numéro finit par le début de l'identifiant du bien,
+ * pour rester unique si le lot est ajouté plusieurs fois.
+ */
+const JEU_MANDATS: JeuFictif = {
+  libelle: 'Mandats',
+  async inserer(client) {
+    const fiches = await fichesFictivesRecentes(client, NOMBRE_BIENS_FICTIFS)
+    if (!fiches.ok) return fiches
+    const aujourdhui = dateDuJour()
+    const enMandat = fiches.donnees(RANG_BIEN_EN_MANDAT).bienId
+    const aDomicile = fiches.donnees(RANG_BIEN_MANDAT_A_DOMICILE).bienId
+    if (enMandat === null || aDomicile === null) return { ok: true, donnees: 0 }
+    const numero = (bienId: string) => `FICTIF-${bienId.slice(0, 6).toUpperCase()}`
+
+    const signe = ajouterJours(aujourdhui, -40)
+    const exclusif = await creer(client, 'mandats', {
+      bien_id: enMandat,
+      type: 'exclusif',
+      numero: numero(enMandat),
+      date_signature: signe,
+      date_debut: signe,
+      duree_mois: 3,
+      date_fin: ajouterMois(signe, 3),
+      prix_vente: 295000,
+      honoraires_montant: 14000,
+      honoraires_pourcentage: 4.75,
+      notes: 'Mandat fictif, créé pour les essais.',
+    })
+    if (!exclusif.ok) return exclusif
+    const baisse = await creer(client, 'mandats_avenants', {
+      mandat_id: exclusif.donnees.id,
+      nature: 'prix',
+      date_avenant: ajouterJours(aujourdhui, -5),
+      nouveau_prix: 285000,
+      details: 'Baisse fictive après les premières visites.',
+    })
+    if (!baisse.ok) return baisse
+
+    const simple = await creer(client, 'mandats', {
+      bien_id: aDomicile,
+      type: 'simple',
+      numero: numero(aDomicile),
+      date_signature: aujourdhui,
+      date_debut: aujourdhui,
+      duree_mois: 3,
+      date_fin: ajouterMois(aujourdhui, 3),
+      prix_vente: 340000,
+      honoraires_pourcentage: 5,
+      honoraires_montant: 17000,
+      honoraires_charge: 'acquereur',
+      hors_etablissement: true,
+      notes: 'Mandat fictif signé au domicile du vendeur.',
+    })
+    if (!simple.ok) return simple
+    return { ok: true, donnees: NOMBRE_LIGNES_MANDATS_FICTIFS }
+  },
+}
+
+/**
  * Ce qui change d'une tâche fictive à l'autre : une par vue de la page Tâches, un rendez-vous
  * avec heure et lieu, une visite liée à un bien, une tâche mensuelle et un créneau de
  * prospection. `jours` : écart avec aujourd'hui ; `lien` : à quoi la tâche est liée.
@@ -285,6 +358,11 @@ const JEU_BIENS: JeuFictif = {
 const MODELES_TACHES: readonly (Omit<Creation<'taches'>, 'echeance'> & {
   jours: number
   lien: 'contact' | 'bien' | 'les_deux' | null
+  /**
+   * Rang du bien fictif récent à lier, à la place de celui du rang de la tâche : une visite
+   * porte sur un bien en mandat (loi Hoguet, étape 2.1).
+   */
+  bien?: number
 })[] = [
   { titre: 'Rappeler pour le projet de vente', categorie: 'relance', jours: -2, lien: 'contact' },
   {
@@ -310,6 +388,7 @@ const MODELES_TACHES: readonly (Omit<Creation<'taches'>, 'echeance'> & {
     duree: 45,
     jours: 1,
     lien: 'les_deux',
+    bien: RANG_BIEN_EN_MANDAT,
   },
   {
     titre: 'Compte rendu au vendeur',
@@ -345,6 +424,7 @@ export function tacheFictive(
   const modele = MODELES_TACHES[rang % MODELES_TACHES.length]
   if (modele === undefined) throw new Error('Aucun modèle de tâche fictive.')
   const { jours, lien, ...valeurs } = modele
+  delete valeurs.bien
   const echeance = ajouterJours(aujourdhui, jours)
   return {
     ...valeurs,
@@ -392,10 +472,15 @@ const JEU_TACHES: JeuFictif = {
     if (!fiches.ok) return fiches
     const aujourdhui = dateDuJour()
     for (let rang = 0; rang < NOMBRE_TACHES_FICTIVES; rang += 1) {
+      const rangBien = MODELES_TACHES[rang]?.bien
+      const liens = fiches.donnees(rang)
       const resultat = await creer(
         client,
         'taches',
-        tacheFictive(rang, aujourdhui, fiches.donnees(rang)),
+        tacheFictive(rang, aujourdhui, {
+          ...liens,
+          bienId: rangBien === undefined ? liens.bienId : fiches.donnees(rangBien).bienId,
+        }),
       )
       if (!resultat.ok) return resultat
     }
@@ -691,7 +776,8 @@ const MODELES_PROJETS_ACQUEREURS: readonly {
     contact: 0,
     co: null,
     bienOrigine: null,
-    proposes: [{ bien: 4, reaction: 'a_visiter' }],
+    // Le bien en mandat : la contre-visite planifiée l'exige (loi Hoguet).
+    proposes: [{ bien: RANG_BIEN_EN_MANDAT, reaction: 'a_visiter' }],
     valeurs: {
       etape: 'visites',
       origine: 'recommandation',
@@ -1144,6 +1230,7 @@ export const JEU_AUJOURDHUI_CHARGE: JeuFictif = {
 export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_CONTACTS,
   JEU_BIENS,
+  JEU_MANDATS,
   JEU_TACHES,
   JEU_ACTIVITES,
   JEU_PROJETS_VENDEURS,

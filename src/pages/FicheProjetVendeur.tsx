@@ -34,6 +34,9 @@ import {
 } from '../features/liens/fiche-projet'
 import LiensProjet from '../features/liens/LiensProjet'
 import { useSuiteProjet } from '../features/liens/suite-projet'
+import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
+import CarteMandat from '../features/mandats/CarteMandat'
+import { useMandatsLies } from '../features/mandats/mandats-lies'
 import { useChangementEtape } from '../features/projets/changement-etape'
 import FormulaireProjetVendeur from '../features/projets/FormulaireProjetVendeur'
 import {
@@ -125,6 +128,8 @@ export default function FicheProjetVendeur() {
     pret: etat.phase === 'pret',
   })
   useConsultation(etat.phase === 'pret' ? ficheDeProjetVendeur(etat.affiche) : null)
+  // Le mandat du projet : bandeau « Diffusion bloquée » et carte dans l'onglet Détails.
+  const mandats = useMandatsLies({ projetId: id }, version)
 
   const [onglet, choisirOnglet] = useOngletFiche(ONGLETS)
   // Le parcours de la colonne du pipeline d'où l'on vient.
@@ -263,18 +268,31 @@ export default function FicheProjetVendeur() {
     ],
     [
       'Mandat',
-      projet.mandat_type === null
+      // Le mandat suivi par le CRM a sa carte ; ce résumé reste pour un projet sans mandat noté.
+      projet.mandat_type === null || (mandats.phase === 'pret' && mandats.actif !== null)
         ? null
         : `${libelleTypeMandat(projet.mandat_type)}${projet.mandat_le === null ? '' : `, signé le ${formaterDate(projet.mandat_le)}`}`,
     ],
   ]
   const renseignees = informations.filter((info): info is [string, string] => info[1] !== null)
 
-  const message = archive && (
-    <Message genre="info">
-      Ce projet est archivé depuis le {formaterDate(projet.archived_at)} : il n'apparaît plus dans
-      le pipeline ni sur les fiches.
-    </Message>
+  const message = (
+    <>
+      {archive && (
+        <Message genre="info">
+          Ce projet est archivé depuis le {formaterDate(projet.archived_at)} : il n'apparaît plus
+          dans le pipeline ni sur les fiches.
+        </Message>
+      )}
+      {mandats.phase === 'pret' && mandats.actif !== null && (
+        <BandeauDiffusion
+          mandat={mandats.actif}
+          aujourdhui={aujourdhui}
+          onChangement={toutRelire}
+          lectureSeule={archive}
+        />
+      )}
+    </>
   )
 
   const modifier = archive ? null : (
@@ -471,6 +489,17 @@ export default function FicheProjetVendeur() {
         return (
           <>
             {telephone && liens}
+            {(projet.etat === 'gagne' ||
+              (mandats.phase === 'pret' &&
+                (mandats.actif !== null || mandats.termines.length > 0))) && (
+              <CarteMandat
+                etat={mandats}
+                aujourdhui={aujourdhui}
+                projet={{ projet, prixBien: bien?.prix ?? null }}
+                onChangement={toutRelire}
+                lectureSeule={archive}
+              />
+            )}
             <Carte titre="Le projet">
               {renseignees.length === 0 && projet.notes === '' ? (
                 <p className="text-sm text-encre-douce">

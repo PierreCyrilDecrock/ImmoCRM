@@ -24,9 +24,11 @@ import Connexion from './pages/Connexion'
 import Contacts from './pages/Contacts'
 import FicheBien from './pages/FicheBien'
 import FicheContact from './pages/FicheContact'
+import FicheMandat from './pages/FicheMandat'
 import FicheProjetVendeur from './pages/FicheProjetVendeur'
 import FicheProjetAcquereur from './pages/FicheProjetAcquereur'
 import Journal from './pages/Journal'
+import Mandats from './pages/Mandats'
 import FusionContacts from './pages/FusionContacts'
 import ModifierBien from './pages/ModifierBien'
 import ModifierContact from './pages/ModifierContact'
@@ -111,6 +113,8 @@ function Pages() {
           <Route path="/taches" element={<Taches />} />
           <Route path="/plus" element={<Plus />} />
           <Route path="/plus/journal" element={<Journal />} />
+          <Route path="/plus/mandats" element={<Mandats />} />
+          <Route path="/plus/mandats/:id" element={<FicheMandat />} />
           <Route path="/plus/reglages" element={<Reglages />} />
           <Route path="/plus/apparence" element={<Apparence />} />
           <Route path="/plus/apparence/themes/nouveau" element={<ModifierTheme />} />

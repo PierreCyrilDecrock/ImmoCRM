@@ -10,6 +10,14 @@ import { dateDuJour } from '../../lib/dates'
 import { listeEnFrancais } from '../../lib/etapes'
 import { exigerSupabase } from '../../lib/supabase'
 import { SOURCES } from '../contacts/contacts'
+import ChampsMandat from '../mandats/ChampsMandat'
+import { signerMandatDuProjet } from '../mandats/mandats'
+import {
+  brouillonNouveauMandat,
+  preparerMandat,
+  type BrouillonMandat,
+  type ErreursMandat,
+} from '../mandats/regles-mandat'
 import {
   brouillonPassage,
   ETAPES_VENDEUR,
@@ -20,16 +28,20 @@ import {
   preparerPassage,
   rangEtape,
   SUJETS_PASSAGE,
-  TYPES_MANDAT,
   type BrouillonPassage,
   type EtapeVendeur,
   type ErreursPassage,
 } from './pipeline-vendeur'
 import { changerEtapeProjet, type ProjetVendeurAffiche } from './projets-vendeurs'
 
+/** Le type et la date du mandat se saisissent avec le mandat, pas à part. */
+const DU_MANDAT = new Set(['mandat_type', 'mandat_le'])
+
 /**
  * Fenêtre du passage d'étape : elle demande les informations qui manquent (critères de
- * sortie des étapes franchies), les enregistre et change l'étape.
+ * sortie des étapes franchies), les enregistre et change l'étape. Arriver à « Mandat signé »
+ * ouvre la saisie du mandat (étape 2.1) : le projet est gagné, le mandat créé, et le bien
+ * passe « En mandat » au prix du mandat, en une seule opération.
  */
 export default function FenetrePassage({
   demande,
@@ -44,11 +56,25 @@ export default function FenetrePassage({
   const { affiche, cible } = demande
   const aujourdhui = dateDuJour()
   const source = affiche.contact?.source ?? null
-  const manquantes = new Set(informationsManquantes(affiche.projet, source, cible))
+  const versMandat = cible === 'mandat_signe'
+  const manquantes = new Set(
+    informationsManquantes(affiche.projet, source, cible).filter(
+      (info) => !(versMandat && DU_MANDAT.has(info)),
+    ),
+  )
   const [saisie, setSaisie] = useState<BrouillonPassage>(() =>
     brouillonPassage(affiche.projet, aujourdhui),
   )
   const [erreurs, setErreurs] = useState<ErreursPassage>({})
+  const [mandat, setMandat] = useState<BrouillonMandat>(() =>
+    brouillonNouveauMandat(aujourdhui, {
+      type: affiche.projet.mandat_type,
+      signeLe: affiche.projet.mandat_le,
+      prix:
+        affiche.bien?.prix ?? affiche.projet.prix_espere ?? affiche.projet.estimation_haute ?? null,
+    }),
+  )
+  const [erreursMandat, setErreursMandat] = useState<ErreursMandat>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
 
@@ -58,17 +84,33 @@ export default function FenetrePassage({
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
-    const preparation = preparerPassage(affiche.projet, source, cible, saisie, aujourdhui)
+    // Vers « Mandat signé », le type et la date viennent de la saisie du mandat.
+    const saisiePassage = versMandat
+      ? { ...saisie, mandatType: mandat.type, mandatLe: mandat.dateSignature }
+      : saisie
+    const preparation = preparerPassage(affiche.projet, source, cible, saisiePassage, aujourdhui)
+    const preparationMandat = versMandat ? preparerMandat(mandat, aujourdhui) : null
     setErreurs(preparation.ok ? {} : preparation.erreurs)
-    if (!preparation.ok) return
+    setErreursMandat(
+      preparationMandat === null || preparationMandat.ok ? {} : preparationMandat.erreurs,
+    )
+    if (!preparation.ok || (preparationMandat !== null && !preparationMandat.ok)) return
     setEnvoi(true)
     setEchec(null)
-    const resultat = await changerEtapeProjet(
-      exigerSupabase(),
-      affiche.projet,
-      preparation.passage,
-      affiche.bien,
-    )
+    const resultat =
+      preparationMandat === null
+        ? await changerEtapeProjet(
+            exigerSupabase(),
+            affiche.projet,
+            preparation.passage,
+            affiche.bien,
+          )
+        : await signerMandatDuProjet(
+            exigerSupabase(),
+            affiche.projet,
+            preparation.passage,
+            preparationMandat.valeurs,
+          )
     setEnvoi(false)
     if (!resultat.ok) {
       setEchec(`L'enregistrement a échoué. ${resultat.erreur.message}`)
@@ -76,8 +118,8 @@ export default function FenetrePassage({
     }
     notifier(
       'succes',
-      cible === 'mandat_signe'
-        ? 'Mandat signé : le projet est gagné'
+      versMandat
+        ? 'Mandat enregistré : le projet est gagné, le bien passe « En mandat »'
         : `Projet passé à l’étape « ${libelleEtape(cible)} »`,
     )
     onFait()
@@ -91,12 +133,16 @@ export default function FenetrePassage({
   return (
     <FenetreModale
       ouverte
-      titre={`Passer à « ${libelleEtape(cible)} »`}
+      titre={versMandat ? 'Mandat signé' : `Passer à « ${libelleEtape(cible)} »`}
       onFermer={onFermer}
       pied={
         <>
           <Bouton type="submit" form="passage-etape" pleineLargeur disabled={envoi}>
-            {envoi ? 'Enregistrement…' : 'Enregistrer et passer'}
+            {envoi
+              ? 'Enregistrement…'
+              : versMandat
+                ? 'Enregistrer le mandat'
+                : 'Enregistrer et passer'}
           </Bouton>
           <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
             Annuler
@@ -110,16 +156,24 @@ export default function FenetrePassage({
         className="flex flex-col gap-4"
         onSubmit={(evenement) => void enregistrer(evenement)}
       >
-        <p className="text-base text-encre">
-          Pour quitter{' '}
-          {franchies.map((etape, rang) => (
-            <span key={etape.valeur}>
-              {rang > 0 && (rang === franchies.length - 1 ? ' et ' : ', ')}« {etape.libelle} » (
-              {etape.critere.toLowerCase()})
-            </span>
-          ))}
-          , il manque {listeEnFrancais(sujets)}.
-        </p>
+        {versMandat && (
+          <p className="text-base text-encre">
+            Notez le mandat tel qu’il a été signé. Le bien passera « En mandat » et prendra son prix
+            ; la rédaction et le registre officiel restent hors du CRM.
+          </p>
+        )}
+        {manquantes.size > 0 && (
+          <p className="text-base text-encre">
+            Pour quitter{' '}
+            {franchies.map((etape, rang) => (
+              <span key={etape.valeur}>
+                {rang > 0 && (rang === franchies.length - 1 ? ' et ' : ', ')}« {etape.libelle} » (
+                {etape.critere.toLowerCase()})
+              </span>
+            ))}
+            , il manque {listeEnFrancais(sujets)}.
+          </p>
+        )}
         {echec !== null && <Message genre="erreur">{echec}</Message>}
 
         {manquantes.has('source') && (
@@ -212,34 +266,12 @@ export default function FenetrePassage({
           />
         )}
 
-        {manquantes.has('mandat_type') && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium text-encre">Type de mandat</legend>
-            <div className="flex flex-wrap gap-2">
-              {TYPES_MANDAT.map((type) => (
-                <Pastille
-                  key={type.valeur}
-                  choisie={saisie.mandatType === type.valeur}
-                  onClick={() => changer('mandatType', type.valeur)}
-                >
-                  {type.libelle}
-                </Pastille>
-              ))}
-            </div>
-            {erreurs.mandatType !== undefined && (
-              <p className="text-sm text-danger">{erreurs.mandatType}</p>
-            )}
-          </fieldset>
-        )}
-        {manquantes.has('mandat_le') && (
-          <ChampSaisie
-            libelle="Mandat signé le"
-            type="date"
-            max={aujourdhui}
-            value={saisie.mandatLe}
-            onChange={(evenement) => changer('mandatLe', evenement.target.value)}
-            erreur={erreurs.mandatLe}
-            aide="Le détail du mandat (numéro, prix, honoraires) viendra avec les mandats."
+        {versMandat && (
+          <ChampsMandat
+            brouillon={mandat}
+            erreurs={erreursMandat}
+            onChange={setMandat}
+            aujourdhui={aujourdhui}
           />
         )}
       </form>

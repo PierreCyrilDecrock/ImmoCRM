@@ -15,7 +15,7 @@ Ce tableau suit les 66 étapes du [plan de développement](plan-developpement.md
 | Interface — corrections de design n° 2 | 6 sur 6 | livrée (vérifiée par la recette D.8, 25/11/2026) |
 | Interface — page Apparence (hors plan) | 1 sur 1 | terminée, à vérifier |
 | Projet de test — remise à zéro et activité simulée (hors plan) | 1 sur 1 | terminée, à vérifier |
-| Version 2 — Les dossiers | 0 sur 11 | à faire |
+| Version 2 — Les dossiers | 1 sur 11 | en cours |
 | Version 3 — Le pilotage | 0 sur 8 | à faire |
 | Version 4 — Le confort | 0 sur 7 | à faire |
 
@@ -111,7 +111,7 @@ Demande du 08/12/2026, hors des 66 étapes du plan : pouvoir vider le projet de 
 
 | Étape | Intitulé | État | Date | Notes |
 | --- | --- | --- | --- | --- |
-| 2.1 | Mandats | à faire | | |
+| 2.1 | Mandats | terminée | 10/12/2026 | Le CRM suit la vie du mandat sans le rédiger. Tables `mandats` (projet, bien, type simple, exclusif ou semi-exclusif, numéro au registre saisi à la main, signature, début, durée, fin, reconduction, prix, honoraires en montant et en pourcentage à la charge du vendeur ou de l'acquéreur, signé hors établissement, état actif, expiré, résilié, vendu) et `mandats_avenants` (date, nature, ancien et nouveau prix, nouvelle fin). Passer un projet à « Mandat signé » ouvre la saisie du mandat ; une seule opération (`signer_mandat`) gagne le projet et crée le mandat ; le bien passe « En mandat » et son prix suit le mandat et ses avenants (historique des prix compris) ; vendu, il passe « Vendu » ; expiré ou résilié, « En veille ». Signé hors établissement : fin du délai de rétractation calculée (14 jours, prorogée au premier jour ouvrable) et bandeau orange « Diffusion bloquée » sur les fiches du bien, du projet et du mandat, levé seulement par « Demande expresse du vendeur ». Loi Hoguet vérifiée par la base : aucune visite sur un bien sans mandat actif avec numéro, type et dates, ni hors de ses dates, avec un message qui dit ce qui manque. Plus → Mandats : mandats en cours (fin et jours restants) et terminés ; fiche du mandat avec avenants, modification, prolongation, clôture. Mandats dans l'export d'un contact et l'export complet ; 2 mandats fictifs (dont un signé à domicile le jour même) et 4 dans l'activité simulée, les baisses de prix devenues des avenants ; la visite fictive porte sur un bien en mandat. 31 tests des calculs de dates, de rétractation et d'honoraires. Migration `0020_mandats` appliquée sur le projet de test (scénario complet vérifié en base, tests de sécurité « OK », 4 mandats fictifs ajoutés aux projets gagnés existants) ; projet réel : à appliquer avec votre accord. Règles de rétractation et de visite à faire valider par un juriste. |
 | 2.2 | Échéances de mandat et suivi du vendeur | à faire | | |
 | 2.3 | Transactions et pipeline transaction | à faire | | |
 | 2.4 | Échéancier et checklist de transaction | à faire | | |

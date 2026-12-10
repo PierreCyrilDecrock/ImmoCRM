@@ -616,6 +616,160 @@ export type Database = {
           },
         ]
       }
+      mandats: {
+        Row: {
+          archived_at: string | null
+          bien_id: string
+          created_at: string
+          date_debut: string | null
+          date_fin: string | null
+          date_signature: string
+          demande_expresse: boolean
+          demande_expresse_le: string | null
+          duree_mois: number | null
+          etat: string
+          etat_le: string | null
+          honoraires_charge: string
+          honoraires_montant: number | null
+          honoraires_pourcentage: number | null
+          hors_etablissement: boolean
+          id: string
+          notes: string
+          numero: string
+          prix_vente: number
+          projet_vendeur_id: string | null
+          reconduction: boolean
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          bien_id: string
+          created_at?: string
+          date_debut?: string | null
+          date_fin?: string | null
+          date_signature: string
+          demande_expresse?: boolean
+          demande_expresse_le?: string | null
+          duree_mois?: number | null
+          etat?: string
+          etat_le?: string | null
+          honoraires_charge?: string
+          honoraires_montant?: number | null
+          honoraires_pourcentage?: number | null
+          hors_etablissement?: boolean
+          id?: string
+          notes?: string
+          numero?: string
+          prix_vente: number
+          projet_vendeur_id?: string | null
+          reconduction?: boolean
+          type: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          bien_id?: string
+          created_at?: string
+          date_debut?: string | null
+          date_fin?: string | null
+          date_signature?: string
+          demande_expresse?: boolean
+          demande_expresse_le?: string | null
+          duree_mois?: number | null
+          etat?: string
+          etat_le?: string | null
+          honoraires_charge?: string
+          honoraires_montant?: number | null
+          honoraires_pourcentage?: number | null
+          hors_etablissement?: boolean
+          id?: string
+          notes?: string
+          numero?: string
+          prix_vente?: number
+          projet_vendeur_id?: string | null
+          reconduction?: boolean
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'mandats_bien_fk'
+            columns: ['user_id', 'bien_id']
+            isOneToOne: false
+            referencedRelation: 'biens'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'mandats_projet_vendeur_fk'
+            columns: ['user_id', 'projet_vendeur_id']
+            isOneToOne: false
+            referencedRelation: 'projets_vendeurs'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
+      mandats_avenants: {
+        Row: {
+          ancien_prix: number | null
+          ancienne_date_fin: string | null
+          archived_at: string | null
+          created_at: string
+          date_avenant: string
+          details: string
+          id: string
+          mandat_id: string
+          nature: string
+          nouveau_prix: number | null
+          nouvelle_date_fin: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ancien_prix?: number | null
+          ancienne_date_fin?: string | null
+          archived_at?: string | null
+          created_at?: string
+          date_avenant: string
+          details?: string
+          id?: string
+          mandat_id: string
+          nature: string
+          nouveau_prix?: number | null
+          nouvelle_date_fin?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          ancien_prix?: number | null
+          ancienne_date_fin?: string | null
+          archived_at?: string | null
+          created_at?: string
+          date_avenant?: string
+          details?: string
+          id?: string
+          mandat_id?: string
+          nature?: string
+          nouveau_prix?: number | null
+          nouvelle_date_fin?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'mandats_avenants_mandat_fk'
+            columns: ['user_id', 'mandat_id']
+            isOneToOne: false
+            referencedRelation: 'mandats'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       priorites_du_jour: {
         Row: {
           action_1: string
@@ -1352,6 +1506,57 @@ export type Database = {
           projet_id: string
           total: number
         }[]
+      }
+      signer_mandat: {
+        Args: {
+          p_date_debut?: string
+          p_date_fin?: string
+          p_date_signature: string
+          p_demande_expresse?: boolean
+          p_duree_mois?: number
+          p_honoraires_charge?: string
+          p_honoraires_montant?: number
+          p_honoraires_pourcentage?: number
+          p_hors_etablissement?: boolean
+          p_notes?: string
+          p_numero?: string
+          p_prix_vente: number
+          p_projet: string
+          p_reconduction?: boolean
+          p_type: string
+        }
+        Returns: {
+          archived_at: string | null
+          bien_id: string
+          created_at: string
+          date_debut: string | null
+          date_fin: string | null
+          date_signature: string
+          demande_expresse: boolean
+          demande_expresse_le: string | null
+          duree_mois: number | null
+          etat: string
+          etat_le: string | null
+          honoraires_charge: string
+          honoraires_montant: number | null
+          honoraires_pourcentage: number | null
+          hors_etablissement: boolean
+          id: string
+          notes: string
+          numero: string
+          prix_vente: number
+          projet_vendeur_id: string | null
+          reconduction: boolean
+          type: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'mandats'
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       sortir_projet_acquereur: {
         Args: {

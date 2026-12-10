@@ -1,6 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ajouterJours, dateDuJour } from './dates'
-import { creerPlusieurs, modifier, type Creation, type Ligne, type Resultat } from './donnees'
+import { ajouterJours, ajouterMois, dateDuJour } from './dates'
+import {
+  creer,
+  creerPlusieurs,
+  modifier,
+  type Creation,
+  type Ligne,
+  type Resultat,
+} from './donnees'
 import {
   CODE_POSTAL_FICTIF,
   telephoneFictif,
@@ -405,12 +412,6 @@ const MODELES_BIENS: readonly ModeleBien[] = [
 /** Nombre de biens du lot. */
 export const NOMBRE_BIENS_SIMULES = MODELES_BIENS.length
 
-/** Baisses de prix : rang du bien et nouveau prix (la base en garde l'historique). */
-const BAISSES_PRIX: readonly { bien: number; prix: number }[] = [
-  { bien: 11, prix: 315000 },
-  { bien: 13, prix: 239000 },
-]
-
 // ---------------------------------------------------------------------------
 // Le plan complet
 // ---------------------------------------------------------------------------
@@ -436,7 +437,16 @@ export type PlanActiviteSimulee = {
   contacts: Creation<'contacts'>[]
   biens: Creation<'biens'>[]
   proprietaires: { bien: number; contact: number }[]
-  baissesPrix: readonly { bien: number; prix: number }[]
+  /**
+   * Les mandats des projets gagnés (étape 2.1), par rang de bien. `numero` est complété à
+   * l'enregistrement pour rester unique si le lot est ajouté deux fois. `baisses` : avenants
+   * de baisse de prix (le mandat, puis le prix du bien et son historique, suivent).
+   */
+  mandats: {
+    bien: number
+    valeurs: Omit<Creation<'mandats'>, 'bien_id' | 'projet_vendeur_id'>
+    baisses: { le: string; prix: number }[]
+  }[]
   projetsVendeurs: {
     contact: number
     bien: number
@@ -1299,7 +1309,77 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
     contacts,
     biens,
     proprietaires,
-    baissesPrix: BAISSES_PRIX,
+    mandats: [
+      {
+        bien: 11,
+        valeurs: {
+          type: 'exclusif',
+          numero: 'SIMUL-011',
+          date_signature: jour(-45),
+          date_debut: jour(-45),
+          duree_mois: 3,
+          date_fin: ajouterMois(jour(-45), 3),
+          prix_vente: 329000,
+          honoraires_montant: 15000,
+          honoraires_pourcentage: 4.56,
+          notes: 'Mandat simulé.',
+        },
+        baisses: [{ le: jour(-10), prix: 315000 }],
+      },
+      {
+        bien: 12,
+        valeurs: {
+          type: 'exclusif',
+          numero: 'SIMUL-012',
+          date_signature: jour(-30),
+          date_debut: jour(-30),
+          duree_mois: 3,
+          date_fin: ajouterMois(jour(-30), 3),
+          prix_vente: 214000,
+          honoraires_montant: 10700,
+          honoraires_pourcentage: 5,
+          honoraires_charge: 'acquereur',
+        },
+        baisses: [],
+      },
+      {
+        // Signé chez le vendeur, qui a demandé par écrit une diffusion immédiate.
+        bien: 13,
+        valeurs: {
+          type: 'simple',
+          numero: 'SIMUL-013',
+          date_signature: jour(-12),
+          date_debut: jour(-12),
+          duree_mois: 3,
+          date_fin: ajouterMois(jour(-12), 3),
+          reconduction: true,
+          prix_vente: 249000,
+          honoraires_pourcentage: 5,
+          honoraires_montant: 12450,
+          hors_etablissement: true,
+          demande_expresse: true,
+          demande_expresse_le: jour(-12),
+        },
+        baisses: [{ le: jour(-3), prix: 239000 }],
+      },
+      {
+        bien: 16,
+        valeurs: {
+          type: 'exclusif',
+          numero: 'SIMUL-016',
+          date_signature: jour(-115),
+          date_debut: jour(-115),
+          duree_mois: 3,
+          date_fin: ajouterMois(jour(-115), 3),
+          prix_vente: 365000,
+          honoraires_montant: 16000,
+          honoraires_pourcentage: 4.38,
+          etat: 'vendu',
+          etat_le: jour(-40),
+        },
+        baisses: [],
+      },
+    ],
     projetsVendeurs,
     projetsAcquereurs,
     activites,
@@ -1379,11 +1459,6 @@ export async function enregistrerActiviteSimulee(
   if (!proprietaires.ok) return proprietaires
   lignes += proprietaires.donnees.length
 
-  for (const { bien, prix } of plan.baissesPrix) {
-    const baisse = await modifier(client, 'biens', ib[bien] ?? '', { prix })
-    if (!baisse.ok) return baisse
-  }
-
   const vendeurs = await creerPlusieurs(
     client,
     'projets_vendeurs',
@@ -1404,6 +1479,29 @@ export async function enregistrerActiviteSimulee(
   const projetVendeurDuBien = new Map(
     plan.projetsVendeurs.map(({ bien }, rang) => [bien, idsVendeurs.donnees[rang] ?? '']),
   )
+
+  // Les mandats des projets gagnés, puis leurs avenants de baisse de prix : le bien suit.
+  for (const { bien, valeurs, baisses } of plan.mandats) {
+    const bienId = ib[bien] ?? ''
+    const mandat = await creer(client, 'mandats', {
+      ...valeurs,
+      numero: `${valeurs.numero ?? ''}-${bienId.slice(0, 4).toUpperCase()}`,
+      bien_id: bienId,
+      projet_vendeur_id: projetVendeurDuBien.get(bien) ?? null,
+    })
+    if (!mandat.ok) return mandat
+    lignes += 1
+    for (const { le, prix } of baisses) {
+      const avenant = await creer(client, 'mandats_avenants', {
+        mandat_id: mandat.donnees.id,
+        nature: 'prix',
+        date_avenant: le,
+        nouveau_prix: prix,
+      })
+      if (!avenant.ok) return avenant
+      lignes += 1
+    }
+  }
 
   const acquereurs = await creerPlusieurs(
     client,

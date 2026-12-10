@@ -54,6 +54,7 @@ const MESSAGES_INTERNES = new Set([
   'Clôture impossible : état inconnu.',
   'Sortie inconnue.',
   'Choix contradictoire : une prochaine action et son refus.',
+  'Un mandat ne change pas de bien.',
 ])
 
 /**

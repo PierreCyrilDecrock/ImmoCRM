@@ -17,7 +17,8 @@ type Demande = { affiche: ProjetVendeurAffiche; cible: EtapeVendeur }
 /**
  * Change l'étape d'un projet, depuis le tableau (glisser-déposer) ou la fiche du projet.
  * Si le passage ne demande rien de plus (critères déjà remplis, retour en arrière), il est
- * enregistré aussitôt ; sinon une fenêtre demande les informations qui manquent.
+ * enregistré aussitôt ; sinon une fenêtre demande les informations qui manquent. Arriver à
+ * « Mandat signé » ouvre toujours la fenêtre, qui crée le mandat.
  * Renvoie `demander` et la fenêtre à placer dans la page.
  */
 export function useChangementEtape(onChangement: () => void): {
@@ -65,7 +66,9 @@ export function useChangementEtape(onChangement: () => void): {
       affiche.contact?.source ?? null,
       cible,
     )
-    if (manquantes.length === 0) void enregistrerDirectement({ affiche, cible })
+    // « Mandat signé » ouvre toujours la saisie du mandat (étape 2.1).
+    if (manquantes.length === 0 && cible !== 'mandat_signe')
+      void enregistrerDirectement({ affiche, cible })
     else setDemande({ affiche, cible })
   }
 
