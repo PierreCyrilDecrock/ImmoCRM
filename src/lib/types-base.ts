@@ -108,6 +108,40 @@ export type Database = {
           },
         ]
       }
+      agenda_flux: {
+        Row: {
+          adresse_site: string
+          created_at: string
+          derniere_lecture_le: string | null
+          id: string
+          jeton: string | null
+          jeton_cree_le: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adresse_site?: string
+          created_at?: string
+          derniere_lecture_le?: string | null
+          id?: string
+          jeton?: string | null
+          jeton_cree_le?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          adresse_site?: string
+          created_at?: string
+          derniere_lecture_le?: string | null
+          id?: string
+          jeton?: string | null
+          jeton_cree_le?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       appels_sans_accord: {
         Row: {
           archived_at: string | null
@@ -2011,6 +2045,25 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      couper_flux_agenda: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          adresse_site: string
+          created_at: string
+          derniere_lecture_le: string | null
+          id: string
+          jeton: string | null
+          jeton_cree_le: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'agenda_flux'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       creer_tache_automatique: {
         Args: {
           p_bien?: string
@@ -2159,6 +2212,7 @@ export type Database = {
         Args: { p_signature: string }
         Returns: string
       }
+      flux_agenda: { Args: { p_jeton: string }; Returns: Json }
       fusionner_contacts: {
         Args: { p_absorbe: string; p_garde: string; p_valeurs: Json }
         Returns: {
@@ -2456,6 +2510,25 @@ export type Database = {
           score: number
           total: number
         }[]
+      }
+      regenerer_jeton_agenda: {
+        Args: { p_adresse_site: string }
+        Returns: {
+          adresse_site: string
+          created_at: string
+          derniere_lecture_le: string | null
+          id: string
+          jeton: string | null
+          jeton_cree_le: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'agenda_flux'
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       regle_automatisation_connue: {
         Args: { p_regle: string }

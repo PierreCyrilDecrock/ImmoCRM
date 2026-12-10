@@ -68,6 +68,7 @@ export async function lireToutesLesPages(
  */
 export const LIBELLES_TABLES: Record<NomTable, string> = {
   activites: 'journal',
+  agenda_flux: "lien d'agenda",
   appels_sans_accord: 'appels sans accord',
   biens: 'biens',
   biens_photos: 'photos (références)',
@@ -92,9 +93,20 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   transactions_pieces: 'pièces des dossiers de vente',
 }
 
-/** Les tables exportées, dans l'ordre alphabétique : toutes celles que connaît l'application. */
+/**
+ * Tables laissées hors de l'export : le jeton secret du flux d'agenda n'a rien à faire dans
+ * un fichier qui circule (il se régénère en un geste dans Réglages).
+ */
+export const TABLES_NON_EXPORTEES: readonly NomTable[] = ['agenda_flux']
+
+/**
+ * Les tables exportées, dans l'ordre alphabétique : toutes celles que connaît l'application,
+ * sauf le lien d'agenda.
+ */
 export function tablesExportees(): NomTable[] {
-  return (Object.keys(TABLES) as NomTable[]).sort()
+  return (Object.keys(TABLES) as NomTable[])
+    .filter((table) => !TABLES_NON_EXPORTEES.includes(table))
+    .sort()
 }
 
 /** Avancement de l'export : la table en cours et le nombre de lignes déjà lues. */

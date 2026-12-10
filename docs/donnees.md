@@ -34,7 +34,7 @@ La procédure pas à pas est dans `.claude/skills/supabase/SKILL.md`.
 
 L'application n'envoie jamais ces cinq colonnes : la base les remplit. `archived_at` ne change que par les fonctions `archiver` et `restaurer`.
 
-Exceptions : une table qui n'a qu'une ligne par utilisateur (`reglages`), ou par utilisateur et par jour (`priorites_du_jour`), et ne s'archive pas n'a pas de colonne `archived_at` ; les photos (`biens_photos`) non plus, car elles se suppriment vraiment pour libérer la place.
+Exceptions : une table qui n'a qu'une ligne par utilisateur (`reglages`, `agenda_flux`), ou par utilisateur et par jour (`priorites_du_jour`), et ne s'archive pas n'a pas de colonne `archived_at` ; les photos (`biens_photos`) non plus, car elles se suppriment vraiment pour libérer la place.
 
 Nommage : tables et colonnes en français, sans accent, en minuscules avec des tirets bas (`projets_vendeurs`, `date_naissance`). Tables au pluriel. Les cinq colonnes communes gardent leur nom anglais, par habitude de l'outil.
 
@@ -518,6 +518,23 @@ Le CRM **prépare les messages ; il n'envoie jamais rien** (migration `0030_mode
 **Écrans.** Fiche Contact, onglet Activité : « Écrire un message » (le prochain rendez-vous du contact et son bien remplissent les variables). Fenêtre d'une tâche liée à un contact : « Écrire le message », avec le modèle adapté annoncé. Quand le message fait la tâche (avis de valeur, avis client, recommandation, nouvelles, proposition), « Consigner et faire la tâche » ouvre la boucle de relance préremplie (type et texte) : une seule activité au journal, et la suite se prévoit ; « Consigner seulement » ne touche pas à la tâche (confirmation d'une visite à venir). Page du compte rendu au vendeur : le texte préparé suit le modèle « Compte rendu au vendeur » (texte d'origine s'il a été retiré). Réglages → Modèles de messages (`#/plus/reglages/modeles`) : liste, création, modification avec insertion des variables et aperçu sur un contact fictif, retour au texte conseillé, retrait. La table figure dans l'export complet.
 
 Code : `src/features/messages/` (`modeles.ts` testé, `messages.ts`, `FenetreMessage.tsx`).
+
+### Synchronisation de l'agenda
+
+**Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).
+
+| Élément | Rôle |
+| --- | --- |
+| `src/features/agenda/ics.ts` | Fabrique les fichiers iCalendar (`.ics`, RFC 5545) : en-tête, fuseau `Europe/Paris` avec ses règles d'heure d'été (l'heure de la base, celle de Paris, est écrite telle quelle : l'agenda la place juste l'été comme l'hiver), un événement par rendez-vous (`UID` = identifiant de la tâche, `SEQUENCE` qui grandit à chaque modification), lignes pliées à 75 octets. Durée absente : 30 minutes (comme l'écran Aujourd'hui). Aucun import : le fichier est **copié à l'identique** dans `supabase/functions/agenda/ics.ts`, et un test échoue si les deux diffèrent |
+| « Ajouter à mon agenda » (`BoutonAgenda.tsx`) | Fichier `.ics` d'un rendez-vous (tâche avec une heure), fabriqué dans l'appareil : titre, début et fin, lieu (le lieu saisi, sinon l'adresse du bien, sinon celle du contact), lien vers la fiche du bien, sinon du contact, sinon la page Tâches. Fenêtre d'une tâche à faire avec une heure ; ligne dépliée d'un rendez-vous de l'écran Aujourd'hui |
+| Table `agenda_flux` (migrations `0031_agenda`, `0032_agenda_droits_du_compte`) | Une ligne par compte : `jeton` (64 caractères hexadécimaux ; vide : flux coupé), `jeton_cree_le`, `adresse_site` (pour les liens vers les fiches), `derniere_lecture_le` (dernière lecture par un agenda, à 5 minutes près). Le déclencheur `agenda_flux_tirer_jeton` **tire lui-même tout nouveau jeton** (256 bits, `gen_random_bytes`), quelle que soit la valeur envoyée : personne ne peut en choisir un. Laissée **hors de l'export complet** (`TABLES_NON_EXPORTEES`) |
+| Fonctions `regenerer_jeton_agenda(adresse_site)`, `couper_flux_agenda()` | Droits du compte connecté. Régénérer rend l'ancien lien inutilisable aussitôt ; couper les rend tous inutilisables |
+| Fonction `flux_agenda(jeton)` | Réservée au rôle `service_role` (ni visiteur ni compte connecté) : les rendez-vous du compte dont le jeton est donné, des 30 derniers jours et à venir, ni annulés ni archivés (2 000 au plus), avec **le strict nécessaire** : titre, catégorie, date, heure, durée, lieu, lien. Ni motif, ni téléphone, ni courriel, ni note. Jeton inconnu : `null` |
+| Fonction Supabase (Edge Function) `agenda` | `https://<projet>.supabase.co/functions/v1/agenda/<jeton>.ics`, déployée **sans vérification de session** (`verify_jwt` désactivé : un agenda ne sait envoyer aucun identifiant ; le jeton est la protection). Appelle `flux_agenda` avec la clé que Supabase lui fournit (`SUPABASE_SECRET_KEYS`, sinon l'ancienne `SUPABASE_SERVICE_ROLE_KEY`) : aucun secret dans le dépôt. Répond `text/calendar` (200), 404 sans dire pourquoi pour un jeton inconnu, régénéré ou coupé, 405 pour autre chose qu'une lecture. Code : `supabase/functions/agenda/` |
+
+Offre gratuite (vérifiée dans la documentation de Supabase le 10/12/2026) : 500 000 appels de fonction par mois et 100 fonctions par projet ; un agenda qui se relit toutes les heures en fait environ 750 par mois.
+
+Après une modification de `ics.ts` ou de la fonction : recopier `src/features/agenda/ics.ts` dans `supabase/functions/agenda/`, puis redéployer la fonction `agenda` (connecteur Supabase, `deploy_edge_function`, `verify_jwt` à faux) sur le projet de test, et sur le projet réel avec l'accord de l'utilisateur.
 
 ### Consentement et RGPD des contacts
 
