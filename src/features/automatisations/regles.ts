@@ -1,0 +1,312 @@
+/**
+ * Le catalogue des automatisations (étape 2.6). Principe du cadrage : le CRM automatise la
+ * création de tâches et de rappels, jamais l'envoi d'un message sans validation.
+ *
+ * Une règle = un déclencheur, et ce qu'il produit : des tâches (la plupart), une proposition
+ * à valider (la relance suivante), des alertes (fin de mandat) ou une liste de revue (contacts
+ * sans prochaine action). La base applique les règles qui créent des tâches (migrations 0025
+ * et 0026) avec les mêmes identifiants, les mêmes délais conseillés et les mêmes clés de
+ * déclenchement que `moteur.ts`, qui les décrit et les teste.
+ */
+
+/** Identifiant d'une règle, identique dans la base (`taches.automatisation`). */
+export type IdRegle =
+  | 'relance_suivante'
+  | 'estimation_realisee'
+  | 'visite_terminee'
+  | 'checklist_mise_en_vente'
+  | 'compte_rendu_vendeur'
+  | 'alertes_mandat'
+  | 'echeancier_compromis'
+  | 'acte_signe'
+  | 'revue_sans_action'
+
+/** Ce que produit la règle. */
+export type EffetRegle = 'taches' | 'proposition' | 'alertes' | 'liste'
+
+/** Un délai réglable : en jours (ou en mois) après le déclencheur, ou avant une échéance. */
+export type DefinitionDelai = {
+  cle: string
+  libelle: string
+  defaut: number
+  min: number
+  max: number
+  unite: 'jours' | 'mois'
+}
+
+export type Regle = {
+  id: IdRegle
+  nom: string
+  /** Le déclencheur, en une phrase. */
+  declencheur: string
+  /** Ce qui est créé, en une phrase. */
+  action: string
+  effet: EffetRegle
+  delais: readonly DefinitionDelai[]
+  /** Ce qui ne se règle pas ici, et pourquoi. */
+  remarque?: string
+}
+
+const jours = (cle: string, libelle: string, defaut: number, min = 0, max = 365) => ({
+  cle,
+  libelle,
+  defaut,
+  min,
+  max,
+  unite: 'jours' as const,
+})
+
+/** Les règles, dans l'ordre de la vie d'un dossier. */
+export const REGLES: readonly Regle[] = [
+  {
+    id: 'relance_suivante',
+    nom: 'Relance suivante',
+    declencheur: 'Une tâche liée à un contact est cochée.',
+    action:
+      'La prochaine relance est proposée à la date que donne la température du contact ; vous la validez ou la changez.',
+    effet: 'proposition',
+    delais: [],
+    remarque: 'Les délais par température se règlent dans « Rythme des relances », ci-dessous.',
+  },
+  {
+    id: 'estimation_realisee',
+    nom: 'Estimation réalisée',
+    declencheur:
+      'Une tâche d’estimation est cochée, ou une estimation du jour est notée au journal.',
+    action: 'Deux tâches : envoyer l’avis de valeur, puis rappeler le vendeur.',
+    effet: 'taches',
+    delais: [
+      jours('avis_valeur', 'Envoi de l’avis de valeur', 2, 0, 30),
+      jours('rappel_vendeur', 'Rappel du vendeur', 7, 0, 60),
+    ],
+  },
+  {
+    id: 'visite_terminee',
+    nom: 'Visite terminée',
+    declencheur: 'Une tâche de visite est cochée.',
+    action:
+      'Deux tâches : recueillir le compte rendu à chaud (le compte rendu saisi la clôt), puis rappeler l’acquéreur.',
+    effet: 'taches',
+    delais: [
+      jours('compte_rendu', 'Compte rendu à chaud', 0, 0, 7),
+      jours('rappel_acquereur', 'Rappel de l’acquéreur', 1, 0, 30),
+    ],
+  },
+  {
+    id: 'checklist_mise_en_vente',
+    nom: 'Checklist de mise en vente',
+    declencheur: 'Un mandat est signé.',
+    action:
+      'Une tâche par ligne datée de la checklist : diagnostics, photos, annonce, panneau, diffusion.',
+    effet: 'taches',
+    delais: [],
+    remarque: 'Les lignes et leurs délais se règlent dans le modèle « Mise en vente » (Réglages).',
+  },
+  {
+    id: 'compte_rendu_vendeur',
+    nom: 'Compte rendu au vendeur',
+    declencheur: 'Un mandat est actif.',
+    action:
+      'Une tâche « Compte rendu au vendeur » à intervalle régulier, avec le texte préparé à l’ouverture.',
+    effet: 'taches',
+    delais: [jours('frequence', 'Fréquence', 15, 7, 60)],
+  },
+  {
+    id: 'alertes_mandat',
+    nom: 'Mandat proche de son terme',
+    declencheur: 'Un mandat actif approche de sa date de fin.',
+    action:
+      'Une alerte sur l’écran Aujourd’hui, à deux paliers : renouveler, renégocier le prix ou clôturer.',
+    effet: 'alertes',
+    delais: [
+      jours('premiere', 'Première alerte, jours avant la fin', 30, 2, 120),
+      jours('seconde', 'Seconde alerte, jours avant la fin', 15, 1, 60),
+    ],
+  },
+  {
+    id: 'echeancier_compromis',
+    nom: 'Échéancier du compromis',
+    declencheur: 'Un compromis est signé.',
+    action:
+      'L’échéancier du dossier et une tâche par échéance : rétractation, dépôt du prêt, accord de prêt, acte.',
+    effet: 'taches',
+    delais: [
+      jours('depot_pret', 'Dépôt de la demande de prêt', 10, 1, 60),
+      jours('obtention_pret', 'Obtention du prêt', 45, 30, 120),
+      jours('acte', 'Signature de l’acte', 90, 30, 365),
+    ],
+    remarque:
+      'Jours après le compromis. Le délai de rétractation de l’acquéreur (10 jours) est fixé par la loi.',
+  },
+  {
+    id: 'acte_signe',
+    nom: 'Acte signé',
+    declencheur: 'L’acte authentique est signé.',
+    action:
+      'Pour le vendeur et l’acquéreur : demande d’avis client, demande de recommandation, nouvelles, appel à la date anniversaire. Ils passent en veille client.',
+    effet: 'taches',
+    delais: [
+      jours('avis_client', 'Demande d’avis client', 7, 0, 60),
+      jours('recommandation', 'Demande de recommandation', 30, 0, 120),
+      {
+        cle: 'nouvelles',
+        libelle: 'Prise de nouvelles',
+        defaut: 6,
+        min: 1,
+        max: 11,
+        unite: 'mois',
+      },
+    ],
+    remarque: 'L’appel d’anniversaire tombe un an après l’acte.',
+  },
+  {
+    id: 'revue_sans_action',
+    nom: 'Contacts sans prochaine action',
+    declencheur: 'Un contact n’a plus aucune tâche à faire.',
+    action:
+      'Il est signalé sur l’écran Aujourd’hui et listé dans Contacts, onglet « Sans prochaine action », pour la revue du vendredi.',
+    effet: 'liste',
+    delais: [],
+  },
+]
+
+export const IDS_REGLES: readonly IdRegle[] = REGLES.map((regle) => regle.id)
+
+export function regle(id: IdRegle): Regle {
+  const trouvee = REGLES.find((r) => r.id === id)
+  if (trouvee === undefined) throw new Error(`Règle inconnue : ${id}`)
+  return trouvee
+}
+
+export function estIdRegle(valeur: unknown): valeur is IdRegle {
+  return typeof valeur === 'string' && (IDS_REGLES as readonly string[]).includes(valeur)
+}
+
+/** Le nom d'une règle, pour la mention portée par une tâche ; `null` si elle est inconnue. */
+export function nomRegle(id: string | null): string | null {
+  return estIdRegle(id) ? regle(id).nom : null
+}
+
+// ---------------------------------------------------------------------------
+// Réglages
+// ---------------------------------------------------------------------------
+
+export type ReglageRegle = { active: boolean; delais: Record<string, number> }
+export type ReglagesAutomatisations = Record<IdRegle, ReglageRegle>
+
+function reglageParDefaut(r: Regle): ReglageRegle {
+  return {
+    active: true,
+    delais: Object.fromEntries(r.delais.map((delai) => [delai.cle, delai.defaut])),
+  }
+}
+
+export const AUTOMATISATIONS_PAR_DEFAUT: ReglagesAutomatisations = Object.fromEntries(
+  REGLES.map((r) => [r.id, reglageParDefaut(r)]),
+) as ReglagesAutomatisations
+
+function estObjet(valeur: unknown): valeur is Record<string, unknown> {
+  return typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur)
+}
+
+function delaiAccepte(definition: DefinitionDelai, valeur: unknown): valeur is number {
+  return (
+    typeof valeur === 'number' &&
+    Number.isInteger(valeur) &&
+    valeur >= definition.min &&
+    valeur <= definition.max
+  )
+}
+
+/**
+ * Les réglages tels que l'application les utilise, depuis la colonne `reglages.automatisations`.
+ * Ce qui manque ou n'est pas lisible reprend la valeur conseillée : une règle est active par
+ * défaut.
+ */
+export function lireAutomatisations(colonne: unknown): ReglagesAutomatisations {
+  const brut = estObjet(colonne) ? colonne : {}
+  const lus = REGLES.map((r): [IdRegle, ReglageRegle] => {
+    const entree = brut[r.id]
+    const contenu = estObjet(entree) ? entree : {}
+    const delais = estObjet(contenu.delais) ? contenu.delais : {}
+    return [
+      r.id,
+      {
+        active: contenu.active !== false,
+        delais: Object.fromEntries(
+          r.delais.map((d) => [d.cle, delaiAccepte(d, delais[d.cle]) ? delais[d.cle] : d.defaut]),
+        ) as Record<string, number>,
+      },
+    ]
+  })
+  return Object.fromEntries(lus) as ReglagesAutomatisations
+}
+
+/**
+ * Ce qui est enregistré dans la base : seules les différences avec les valeurs conseillées,
+ * pour qu'un délai conseillé changé plus tard s'applique à qui ne l'a pas modifié.
+ */
+export function versColonneAutomatisations(
+  reglages: ReglagesAutomatisations,
+): Record<string, { active?: boolean; delais?: Record<string, number> }> {
+  const colonne: Record<string, { active?: boolean; delais?: Record<string, number> }> = {}
+  for (const r of REGLES) {
+    const reglage = reglages[r.id]
+    const delais = Object.fromEntries(
+      r.delais
+        .filter((d) => reglage.delais[d.cle] !== d.defaut)
+        .map((d) => [d.cle, reglage.delais[d.cle] ?? d.defaut]),
+    )
+    const entree: { active?: boolean; delais?: Record<string, number> } = {}
+    if (!reglage.active) entree.active = false
+    if (Object.keys(delais).length > 0) entree.delais = delais
+    if (Object.keys(entree).length > 0) colonne[r.id] = entree
+  }
+  return colonne
+}
+
+export type ErreursAutomatisations = Partial<Record<IdRegle, Record<string, string>>>
+
+/** Vérifie les délais saisis. Renvoie les erreurs par règle et par délai (vide : tout va bien). */
+export function validerAutomatisations(reglages: ReglagesAutomatisations): ErreursAutomatisations {
+  const erreurs: ErreursAutomatisations = {}
+  const noter = (id: IdRegle, cle: string, message: string) => {
+    erreurs[id] = { ...erreurs[id], [cle]: message }
+  }
+  for (const r of REGLES) {
+    for (const d of r.delais) {
+      if (!delaiAccepte(d, r.id in reglages ? reglages[r.id].delais[d.cle] : undefined)) {
+        const unite = d.unite === 'mois' ? 'mois' : 'jours'
+        noter(r.id, d.cle, `Un nombre entier de ${d.min} à ${d.max} ${unite}.`)
+      }
+    }
+  }
+  const alertes = reglages.alertes_mandat.delais
+  const premiere = alertes.premiere ?? 30
+  const seconde = alertes.seconde ?? 15
+  if (erreurs.alertes_mandat === undefined && seconde >= premiere) {
+    noter(
+      'alertes_mandat',
+      'seconde',
+      'La seconde alerte vient après la première : moins de jours.',
+    )
+  }
+  return erreurs
+}
+
+/** Vrai si les deux réglages sont identiques. */
+export function memesAutomatisations(
+  a: ReglagesAutomatisations,
+  b: ReglagesAutomatisations,
+): boolean {
+  return (
+    JSON.stringify(versColonneAutomatisations(a)) === JSON.stringify(versColonneAutomatisations(b))
+  )
+}
+
+/** « 2 jours », « le jour même », « 6 mois ». */
+export function libelleDuree(nombre: number, unite: 'jours' | 'mois'): string {
+  if (unite === 'mois') return `${nombre} mois`
+  if (nombre === 0) return 'le jour même'
+  return nombre === 1 ? '1 jour' : `${nombre} jours`
+}

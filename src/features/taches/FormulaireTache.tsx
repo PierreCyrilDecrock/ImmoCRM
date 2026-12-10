@@ -13,6 +13,7 @@ import type { Contact } from '../contacts/contacts'
 import ChoixLiens from '../liens/ChoixLiens'
 import type { LienProjet } from '../liens/lien-projet'
 import AutreCreation from '../saisie/AutreCreation'
+import { nomRegle } from '../automatisations/regles'
 import { useActionsTache } from './actions-tache'
 import { libelleVue, REPORTS, vueDe } from './echeances'
 import { RECURRENCES, type Recurrence } from './recurrence'
@@ -210,6 +211,12 @@ export default function FormulaireTache({
         {existante !== null && !aFaire && (
           <Message genre="info">
             {libelleEtatTache(existante.etat)} le {formaterDate(existante.cloturee_le)}.
+          </Message>
+        )}
+        {existante !== null && nomRegle(existante.automatisation) !== null && (
+          <Message genre="info">
+            Créée automatiquement par la règle « {nomRegle(existante.automatisation)} ». Elle se
+            modifie comme une autre ; la règle se règle dans Réglages → Automatisations.
           </Message>
         )}
         {echec !== null && <Message genre="erreur">{echec}</Message>}

@@ -23,6 +23,8 @@ import {
   type CategorieTache,
   type Tache,
 } from '../taches/taches'
+import { planifier } from '../automatisations/moteur'
+import { nomRegle, type IdRegle, type ReglagesAutomatisations } from '../automatisations/regles'
 import { proposerRelance, type DelaisRelance } from './delais'
 
 /**
@@ -63,8 +65,66 @@ export function titreRappelVisite(contact: Contact): string {
   return `Rappeler ${nomComplet(contact)} après la visite`.slice(0, LONGUEURS_MAX_TACHE.titre)
 }
 
-/** Une action déjà prévue pour le contact une fois la tâche close. */
-export type SuitePrevue = { titre: string; echeance: string; serie: boolean }
+/**
+ * Une action déjà prévue pour le contact une fois la tâche close. `regle` : elle sera créée
+ * par une automatisation au moment de l'enregistrement (rappel après une visite, avis de
+ * valeur après une estimation).
+ */
+export type SuitePrevue = { titre: string; echeance: string; serie: boolean; regle?: string }
+
+/**
+ * Ce que les automatisations créeront en clôturant la tâche (estimation, visite) : la tâche la
+ * plus proche, hors demande de compte rendu à chaud (le compte rendu saisi ici la clôt).
+ * `null` si la règle est désactivée ou ne concerne pas la tâche.
+ */
+export function suiteAutomatique(
+  tache: Tache,
+  reglages: ReglagesAutomatisations,
+  aujourdhui: string,
+): SuitePrevue | null {
+  const creees =
+    tache.categorie === 'estimation'
+      ? planifier(
+          {
+            genre: 'estimation_realisee',
+            jour: aujourdhui,
+            contactId: tache.contact_id,
+            bienId: tache.bien_id,
+            projetVendeurId: tache.projet_vendeur_id,
+          },
+          reglages,
+          aujourdhui,
+        )
+      : tache.categorie === 'visite'
+        ? planifier(
+            {
+              genre: 'visite_terminee',
+              tacheId: tache.id,
+              contactId: tache.contact_id,
+              bienId: tache.bien_id,
+              projetVendeurId: tache.projet_vendeur_id,
+              projetAcquereurId: tache.projet_acquereur_id,
+            },
+            reglages,
+            aujourdhui,
+          ).filter((creee) => !creee.cle.endsWith(':compte_rendu'))
+        : []
+  const premiere = [...creees].sort((a, b) => a.echeance.localeCompare(b.echeance))[0]
+  if (premiere === undefined) return null
+  return {
+    titre: premiere.titre,
+    echeance: premiere.echeance,
+    serie: false,
+    regle: nomRegle(premiere.regle) ?? undefined,
+  }
+}
+
+/** La plus proche de deux suites, l'une ou l'autre pouvant manquer. */
+export function plusProcheSuite(a: SuitePrevue | null, b: SuitePrevue | null): SuitePrevue | null {
+  if (a === null) return b
+  if (b === null) return a
+  return b.echeance < a.echeance ? b : a
+}
 
 /**
  * Ce qui restera prévu pour le contact quand la tâche sera faite : l'occurrence suivante
@@ -147,8 +207,15 @@ function temperatureConnue(valeur: string | null): Temperature | '' {
 export function brouillonBoucle(
   tache: Tache,
   contact: Contact,
-  contexte: { aujourdhui: string; delais: DelaisRelance; suite: SuitePrevue | null },
+  contexte: {
+    aujourdhui: string
+    delais: DelaisRelance
+    suite: SuitePrevue | null
+    /** Règle « Relance suivante » active (par défaut) : la date est proposée. */
+    relanceProposee?: boolean
+  },
 ): BrouillonBoucle {
+  const proposee = contexte.relanceProposee ?? true
   const temperature = temperatureConnue(contact.temperature)
   const visite = tache.categorie === 'visite'
   return {
@@ -160,9 +227,12 @@ export function brouillonBoucle(
     // Après une visite : rappeler l'acquéreur dès le lendemain, quelle que soit sa température.
     titre: visite ? titreRappelVisite(contact) : titreRelance(contact),
     categorie: 'relance',
+    // Règle « Relance suivante » désactivée : pas de date proposée, elle se choisit.
     echeance: visite
       ? ajouterJours(contexte.aujourdhui, JOURS_RAPPEL_APRES_VISITE)
-      : proposerRelance(contexte.aujourdhui, temperature || null, contexte.delais).echeance,
+      : proposee
+        ? proposerRelance(contexte.aujourdhui, temperature || null, contexte.delais).echeance
+        : '',
     heure: '',
     motif: '',
     visite: COMPTE_RENDU_VISITE_VIDE,
@@ -180,7 +250,13 @@ export type ParametresBoucle = Database['public']['Functions']['boucler_tache'][
  */
 export function preparerBoucle(
   brouillon: BrouillonBoucle,
-  contexte: { tache: Tache; contact: Contact; aujourdhui: string; suite: SuitePrevue | null },
+  contexte: {
+    tache: Tache
+    contact: Contact
+    aujourdhui: string
+    suite: SuitePrevue | null
+    relanceProposee?: boolean
+  },
 ): { ok: true; parametres: ParametresBoucle } | { ok: false; erreurs: ErreursBoucle } {
   const { tache, contact, aujourdhui, suite } = contexte
   const erreurs: ErreursBoucle = {}
@@ -211,6 +287,7 @@ export function preparerBoucle(
   if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }
 
   const serie = suivanteDeSerie(tache, aujourdhui)
+  const regle = regleDeLaRelance(brouillon, contexte)
   const visite = colonnesVisite(brouillon.type, brouillon.visite)
   const temperature =
     brouillon.temperature !== '' && brouillon.temperature !== contact.temperature
@@ -236,6 +313,7 @@ export function preparerBoucle(
             p_prochaine_echeance: brouillon.echeance,
             ...(heure === '' ? {} : { p_prochaine_heure: heure }),
             p_prochaine_motif: brouillon.motif.trim().slice(0, LONGUEURS_MAX_TACHE.motif),
+            ...(regle === null ? {} : { p_prochaine_automatisation: regle }),
           }
         : {}),
       ...(temperature === undefined ? {} : { p_temperature: temperature }),
@@ -251,6 +329,18 @@ export function preparerBoucle(
         : {}),
     },
   }
+}
+
+/**
+ * La règle à mentionner sur la prochaine action : « Relance suivante » quand la relance
+ * proposée par la règle (titre « Relancer … ») est gardée et que la règle est active.
+ */
+export function regleDeLaRelance(
+  brouillon: BrouillonBoucle,
+  contexte: { contact: Contact; relanceProposee?: boolean },
+): IdRegle | null {
+  if (brouillon.mode !== 'planifier' || contexte.relanceProposee === false) return null
+  return brouillon.titre.trim() === titreRelance(contexte.contact) ? 'relance_suivante' : null
 }
 
 /** Les paramètres de la réaction au bien visité ; rien si elle reste inchangée. */

@@ -1,6 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { enregistrerUnique, lister, type Ligne, type Resultat } from '../../lib/donnees'
 import { lireApparenceCompte, versColonne, type ApparenceCompte } from '../apparence/themes'
+import {
+  AUTOMATISATIONS_PAR_DEFAUT,
+  lireAutomatisations,
+  versColonneAutomatisations,
+  type ReglagesAutomatisations,
+} from '../automatisations/regles'
 import { DELAIS_PAR_DEFAUT, delaisLisibles, type DelaisRelance } from '../relances/delais'
 
 /** Les réglages modifiables par l'utilisateur. */
@@ -14,6 +20,8 @@ export type Reglages = {
    * RSAC, réseau). Vide : aucune annonce ne peut être dite « prête ».
    */
   mention_agent_commercial: string
+  /** Réglages Automatisations : chaque règle active ou non, et ses délais. */
+  automatisations: ReglagesAutomatisations
 }
 
 /** Dates des sauvegardes, en lecture seule ici (voir `noterExport`). */
@@ -29,6 +37,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   nom_affiche: '',
   delais_relance: DELAIS_PAR_DEFAUT,
   mention_agent_commercial: '',
+  automatisations: AUTOMATISATIONS_PAR_DEFAUT,
 }
 
 export const LONGUEUR_MAX_NOM_AFFICHE = 80
@@ -62,6 +71,7 @@ function depuisLigne(ligne: Partial<Ligne<'reglages'>>): Reglages {
       veille: ligne.relance_veille,
     }),
     mention_agent_commercial: ligne.mention_agent_commercial ?? '',
+    automatisations: lireAutomatisations(ligne.automatisations),
   }
 }
 
@@ -132,8 +142,11 @@ export async function enregistrerReglages(
   client: SupabaseClient,
   reglages: Partial<Reglages>,
 ): Promise<Resultat<Reglages>> {
-  const { nom_affiche, delais_relance, mention_agent_commercial } = reglages
+  const { nom_affiche, delais_relance, mention_agent_commercial, automatisations } = reglages
   const valeurs = {
+    ...(automatisations === undefined
+      ? {}
+      : { automatisations: versColonneAutomatisations(automatisations) }),
     ...(nom_affiche === undefined ? {} : { nom_affiche: nom_affiche.trim() }),
     ...(mention_agent_commercial === undefined
       ? {}

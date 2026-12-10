@@ -120,7 +120,14 @@ export type NomFonction = keyof FonctionsBase
  */
 export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   accepter_offre: { ecrit: true },
+  automatisation_active: { ecrit: false },
+  automatisation_delai: { ecrit: false },
+  automatisations_lisibles: { ecrit: false },
+  automatiser_acte: { ecrit: true },
+  automatiser_estimation: { ecrit: true },
+  automatiser_visite: { ecrit: true },
   boucler_tache: { ecrit: true },
+  creer_tache_automatique: { ecrit: true },
   cloturer_tache: { ecrit: true },
   dernieres_activites: { ecrit: false },
   dimanche_de_paques: { ecrit: false },
@@ -150,6 +157,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   planifier_tache_echeance: { ecrit: true },
   planifier_visite: { ecrit: true },
   projets_sans_activite: { ecrit: false },
+  regle_automatisation_connue: { ecrit: false },
   retablir_modele_checklist: { ecrit: true },
   sortir_projet_acquereur: { ecrit: true },
   signer_mandat: { ecrit: true },

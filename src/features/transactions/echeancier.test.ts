@@ -74,6 +74,23 @@ describe('echeancierPropose', () => {
     ])
   })
 
+  it('suit les délais réglés dans Automatisations, la rétractation restant légale', () => {
+    const proposees = echeancierPropose(transactionEssai({ compromis_le: AUJOURDHUI }), {
+      depotPret: 15,
+      obtentionPret: 60,
+      acte: 120,
+    })
+    expect(proposees.map((e) => e.date)).toEqual([
+      '2026-12-21',
+      // 15 jours : vendredi 25 décembre (Noël), reporté au lundi 28.
+      '2026-12-28',
+      // 60 jours : mardi 8 février.
+      '2027-02-08',
+      // 120 jours : vendredi 9 avril.
+      '2027-04-09',
+    ])
+  })
+
   it('reprend la date limite du prêt et la date d’acte déjà notées', () => {
     const proposees = echeancierPropose(
       transactionEssai({

@@ -26,6 +26,7 @@ import {
   type Contact,
   type Temperature,
 } from '../contacts/contacts'
+import { AUTOMATISATIONS_PAR_DEFAUT } from '../automatisations/regles'
 import { lireReglages } from '../reglages/reglages'
 import { libelleJour } from '../taches/echeances'
 import {
@@ -38,9 +39,11 @@ import {
 import {
   bouclerTache,
   brouillonBoucle,
+  plusProcheSuite,
   preparerBoucle,
   reactionBienRetenue,
   RESULTATS_RELANCE,
+  suiteAutomatique,
   suitePrevue,
   visiteDeProjetAcquereur,
   type BrouillonBoucle,
@@ -67,7 +70,8 @@ type Props = {
 
 /** Ce que la troisième étape attend : les délais des réglages et ce qui reste prévu. */
 type Contexte =
-  { phase: 'chargement' } | { phase: 'pret'; delais: DelaisRelance; suite: SuitePrevue | null }
+  | { phase: 'chargement' }
+  | { phase: 'pret'; delais: DelaisRelance; suite: SuitePrevue | null; relanceProposee: boolean }
 
 /** Les types proposés pour ce qui a été fait (une note n'est pas un échange). */
 const TYPES_FAITS = TYPES_ACTIVITE.filter((option) => option.valeur !== 'note')
@@ -130,11 +134,19 @@ export default function BoucleRelance({
     ]).then(([reglages, taches]) => {
       if (!actif) return
       const delais = reglages.ok ? reglages.donnees.delais_relance : DELAIS_PAR_DEFAUT
+      const automatisations = reglages.ok
+        ? reglages.donnees.automatisations
+        : AUTOMATISATIONS_PAR_DEFAUT
+      const relanceProposee = automatisations.relance_suivante.active
       const autres = taches.ok ? taches.donnees.map((affichee) => affichee.tache) : []
-      const suite = suitePrevue(tache, autres, aujourdhui)
-      const depart = brouillonBoucle(tache, contact, { aujourdhui, delais, suite })
+      // La suite déjà prévue, ou celle que les automatisations créeront (visite, estimation).
+      const suite = plusProcheSuite(
+        suitePrevue(tache, autres, aujourdhui),
+        suiteAutomatique(tache, automatisations, aujourdhui),
+      )
+      const depart = brouillonBoucle(tache, contact, { aujourdhui, delais, suite, relanceProposee })
       setBrouillon((actuel) => ({ ...actuel, mode: depart.mode, echeance: depart.echeance }))
-      setContexte({ phase: 'pret', delais, suite })
+      setContexte({ phase: 'pret', delais, suite, relanceProposee })
     })
     return () => {
       actif = false
@@ -160,7 +172,13 @@ export default function BoucleRelance({
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
     if (contexte.phase !== 'pret') return
-    const preparation = preparerBoucle(brouillon, { tache, contact, aujourdhui, suite })
+    const preparation = preparerBoucle(brouillon, {
+      tache,
+      contact,
+      aujourdhui,
+      suite,
+      relanceProposee: contexte.relanceProposee,
+    })
     setErreurs(preparation.ok ? {} : preparation.erreurs)
     if (!preparation.ok) return
     setEnvoi(true)
@@ -352,8 +370,10 @@ export default function BoucleRelance({
           ) : brouillon.mode === 'deja_prevue' && suite !== null ? (
             <div className="flex flex-col gap-2">
               <Message genre="info">
-                Déjà prévu : {suite.titre}, {libelleJour(suite.echeance, aujourdhui).toLowerCase()}
-                {suite.serie ? ' (tâche qui se répète)' : ''}.
+                {suite.regle === undefined ? 'Déjà prévu' : 'Prévu automatiquement'} : {suite.titre}
+                , {libelleJour(suite.echeance, aujourdhui).toLowerCase()}
+                {suite.serie ? ' (tâche qui se répète)' : ''}
+                {suite.regle === undefined ? '' : ` (règle « ${suite.regle} »)`}.
               </Message>
               <div className="-ml-2 self-start">
                 <Bouton

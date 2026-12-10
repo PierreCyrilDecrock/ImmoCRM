@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Bouton from '../../components/Bouton'
 import ChampSaisie from '../../components/ChampSaisie'
 import FenetreModale from '../../components/FenetreModale'
@@ -6,7 +6,9 @@ import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour, estDateValide, formaterDate } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
-import { echeancierPropose } from './echeancier'
+import { delaisEcheancier } from '../automatisations/moteur'
+import { lireReglages } from '../reglages/reglages'
+import { DELAIS_ECHEANCIER, echeancierPropose } from './echeancier'
 import {
   brouillonPassage,
   informationsManquantes,
@@ -45,16 +47,32 @@ export default function FenetrePassageTransaction({
   const [erreurs, setErreurs] = useState<ErreursPassage>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  // Les délais réglés (Réglages → Automatisations) ; les conseillés tant qu'ils ne sont pas lus.
+  const [delais, setDelais] = useState<ReturnType<typeof delaisEcheancier>>(DELAIS_ECHEANCIER)
+  const aLire = manquantes.includes('compromis')
+  useEffect(() => {
+    if (!aLire) return
+    let actif = true
+    void lireReglages(exigerSupabase()).then((resultat) => {
+      if (actif && resultat.ok) setDelais(delaisEcheancier(resultat.donnees.automatisations))
+    })
+    return () => {
+      actif = false
+    }
+  }, [aLire])
   // L'échéancier qui sera créé, d'après les dates saisies (seulement si elles sont lisibles).
   const apercu =
     manquantes.includes('compromis') && estDateValide(saisie.compromisLe)
-      ? echeancierPropose({
-          compromis_le: saisie.compromisLe,
-          notification_le: estDateValide(saisie.notificationLe) ? saisie.notificationLe : null,
-          sans_pret: transaction.sans_pret,
-          pret_limite_le: estDateValide(saisie.pretLimiteLe) ? saisie.pretLimiteLe : null,
-          acte_prevu_le: transaction.acte_prevu_le,
-        })
+      ? echeancierPropose(
+          {
+            compromis_le: saisie.compromisLe,
+            notification_le: estDateValide(saisie.notificationLe) ? saisie.notificationLe : null,
+            sans_pret: transaction.sans_pret,
+            pret_limite_le: estDateValide(saisie.pretLimiteLe) ? saisie.pretLimiteLe : null,
+            acte_prevu_le: transaction.acte_prevu_le,
+          },
+          delais,
+        )
       : []
   const changer = <C extends keyof BrouillonPassage>(champ: C, valeur: BrouillonPassage[C]) =>
     setSaisie((actuelle) => ({ ...actuelle, [champ]: valeur }))
