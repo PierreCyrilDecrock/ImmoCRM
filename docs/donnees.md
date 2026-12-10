@@ -284,7 +284,7 @@ Les deux fonctions s'exécutent avec les droits du compte connecté : les règle
 
 **Contacts actifs sans prochaine action** (alerte) : fiches non archivées, sans tâche à faire, et dont l'absence de prochaine action n'a pas été confirmée dans la boucle de relance (une absence confirmée est un choix, pas un oubli). Le lien « Voir la liste » ouvre la vue « Sans prochaine action » de la page Contacts, qui, elle, montre aussi les absences confirmées.
 
-**Version 2.** Les alertes sont rangées par genre (`Alerte`, `GroupeAlertes`) : les échéances de mandat et les conditions suspensives des transactions s'y ajouteront comme deux nouveaux genres, avec leur ligne dans `LigneAlerte`.
+**Version 2.** Les alertes sont rangées par genre (`Alerte`, `GroupeAlertes`), chacun avec sa ligne dans `LigneAlerte` : échéances de mandat et vendeurs sans nouvelles (étape 2.2), échéances des ventes (étape 2.4).
 
 ### Projets vendeurs et pipeline vendeur
 
@@ -416,6 +416,27 @@ Une **transaction** est le dossier d'une vente, de l'offre acceptée à l'encais
 **Écrans.** Pipelines → onglet **Transactions** : cinq colonnes (Offre acceptée, Compromis, Financement, Acte, Honoraires), cartes avec le bien, les parties (« Vendeur → Acquéreur »), le prix, les honoraires et la prochaine échéance ; vues « Vendues » et « Annulées ». Fiche d'une transaction (`#/pipelines/transactions/<id>`) : frise des étapes, échéance, dossier (dates clés, rétractation, financement), parties et notaires ; « Modifier », « Honoraires encaissés… », « Annuler la vente… » (avant l'acte, avec motif). Rubrique **Offres** sur la fiche d'un projet d'achat (onglet Biens proposés, et « Nouvelle offre… » aux visites) et sur la fiche d'un bien (onglet Projets) : saisir, refuser, contre-proposer, accepter. Les offres et les ventes figurent dans l'export d'un contact et dans l'export complet ; la fusion de deux fiches transfère leur rôle de notaire.
 
 Code : `src/features/transactions/` ; page `src/pages/FicheTransaction.tsx`.
+
+### Échéancier et pièces du dossier de vente
+
+Le CRM **suit les délais et les pièces du dossier ; il ne rédige rien** (migration `0023_echeancier_transaction`). Les délais sont **à faire valider par un juriste**.
+
+| Élément | Contenu |
+| --- | --- |
+| Table `transactions_echeances` | Vente (obligatoire, supprimée avec elle), `nature` (`retractation`, `depot_pret`, `obtention_pret`, `condition_suspensive`, `acte`), `libelle` (200 caractères au plus), `echeance_le`, `faite_le` (vide : à tenir), `note`. Une seule échéance active de chaque nature, sauf les conditions suspensives (saisie libre, autant qu'il faut). Retirer une échéance l'archive |
+| Table `transactions_pieces` | Vente, `rang`, `libelle`, `detail` (pourquoi la pièce), `vigilance` (pièce d'identité d'une partie), `recue_le` (vide : attendue), `note`. Retirer une pièce l'archive |
+| Colonnes de `transactions` | `vigilance_fonds_le` et `vigilance_fonds_note` : la case « vigilance sur l'origine des fonds effectuée », avec sa date et ce qui a été vérifié |
+| Colonne `taches.transaction_echeance_id` | La tâche d'une échéance (catégorie administratif, priorité haute pour la rétractation, le prêt et l'acte), liée à l'acquéreur, au bien et au projet d'achat |
+| Génération | À l'ouverture d'une vente, la checklist (`modele_pieces_transaction`, selon le type de bien, le type secondaire, la copropriété, la nature d'un commerce et le financement). À la signature du compromis, l'échéancier : rétractation de l'acquéreur, dépôt de la demande de prêt (10 jours après le compromis), obtention du prêt (date limite notée, sinon 45 jours), acte (date prévue, sinon 90 jours) ; les dates calculées vont au premier jour ouvrable (`jour_ouvrable`, `est_jour_non_ouvre` : week-end et onze jours fériés, Pâques calculé). Sans prêt : ni dépôt ni obtention |
+| Tâches | Chaque échéance à tenir d'une vente en cours a sa tâche, à sa date. Modifier l'échéance déplace et renomme la tâche ; la tenir fait la tâche ; la retirer l'annule. Faire la tâche note l'échéance tenue, ce jour-là. Une vente annulée, vendue ou archivée annule les tâches restantes |
+| Synchronisation avec la vente | La date d'obtention du prêt et celle de l'acte sont les mêmes sur la vente (`pret_limite_le`, `acte_prevu_le`) et dans l'échéancier, dans les deux sens. L'accord de prêt tient l'échéance du prêt ; l'acte signé tient celle de l'acte ; le passage au financement tient la rétractation (délai purgé) ; « sans prêt » retire les échéances du prêt |
+| Fonction `transactions_echeances_proches` | Échéances à tenir des ventes en cours, à 7 jours ou moins ou dépassées, les plus proches d'abord, avec l'acquéreur et le bien (bloc Alertes) |
+
+**Calculs** (`src/features/transactions/echeancier.ts`, testés) : délais proposés (`DELAIS_ECHEANCIER`, les mêmes que la base) et échéancier proposé, jour ouvrable, état d'une échéance (faite, en retard, proche à 7 jours, à venir) et sa phrase, prochaine échéance d'après l'échéancier, chronologie du dossier (dates clés et échéances : fait, en retard, à venir), avancement des pièces, pièces d'identité manquantes, validation des saisies (échéance, pièce, vigilance).
+
+**Écrans.** Fiche d'une transaction : **Chronologie du dossier** (frise verticale, trait « Aujourd'hui »), **Échéancier** (chaque ligne avec son état ; la toucher ouvre l'échéance : libellé, date, « Fait » et sa date, note, « Retirer de l'échéancier » ; « Ajouter une condition suspensive »), **Pièces du dossier** (reçues sur attendues ; en tête, la vigilance sur l'origine des fonds et les pièces d'identité qui manquent ; cocher une pièce la note reçue aujourd'hui ; toucher son nom ouvre la pièce ; « Ajouter une pièce »). La prochaine échéance de la frise vient de l'échéancier. La fenêtre « Passer à Compromis » montre l'échéancier qui sera créé. Bloc Alertes d'Aujourd'hui : « Échéances des ventes », la ligne mène à la vente, Appeler (l'acquéreur) à côté. Les deux tables figurent dans l'export complet.
+
+Code : `src/features/transactions/echeancier.ts`, `dossier.ts`, `ChronologieVente.tsx`, `EcheancierVente.tsx`, `PiecesVente.tsx`.
 
 ### Consentement et RGPD des contacts
 

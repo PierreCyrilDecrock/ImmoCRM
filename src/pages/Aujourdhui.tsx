@@ -528,7 +528,7 @@ export default function Aujourdhui() {
             vide={{
               titre: 'Aucune alerte.',
               texte:
-                'Vos données sont exportées, aucun mandat n’arrive à échéance, chaque vendeur a des nouvelles, chaque projet avance et chaque contact a sa prochaine action.',
+                'Vos données sont exportées, aucune échéance de vente n’approche, aucun mandat n’arrive à échéance, chaque vendeur a des nouvelles, chaque projet avance et chaque contact a sa prochaine action.',
             }}
           >
             {alertes?.ok && (
@@ -570,6 +570,14 @@ export default function Aujourdhui() {
                         total={groupe.total}
                         vers="/plus/mandats"
                         libelle="Ouvrir les mandats"
+                      />
+                    )}
+                    {groupe.cle === 'echeance_vente' && (
+                      <VoirTout
+                        affiches={groupe.alertes.length}
+                        total={groupe.total}
+                        vers="/pipelines"
+                        libelle="Ouvrir les ventes"
                       />
                     )}
                     {groupe.cle === 'projet_sans_activite' && (

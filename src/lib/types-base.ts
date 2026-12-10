@@ -1260,6 +1260,7 @@ export type Database = {
           recurrence_ancre: string | null
           recurrence_rang: number
           titre: string
+          transaction_echeance_id: string | null
           updated_at: string
           user_id: string
         }
@@ -1286,6 +1287,7 @@ export type Database = {
           recurrence_ancre?: string | null
           recurrence_rang?: number
           titre: string
+          transaction_echeance_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -1311,6 +1313,7 @@ export type Database = {
           recurrence_ancre?: string | null
           recurrence_rang?: number
           titre?: string
+          transaction_echeance_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -1350,6 +1353,13 @@ export type Database = {
             referencedRelation: 'projets_vendeurs'
             referencedColumns: ['user_id', 'id']
           },
+          {
+            foreignKeyName: 'taches_transaction_echeance_fk'
+            columns: ['user_id', 'transaction_echeance_id']
+            isOneToOne: false
+            referencedRelation: 'transactions_echeances'
+            referencedColumns: ['user_id', 'id']
+          },
         ]
       }
       transactions: {
@@ -1386,6 +1396,8 @@ export type Database = {
           sans_pret: boolean
           updated_at: string
           user_id: string
+          vigilance_fonds_le: string | null
+          vigilance_fonds_note: string
         }
         ComputedFields: never
         Insert: {
@@ -1421,6 +1433,8 @@ export type Database = {
           sans_pret?: boolean
           updated_at?: string
           user_id?: string
+          vigilance_fonds_le?: string | null
+          vigilance_fonds_note?: string
         }
         Update: {
           accord_pret_le?: string | null
@@ -1455,6 +1469,8 @@ export type Database = {
           sans_pret?: boolean
           updated_at?: string
           user_id?: string
+          vigilance_fonds_le?: string | null
+          vigilance_fonds_note?: string
         }
         Relationships: [
           {
@@ -1508,6 +1524,111 @@ export type Database = {
           },
         ]
       }
+      transactions_echeances: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          echeance_le: string
+          faite_le: string | null
+          id: string
+          libelle: string
+          nature: string
+          note: string
+          transaction_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          echeance_le: string
+          faite_le?: string | null
+          id?: string
+          libelle: string
+          nature: string
+          note?: string
+          transaction_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          echeance_le?: string
+          faite_le?: string | null
+          id?: string
+          libelle?: string
+          nature?: string
+          note?: string
+          transaction_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'transactions_echeances_transaction_fk'
+            columns: ['user_id', 'transaction_id']
+            isOneToOne: false
+            referencedRelation: 'transactions'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
+      transactions_pieces: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          detail: string
+          id: string
+          libelle: string
+          note: string
+          rang: number
+          recue_le: string | null
+          transaction_id: string
+          updated_at: string
+          user_id: string
+          vigilance: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          detail?: string
+          id?: string
+          libelle: string
+          note?: string
+          rang?: number
+          recue_le?: string | null
+          transaction_id: string
+          updated_at?: string
+          user_id?: string
+          vigilance?: boolean
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          detail?: string
+          id?: string
+          libelle?: string
+          note?: string
+          rang?: number
+          recue_le?: string | null
+          transaction_id?: string
+          updated_at?: string
+          user_id?: string
+          vigilance?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'transactions_pieces_transaction_fk'
+            columns: ['user_id', 'transaction_id']
+            isOneToOne: false
+            referencedRelation: 'transactions'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1556,6 +1677,8 @@ export type Database = {
           sans_pret: boolean
           updated_at: string
           user_id: string
+          vigilance_fonds_le: string | null
+          vigilance_fonds_note: string
         }[]
         SetofOptions: {
           from: '*'
@@ -1608,6 +1731,7 @@ export type Database = {
           recurrence_ancre: string | null
           recurrence_rang: number
           titre: string
+          transaction_echeance_id: string | null
           updated_at: string
           user_id: string
         }[]
@@ -1647,6 +1771,7 @@ export type Database = {
           recurrence_ancre: string | null
           recurrence_rang: number
           titre: string
+          transaction_echeance_id: string | null
           updated_at: string
           user_id: string
         }[]
@@ -1687,6 +1812,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      dimanche_de_paques: { Args: { p_annee: number }; Returns: string }
       doublons_contact: {
         Args: {
           p_courriels: string[]
@@ -1775,6 +1901,7 @@ export type Database = {
           photos: number
         }[]
       }
+      est_jour_non_ouvre: { Args: { p_jour: string }; Returns: boolean }
       etiquettes_contacts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1829,6 +1956,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      generer_echeancier_transaction: {
+        Args: { p_transaction: string }
+        Returns: undefined
+      }
+      generer_pieces_transaction: {
+        Args: { p_transaction: string }
+        Returns: undefined
+      }
+      jour_ouvrable: { Args: { p_jour: string }; Returns: string }
       mandats_a_echeance: {
         Args: { p_aujourdhui?: string; p_limite?: number }
         Returns: {
@@ -1854,6 +1990,25 @@ export type Database = {
           total: number
         }[]
       }
+      modele_pieces_transaction: {
+        Args: {
+          p_categorie: string
+          p_commerce_nature: string
+          p_copropriete: boolean
+          p_sans_pret: boolean
+          p_type: string
+        }
+        Returns: {
+          detail: string
+          libelle: string
+          rang: number
+          vigilance: boolean
+        }[]
+      }
+      motif_echeance_transaction: {
+        Args: { p_nature: string }
+        Returns: string
+      }
       normaliser_recherche: { Args: { texte: string }; Returns: string }
       ordonner_photos_bien: {
         Args: { p_bien_id: string; p_ids: string[] }
@@ -1861,6 +2016,10 @@ export type Database = {
       }
       planifier_compte_rendu_vendeur: {
         Args: { p_echeance: string; p_mandat: string }
+        Returns: undefined
+      }
+      planifier_tache_echeance: {
+        Args: { p_echeance: string }
         Returns: undefined
       }
       planifier_visite: {
@@ -1896,6 +2055,7 @@ export type Database = {
           recurrence_ancre: string | null
           recurrence_rang: number
           titre: string
+          transaction_echeance_id: string | null
           updated_at: string
           user_id: string
         }[]
@@ -2002,6 +2162,7 @@ export type Database = {
           recurrence_ancre: string | null
           recurrence_rang: number
           titre: string
+          transaction_echeance_id: string | null
           updated_at: string
           user_id: string
         }[]
@@ -2046,6 +2207,7 @@ export type Database = {
           recurrence_ancre: string | null
           recurrence_rang: number
           titre: string
+          transaction_echeance_id: string | null
           updated_at: string
           user_id: string
         }[]
@@ -2059,6 +2221,20 @@ export type Database = {
       supprimer_contact_definitivement: {
         Args: { p_id: string }
         Returns: number
+      }
+      transactions_echeances_proches: {
+        Args: { p_aujourdhui?: string; p_jours?: number; p_limite?: number }
+        Returns: {
+          bien_id: string
+          contact_id: string
+          echeance_id: string
+          echeance_le: string
+          jours: number
+          libelle: string
+          nature: string
+          total: number
+          transaction_id: string
+        }[]
       }
       vider_donnees_test: { Args: Record<PropertyKey, never>; Returns: number }
     }

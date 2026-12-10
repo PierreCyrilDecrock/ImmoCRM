@@ -19,6 +19,7 @@ import { lireReglagesEtSauvegardes, type DatesSauvegarde } from '../reglages/reg
 import { exportARappeler, joursDepuisExport } from '../sauvegarde/rappel-export'
 import { fichesDe, lireFiches, type AvecLiens, type FichesLues } from '../liens/fiches-liees'
 import type { Tache, TacheAffichee } from '../taches/taches'
+import { JOURS_ECHEANCE_PROCHE } from '../transactions/echeancier'
 import {
   assembler,
   conditionsAgenda,
@@ -75,9 +76,23 @@ export type VendeurSansNouvelles = {
 }
 
 /**
- * Une alerte. Chaque genre a son affichage. L'étape 2.4 ajoutera les conditions
- * suspensives des transactions.
+ * Une échéance du dossier d'une vente en cours (rétractation, prêt, condition suspensive,
+ * acte) à 7 jours ou moins, ou dépassée.
  */
+export type EcheanceVenteProche = {
+  echeanceId: string
+  transactionId: string
+  nature: string
+  libelle: string
+  echeanceLe: string
+  /** Jours avant l'échéance ; négatif si elle est dépassée. */
+  jours: number
+  /** L'acquéreur principal de la vente. */
+  contact: Contact | null
+  bien: Bien | null
+}
+
+/** Une alerte. Chaque genre a son affichage. */
 export type Alerte =
   | {
       genre: 'export_a_faire'
@@ -95,6 +110,7 @@ export type Alerte =
   | { genre: 'projet_sans_activite'; cle: string; projet: ProjetCalme }
   | { genre: 'mandat_echeance'; cle: string; echeance: MandatAEcheance }
   | { genre: 'vendeur_sans_nouvelles'; cle: string; suivi: VendeurSansNouvelles }
+  | { genre: 'echeance_vente'; cle: string; echeance: EcheanceVenteProche }
 
 /** Un groupe d'alertes du même genre, avec son nombre total. */
 export type GroupeAlertes = {
@@ -172,6 +188,18 @@ type LigneSansNouvelles = {
   total: number
 }
 
+type LigneEcheanceVente = {
+  echeance_id: string
+  transaction_id: string
+  nature: string
+  libelle: string
+  echeance_le: string
+  jours: number
+  bien_id: string | null
+  contact_id: string | null
+  total: number
+}
+
 /** Réunit deux parties lues (en retard, d'aujourd'hui) en un bloc, si les deux ont réussi. */
 function reunir<L>(
   parties: readonly Resultat<PageLignes<L>>[],
@@ -205,6 +233,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     faitesDuJour,
     echeances,
     sansNouvelles,
+    echeancesVentes,
   ] = await Promise.all([
     lireTaches(client, conditionsAgenda(aujourdhui), LIMITES.agenda),
     lireTaches(client, conditionsRelances('en_retard', aujourdhui), LIMITES.relances),
@@ -253,6 +282,11 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       p_jours: JOURS_SANS_NOUVELLES,
       p_limite: LIMITES.vendeursSansNouvelles,
     }),
+    appeler(client, 'transactions_echeances_proches', {
+      p_aujourdhui: aujourdhui,
+      p_jours: JOURS_ECHEANCE_PROCHE,
+      p_limite: LIMITES.echeancesVentes,
+    }),
   ])
   const sauvegardes = reglages.ok ? reglages.donnees.sauvegardes : null
   const nomAffiche = reglages.ok ? reglages.donnees.reglages.nom_affiche : ''
@@ -263,6 +297,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
   const lignesCalmes: LigneProjetCalme[] = calmes.ok ? calmes.donnees : []
   const lignesEcheances: LigneEcheance[] = echeances.ok ? echeances.donnees : []
   const lignesSansNouvelles: LigneSansNouvelles[] = sansNouvelles.ok ? sansNouvelles.donnees : []
+  const lignesEcheancesVentes: LigneEcheanceVente[] = echeancesVentes.ok
+    ? echeancesVentes.donnees
+    : []
 
   // Seconde vague : les fiches liées à toutes ces lignes, et la dernière activité des
   // contacts à relancer et des contacts sans prochaine action.
@@ -273,6 +310,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     ...lignesCalmes,
     ...lignesEcheances,
     ...lignesSansNouvelles,
+    ...lignesEcheancesVentes,
     ...(demandes.ok
       ? demandes.donnees.lignes.map((p) => ({
           contact_id: p.contact_id,
@@ -339,6 +377,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       dernieres.ok ? (id) => !derniereDe.has(id) : () => undefined,
       calmes.ok ? { ok: true, donnees: lignesCalmes } : calmes,
       suiviMandats(echeances, mandatsAEcheance, sansNouvelles, lues),
+      echeancesVentes.ok
+        ? { ok: true, donnees: groupeEcheancesVentes(lignesEcheancesVentes, lues) }
+        : echeancesVentes,
       lues,
       // Si les réglages n'ont pas pu être lus, le rappel est simplement omis.
       sauvegardes,
@@ -373,9 +414,34 @@ function avecFiches<L>(
   }
 }
 
+/** Les échéances proches ou dépassées des ventes en cours, en un groupe d'alertes. */
+function groupeEcheancesVentes(
+  lignes: readonly LigneEcheanceVente[],
+  fiches: FichesLues,
+): GroupeAlertes {
+  return {
+    cle: 'echeance_vente',
+    titre: 'Échéances des ventes',
+    total: lignes[0]?.total ?? 0,
+    alertes: lignes.map((ligne) => ({
+      genre: 'echeance_vente',
+      cle: `vente-${ligne.echeance_id}`,
+      echeance: {
+        echeanceId: ligne.echeance_id,
+        transactionId: ligne.transaction_id,
+        nature: ligne.nature,
+        libelle: ligne.libelle,
+        echeanceLe: ligne.echeance_le,
+        jours: ligne.jours,
+        ...fichesDe(ligne, fiches),
+      },
+    })),
+  }
+}
+
 /**
  * Les groupes d'alertes, dans l'ordre d'importance : la sauvegarde des données (le fichier
- * clients est l'actif principal), les mandats qui arrivent à échéance, les vendeurs sans
+ * clients est l'actif principal), les échéances des ventes (délais du compromis), les mandats qui arrivent à échéance, les vendeurs sans
  * nouvelles, les projets en cours qui s'endorment, puis les contacts sans prochaine action. Un groupe vide n'apparaît pas.
  */
 /** Les alertes des mandats : échéances, puis vendeurs sans nouvelles. */
@@ -437,6 +503,7 @@ function construireAlertes(
   jamaisContacte: (id: string) => boolean | undefined,
   calmes: Resultat<LigneProjetCalme[]>,
   mandats: Resultat<GroupeAlertes[]>,
+  ventes: Resultat<GroupeAlertes>,
   fiches: FichesLues,
   sauvegardes: DatesSauvegarde | null,
   aujourdhui: string,
@@ -444,6 +511,7 @@ function construireAlertes(
   if (!sansAction.ok) return sansAction
   if (!calmes.ok) return calmes
   if (!mandats.ok) return mandats
+  if (!ventes.ok) return ventes
   const rappelExport =
     sauvegardes !== null && exportARappeler(sauvegardes.dernier_export_le, aujourdhui)
   const groupes: GroupeAlertes[] = [
@@ -461,6 +529,7 @@ function construireAlertes(
           ]
         : [],
     },
+    ventes.donnees,
     ...mandats.donnees,
     {
       cle: 'projet_sans_activite',

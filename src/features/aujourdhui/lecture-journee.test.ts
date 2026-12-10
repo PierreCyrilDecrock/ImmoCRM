@@ -46,6 +46,12 @@ describe('lireJournee', () => {
       'mandats_sans_nouvelles',
       { p_aujourdhui: '2026-11-17', p_jours: 15, p_limite: LIMITES.vendeursSansNouvelles },
     ])
+    // Les échéances des ventes (étape 2.4) : à 7 jours ou moins, ou dépassées.
+    expect(appels).toContainEqual([
+      'rpc',
+      'transactions_echeances_proches',
+      { p_aujourdhui: '2026-11-17', p_jours: 7, p_limite: LIMITES.echeancesVentes },
+    ])
   })
 
   it('ne rappelle pas d’exporter quand le dernier export est récent', async () => {

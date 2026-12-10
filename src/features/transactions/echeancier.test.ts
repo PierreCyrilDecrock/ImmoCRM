@@ -1,0 +1,373 @@
+import { describe, expect, it } from 'vitest'
+import {
+  avancementPieces,
+  brouillonEcheance,
+  chronologieDossier,
+  DELAIS_ECHEANCIER,
+  echeancierPropose,
+  identitesManquantes,
+  jourOuvrable,
+  phraseEcheanceProche,
+  phraseStatutEcheance,
+  preparerEcheance,
+  preparerPiece,
+  preparerVigilance,
+  prochaineEcheanceDossier,
+  rangSuivant,
+  statutEcheance,
+  trierEcheances,
+  type EcheanceVente,
+} from './echeancier'
+import { transactionEssai } from './transaction-essai'
+
+// Jeudi 10 décembre 2026.
+const AUJOURDHUI = '2026-12-10'
+
+function echeance(valeurs: Partial<EcheanceVente> = {}): EcheanceVente {
+  return {
+    id: 'e1',
+    user_id: 'u',
+    created_at: '2026-12-10T10:00:00Z',
+    updated_at: '2026-12-10T10:00:00Z',
+    archived_at: null,
+    transaction_id: 't1',
+    nature: 'depot_pret',
+    libelle: 'Dépôt de la demande de prêt',
+    echeance_le: '2026-12-21',
+    faite_le: null,
+    note: '',
+    ...valeurs,
+  }
+}
+
+describe('jourOuvrable', () => {
+  it('garde un jour ouvrable', () => {
+    expect(jourOuvrable('2026-12-10')).toBe('2026-12-10')
+  })
+  it('reporte un dimanche au lundi', () => {
+    expect(jourOuvrable('2026-12-20')).toBe('2026-12-21')
+  })
+  it('saute Noël et le week-end qui suit', () => {
+    expect(jourOuvrable('2026-12-25')).toBe('2026-12-28')
+  })
+  it('saute le lundi de Pâques', () => {
+    // Pâques 2027 : dimanche 28 mars.
+    expect(jourOuvrable('2027-03-29')).toBe('2027-03-30')
+  })
+})
+
+describe('echeancierPropose', () => {
+  it('un compromis signé aujourd’hui donne toutes les échéances aux bonnes dates', () => {
+    const proposees = echeancierPropose(transactionEssai({ compromis_le: AUJOURDHUI }))
+    expect(proposees).toEqual([
+      // 10 jours : dimanche 20 décembre, prorogé au lundi 21.
+      {
+        nature: 'retractation',
+        libelle: 'Fin du délai de rétractation de l’acquéreur',
+        date: '2026-12-21',
+      },
+      { nature: 'depot_pret', libelle: 'Dépôt de la demande de prêt', date: '2026-12-21' },
+      // 45 jours : dimanche 24 janvier, reporté au lundi 25.
+      { nature: 'obtention_pret', libelle: 'Obtention du prêt', date: '2027-01-25' },
+      // 90 jours : mercredi 10 mars.
+      { nature: 'acte', libelle: 'Signature de l’acte', date: '2027-03-10' },
+    ])
+  })
+
+  it('reprend la date limite du prêt et la date d’acte déjà notées', () => {
+    const proposees = echeancierPropose(
+      transactionEssai({
+        compromis_le: AUJOURDHUI,
+        pret_limite_le: '2027-02-06',
+        acte_prevu_le: '2027-03-20',
+      }),
+    )
+    expect(proposees.find((e) => e.nature === 'obtention_pret')?.date).toBe('2027-02-06')
+    expect(proposees.find((e) => e.nature === 'acte')?.date).toBe('2027-03-20')
+  })
+
+  it('part de la notification pour la rétractation', () => {
+    const proposees = echeancierPropose(
+      transactionEssai({ compromis_le: AUJOURDHUI, notification_le: '2026-12-14' }),
+    )
+    expect(proposees[0]?.date).toBe('2026-12-24')
+    // Le dépôt du prêt, lui, part du compromis.
+    expect(proposees[1]?.date).toBe('2026-12-21')
+  })
+
+  it('sans prêt, ni dépôt ni obtention', () => {
+    const proposees = echeancierPropose(
+      transactionEssai({ compromis_le: AUJOURDHUI, sans_pret: true }),
+    )
+    expect(proposees.map((e) => e.nature)).toEqual(['retractation', 'acte'])
+  })
+
+  it('rien tant que le compromis n’est pas signé', () => {
+    expect(echeancierPropose(transactionEssai())).toEqual([])
+  })
+
+  it('garde les délais d’usage', () => {
+    expect(DELAIS_ECHEANCIER).toEqual({ depotPret: 10, obtentionPret: 45, acte: 90 })
+  })
+})
+
+describe('statutEcheance et phraseStatutEcheance', () => {
+  it('une échéance tenue est faite', () => {
+    const tenue = echeance({ faite_le: '2026-12-09' })
+    expect(statutEcheance(tenue, AUJOURDHUI)).toBe('faite')
+    expect(phraseStatutEcheance(tenue, AUJOURDHUI)).toBe('Fait le 9 décembre 2026')
+  })
+  it('une échéance à 3 jours est proche', () => {
+    const proche = echeance({ echeance_le: '2026-12-13' })
+    expect(statutEcheance(proche, AUJOURDHUI)).toBe('proche')
+    expect(phraseStatutEcheance(proche, AUJOURDHUI)).toBe('Dans 3 jours')
+  })
+  it('à 7 jours, encore proche ; à 8, à venir', () => {
+    expect(statutEcheance(echeance({ echeance_le: '2026-12-17' }), AUJOURDHUI)).toBe('proche')
+    expect(statutEcheance(echeance({ echeance_le: '2026-12-18' }), AUJOURDHUI)).toBe('a_venir')
+    expect(phraseStatutEcheance(echeance({ echeance_le: '2026-12-18' }), AUJOURDHUI)).toBe(
+      'À venir',
+    )
+  })
+  it('une date passée non tenue est en retard', () => {
+    const retard = echeance({ echeance_le: '2026-12-09' })
+    expect(statutEcheance(retard, AUJOURDHUI)).toBe('en_retard')
+    expect(phraseStatutEcheance(retard, AUJOURDHUI)).toBe('En retard de 1 jour')
+    expect(phraseStatutEcheance(echeance({ echeance_le: '2026-12-07' }), AUJOURDHUI)).toBe(
+      'En retard de 3 jours',
+    )
+  })
+  it('aujourd’hui et demain', () => {
+    expect(phraseStatutEcheance(echeance({ echeance_le: AUJOURDHUI }), AUJOURDHUI)).toBe(
+      'Aujourd’hui',
+    )
+    expect(phraseStatutEcheance(echeance({ echeance_le: '2026-12-11' }), AUJOURDHUI)).toBe('Demain')
+  })
+})
+
+describe('phraseEcheanceProche', () => {
+  it('dit l’écart en mots', () => {
+    expect(phraseEcheanceProche(3)).toBe('Dans 3 jours')
+    expect(phraseEcheanceProche(1)).toBe('Demain')
+    expect(phraseEcheanceProche(0)).toBe('Aujourd’hui')
+    expect(phraseEcheanceProche(-1)).toBe('Dépassée depuis hier')
+    expect(phraseEcheanceProche(-4)).toBe('Dépassée depuis 4 jours')
+  })
+})
+
+describe('prochaineEcheanceDossier', () => {
+  it('prend la plus ancienne non tenue, retard compris', () => {
+    expect(
+      prochaineEcheanceDossier([
+        echeance({ libelle: 'Rétractation', echeance_le: '2026-12-08', faite_le: '2026-12-09' }),
+        echeance({ libelle: 'Prêt', echeance_le: '2027-01-12' }),
+        echeance({ libelle: 'Dépôt', echeance_le: '2026-12-08' }),
+        echeance({ libelle: 'Retirée', echeance_le: '2026-12-01', archived_at: ts() }),
+      ]),
+    ).toEqual({ libelle: 'Dépôt', date: '2026-12-08' })
+  })
+  it('rien quand tout est tenu', () => {
+    expect(prochaineEcheanceDossier([echeance({ faite_le: '2026-12-01' })])).toBeNull()
+  })
+})
+
+const ts = () => '2026-12-02T10:00:00Z'
+
+describe('trierEcheances', () => {
+  it('range par date, puis par création', () => {
+    const a = echeance({ id: 'a', echeance_le: '2027-01-02', created_at: '2026-12-10T10:00:00Z' })
+    const b = echeance({ id: 'b', echeance_le: '2026-12-21', created_at: '2026-12-10T11:00:00Z' })
+    const c = echeance({ id: 'c', echeance_le: '2026-12-21', created_at: '2026-12-10T09:00:00Z' })
+    expect(trierEcheances([a, b, c]).map((e) => e.id)).toEqual(['c', 'b', 'a'])
+  })
+})
+
+describe('chronologieDossier', () => {
+  const vente = transactionEssai({
+    offre_acceptee_le: '2026-11-20',
+    compromis_le: '2026-12-01',
+    vigilance_fonds_le: '2026-12-02',
+  })
+
+  it('mêle les dates passées et l’échéancier : fait, en retard, à venir', () => {
+    const moments = chronologieDossier(
+      vente,
+      [
+        echeance({
+          id: 'r',
+          nature: 'retractation',
+          libelle: 'Fin de rétractation',
+          echeance_le: '2026-12-11',
+        }),
+        echeance({
+          id: 'd',
+          nature: 'depot_pret',
+          libelle: 'Dépôt',
+          echeance_le: '2026-12-08',
+        }),
+        echeance({
+          id: 'x',
+          nature: 'condition_suspensive',
+          libelle: 'Permis',
+          echeance_le: '2026-12-20',
+          faite_le: '2026-12-05',
+        }),
+        echeance({ id: 'z', libelle: 'Retirée', archived_at: '2026-12-03T10:00:00Z' }),
+      ],
+      AUJOURDHUI,
+    )
+    expect(moments.map((m) => [m.date, m.libelle, m.etat])).toEqual([
+      ['2026-11-20', 'Offre acceptée', 'fait'],
+      ['2026-12-01', 'Compromis signé', 'fait'],
+      ['2026-12-02', 'Vigilance sur l’origine des fonds', 'fait'],
+      ['2026-12-05', 'Permis', 'fait'],
+      ['2026-12-08', 'Dépôt', 'en_retard'],
+      ['2026-12-11', 'Fin de rétractation', 'a_venir'],
+    ])
+    expect(moments.find((m) => m.libelle === 'Dépôt')?.echeanceId).toBe('d')
+  })
+
+  it('l’échéance tenue remplace la date clé du prêt', () => {
+    const moments = chronologieDossier(
+      { ...vente, accord_pret_le: '2026-12-09' },
+      [
+        echeance({
+          id: 'p',
+          nature: 'obtention_pret',
+          libelle: 'Obtention du prêt',
+          echeance_le: '2027-01-25',
+          faite_le: '2026-12-09',
+        }),
+      ],
+      AUJOURDHUI,
+    )
+    expect(moments.filter((m) => m.date === '2026-12-09').map((m) => m.libelle)).toEqual([
+      'Obtention du prêt',
+    ])
+  })
+
+  it('une vente annulée n’attend plus rien', () => {
+    const moments = chronologieDossier(
+      { ...vente, etat: 'annulee', annulee_le: '2026-12-09' },
+      [echeance({ echeance_le: '2026-12-21' })],
+      AUJOURDHUI,
+    )
+    expect(moments.map((m) => m.libelle)).toEqual([
+      'Offre acceptée',
+      'Compromis signé',
+      'Vigilance sur l’origine des fonds',
+      'Vente annulée',
+    ])
+  })
+})
+
+describe('preparerEcheance', () => {
+  it('accepte une condition suspensive libre', () => {
+    const resultat = preparerEcheance(
+      {
+        ...brouillonEcheance(null, AUJOURDHUI),
+        libelle: '  Obtention du permis de construire ',
+        echeanceLe: '2027-01-15',
+      },
+      AUJOURDHUI,
+    )
+    expect(resultat).toEqual({
+      ok: true,
+      valeurs: {
+        libelle: 'Obtention du permis de construire',
+        echeance_le: '2027-01-15',
+        faite_le: null,
+        note: '',
+      },
+    })
+  })
+  it('refuse sans libellé ni date', () => {
+    const resultat = preparerEcheance(brouillonEcheance(null, AUJOURDHUI), AUJOURDHUI)
+    expect(resultat.ok).toBe(false)
+    if (!resultat.ok) {
+      expect(Object.keys(resultat.erreurs).sort()).toEqual(['echeanceLe', 'libelle'])
+    }
+  })
+  it('une échéance tenue porte une date passée', () => {
+    const base = brouillonEcheance(echeance(), AUJOURDHUI)
+    expect(preparerEcheance({ ...base, faite: true, faiteLe: '2026-12-11' }, AUJOURDHUI)).toEqual({
+      ok: false,
+      erreurs: { faiteLe: 'Cette date ne peut pas être dans le futur.' },
+    })
+    const ok = preparerEcheance({ ...base, faite: true }, AUJOURDHUI)
+    expect(ok.ok && ok.valeurs.faite_le).toBe(AUJOURDHUI)
+  })
+  it('décocher « fait » vide la date', () => {
+    const base = brouillonEcheance(echeance({ faite_le: '2026-12-01' }), AUJOURDHUI)
+    expect(base.faite).toBe(true)
+    const resultat = preparerEcheance({ ...base, faite: false }, AUJOURDHUI)
+    expect(resultat.ok && resultat.valeurs.faite_le).toBeNull()
+  })
+})
+
+describe('pièces du dossier', () => {
+  const piece = (
+    recue_le: string | null,
+    vigilance = false,
+    archived_at: string | null = null,
+  ) => ({
+    libelle: vigilance ? 'Pièce d’identité du vendeur' : 'Titre de propriété',
+    recue_le,
+    vigilance,
+    archived_at,
+    rang: 0,
+  })
+  it('compte les pièces reçues, sans les retirées', () => {
+    expect(
+      avancementPieces([piece('2026-12-01'), piece(null), piece(null, false, '2026-12-02')]),
+    ).toEqual({ recues: 1, total: 2 })
+  })
+  it('signale les pièces d’identité qui manquent', () => {
+    expect(
+      identitesManquantes([piece(null, true), piece('2026-12-01', true), piece(null)]),
+    ).toEqual(['Pièce d’identité du vendeur'])
+  })
+  it('place une pièce ajoutée après la dernière', () => {
+    expect(rangSuivant([])).toBe(0)
+    expect(rangSuivant([{ rang: 3 }, { rang: 7 }])).toBe(8)
+  })
+  it('vérifie la saisie d’une pièce', () => {
+    expect(
+      preparerPiece(
+        { libelle: ' Plan cadastral ', recue: false, recueLe: '', note: '' },
+        AUJOURDHUI,
+      ),
+    ).toEqual({ ok: true, valeurs: { libelle: 'Plan cadastral', recue_le: null, note: '' } })
+    expect(
+      preparerPiece({ libelle: '', recue: true, recueLe: '2026-12-12', note: '' }, AUJOURDHUI),
+    ).toEqual({
+      ok: false,
+      erreurs: {
+        libelle: 'Indiquez le nom de la pièce.',
+        recueLe: 'Cette date ne peut pas être dans le futur.',
+      },
+    })
+  })
+})
+
+describe('preparerVigilance', () => {
+  it('note la vérification et sa date', () => {
+    expect(
+      preparerVigilance({ faite: true, le: '2026-12-09', note: ' Apport : épargne ' }, AUJOURDHUI),
+    ).toEqual({
+      ok: true,
+      valeurs: { vigilance_fonds_le: '2026-12-09', vigilance_fonds_note: 'Apport : épargne' },
+    })
+  })
+  it('décochée, la date est vidée', () => {
+    expect(preparerVigilance({ faite: false, le: '2026-12-09', note: '' }, AUJOURDHUI)).toEqual({
+      ok: true,
+      valeurs: { vigilance_fonds_le: null, vigilance_fonds_note: '' },
+    })
+  })
+  it('refuse une date future', () => {
+    expect(preparerVigilance({ faite: true, le: '2026-12-11', note: '' }, AUJOURDHUI).ok).toBe(
+      false,
+    )
+  })
+})

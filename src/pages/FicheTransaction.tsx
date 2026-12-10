@@ -16,9 +16,22 @@ import { nomComplet } from '../features/contacts/contacts'
 import { titreMandat } from '../features/mandats/regles-mandat'
 import { adresseCourte } from '../features/projets/carte-pipeline'
 import { ancienneteCourte, ancienneteEtape } from '../features/projets/pipeline-vendeur'
+import ChronologieVente from '../features/transactions/ChronologieVente'
+import {
+  prochaineEcheanceDossier,
+  rangSuivant,
+  type EcheanceVente,
+  type PieceVente,
+} from '../features/transactions/echeancier'
+import EcheancierVente from '../features/transactions/EcheancierVente'
 import FenetreAnnulationTransaction from '../features/transactions/FenetreAnnulationTransaction'
+import FenetreEcheance from '../features/transactions/FenetreEcheance'
 import FenetreEncaissement from '../features/transactions/FenetreEncaissement'
 import FenetreModifierTransaction from '../features/transactions/FenetreModifierTransaction'
+import FenetrePiece from '../features/transactions/FenetrePiece'
+import FenetreVigilance from '../features/transactions/FenetreVigilance'
+import PiecesVente from '../features/transactions/PiecesVente'
+import { useDossierVente } from '../features/transactions/use-dossier-vente'
 import { useChangementEtapeTransaction } from '../features/transactions/changement-etape-transaction'
 import {
   ETAPES_TRANSACTION,
@@ -47,7 +60,13 @@ type Etat =
   | { phase: 'erreur'; message: string }
   | { phase: 'pret'; affichee: TransactionAffichee }
 
-type Fenetre = 'modifier' | 'encaisser' | 'annuler'
+const enCoursDeVente = (transaction: { etat: string; archived_at: string | null }) =>
+  transaction.etat === 'en_cours' && transaction.archived_at === null
+
+type Fenetre =
+  | { genre: 'modifier' | 'encaisser' | 'annuler' | 'vigilance' }
+  | { genre: 'echeance'; echeance: EcheanceVente | null }
+  | { genre: 'piece'; piece: PieceVente | null }
 
 const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
 
@@ -57,6 +76,10 @@ const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
  * (compromis, rétractation, prêt, acte), les honoraires, les parties et leurs notaires. Une
  * vente en cours se modifie, change d'étape, s'annule avant l'acte (avec son motif) et se
  * conclut à l'encaissement des honoraires.
+ *
+ * Le dossier (étape 2.4) : la chronologie (fait, à venir, en retard), l'échéancier généré à la
+ * signature du compromis (chaque échéance modifiable, avec sa tâche) et la checklist des pièces
+ * adaptée au type de bien, avec la vigilance sur l'origine des fonds.
  */
 export default function FicheTransaction() {
   const { id = '' } = useParams()
@@ -66,6 +89,11 @@ export default function FicheTransaction() {
   const [fenetre, setFenetre] = useState<Fenetre | null>(null)
   const toutRelire = () => setVersion((v) => v + 1)
   const changement = useChangementEtapeTransaction(toutRelire)
+  const dossierVente = useDossierVente(id, version)
+  const fait = () => {
+    setFenetre(null)
+    toutRelire()
+  }
 
   useEffect(() => {
     let actif = true
@@ -104,7 +132,16 @@ export default function FicheTransaction() {
   const titre = bien === null ? 'Vente' : `Vente — ${adresseCourte(bien)}`
   const rang = rangEtape(transaction.etape)
   const suivante = ETAPES_TRANSACTION[rang + 1]
-  const echeance = ligneEcheance(prochaineEcheance(transaction, aujourdhui), aujourdhui, jourEnMots)
+  // La prochaine échéance : celle de l'échéancier s'il y en a une à tenir, sinon celle de l'étape.
+  const duDossier =
+    enCoursDeVente(transaction) && dossierVente.phase === 'pret'
+      ? prochaineEcheanceDossier(dossierVente.dossier.echeances)
+      : null
+  const echeance = ligneEcheance(
+    duDossier ?? prochaineEcheance(transaction, aujourdhui),
+    aujourdhui,
+    jourEnMots,
+  )
   const finRetractation = finRetractationAcquereur(transaction)
   const annulable = enCours && transaction.acte_le === null
 
@@ -114,7 +151,7 @@ export default function FicheTransaction() {
           {
             libelle: 'Honoraires encaissés…',
             icone: 'succes' as const,
-            onChoisir: () => setFenetre('encaisser'),
+            onChoisir: () => setFenetre({ genre: 'encaisser' }),
           },
         ]
       : []),
@@ -123,7 +160,7 @@ export default function FicheTransaction() {
           {
             libelle: 'Annuler la vente…',
             icone: 'fermer' as const,
-            onChoisir: () => setFenetre('annuler'),
+            onChoisir: () => setFenetre({ genre: 'annuler' }),
           },
         ]
       : []),
@@ -144,7 +181,7 @@ export default function FicheTransaction() {
       </div>
       {enCours && (
         <div className="flex shrink-0 gap-2">
-          <Bouton variante="secondaire" onClick={() => setFenetre('modifier')}>
+          <Bouton variante="secondaire" onClick={() => setFenetre({ genre: 'modifier' })}>
             <Icone nom="modifier" className="size-5 md:hidden" />
             <span className="max-md:sr-only">Modifier</span>
           </Bouton>
@@ -175,7 +212,7 @@ export default function FicheTransaction() {
             : suivante === undefined
               ? {
                   libelle: 'Honoraires encaissés',
-                  onPasser: () => setFenetre('encaisser'),
+                  onPasser: () => setFenetre({ genre: 'encaisser' }),
                   principal: true,
                 }
               : {
@@ -378,8 +415,52 @@ export default function FicheTransaction() {
         )}
       {frise}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">{dossier}</div>
         <div className="flex flex-col gap-4">
+          {dossierVente.phase === 'erreur' && (
+            <Message genre="erreur">
+              L’échéancier et les pièces n’ont pas pu être lus. {dossierVente.message}
+            </Message>
+          )}
+          {dossierVente.phase === 'pret' && (
+            <>
+              <ChronologieVente
+                transaction={transaction}
+                echeances={dossierVente.dossier.echeances}
+                aujourdhui={aujourdhui}
+                onOuvrir={
+                  enCours
+                    ? (echeanceId) => {
+                        const echeance = dossierVente.dossier.echeances.find(
+                          (ligne) => ligne.id === echeanceId,
+                        )
+                        if (echeance !== undefined) setFenetre({ genre: 'echeance', echeance })
+                      }
+                    : undefined
+                }
+              />
+              <EcheancierVente
+                echeances={dossierVente.dossier.echeances}
+                aujourdhui={aujourdhui}
+                modifiable={enCours}
+                compromisSigne={transaction.compromis_le !== null}
+                onOuvrir={(echeance) => setFenetre({ genre: 'echeance', echeance })}
+                onAjouter={() => setFenetre({ genre: 'echeance', echeance: null })}
+              />
+              <PiecesVente
+                transaction={transaction}
+                pieces={dossierVente.dossier.pieces}
+                aujourdhui={aujourdhui}
+                modifiable={transaction.archived_at === null && transaction.etat !== 'annulee'}
+                onOuvrir={(piece) => setFenetre({ genre: 'piece', piece })}
+                onAjouter={() => setFenetre({ genre: 'piece', piece: null })}
+                onVigilance={() => setFenetre({ genre: 'vigilance' })}
+                onChange={toutRelire}
+              />
+            </>
+          )}
+        </div>
+        <div className="flex flex-col gap-4">
+          {dossier}
           {liens}
           {notaires}
         </div>
@@ -390,7 +471,7 @@ export default function FicheTransaction() {
       </p>
 
       {changement.fenetre}
-      {fenetre === 'modifier' && (
+      {fenetre?.genre === 'modifier' && (
         <FenetreModifierTransaction
           transaction={transaction}
           notaires={{
@@ -399,30 +480,45 @@ export default function FicheTransaction() {
               affichee.notaireAcquereur === null ? null : nomComplet(affichee.notaireAcquereur),
           }}
           onFermer={() => setFenetre(null)}
-          onFait={() => {
-            setFenetre(null)
-            toutRelire()
-          }}
+          onFait={fait}
         />
       )}
-      {fenetre === 'encaisser' && (
+      {fenetre?.genre === 'encaisser' && (
         <FenetreEncaissement
           transaction={transaction}
           onFermer={() => setFenetre(null)}
-          onFait={() => {
-            setFenetre(null)
-            toutRelire()
-          }}
+          onFait={fait}
         />
       )}
-      {fenetre === 'annuler' && (
+      {fenetre?.genre === 'annuler' && (
         <FenetreAnnulationTransaction
           transaction={transaction}
           onFermer={() => setFenetre(null)}
-          onFait={() => {
-            setFenetre(null)
-            toutRelire()
-          }}
+          onFait={fait}
+        />
+      )}
+      {fenetre?.genre === 'vigilance' && (
+        <FenetreVigilance
+          transaction={transaction}
+          onFermer={() => setFenetre(null)}
+          onFait={fait}
+        />
+      )}
+      {fenetre?.genre === 'echeance' && (
+        <FenetreEcheance
+          transactionId={transaction.id}
+          echeance={fenetre.echeance}
+          onFermer={() => setFenetre(null)}
+          onFait={fait}
+        />
+      )}
+      {fenetre?.genre === 'piece' && (
+        <FenetrePiece
+          transactionId={transaction.id}
+          piece={fenetre.piece}
+          rang={dossierVente.phase === 'pret' ? rangSuivant(dossierVente.dossier.pieces) : 0}
+          onFermer={() => setFenetre(null)}
+          onFait={fait}
         />
       )}
     </Page>
