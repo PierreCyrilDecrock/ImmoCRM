@@ -330,6 +330,7 @@ La page « Composants de l'interface » montre des lignes de contact (dont un co
 | Composant | Quand | Propriétés |
 | --- | --- | --- |
 | `EtatChargement` | Une page ou une liste attend ses données. | `libelle?` |
+| `BarreAvancement` | L'avancement d'une liste à cocher (checklist de mise en vente, étape 2.5) : une barre fine, bleue, verte quand tout est fait ; lue « 3 sur 6 » par les lecteurs d'écran. Le texte « 3 sur 6 » s'écrit à côté. | `libelle`, `faites`, `total` |
 | `EtatVide` | Rien à afficher : dire ce qui apparaîtra et proposer l'action pour commencer. | `titre`, `icone?`, `action?`, texte en contenu |
 | `BandeauHorsLigne` | Affiche « Connexion perdue » tant que le réseau manque. Déjà en place dans `App.tsx`. Pour connaître l'état du réseau ailleurs : `useEnLigne()` (`src/lib/etat-reseau.ts`). | — |
 

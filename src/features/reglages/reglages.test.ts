@@ -6,6 +6,7 @@ import {
   lireReglages,
   noterExport,
   REGLAGES_PAR_DEFAUT,
+  validerMentionAgent,
   validerNomAffiche,
 } from './reglages'
 
@@ -36,6 +37,7 @@ describe('lireReglages', () => {
           relance_tiede: '2s',
           relance_froid: '3m',
           relance_veille: '12m',
+          mention_agent_commercial: 'Agent commercial fictif',
         },
       ],
       error: null,
@@ -45,6 +47,7 @@ describe('lireReglages', () => {
       donnees: {
         nom_affiche: 'Camille Fictif',
         delais_relance: { chaud: '3j', tiede: '2s', froid: '3m', veille: '12m' },
+        mention_agent_commercial: 'Agent commercial fictif',
       },
     })
   })
@@ -79,6 +82,7 @@ describe('enregistrerReglages', () => {
       donnees: {
         nom_affiche: 'Camille Fictif',
         delais_relance: REGLAGES_PAR_DEFAUT.delais_relance,
+        mention_agent_commercial: '',
       },
     })
     expect(appels).toContainEqual([
@@ -98,6 +102,25 @@ describe('enregistrerReglages', () => {
       { relance_chaud: '3j', relance_tiede: '1m', relance_froid: '2m', relance_veille: '6m' },
       { onConflict: 'user_id' },
     ])
+  })
+})
+
+describe('mention du statut d’agent commercial', () => {
+  it('est enregistrée sans espaces autour', async () => {
+    const { client, appels } = fauxClient({ data: {}, error: null })
+    await enregistrerReglages(client, { mention_agent_commercial: '  Agent commercial fictif ' })
+    expect(appels).toContainEqual([
+      'upsert',
+      { mention_agent_commercial: 'Agent commercial fictif' },
+      { onConflict: 'user_id' },
+    ])
+  })
+
+  it('est limitée à 500 caractères', () => {
+    expect(validerMentionAgent('a'.repeat(500))).toBeNull()
+    expect(validerMentionAgent('a'.repeat(501))).toBe(
+      'La mention ne peut pas dépasser 500 caractères.',
+    )
   })
 })
 

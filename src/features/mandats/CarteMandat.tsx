@@ -6,6 +6,7 @@ import Information from '../../components/Information'
 import LienBouton from '../../components/LienBouton'
 import { formaterDate } from '../../lib/dates'
 import { listeEnFrancais } from '../../lib/etapes'
+import AvancementMiseEnVente from '../checklists/AvancementMiseEnVente'
 import { formaterPrix } from '../../lib/nombres'
 import type { ProjetVendeur } from '../projets/pipeline-vendeur'
 import FenetreMandat from './FenetreMandat'
@@ -32,8 +33,8 @@ type Props = {
 
 /**
  * Le mandat d'un bien ou d'un projet de vente, sur sa fiche : le mandat en cours (type,
- * numéro, prix, fin et jours restants, ce qui manque pour les visites) avec le lien vers sa
- * fiche, puis les mandats terminés. Sans mandat, une phrase grise.
+ * numéro, prix, fin et jours restants, avancement de la mise en vente, ce qui manque pour les
+ * visites) avec le lien vers sa fiche, puis les mandats terminés. Sans mandat, une phrase grise.
  */
 export default function CarteMandat({
   etat,
@@ -97,6 +98,11 @@ export default function CarteMandat({
               <Information nom="Honoraires">{resumeHonoraires(actif, formaterPrix)}</Information>
             )}
           </dl>
+          <AvancementMiseEnVente
+            mandatId={actif.id}
+            aujourdhui={aujourdhui}
+            cle={actif.updated_at}
+          />
           {manquesPourVisites(actif).length > 0 && (
             <p className="text-sm text-alerte">
               Visites impossibles : il manque {listeEnFrancais(manquesPourVisites(actif))}.

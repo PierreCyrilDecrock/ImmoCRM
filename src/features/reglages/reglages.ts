@@ -9,6 +9,11 @@ export type Reglages = {
   nom_affiche: string
   /** Délai de relance par défaut de chaque température (« 1s », « 1m »…). */
   delais_relance: DelaisRelance
+  /**
+   * Mention du statut d'agent commercial, obligatoire dans les annonces (immatriculation au
+   * RSAC, réseau). Vide : aucune annonce ne peut être dite « prête ».
+   */
+  mention_agent_commercial: string
 }
 
 /** Dates des sauvegardes, en lecture seule ici (voir `noterExport`). */
@@ -23,9 +28,20 @@ export type DatesSauvegarde = {
 export const REGLAGES_PAR_DEFAUT: Reglages = {
   nom_affiche: '',
   delais_relance: DELAIS_PAR_DEFAUT,
+  mention_agent_commercial: '',
 }
 
 export const LONGUEUR_MAX_NOM_AFFICHE = 80
+
+export const LONGUEUR_MAX_MENTION_AGENT = 500
+
+/** Vérifie la mention d'agent commercial. Renvoie un message, ou `null` si tout va bien. */
+export function validerMentionAgent(mention: string): string | null {
+  if (mention.trim().length > LONGUEUR_MAX_MENTION_AGENT) {
+    return `La mention ne peut pas dépasser ${LONGUEUR_MAX_MENTION_AGENT} caractères.`
+  }
+  return null
+}
 
 /** Vérifie le nom saisi. Renvoie un message, ou `null` si tout va bien. */
 export function validerNomAffiche(nom: string): string | null {
@@ -45,6 +61,7 @@ function depuisLigne(ligne: Partial<Ligne<'reglages'>>): Reglages {
       froid: ligne.relance_froid,
       veille: ligne.relance_veille,
     }),
+    mention_agent_commercial: ligne.mention_agent_commercial ?? '',
   }
 }
 
@@ -115,9 +132,12 @@ export async function enregistrerReglages(
   client: SupabaseClient,
   reglages: Partial<Reglages>,
 ): Promise<Resultat<Reglages>> {
-  const { nom_affiche, delais_relance } = reglages
+  const { nom_affiche, delais_relance, mention_agent_commercial } = reglages
   const valeurs = {
     ...(nom_affiche === undefined ? {} : { nom_affiche: nom_affiche.trim() }),
+    ...(mention_agent_commercial === undefined
+      ? {}
+      : { mention_agent_commercial: mention_agent_commercial.trim() }),
     ...(delais_relance === undefined
       ? {}
       : {
