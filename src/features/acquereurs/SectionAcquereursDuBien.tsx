@@ -21,6 +21,8 @@ import { listerDemandesSurBien, type ProjetAcquereurAffiche } from './projets-ac
 type Props = {
   bien: Bien
   lectureSeule?: boolean
+  /** Change après chaque geste de la fiche (un bien proposé) : la rubrique se relit. */
+  version?: number
 }
 
 type Etat =
@@ -33,7 +35,11 @@ type Etat =
  * et les demandes reçues sur ce bien. Les comptes rendus de visite sont dans le journal du
  * bien.
  */
-export default function SectionAcquereursDuBien({ bien, lectureSeule = false }: Props) {
+export default function SectionAcquereursDuBien({
+  bien,
+  lectureSeule = false,
+  version = 0,
+}: Props) {
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [demande, setDemande] = useState(false)
 
@@ -60,7 +66,7 @@ export default function SectionAcquereursDuBien({ bien, lectureSeule = false }: 
     return () => {
       actif = false
     }
-  }, [bien.id])
+  }, [bien.id, version])
 
   return (
     <Carte titre="Acquéreurs">

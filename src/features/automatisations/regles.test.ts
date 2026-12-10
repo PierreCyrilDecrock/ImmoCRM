@@ -23,12 +23,13 @@ function avec(
 }
 
 describe('catalogue des règles', () => {
-  it('reprend les dix déclencheurs du cadrage (rapprochement mis à part, étape 2.7)', () => {
+  it('reprend les dix déclencheurs du cadrage (rapprochement : étape 2.7)', () => {
     expect(IDS_REGLES).toEqual([
       'relance_suivante',
       'estimation_realisee',
       'visite_terminee',
       'checklist_mise_en_vente',
+      'rapprochement',
       'compte_rendu_vendeur',
       'alertes_mandat',
       'echeancier_compromis',
@@ -152,5 +153,22 @@ describe('libelleDuree', () => {
     expect(libelleDuree(1, 'jours')).toBe('1 jour')
     expect(libelleDuree(7, 'jours')).toBe('7 jours')
     expect(libelleDuree(6, 'mois')).toBe('6 mois')
+    expect(libelleDuree(5, 'pourcent')).toBe('5 %')
+  })
+})
+
+describe('règle « Rapprochement acquéreurs-biens » (étape 2.7)', () => {
+  it('marge de 5 % et 14 jours dans les Nouveautés, conseillés', () => {
+    expect(AUTOMATISATIONS_PAR_DEFAUT.rapprochement).toEqual({
+      active: true,
+      delais: { marge: 5, jours: 14 },
+    })
+  })
+
+  it('une marge hors de 0 à 30 % est refusée, en pourcentage', () => {
+    const erreurs = validerAutomatisations(
+      avec('rapprochement', { delais: { marge: 40, jours: 14 } }),
+    )
+    expect(erreurs.rapprochement?.marge).toBe('Un nombre entier de 0 à 30 %.')
   })
 })

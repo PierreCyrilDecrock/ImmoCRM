@@ -23,6 +23,13 @@ describe('lireJournee', () => {
       ],
     })
     expect(journee.nouveautes).toEqual({ ok: true, donnees: { lignes: [], total: 0 } })
+    // Les biens à proposer (étape 2.7), calculés par la base.
+    expect(journee.rapprochements).toEqual({ ok: true, donnees: { groupes: [], total: 0 } })
+    expect(appels).toContainEqual([
+      'rpc',
+      'rapprochements_nouveaux',
+      { p_aujourdhui: '2026-11-17', p_limite: LIMITES.rapprochements },
+    ])
     // Aucune lecture sans borne : chaque liste demande une plage de lignes.
     const plages = appels.filter(([nom]) => nom === 'range')
     expect(plages.length).toBeGreaterThanOrEqual(7)
@@ -104,6 +111,7 @@ describe('lireJournee', () => {
     expect(journee.agenda.ok).toBe(false)
     expect(journee.alertes.ok).toBe(false)
     expect(journee.nouveautes.ok).toBe(false)
+    expect(journee.rapprochements.ok).toBe(false)
     expect(journee.faitesDuJour.ok).toBe(false)
     expect(journee.nomAffiche).toBe('')
   })

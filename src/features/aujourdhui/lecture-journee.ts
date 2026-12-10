@@ -19,6 +19,11 @@ import { revueSansActionActive } from '../automatisations/moteur'
 import { lireReglagesEtSauvegardes, type DatesSauvegarde } from '../reglages/reglages'
 import { exportARappeler, joursDepuisExport } from '../sauvegarde/rappel-export'
 import { fichesDe, lireFiches, type AvecLiens, type FichesLues } from '../liens/fiches-liees'
+import {
+  grouperParBien,
+  type BienAProposer,
+  type LigneRapprochementNouveau,
+} from '../rapprochement/rapprochement'
 import type { Tache, TacheAffichee } from '../taches/taches'
 import { JOURS_ECHEANCE_PROCHE } from '../transactions/echeancier'
 import {
@@ -138,6 +143,11 @@ export type Journee = {
   taches: Resultat<ContenuBloc<TacheAffichee>>
   alertes: Resultat<GroupeAlertes[]>
   nouveautes: Resultat<ContenuBloc<Nouveaute>>
+  /**
+   * Bloc Nouveautés, seconde partie : les biens entrés en mandat ou baissés de prix et les
+   * acquéreurs à qui les proposer (étape 2.7). `total` : nombre d'acquéreurs à proposer.
+   */
+  rapprochements: Resultat<{ groupes: BienAProposer[]; total: number }>
   /** Le nom affiché (Réglages), vide s'il n'est pas indiqué ou n'a pas pu être lu. */
   nomAffiche: string
   /** Le nombre de tâches faites aujourd'hui, pour l'anneau de progression. */
@@ -238,6 +248,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     echeances,
     sansNouvelles,
     echeancesVentes,
+    rapprochements,
   ] = await Promise.all([
     lireTaches(client, conditionsAgenda(aujourdhui), LIMITES.agenda),
     lireTaches(client, conditionsRelances('en_retard', aujourdhui), LIMITES.relances),
@@ -291,6 +302,10 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       p_jours: JOURS_ECHEANCE_PROCHE,
       p_limite: LIMITES.echeancesVentes,
     }),
+    appeler(client, 'rapprochements_nouveaux', {
+      p_aujourdhui: aujourdhui,
+      p_limite: LIMITES.rapprochements,
+    }),
   ])
   const sauvegardes = reglages.ok ? reglages.donnees.sauvegardes : null
   const nomAffiche = reglages.ok ? reglages.donnees.reglages.nom_affiche : ''
@@ -304,6 +319,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
   const lignesEcheancesVentes: LigneEcheanceVente[] = echeancesVentes.ok
     ? echeancesVentes.donnees
     : []
+  const lignesRapprochements: LigneRapprochementNouveau[] = rapprochements.ok
+    ? rapprochements.donnees
+    : []
 
   // Seconde vague : les fiches liées à toutes ces lignes, et la dernière activité des
   // contacts à relancer et des contacts sans prochaine action.
@@ -315,6 +333,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     ...lignesEcheances,
     ...lignesSansNouvelles,
     ...lignesEcheancesVentes,
+    ...lignesRapprochements,
     ...(demandes.ok
       ? demandes.donnees.lignes.map((p) => ({
           contact_id: p.contact_id,
@@ -355,6 +374,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       taches: fiches,
       alertes: fiches,
       nouveautes: fiches,
+      rapprochements: fiches,
       nomAffiche,
       faitesDuJour,
     }
@@ -406,6 +426,18 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
           },
         }
       : demandes,
+    rapprochements: rapprochements.ok
+      ? {
+          ok: true,
+          donnees: {
+            groupes: grouperParBien(lignesRapprochements, {
+              contact: (id) => lues.contacts.get(id) ?? null,
+              bien: (id) => lues.biens.get(id) ?? null,
+            }),
+            total: Number(lignesRapprochements[0]?.total ?? 0),
+          },
+        }
+      : rapprochements,
     nomAffiche,
     faitesDuJour,
   }

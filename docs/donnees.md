@@ -328,7 +328,7 @@ Un projet acquéreur est **une recherche** (table `projets_acquereurs`) : critè
 | Recherche | `types_biens` (types principaux recherchés : `appartement`, `maison`, `terrain`, `commerce`), `categories_biens` (types secondaires recherchés : `ancien`, `neuf`, `viager` ; vide : indifférent), `secteurs` (communes ou quartiers, 20 au plus), `budget_min`, `budget_max` (la base refuse un budget inversé), `surface_min`, `pieces_min`, `criteres_indispensables`, `criteres_souhaites`, `urgence` (`moins_3_mois`, `trois_six_mois`, `plus_6_mois`, `sans_date`) |
 | Financement | `financement` (`comptant`, `pret`), `accord_principe` (n'a de sens que pour un prêt), `apport`, `bien_a_vendre` (doit vendre avant d'acheter) |
 | Motifs de perte | `achat_confrere`, `achat_particuliers`, `abandon`, `financement` (refusé), `autre` |
-| Table `biens_proposes` | Les biens proposés à un projet : `bien_id`, `propose_le`, `reaction` (vide : sans réponse ; `interesse`, `a_visiter`, `refuse`) et `raison_refus` (seulement pour un refus). Un bien n'est proposé qu'une fois à un même projet ; le retirer l'archive |
+| Table `biens_proposes` | Les biens proposés à un projet : `bien_id`, `propose_le`, `reaction` (vide : sans réponse ; `interesse`, `a_visiter`, `refuse`) et `raison_refus` (seulement pour un refus). Un bien n'est proposé qu'une fois à un même projet ; le retirer l'archive. `prix_propose` : le prix du bien au moment où il a été proposé, noté par la base (étape 2.7) |
 | Fonction `planifier_visite(projet, bien, jour, heure, ...)` | Un rendez-vous (tâche de catégorie `visite`, avec une heure, à l'adresse du bien) lié à l'acquéreur, au bien et au projet ; le bien entre dans la sélection, noté « à visiter ». En une seule opération |
 | Fonction `sortir_projet_acquereur(...)` | « À recontacter » (état, date et tâche de relance liée à l'acquéreur et au projet) ou « Perdu » (motif). Refuse un projet qui n'est pas actif |
 
@@ -477,6 +477,31 @@ Le CRM **crée des tâches et des rappels ; il n'envoie jamais rien** (migration
 | Déclencheur `reglages_automatisations_rattraper` | Une règle réactivée (compte rendu, checklist, échéancier) recrée les tâches manquantes des mandats et ventes en cours |
 
 Les dates sont comptées depuis le jour de l'événement, jamais avant aujourd'hui. Le même calcul existe dans l'application (`src/features/automatisations/regles.ts`, `moteur.ts`, testés) pour la page Réglages → Automatisations (`#/plus/reglages/automatisations`) et pour prévoir la suite dans la boucle de relance.
+
+### Rapprochement acquéreurs-biens
+
+Le calcul se fait **dans la base**, pour rester rapide avec beaucoup de fiches (migrations `0027_rapprochement`, `0028_rapprochement_rapide` et `0029_rapprochement_marge` ; 2 000 projets acquéreurs en 0,17 s sur le projet de test). Le même calcul, critère pour critère, existe dans l'application (`src/features/rapprochement/score.ts`), où il est testé.
+
+| Critère (poids) | Rempli | Proche | Non rempli : le bien est écarté |
+| --- | --- | --- | --- |
+| Type et type secondaire (20) | Le type est recherché (et le type secondaire, sauf pour un terrain) | — | Autre type ou autre type secondaire |
+| Secteur (20) | Un secteur figure au début d'un mot de la commune, du code postal ou de l'adresse (sans accent ni majuscule) | La commune du bien figure dans le secteur (« Oullins centre ») | Aucun secteur ne correspond |
+| Budget (30) | Prix au plus égal au budget maximum | Prix dans la marge au-dessus du budget (5 % conseillés, réglable), ou sous le budget minimum | Au-delà de la marge |
+| Surface (10) | Au moins la surface minimum (celle du terrain pour un terrain) | Jusqu'à 10 % de moins | Plus de 10 % de moins |
+| Pièces (10) | Au moins le nombre voulu (sans objet pour un terrain) | Une de moins | Deux de moins ou plus |
+| Indispensables (10, partagés) | Le critère est cité dans la description du bien | — | Jamais : sinon « à vérifier » |
+
+Un critère que l'acquéreur n'a pas précisé est **indifférent** et ne compte pas ; une information absente du bien est **inconnue** et compte pour moitié, comme un critère proche. Score = points obtenus sur points en jeu, de 0 à 100.
+
+| Élément | Rôle |
+| --- | --- |
+| Fonction `rapprochement_score(bien, projet, marge)` | Le score, la décision et l'état de chaque critère (JSON) |
+| Fonctions `acquereurs_correspondants(bien)` et `biens_correspondants(projet)` | Fiches Bien et Projet d'achat : projets actifs avec un budget, biens en mandat, du meilleur score au moins bon. Un bien déjà dans la sélection (proposé, intéressé, à visiter ou refusé) en est écarté, **sauf si son prix est passé sous `prix_propose`** |
+| Fonction `rapprochements_nouveaux(jour)` | Bloc Nouveautés : biens en mandat dont le mandat a été signé, ou le prix baissé, depuis 14 jours (réglable), et leurs acquéreurs correspondants. Rien si la règle est désactivée |
+| Fonction `proposer_bien_correspondant(projet, bien, titre, motif)` | Le bien entre dans la sélection (ou y est reproposé après une baisse : réponse remise à zéro) et une tâche de relance est créée pour aujourd'hui, liée à l'acquéreur, au bien et au projet. Refusé sans mandat signé |
+| Règle `rapprochement` (Réglages → Automatisations) | Active ou non, marge au-dessus du budget (`marge`, 0 à 30 %), durée dans les Nouveautés (`jours`, 1 à 60). La marge vaut aussi pour les fiches |
+
+Code : `src/features/rapprochement/`.
 
 ### Consentement et RGPD des contacts
 

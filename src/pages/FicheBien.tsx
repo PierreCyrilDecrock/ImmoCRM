@@ -74,6 +74,7 @@ import {
   useRaccourcisFiche,
 } from '../lib/fiche'
 import { formaterNombre, formaterPrix, formaterSurface } from '../lib/nombres'
+import AcquereursCorrespondants from '../features/rapprochement/AcquereursCorrespondants'
 import { exigerSupabase } from '../lib/supabase'
 
 type Etat =
@@ -494,7 +495,13 @@ export default function FicheBien() {
               lectureSeule={archive}
             />
             <SectionProjetsVendeurs bien={bien} lectureSeule={archive} avecEtapes />
-            <SectionAcquereursDuBien bien={bien} lectureSeule={archive} />
+            <SectionAcquereursDuBien bien={bien} lectureSeule={archive} version={version} />
+            <AcquereursCorrespondants
+              bien={bien}
+              version={version}
+              onChangement={toutRelire}
+              lectureSeule={archive}
+            />
             <OffresDuBien
               bien={bien}
               lectureSeule={archive}
