@@ -16,7 +16,7 @@ import {
   type CleBloc,
 } from '../features/aujourdhui/journee'
 import { lireJournee, type Journee } from '../features/aujourdhui/lecture-journee'
-import LigneAlerte from '../features/aujourdhui/LigneAlerte'
+import LigneAlerte, { type IssueEcheance } from '../features/aujourdhui/LigneAlerte'
 import LigneNouveaute from '../features/aujourdhui/LigneNouveaute'
 import LigneRelance from '../features/aujourdhui/LigneRelance'
 import LigneRendezVous from '../features/aujourdhui/LigneRendezVous'
@@ -57,6 +57,9 @@ import {
 import TraitMaintenant from '../features/aujourdhui/TraitMaintenant'
 import TroisActions from '../features/aujourdhui/TroisActions'
 import type { Contact } from '../features/contacts/contacts'
+import FenetreAvenant from '../features/mandats/FenetreAvenant'
+import FenetreClotureMandat from '../features/mandats/FenetreClotureMandat'
+import type { Mandat } from '../features/mandats/regles-mandat'
 import { FILTRES_VIDES, memoriserFiltres } from '../features/contacts/filtres'
 import { titreRelance } from '../features/relances/boucle'
 import FormulaireTache from '../features/taches/FormulaireTache'
@@ -129,6 +132,8 @@ export default function Aujourdhui() {
   const [version, setVersion] = useState(0)
   const [replies, setReplies] = useState<CleBloc[]>(replisMemorises)
   const [aPlanifier, setAPlanifier] = useState<Contact | null>(null)
+  // Une issue d'un mandat qui arrive à échéance, en cours de saisie.
+  const [issue, setIssue] = useState<{ mandat: Mandat; issue: IssueEcheance } | null>(null)
   const [filtreRappels, setFiltreRappels] = useState<FiltreRappels>(filtreRappelsMemorise)
   const [toutesRelances, setToutesRelances] = useState(false)
   // Sur écran tactile, une seule relance dépliée à la fois.
@@ -523,7 +528,7 @@ export default function Aujourdhui() {
             vide={{
               titre: 'Aucune alerte.',
               texte:
-                'Vos données sont exportées, chaque projet avance et chaque contact a sa prochaine action.',
+                'Vos données sont exportées, aucun mandat n’arrive à échéance, chaque vendeur a des nouvelles, chaque projet avance et chaque contact a sa prochaine action.',
             }}
           >
             {alertes?.ok && (
@@ -542,6 +547,7 @@ export default function Aujourdhui() {
                           alerte={alerte}
                           aujourdhui={aujourdhui}
                           onPlanifier={setAPlanifier}
+                          onIssueMandat={(mandat, choisie) => setIssue({ mandat, issue: choisie })}
                         />
                       ))}
                     </ul>
@@ -557,6 +563,15 @@ export default function Aujourdhui() {
                           <span className="sr-only"> contacts sans prochaine action</span>
                         </Link>
                       )}
+                    {(groupe.cle === 'mandat_echeance' ||
+                      groupe.cle === 'vendeur_sans_nouvelles') && (
+                      <VoirTout
+                        affiches={groupe.alertes.length}
+                        total={groupe.total}
+                        vers="/plus/mandats"
+                        libelle="Ouvrir les mandats"
+                      />
+                    )}
                     {groupe.cle === 'projet_sans_activite' && (
                       <VoirTout
                         affiches={groupe.alertes.length}
@@ -615,6 +630,28 @@ export default function Aujourdhui() {
       )}
 
       {gestes.fenetres}
+
+      {issue !== null && issue.issue !== 'cloturer' && (
+        <FenetreAvenant
+          mandat={issue.mandat}
+          nature={issue.issue === 'renouveler' ? 'prolongation' : 'prix'}
+          onFermer={() => setIssue(null)}
+          onFait={() => {
+            setIssue(null)
+            relire()
+          }}
+        />
+      )}
+      {issue?.issue === 'cloturer' && (
+        <FenetreClotureMandat
+          mandat={issue.mandat}
+          onFermer={() => setIssue(null)}
+          onFait={() => {
+            setIssue(null)
+            relire()
+          }}
+        />
+      )}
 
       {aPlanifier !== null && (
         <FormulaireTache

@@ -285,12 +285,16 @@ const JEU_BIENS: JeuFictif = {
 const RANG_BIEN_EN_MANDAT = NOMBRE_BIENS_FICTIFS - 1
 const RANG_BIEN_MANDAT_A_DOMICILE = NOMBRE_BIENS_FICTIFS - 2
 
+/** Le mandat exclusif fictif finit dans ce nombre de jours : il est dans les alertes. */
+export const JOURS_FIN_MANDAT_FICTIF = 29
+
 /** Nombre de lignes du lot Mandats : deux mandats et un avenant. */
 export const NOMBRE_LIGNES_MANDATS_FICTIFS = 3
 
 /**
- * Deux mandats (étape 2.1) : un exclusif signé il y a 40 jours, avec un avenant de baisse
- * de prix, sur l'appartement en mandat (la visite fictive porte sur lui) ; un simple signé
+ * Deux mandats (étape 2.1) : un exclusif de 3 mois qui finit dans 29 jours (il apparaît dans
+ * les alertes d'échéance, étape 2.2), avec un avenant de baisse de prix, sur l'appartement en
+ * mandat (la visite fictive porte sur lui) ; un simple signé
  * aujourd'hui au domicile du vendeur, sur l'appartement neuf, qui bloque sa diffusion
  * pendant le délai de rétractation. Le numéro finit par le début de l'identifiant du bien,
  * pour rester unique si le lot est ajouté plusieurs fois.
@@ -306,7 +310,8 @@ const JEU_MANDATS: JeuFictif = {
     if (enMandat === null || aDomicile === null) return { ok: true, donnees: 0 }
     const numero = (bienId: string) => `FICTIF-${bienId.slice(0, 6).toUpperCase()}`
 
-    const signe = ajouterJours(aujourdhui, -40)
+    const fin = ajouterJours(aujourdhui, JOURS_FIN_MANDAT_FICTIF)
+    const signe = ajouterMois(fin, -3)
     const exclusif = await creer(client, 'mandats', {
       bien_id: enMandat,
       type: 'exclusif',
@@ -314,7 +319,7 @@ const JEU_MANDATS: JeuFictif = {
       date_signature: signe,
       date_debut: signe,
       duree_mois: 3,
-      date_fin: ajouterMois(signe, 3),
+      date_fin: fin,
       prix_vente: 295000,
       honoraires_montant: 14000,
       honoraires_pourcentage: 4.75,
@@ -391,7 +396,7 @@ const MODELES_TACHES: readonly (Omit<Creation<'taches'>, 'echeance'> & {
     bien: RANG_BIEN_EN_MANDAT,
   },
   {
-    titre: 'Compte rendu au vendeur',
+    titre: 'Point mensuel avec un vendeur',
     categorie: 'relance',
     recurrence: 'mois',
     jours: 3,

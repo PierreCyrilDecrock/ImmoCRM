@@ -1,0 +1,266 @@
+import { dateDuJour, ecartJours, formaterDate, instantDeParis } from '../../lib/dates'
+import type { Ligne } from '../../lib/donnees'
+import { accorder } from '../../lib/nombres'
+import { libelleInteretVisite, libelleSuiteVisite } from '../activites/activites'
+import { analyserTelephone } from '../contacts/telephone'
+
+/**
+ * Suivi du vendeur pendant le mandat (étape 2.2) : échéances à 30 et 15 jours, compte rendu
+ * tous les 15 jours, vendeur sans nouvelles. Fonctions pures, testées ; la base applique les
+ * mêmes seuils (migration 0021). Le CRM prépare les textes et crée les tâches : il n'envoie
+ * jamais rien lui-même.
+ */
+
+export type CompteRendu = Ligne<'mandats_comptes_rendus'>
+export type CanalCompteRendu = 'sms' | 'courriel' | 'autre'
+
+/** Un mandat est signalé quand il lui reste ce nombre de jours, puis de nouveau à 15. */
+export const JOURS_ALERTE_ECHEANCE = 30
+export const JOURS_ALERTE_ECHEANCE_PROCHE = 15
+/** Un compte rendu au vendeur tous les 15 jours. */
+export const JOURS_ENTRE_COMPTES_RENDUS = 15
+/** Un vendeur sans nouvelles depuis 15 jours est signalé. */
+export const JOURS_SANS_NOUVELLES = 15
+
+export const CANAUX_COMPTE_RENDU: readonly { valeur: CanalCompteRendu; libelle: string }[] = [
+  { valeur: 'sms', libelle: 'SMS' },
+  { valeur: 'courriel', libelle: 'Courriel' },
+  { valeur: 'autre', libelle: 'Autre' },
+]
+
+export const libelleCanal = (canal: string) =>
+  CANAUX_COMPTE_RENDU.find((option) => option.valeur === canal)?.libelle ?? canal
+
+export const LONGUEUR_MAX_COMPTE_RENDU = 5000
+
+// ---------------------------------------------------------------------------
+// Échéances
+// ---------------------------------------------------------------------------
+
+/** Le palier d'alerte : 30 (de 30 à 16 jours), 15 (de 15 à 0 jour), 0 (échu). */
+export function palierEcheance(jours: number): 30 | 15 | 0 {
+  if (jours < 0) return 0
+  return jours <= JOURS_ALERTE_ECHEANCE_PROCHE ? 15 : 30
+}
+
+/**
+ * L'échéance en une ligne, pour le bloc Alertes : « Finit dans 29 jours, le 8 janvier 2027 »,
+ * « Finit demain », « Échu depuis 3 jours : prolongez-le ou clôturez-le ».
+ */
+export function phraseEcheance(dateFin: string, aujourdhui: string): string {
+  const jours = ecartJours(aujourdhui, dateFin)
+  if (jours < 0) {
+    const depuis = jours === -1 ? 'hier' : `${-jours} jours`
+    return `Échu depuis ${depuis} : renouvelez-le ou clôturez-le`
+  }
+  if (jours === 0) return 'Finit aujourd’hui'
+  if (jours === 1) return 'Finit demain'
+  return `Finit dans ${jours} jours, le ${formaterDate(dateFin)}`
+}
+
+/** « Sans nouvelles depuis 18 jours », ou depuis la signature s'il n'y a jamais eu d'échange. */
+export function phraseSansNouvelles(
+  depuis: string,
+  derniereNouvelle: string | null,
+  aujourdhui: string,
+): string {
+  const jours = ecartJours(depuis, aujourdhui)
+  return derniereNouvelle === null || derniereNouvelle < depuis
+    ? `Aucune nouvelle depuis le début du mandat, il y a ${jours} jours`
+    : `Sans nouvelles depuis ${jours} jours`
+}
+
+// ---------------------------------------------------------------------------
+// Préparation du compte rendu
+// ---------------------------------------------------------------------------
+
+/** Une visite faite, telle que le compte rendu en parle (sans le nom du visiteur). */
+export type VisiteFaite = Pick<
+  Ligne<'activites'>,
+  | 'date_activite'
+  | 'heure'
+  | 'compte_rendu'
+  | 'visite_interet'
+  | 'visite_suite'
+  | 'visite_points_positifs'
+  | 'visite_points_negatifs'
+>
+
+/**
+ * Le début de la période couverte : le dernier compte rendu envoyé (son instant), sinon le
+ * début du mandat (minuit, heure de Paris).
+ */
+export function debutPeriode(
+  mandat: { date_debut: string | null; date_signature: string },
+  dernier: Pick<CompteRendu, 'envoye_le'> | null,
+): { jour: string; instant: string } {
+  if (dernier !== null) {
+    return { jour: dateDuJour(new Date(dernier.envoye_le)), instant: dernier.envoye_le }
+  }
+  const jour = mandat.date_debut ?? mandat.date_signature
+  return { jour, instant: instantDeParis(jour, '00:00') }
+}
+
+/** L'instant d'une activité du journal, lue sur la montre de Paris. */
+function instantActivite(activite: Pick<VisiteFaite, 'date_activite' | 'heure'>): string {
+  return instantDeParis(activite.date_activite, activite.heure.slice(0, 5))
+}
+
+/** Les visites faites après `instant`, de la plus ancienne à la plus récente. */
+export function visitesDepuis<V extends VisiteFaite>(visites: readonly V[], instant: string): V[] {
+  const depuis = new Date(instant).getTime()
+  return visites
+    .filter((visite) => new Date(instantActivite(visite)).getTime() > depuis)
+    .sort((a, b) => instantActivite(a).localeCompare(instantActivite(b)))
+}
+
+/** Le retour d'un visiteur en une ligne : « 12 décembre : intérêt fort, contre-visite. Lumineux… ». */
+export function retourVisite(visite: VisiteFaite): string {
+  const avis = [
+    visite.visite_interet === null
+      ? null
+      : `intérêt ${minuscule(libelleInteretVisite(visite.visite_interet))}`,
+    visite.visite_suite === null ? null : minuscule(libelleSuiteVisite(visite.visite_suite)),
+  ].filter((morceau): morceau is string => morceau !== null && morceau !== '')
+  const details = [
+    visite.visite_points_positifs.trim() === ''
+      ? null
+      : `+ ${visite.visite_points_positifs.trim()}`,
+    visite.visite_points_negatifs.trim() === ''
+      ? null
+      : `− ${visite.visite_points_negatifs.trim()}`,
+  ].filter((morceau): morceau is string => morceau !== null)
+  if (details.length === 0 && visite.compte_rendu.trim() !== '')
+    details.push(visite.compte_rendu.trim())
+  const tete = `${formaterDate(visite.date_activite)}${avis.length > 0 ? ` : ${avis.join(', ')}` : ''}`
+  return details.length > 0 ? `${tete}. ${details.join(' ; ')}` : tete
+}
+
+function minuscule(texte: string | null): string {
+  return texte === null ? '' : texte.charAt(0).toLowerCase() + texte.slice(1)
+}
+
+/** Ce qu'il faut savoir pour proposer une suite au vendeur. */
+export type Bilan = {
+  visites: readonly VisiteFaite[]
+  /** Demandes reçues sur ce bien pendant la période. */
+  demandes: number
+  /** Jours depuis le début du mandat. */
+  joursEnVente: number
+}
+
+const MOTS_PRIX = /\b(prix|cher|chère|trop élevé|surévalué)/i
+
+/**
+ * L'évolution proposée, à relire : une offre se dessine, le prix revient dans les retours,
+ * rien ne bouge, ou on continue au même prix.
+ */
+export function evolutionProposee(bilan: Bilan): string {
+  const { visites, demandes, joursEnVente } = bilan
+  if (visites.some((v) => v.visite_suite === 'offre')) {
+    return 'Un visiteur envisage de faire une offre : je vous tiens informé dès qu’elle se concrétise.'
+  }
+  if (visites.some((v) => v.visite_interet === 'fort' || v.visite_suite === 'contre_visite')) {
+    return 'L’intérêt est réel : je prépare une contre-visite et je vous tiens informé.'
+  }
+  const prixEnCause = visites.filter((v) => MOTS_PRIX.test(v.visite_points_negatifs)).length
+  if (prixEnCause > 0 && prixEnCause * 2 >= visites.length) {
+    return 'Plusieurs visiteurs trouvent le prix élevé : je vous propose d’en parler pour ajuster le prix.'
+  }
+  if (visites.length === 0 && demandes === 0) {
+    return joursEnVente >= 30
+      ? 'Sans visite ni demande depuis le dernier point, je vous propose de revoir ensemble le prix ou la présentation de l’annonce.'
+      : 'Le bien vient d’être mis en vente : je relance les acquéreurs de mon fichier et je vous tiens informé.'
+  }
+  return 'Nous poursuivons la commercialisation au prix actuel ; je vous refais un point dans 15 jours.'
+}
+
+export type Preparation = {
+  /** Prénom du vendeur, vide s'il n'est pas connu. */
+  prenom: string
+  adresse: string
+  /** Premier jour de la période couverte. */
+  depuis: string
+  visites: readonly VisiteFaite[]
+  /** Visites planifiées à venir. */
+  visitesPrevues: number
+  demandes: number
+  evolution: string
+  /** Le nom affiché dans les Réglages, pour signer. */
+  signature: string
+}
+
+/**
+ * Le texte du compte rendu, prêt à relire : visites et retours des visiteurs (sans leur
+ * nom), demandes reçues, évolution proposée. Écrit pour un SMS comme pour un courriel.
+ */
+export function texteCompteRendu(p: Preparation): string {
+  const lignes: string[] = []
+  lignes.push(p.prenom.trim() === '' ? 'Bonjour,' : `Bonjour ${p.prenom.trim()},`)
+  lignes.push('')
+  lignes.push(
+    `Voici le point sur la vente de votre bien, ${p.adresse}, depuis le ${formaterDate(p.depuis)}.`,
+  )
+  lignes.push('')
+  if (p.visites.length === 0) {
+    lignes.push('Visites : aucune sur la période.')
+  } else {
+    lignes.push(`Visites : ${p.visites.length}.`)
+    lignes.push('Retours des visiteurs :')
+    for (const visite of p.visites) lignes.push(`- ${retourVisite(visite)}`)
+  }
+  if (p.visitesPrevues > 0)
+    lignes.push(`À venir : ${accorder(p.visitesPrevues, 'visite prévue', 'visites prévues')}.`)
+  lignes.push(
+    p.demandes === 0
+      ? 'Demandes reçues : aucune sur la période.'
+      : `Demandes reçues : ${p.demandes}.`,
+  )
+  lignes.push('')
+  lignes.push(p.evolution)
+  lignes.push('')
+  lignes.push('Je reste à votre disposition.')
+  if (p.signature.trim() !== '') lignes.push(p.signature.trim())
+  return lignes.join('\n')
+}
+
+// ---------------------------------------------------------------------------
+// Envoi : par l'application de l'appareil, jamais par le CRM
+// ---------------------------------------------------------------------------
+
+/**
+ * Le lien qui ouvre l'application de SMS avec le texte prêt : `sms:+336…?&body=…`. Le `?&`
+ * convient aux deux familles de téléphones.
+ */
+export function lienSmsAvecTexte(numero: string, texte: string): string {
+  const analyse = analyserTelephone(numero)
+  const destinataire = analyse.ok ? analyse.numero : numero.replace(/\s/g, '')
+  return `sms:${destinataire}?&body=${encodeURIComponent(texte)}`
+}
+
+/** Le lien qui ouvre la messagerie avec l'objet et le texte prêts. */
+export function lienCourrielAvecTexte(adresse: string, objet: string, texte: string): string {
+  return `mailto:${encodeURIComponent(adresse).replace('%40', '@')}?subject=${encodeURIComponent(
+    objet,
+  )}&body=${encodeURIComponent(texte)}`
+}
+
+/** Le canal proposé d'office : SMS sur un portable, sinon courriel, sinon autre. */
+export function canalPropose(
+  contact: { telephones: string[]; courriels: string[] } | null,
+): CanalCompteRendu {
+  if (contact === null) return 'autre'
+  if (contact.telephones.length > 0) return 'sms'
+  if (contact.courriels.length > 0) return 'courriel'
+  return 'autre'
+}
+
+/** « 2 visites · envoyé par SMS » : le résumé d'un compte rendu envoyé. */
+export function resumeCompteRendu(compteRendu: Pick<CompteRendu, 'nb_visites' | 'canal'>): string {
+  const par: Record<string, string> = {
+    sms: 'SMS',
+    courriel: 'courriel',
+    autre: 'un autre moyen',
+  }
+  return `${accorder(compteRendu.nb_visites, 'visite')} · envoyé par ${par[compteRendu.canal] ?? compteRendu.canal}`
+}

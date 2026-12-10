@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Bouton from '../../components/Bouton'
 import Icone from '../../components/Icone'
 import LienBouton from '../../components/LienBouton'
 import { libelleEtapeAcquereur } from '../acquereurs/pipeline-acquereur'
@@ -7,6 +8,8 @@ import { nomComplet, type Contact } from '../contacts/contacts'
 import InitialesRole from '../contacts/InitialesRole'
 import { detailSansActionAccueil } from '../contacts/jamais-contactes'
 import { rolesDuContact, teinteRole } from '../contacts/ligne-contact'
+import { titreMandat, type Mandat } from '../mandats/regles-mandat'
+import { phraseEcheance, phraseSansNouvelles } from '../mandats/suivi-vendeur'
 import { libelleEtape } from '../projets/pipeline-vendeur'
 import { ancienneteExport } from '../sauvegarde/rappel-export'
 import { initialesDe } from '../saisie/recents'
@@ -19,18 +22,30 @@ type Props = {
   aujourdhui: string
   /** Ouvre la création d'une prochaine action pour ce contact. */
   onPlanifier: (contact: Contact) => void
+  /** Une issue d'un mandat qui arrive à échéance : avenant de prolongation ou de prix, clôture. */
+  onIssueMandat: (mandat: Mandat, issue: IssueEcheance) => void
 }
+
+/** Les trois issues d'un mandat qui arrive à échéance. */
+export type IssueEcheance = 'renouveler' | 'renegocier' | 'cloturer'
+
+const CLASSES_LIGNE =
+  'flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent'
 
 /**
  * Une alerte de l'écran Aujourd'hui, avec le geste qui la traite. Chaque genre d'alerte a
- * son affichage : la version 2 ajoutera ici les échéances de mandat et de transaction.
+ * son affichage ; l'étape 2.4 ajoutera ici les échéances de transaction.
+ *
+ * Un mandat qui arrive à échéance (étape 2.2) porte ses trois issues : renouveler (avenant de
+ * prolongation), renégocier le prix (avenant de prix), clôturer. Un vendeur sans nouvelles
+ * mène à la préparation de son compte rendu, avec Appeler à côté.
  *
  * Un contact sans prochaine action tient en une ligne de 64 px (étape F.2, proposition 5) :
  * les initiales colorées selon le rôle, le nom, le rôle et « jamais contacté » ou « il y a
  * 3 sem. » ; toucher la ligne ouvre la fiche ; un seul geste, le rond « Planifier »
  * (calendrier), qui ouvre la création d'une action pour ce contact.
  */
-export default function LigneAlerte({ alerte, aujourdhui, onPlanifier }: Props) {
+export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMandat }: Props) {
   if (alerte.genre === 'export_a_faire') {
     return (
       <li className="flex items-start gap-3 py-3">
@@ -51,6 +66,79 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier }: Props) 
             </LienBouton>
           </div>
         </div>
+      </li>
+    )
+  }
+
+  if (alerte.genre === 'mandat_echeance') {
+    const { mandat, contact, bien, palier } = alerte.echeance
+    const qui = contact === null ? null : nomComplet(contact)
+    return (
+      <li className="flex flex-col gap-1 py-1">
+        <Link to={`/plus/mandats/${mandat.id}`} className={CLASSES_LIGNE}>
+          <Icone nom="calendrier" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold break-words text-encre">
+              {titreMandat(mandat)}
+              {qui === null ? '' : ` · ${qui}`}
+            </span>
+            {bien !== null && (
+              <span className="block text-sm break-words text-encre-douce">
+                {adresseBien(bien)}
+              </span>
+            )}
+            <span
+              className={`block text-sm font-semibold ${palier === 30 ? 'text-alerte' : 'text-danger'}`}
+            >
+              {mandat.date_fin === null ? '' : phraseEcheance(mandat.date_fin, aujourdhui)}
+            </span>
+            <span className="sr-only">, ouvrir le mandat</span>
+          </span>
+        </Link>
+        <div className="flex flex-wrap gap-2 pl-11">
+          <Bouton
+            variante="secondaire"
+            icone="calendrier"
+            onClick={() => onIssueMandat(mandat, 'renouveler')}
+          >
+            Renouveler
+          </Bouton>
+          <Bouton
+            variante="secondaire"
+            icone="estimation"
+            onClick={() => onIssueMandat(mandat, 'renegocier')}
+          >
+            Renégocier le prix
+          </Bouton>
+          <Bouton variante="sobre" icone="fermer" onClick={() => onIssueMandat(mandat, 'cloturer')}>
+            Clôturer
+          </Bouton>
+        </div>
+      </li>
+    )
+  }
+
+  if (alerte.genre === 'vendeur_sans_nouvelles') {
+    const { suivi } = alerte
+    const nom = suivi.contact === null ? 'Vendeur inconnu' : nomComplet(suivi.contact)
+    return (
+      <li className="flex items-center gap-2 pr-1">
+        <Link to={`/plus/mandats/${suivi.mandatId}/compte-rendu`} className={CLASSES_LIGNE}>
+          <Icone nom="sms" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold break-words text-encre">{nom}</span>
+            {suivi.bien !== null && (
+              <span className="block text-sm break-words text-encre-douce">
+                {adresseBien(suivi.bien)}
+              </span>
+            )}
+            <span className="block text-sm font-semibold text-alerte">
+              {phraseSansNouvelles(suivi.depuis, suivi.derniere, aujourdhui)}
+            </span>
+            <span className="sr-only">, préparer le compte rendu</span>
+          </span>
+        </Link>
+        {suivi.contact !== null && <BoutonAppel contact={suivi.contact} rond />}
       </li>
     )
   }

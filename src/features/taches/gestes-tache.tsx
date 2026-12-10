@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import BoucleRelance from '../relances/BoucleRelance'
 import { useActionsTache } from './actions-tache'
 import FormulaireTache from './FormulaireTache'
@@ -10,6 +11,9 @@ import type { TacheAffichee } from './taches'
  * relance si la tâche est liée à un contact, sinon faite en un geste), reporter, ouvrir pour
  * modifier, rouvrir. Commun à la liste des tâches et aux blocs de l'écran Aujourd'hui.
  * L'écran qui s'en sert affiche `fenetres` une fois, sous sa liste.
+ *
+ * La tâche « Compte rendu au vendeur » d'un mandat (étape 2.2) s'ouvre, et se coche, sur la
+ * préparation du compte rendu : c'est l'envoi consigné qui la clôt et prévoit la suivante.
  */
 export function useGestesTache(options: {
   aujourdhui: string
@@ -33,8 +37,18 @@ export function useGestesTache(options: {
   const [aReporter, setAReporter] = useState<TacheAffichee | null>(null)
   const [ouverte, setOuverte] = useState<TacheAffichee | null>(null)
   const [aBoucler, setABoucler] = useState<TacheAffichee | null>(null)
+  const navigate = useNavigate()
+
+  /** Mène à la préparation du compte rendu, pour la tâche d'un mandat ; sinon `false`. */
+  function versCompteRendu(affichee: TacheAffichee): boolean {
+    const mandatId = affichee.tache.compte_rendu_mandat_id
+    if (mandatId === null || affichee.tache.etat !== 'a_faire') return false
+    navigate(`/plus/mandats/${mandatId}/compte-rendu`)
+    return true
+  }
 
   function cocher(affichee: TacheAffichee) {
+    if (versCompteRendu(affichee)) return
     if (affichee.contact !== null) setABoucler(affichee)
     else void actions.cocher(affichee.tache, aujourdhui)
   }
@@ -86,7 +100,9 @@ export function useGestesTache(options: {
     cocher,
     reporter: setAReporter,
     reporterA: (affichee, echeance) => void actions.reporter(affichee.tache, echeance, aujourdhui),
-    ouvrir: setOuverte,
+    ouvrir: (affichee) => {
+      if (!versCompteRendu(affichee)) setOuverte(affichee)
+    },
     rouvrir: (affichee) => void actions.rouvrir(affichee.tache),
     fenetres,
   }

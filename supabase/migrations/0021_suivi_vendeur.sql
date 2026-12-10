@@ -63,10 +63,11 @@ create table public.mandats_comptes_rendus (
     foreign key (user_id, mandat_id)
     references public.mandats (user_id, id)
     on delete cascade,
+  -- L'activité est créée par la même opération, pour le même compte.
   constraint mandats_comptes_rendus_activite_fk
-    foreign key (user_id, activite_id)
-    references public.activites (user_id, id)
-    on delete set null (activite_id)
+    foreign key (activite_id)
+    references public.activites (id)
+    on delete set null
 );
 
 comment on table public.mandats_comptes_rendus is
@@ -82,7 +83,7 @@ create index mandats_comptes_rendus_user_id_idx on public.mandats_comptes_rendus
 create index mandats_comptes_rendus_mandat_idx
   on public.mandats_comptes_rendus (user_id, mandat_id, envoye_le desc);
 create index mandats_comptes_rendus_activite_idx
-  on public.mandats_comptes_rendus (user_id, activite_id)
+  on public.mandats_comptes_rendus (activite_id)
   where activite_id is not null;
 
 create trigger mandats_comptes_rendus_maj_updated_at

@@ -770,6 +770,67 @@ export type Database = {
           },
         ]
       }
+      mandats_comptes_rendus: {
+        Row: {
+          activite_id: string | null
+          archived_at: string | null
+          canal: string
+          created_at: string
+          depuis: string
+          envoye_le: string
+          id: string
+          mandat_id: string
+          nb_visites: number
+          texte: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activite_id?: string | null
+          archived_at?: string | null
+          canal: string
+          created_at?: string
+          depuis: string
+          envoye_le?: string
+          id?: string
+          mandat_id: string
+          nb_visites?: number
+          texte: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          activite_id?: string | null
+          archived_at?: string | null
+          canal?: string
+          created_at?: string
+          depuis?: string
+          envoye_le?: string
+          id?: string
+          mandat_id?: string
+          nb_visites?: number
+          texte?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'mandats_comptes_rendus_activite_fk'
+            columns: ['activite_id']
+            isOneToOne: false
+            referencedRelation: 'activites'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'mandats_comptes_rendus_mandat_fk'
+            columns: ['user_id', 'mandat_id']
+            isOneToOne: false
+            referencedRelation: 'mandats'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       priorites_du_jour: {
         Row: {
           action_1: string
@@ -1109,6 +1170,7 @@ export type Database = {
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
+          compte_rendu_mandat_id: string | null
           contact_id: string | null
           created_at: string
           duree: number | null
@@ -1134,6 +1196,7 @@ export type Database = {
           bien_id?: string | null
           categorie?: string
           cloturee_le?: string | null
+          compte_rendu_mandat_id?: string | null
           contact_id?: string | null
           created_at?: string
           duree?: number | null
@@ -1158,6 +1221,7 @@ export type Database = {
           bien_id?: string | null
           categorie?: string
           cloturee_le?: string | null
+          compte_rendu_mandat_id?: string | null
           contact_id?: string | null
           created_at?: string
           duree?: number | null
@@ -1183,6 +1247,13 @@ export type Database = {
             columns: ['user_id', 'bien_id']
             isOneToOne: false
             referencedRelation: 'biens'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'taches_compte_rendu_mandat_fk'
+            columns: ['user_id', 'compte_rendu_mandat_id']
+            isOneToOne: false
+            referencedRelation: 'mandats'
             referencedColumns: ['user_id', 'id']
           },
           {
@@ -1240,6 +1311,7 @@ export type Database = {
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
+          compte_rendu_mandat_id: string | null
           contact_id: string | null
           created_at: string
           duree: number | null
@@ -1278,6 +1350,7 @@ export type Database = {
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
+          compte_rendu_mandat_id: string | null
           contact_id: string | null
           created_at: string
           duree: number | null
@@ -1386,6 +1459,35 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      envoyer_compte_rendu_vendeur: {
+        Args: {
+          p_canal: string
+          p_depuis: string
+          p_mandat: string
+          p_nb_visites?: number
+          p_texte: string
+        }
+        Returns: {
+          activite_id: string | null
+          archived_at: string | null
+          canal: string
+          created_at: string
+          depuis: string
+          envoye_le: string
+          id: string
+          mandat_id: string
+          nb_visites: number
+          texte: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'mandats_comptes_rendus'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       espace_photos: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1447,9 +1549,38 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mandats_a_echeance: {
+        Args: { p_aujourdhui?: string; p_limite?: number }
+        Returns: {
+          bien_id: string
+          contact_id: string
+          date_fin: string
+          jours: number
+          mandat_id: string
+          palier: number
+          projet_vendeur_id: string
+          total: number
+        }[]
+      }
+      mandats_sans_nouvelles: {
+        Args: { p_aujourdhui?: string; p_jours?: number; p_limite?: number }
+        Returns: {
+          bien_id: string
+          contact_id: string
+          derniere_nouvelle_le: string
+          mandat_id: string
+          projet_vendeur_id: string
+          sans_nouvelles_depuis: string
+          total: number
+        }[]
+      }
       normaliser_recherche: { Args: { texte: string }; Returns: string }
       ordonner_photos_bien: {
         Args: { p_bien_id: string; p_ids: string[] }
+        Returns: undefined
+      }
+      planifier_compte_rendu_vendeur: {
+        Args: { p_echeance: string; p_mandat: string }
         Returns: undefined
       }
       planifier_visite: {
@@ -1468,6 +1599,7 @@ export type Database = {
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
+          compte_rendu_mandat_id: string | null
           contact_id: string | null
           created_at: string
           duree: number | null
@@ -1573,6 +1705,7 @@ export type Database = {
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
+          compte_rendu_mandat_id: string | null
           contact_id: string | null
           created_at: string
           duree: number | null
@@ -1616,6 +1749,7 @@ export type Database = {
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
+          compte_rendu_mandat_id: string | null
           contact_id: string | null
           created_at: string
           duree: number | null
