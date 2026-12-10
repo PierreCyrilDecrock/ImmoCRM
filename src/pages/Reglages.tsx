@@ -584,9 +584,10 @@ function CarteDonneesFictives() {
 
         <h3 className="text-base font-semibold text-encre">Cas d'essai</h3>
         <p className="text-sm text-encre-douce">
-          Chaque appui ajoute {NOMBRE_CONTACTS_FICTIFS} contacts, {NOMBRE_BIENS_FICTIFS} biens et{' '}
-          {NOMBRE_TACHES_FICTIVES} tâches fictifs (datées à partir d'aujourd'hui), même s'ils
-          existent déjà : pratique pour essayer les doublons, à éviter sinon.
+          Chaque appui ajoute {NOMBRE_CONTACTS_FICTIFS} contacts, {NOMBRE_BIENS_FICTIFS} biens (dont
+          deux en mandat) et {NOMBRE_TACHES_FICTIVES} tâches fictifs (datées à partir
+          d'aujourd'hui), même s'ils existent déjà : pratique pour essayer les doublons, à éviter
+          sinon.
         </p>
         <div className="md:self-start">
           <Bouton

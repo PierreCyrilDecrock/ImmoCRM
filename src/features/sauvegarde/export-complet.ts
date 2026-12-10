@@ -75,6 +75,8 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   biens_proposes: 'biens proposés',
   biens_proprietaires: 'propriétaires',
   contacts: 'contacts',
+  mandats: 'mandats',
+  mandats_avenants: 'avenants des mandats',
   priorites_du_jour: 'trois actions du jour',
   projets_acquereurs: "projets d'achat",
   projets_vendeurs: 'projets de vente',

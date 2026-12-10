@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { projetAcquereurEssai } from '../acquereurs/projet-acquereur-essai'
 import { activiteEssai } from '../activites/activite-essai'
 import { bienEssai } from '../biens/bien-essai'
+import { avenantEssai, mandatEssai } from '../mandats/mandat-essai'
 import { tacheEssai } from '../taches/tache-essai'
 import { contactEssai } from './contact-essai'
 import {
@@ -53,6 +54,7 @@ describe('texteExportContact', () => {
         activites: [],
         projetsVendeurs: [],
         projetsAcquereurs: [],
+        mandats: [],
       },
       '2026-11-16',
     )
@@ -83,6 +85,7 @@ describe('texteExportContact', () => {
       activites: [],
       projetsVendeurs: [],
       projetsAcquereurs: [],
+      mandats: [],
     })
     expect(texte).toContain('Adresse : non renseigné')
     expect(texte).toContain('Recommandé par : non renseigné')
@@ -98,6 +101,7 @@ describe('texteExportContact', () => {
       activites: [],
       projetsVendeurs: [],
       projetsAcquereurs: [],
+      mandats: [],
     })
     expect(texte).toContain('Recommandé par : un autre contact du fichier')
     expect(texte).not.toContain('00000000-0000-4000-8000-000000000009')
@@ -213,6 +217,7 @@ describe('texteExportContact', () => {
         },
       ],
       projetsAcquereurs: [],
+      mandats: [],
     })
     expect(texte).toContain('PROJETS DE VENTE\n')
     expect(texte).toContain(
@@ -263,6 +268,7 @@ describe('projets d’achat dans l’export', () => {
     taches: [],
     activites: [],
     projetsVendeurs: [],
+    mandats: [],
   }
   const coAcquereur = contactEssai({ id: 'c2', prenom: 'Dominique', nom: 'Exemple' })
 
@@ -365,5 +371,22 @@ describe('projets d’achat dans l’export', () => {
       ],
     })
     expect(texte).toContain('Visite — points positifs : Lumineux — intérêt : Fort')
+  })
+
+  it('écrit les mandats de ses projets de vente et leurs avenants', () => {
+    const texte = texteExportContact({
+      ...vide,
+      projetsAcquereurs: [],
+      mandats: [
+        {
+          mandat: mandatEssai({ hors_etablissement: true, honoraires_montant: 14000 }),
+          avenants: [avenantEssai()],
+        },
+      ],
+    })
+    expect(texte).toContain('MANDATS\n')
+    expect(texte).toMatch(/Exclusif n° FICTIF-001 — signé le 16 novembre 2026 — hors établissement/)
+    expect(texte).toContain('en cours')
+    expect(texte).toMatch(/· avenant du 20 novembre 2026 : 285\s000\s€ → 275\s000\s€/)
   })
 })

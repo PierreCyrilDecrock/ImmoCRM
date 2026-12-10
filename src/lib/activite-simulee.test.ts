@@ -59,15 +59,33 @@ describe('activité simulée : les fiches', () => {
     expect(planActiviteSimulee(maintenant)).toEqual(plan)
   })
 
-  it('rattache chaque propriétaire et chaque baisse de prix à un bien du lot', () => {
+  it('rattache chaque propriétaire et chaque mandat à un bien du lot', () => {
     for (const { bien, contact } of plan.proprietaires) {
       expect(plan.biens[bien]).toBeDefined()
       expect(plan.contacts[contact]).toBeDefined()
     }
-    for (const { bien, prix } of plan.baissesPrix) {
-      const avant = plan.biens[bien]?.prix
-      expect(avant !== undefined && avant !== null && prix < avant).toBe(true)
+    for (const { bien } of plan.mandats) expect(plan.biens[bien]).toBeDefined()
+  })
+
+  it('donne un mandat à chaque projet gagné, au prix du bien, et des baisses de prix', () => {
+    const gagnes = plan.projetsVendeurs.filter(({ valeurs }) => valeurs.etat === 'gagne')
+    expect(plan.mandats.map(({ bien }) => bien).sort()).toEqual(
+      gagnes.map(({ bien }) => bien).sort(),
+    )
+    for (const { bien, valeurs, baisses } of plan.mandats) {
+      const projet = gagnes.find((gagne) => gagne.bien === bien)
+      expect(valeurs.type).toBe(projet?.valeurs.mandat_type)
+      expect(valeurs.date_signature).toBe(projet?.valeurs.mandat_le)
+      expect(valeurs.date_fin !== undefined && valeurs.date_fin !== null).toBe(true)
+      // Le mandat part du prix du bien ; chaque avenant le baisse.
+      expect(valeurs.prix_vente).toBe(plan.biens[bien]?.prix)
+      let precedent = valeurs.prix_vente
+      for (const baisse of baisses) {
+        expect(baisse.prix < precedent).toBe(true)
+        precedent = baisse.prix
+      }
     }
+    expect(plan.mandats.some(({ baisses }) => baisses.length > 0)).toBe(true)
   })
 })
 

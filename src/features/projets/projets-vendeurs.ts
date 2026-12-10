@@ -18,6 +18,7 @@ import { lireFichesLiees } from '../liens/fiches-liees'
 import type { Tache } from '../taches/taches'
 import {
   debutGagnesVisibles,
+  estTypeMandatProjet,
   lireMontant,
   LONGUEURS_MAX_PROJET,
   rangEtape,
@@ -79,10 +80,7 @@ export function brouillonProjetDepuis(projet: ProjetVendeur): BrouillonProjet {
     agencesConsultees: projet.agences_consultees,
     mandatAilleurs: projet.mandat_ailleurs,
     mandatAilleursFin: projet.mandat_ailleurs_fin ?? '',
-    mandatType:
-      projet.mandat_type === 'simple' || projet.mandat_type === 'exclusif'
-        ? projet.mandat_type
-        : '',
+    mandatType: estTypeMandatProjet(projet.mandat_type) ? projet.mandat_type : '',
     mandatLe: projet.mandat_le ?? '',
     notes: projet.notes,
   }

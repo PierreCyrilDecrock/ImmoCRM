@@ -53,6 +53,9 @@ import ProprietairesBien, { type EtatProprietaires } from '../features/biens/Pro
 import { listerProprietaires } from '../features/biens/proprietaires'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursBien, type CompteursBien } from '../features/liens/compteurs-fiche'
+import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
+import CarteMandat from '../features/mandats/CarteMandat'
+import { useMandatsLies } from '../features/mandats/mandats-lies'
 import SectionProjetsVendeurs from '../features/projets/SectionProjetsVendeurs'
 import ConsignerEchange from '../features/saisie/ConsignerEchange'
 import { champConsigner, placerCurseur } from '../features/saisie/curseur-consigner'
@@ -136,6 +139,9 @@ export default function FicheBien() {
   const [cartes] = useState(() => cartesDeLAppareil(navigator.userAgent))
   const toutRelire = () => setVersion((v) => v + 1)
   useConsultation(etat.phase === 'pret' ? ficheDeBien(etat.bien) : null)
+  // Le mandat du bien : bandeau « Diffusion bloquée » et carte dans l'onglet Projets.
+  const mandats = useMandatsLies({ bienId: id }, version)
+  const aujourdhui = dateDuJour()
 
   const [onglet, choisirOnglet] = useOngletFiche(ONGLETS_BIEN)
   // Le parcours de la liste : seulement pour une fiche ouverte depuis la liste des biens.
@@ -212,7 +218,6 @@ export default function FicheBien() {
   }
 
   const { bien, prix } = etat
-  const aujourdhui = dateDuJour()
   const archive = bien.archived_at !== null
   const utilise = (champ: ChampSelonType) => champUtilise(bien, champ)
   const commune = communeBien(bien)
@@ -345,11 +350,23 @@ export default function FicheBien() {
   }
   const aCompleter = 'Rien de renseigné pour l’instant. Touchez « Modifier » pour compléter.'
 
-  const message = archive && (
-    <Message genre="info">
-      Cette fiche est archivée depuis le {formaterDate(bien.archived_at)} : elle n'apparaît plus
-      dans la liste des biens. « Restaurer la fiche » est dans le menu « … ».
-    </Message>
+  const message = (
+    <>
+      {archive && (
+        <Message genre="info">
+          Cette fiche est archivée depuis le {formaterDate(bien.archived_at)} : elle n'apparaît plus
+          dans la liste des biens. « Restaurer la fiche » est dans le menu « … ».
+        </Message>
+      )}
+      {mandats.phase === 'pret' && mandats.actif !== null && (
+        <BandeauDiffusion
+          mandat={mandats.actif}
+          aujourdhui={aujourdhui}
+          onChangement={toutRelire}
+          lectureSeule={archive}
+        />
+      )}
+    </>
   )
 
   const modifier = (
@@ -469,6 +486,12 @@ export default function FicheBien() {
       case 'projets':
         return (
           <>
+            <CarteMandat
+              etat={mandats}
+              aujourdhui={aujourdhui}
+              onChangement={toutRelire}
+              lectureSeule={archive}
+            />
             <SectionProjetsVendeurs bien={bien} lectureSeule={archive} avecEtapes />
             <SectionAcquereursDuBien bien={bien} lectureSeule={archive} />
           </>
