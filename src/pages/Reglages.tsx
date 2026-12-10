@@ -576,7 +576,7 @@ function CarteDonneesFictives() {
 }
 
 /**
- * Réglages de l'application : projet connecté, sauvegarde, préférences, rythme des relances,
+ * Réglages de l'application : automatisations, modèles de messages, projet connecté, sauvegarde, préférences, rythme des relances,
  * modèles de checklist, stockage, contrôle de sécurité.
  */
 export default function Reglages() {
@@ -590,6 +590,13 @@ export default function Reglages() {
           detailSurDeuxLignes
           detail="Tâches créées d'elles-mêmes, alertes et relances : activer, désactiver, ajuster les délais"
           vers="/plus/reglages/automatisations"
+        />
+        <LigneListe
+          icone="sms"
+          titre="Modèles de messages"
+          detailSurDeuxLignes
+          detail="SMS et courriels préremplis avec les données de la fiche : créer, modifier, voir l'aperçu"
+          vers="/plus/reglages/modeles"
         />
       </Liste>
       <CarteSauvegarde />

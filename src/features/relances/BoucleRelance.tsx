@@ -18,6 +18,7 @@ import {
   libelleTypeActivite,
   LONGUEUR_MAX_COMPTE_RENDU,
   TYPES_ACTIVITE,
+  type TypeActivite,
 } from '../activites/activites'
 import {
   libelleTemperature,
@@ -66,6 +67,11 @@ type Props = {
   onFermer: () => void
   /** Appelé après l'enregistrement : les listes, le journal et la fiche se relisent. */
   onChangement: () => void
+  /**
+   * Ce qui a été fait, déjà connu : un message envoyé à partir d'un modèle (étape 2.8) entre
+   * au journal avec son texte, comme SMS ou courriel.
+   */
+  prerempli?: { type: TypeActivite; compteRendu: string }
 }
 
 /** Ce que la troisième étape attend : les délais des réglages et ce qui reste prévu. */
@@ -111,12 +117,14 @@ export default function BoucleRelance({
   aujourdhui,
   onFermer,
   onChangement,
+  prerempli,
 }: Props) {
   const { notifier } = useNotifications()
   const [contexte, setContexte] = useState<Contexte>({ phase: 'chargement' })
-  const [brouillon, setBrouillon] = useState<BrouillonBoucle>(() =>
-    brouillonBoucle(tache, contact, { aujourdhui, delais: DELAIS_PAR_DEFAUT, suite: null }),
-  )
+  const [brouillon, setBrouillon] = useState<BrouillonBoucle>(() => ({
+    ...brouillonBoucle(tache, contact, { aujourdhui, delais: DELAIS_PAR_DEFAUT, suite: null }),
+    ...prerempli,
+  }))
   const [typesVisibles, setTypesVisibles] = useState(false)
   const [erreurs, setErreurs] = useState<ErreursBoucle>({})
   const [echec, setEchec] = useState<string | null>(null)

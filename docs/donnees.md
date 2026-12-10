@@ -503,6 +503,22 @@ Un critère que l'acquéreur n'a pas précisé est **indifférent** et ne compte
 
 Code : `src/features/rapprochement/`.
 
+### Modèles de messages
+
+Le CRM **prépare les messages ; il n'envoie jamais rien** (migration `0030_modeles_messages`). Un message part d'un modèle rempli avec les données de la fiche, se relit et se corrige, puis s'ouvre dans l'application de SMS ou de messagerie du téléphone (liens `sms:` et `mailto:`). Une fois parti, il se consigne d'un geste : c'est une activité `sms` ou `courriel` du journal, avec le texte (et l'objet d'un courriel) ; aucune autre table ne garde les envois.
+
+| Élément | Rôle |
+| --- | --- |
+| Table `modeles_messages` | `nom` (80 caractères), `canal` (`sms` ou `courriel`), `objet` (courriel seulement ; vide : le nom du modèle), `texte` (4 000 caractères), `usage` (le modèle de départ dont il vient ; vide pour un modèle créé), `prospection`. Retirer un modèle l'archive |
+| Variables | Entre accolades, lues sans accent ni majuscule : `{prénom}`, `{nom}`, `{civilité}`, `{adresse du bien}`, `{ville du bien}`, `{type du bien}`, `{surface}`, `{prix}`, `{nombre de visites}`, `{date du rendez-vous}`, `{heure du rendez-vous}`, `{lieu du rendez-vous}`, `{signature}` (nom affiché des Réglages) ; pour le compte rendu au vendeur seulement : `{début de la période}`, `{bilan des visites}`, `{évolution proposée}`. Une variable inconnue est refusée à l'enregistrement ; une variable sans valeur reste entre accolades et bloque l'ouverture du message tant qu'elle n'est pas remplacée |
+| Modèles de départ | `modeles_messages_conseilles` : confirmation de visite, rappel de rendez-vous, envoi de l'avis de valeur (courriel), compte rendu au vendeur, proposition d'un bien, demande d'avis client, demande de recommandation et prise de nouvelles (ces deux derniers marqués prospection). `initialiser_modeles_messages` les donne à un compte qui n'a encore aucun modèle (même retiré) ; `retablir_modele_message` remet un modèle de départ à son texte conseillé |
+| Consentement | Un modèle de prospection n'est jamais proposé à un contact opposé au démarchage ou qui a refusé d'être appelé (`prospectionPermise`) ; la fenêtre dit combien de modèles sont écartés. Règle à faire valider par un juriste |
+| Modèle adapté | Une tâche propose son modèle d'office (`usageConseille`) : d'après la clé de sa règle (avis de valeur, avis client, recommandation, nouvelles et anniversaire), une proposition de bien, une visite avec une heure (confirmation), un rendez-vous ou une estimation avec une heure (rappel), une relance d'un contact en veille (nouvelles) |
+
+**Écrans.** Fiche Contact, onglet Activité : « Écrire un message » (le prochain rendez-vous du contact et son bien remplissent les variables). Fenêtre d'une tâche liée à un contact : « Écrire le message », avec le modèle adapté annoncé. Quand le message fait la tâche (avis de valeur, avis client, recommandation, nouvelles, proposition), « Consigner et faire la tâche » ouvre la boucle de relance préremplie (type et texte) : une seule activité au journal, et la suite se prévoit ; « Consigner seulement » ne touche pas à la tâche (confirmation d'une visite à venir). Page du compte rendu au vendeur : le texte préparé suit le modèle « Compte rendu au vendeur » (texte d'origine s'il a été retiré). Réglages → Modèles de messages (`#/plus/reglages/modeles`) : liste, création, modification avec insertion des variables et aperçu sur un contact fictif, retour au texte conseillé, retrait. La table figure dans l'export complet.
+
+Code : `src/features/messages/` (`modeles.ts` testé, `messages.ts`, `FenetreMessage.tsx`).
+
 ### Consentement et RGPD des contacts
 
 Ces règles traduisent la section Conformité du cadrage. Elles sont **à faire valider par un juriste**.

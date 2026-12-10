@@ -45,6 +45,7 @@ import LignesCoordonnees from '../features/contacts/LignesCoordonnees'
 import LignesOrigine from '../features/contacts/LignesOrigine'
 import { lirePageContacts } from '../features/contacts/liste-contacts'
 import MenuContact from '../features/contacts/MenuContact'
+import EcrireAuContact from '../features/messages/EcrireAuContact'
 import NotesContact from '../features/contacts/NotesContact'
 import TemperatureContact from '../features/contacts/TemperatureContact'
 import { estPortable, lienAppel, lienSms } from '../features/contacts/telephone'
@@ -351,6 +352,7 @@ export default function FicheContact() {
                 repliable={!ordinateur}
               />
             )}
+            {!lectureSeule && <EcrireAuContact contact={contact} onChangement={toutRelire} />}
             <SectionTaches
               contact={contact}
               version={version}

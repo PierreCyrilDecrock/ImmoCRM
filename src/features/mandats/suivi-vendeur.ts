@@ -202,6 +202,23 @@ export function texteCompteRendu(p: Preparation): string {
     `Voici le point sur la vente de votre bien, ${p.adresse}, depuis le ${formaterDate(p.depuis)}.`,
   )
   lignes.push('')
+  lignes.push(bilanVisites(p))
+  lignes.push('')
+  lignes.push(p.evolution)
+  lignes.push('')
+  lignes.push('Je reste à votre disposition.')
+  if (p.signature.trim() !== '') lignes.push(p.signature.trim())
+  return lignes.join('\n')
+}
+
+/**
+ * Le bilan de la période : visites et retours des visiteurs (sans leur nom), visites prévues,
+ * demandes reçues. C'est la variable {bilan des visites} du modèle « Compte rendu au vendeur ».
+ */
+export function bilanVisites(
+  p: Pick<Preparation, 'visites' | 'visitesPrevues' | 'demandes'>,
+): string {
+  const lignes: string[] = []
   if (p.visites.length === 0) {
     lignes.push('Visites : aucune sur la période.')
   } else {
@@ -216,11 +233,6 @@ export function texteCompteRendu(p: Preparation): string {
       ? 'Demandes reçues : aucune sur la période.'
       : `Demandes reçues : ${p.demandes}.`,
   )
-  lignes.push('')
-  lignes.push(p.evolution)
-  lignes.push('')
-  lignes.push('Je reste à votre disposition.')
-  if (p.signature.trim() !== '') lignes.push(p.signature.trim())
   return lignes.join('\n')
 }
 

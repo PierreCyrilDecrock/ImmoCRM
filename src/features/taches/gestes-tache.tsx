@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import type { TypeActivite } from '../activites/activites'
+import FenetreMessage from '../messages/FenetreMessage'
 import BoucleRelance from '../relances/BoucleRelance'
 import { useActionsTache } from './actions-tache'
 import FormulaireTache from './FormulaireTache'
@@ -11,6 +13,10 @@ import type { TacheAffichee } from './taches'
  * relance si la tâche est liée à un contact, sinon faite en un geste), reporter, ouvrir pour
  * modifier, rouvrir. Commun à la liste des tâches et aux blocs de l'écran Aujourd'hui.
  * L'écran qui s'en sert affiche `fenetres` une fois, sous sa liste.
+ *
+ * Écrire (étape 2.8) ouvre la fenêtre de message, avec le modèle adapté à la tâche ; si le
+ * message fait la tâche (avis de valeur…), « Consigner et faire la tâche » ouvre la boucle de
+ * relance préremplie avec le message.
  *
  * La tâche « Compte rendu au vendeur » d'un mandat (étape 2.2) s'ouvre, et se coche, sur la
  * préparation du compte rendu : c'est l'envoi consigné qui la clôt et prévoit la suivante.
@@ -29,6 +35,8 @@ export function useGestesTache(options: {
   /** Reporte aussitôt à cette date, avec « Annuler » dans la confirmation. */
   reporterA: (affichee: TacheAffichee, echeance: string) => void
   ouvrir: (affichee: TacheAffichee) => void
+  /** Écrire au contact de la tâche, avec le modèle adapté choisi d'office (étape 2.8). */
+  ecrire: (affichee: TacheAffichee) => void
   rouvrir: (affichee: TacheAffichee) => void
   fenetres: ReactNode
 } {
@@ -37,6 +45,11 @@ export function useGestesTache(options: {
   const [aReporter, setAReporter] = useState<TacheAffichee | null>(null)
   const [ouverte, setOuverte] = useState<TacheAffichee | null>(null)
   const [aBoucler, setABoucler] = useState<TacheAffichee | null>(null)
+  const [aEcrire, setAEcrire] = useState<TacheAffichee | null>(null)
+  /** Le message envoyé, quand c'est lui qui fait la tâche : la boucle s'ouvre préremplie. */
+  const [prerempli, setPrerempli] = useState<{ type: TypeActivite; compteRendu: string } | null>(
+    null,
+  )
   const navigate = useNavigate()
 
   /** Mène à la préparation du compte rendu, pour la tâche d'un mandat ; sinon `false`. */
@@ -80,6 +93,25 @@ export function useGestesTache(options: {
             setABoucler(ouverte)
             setOuverte(null)
           }}
+          onEcrire={() => {
+            setAEcrire(ouverte)
+            setOuverte(null)
+          }}
+        />
+      )}
+
+      {aEcrire !== null && aEcrire.contact !== null && (
+        <FenetreMessage
+          contact={aEcrire.contact}
+          tache={aEcrire.tache}
+          bien={aEcrire.bien}
+          onFermer={() => setAEcrire(null)}
+          onChangement={onChangement}
+          onFaireTache={(message) => {
+            setPrerempli(message)
+            setABoucler(aEcrire)
+            setAEcrire(null)
+          }}
         />
       )}
 
@@ -88,7 +120,11 @@ export function useGestesTache(options: {
           tache={aBoucler.tache}
           contact={aBoucler.contact}
           aujourdhui={aujourdhui}
-          onFermer={() => setABoucler(null)}
+          prerempli={prerempli ?? undefined}
+          onFermer={() => {
+            setABoucler(null)
+            setPrerempli(null)
+          }}
           onChangement={onChangement}
         />
       )}
@@ -102,6 +138,9 @@ export function useGestesTache(options: {
     reporterA: (affichee, echeance) => void actions.reporter(affichee.tache, echeance, aujourdhui),
     ouvrir: (affichee) => {
       if (!versCompteRendu(affichee)) setOuverte(affichee)
+    },
+    ecrire: (affichee) => {
+      if (affichee.contact !== null) setAEcrire(affichee)
     },
     rouvrir: (affichee) => void actions.rouvrir(affichee.tache),
     fenetres,
