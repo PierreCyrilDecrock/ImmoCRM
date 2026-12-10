@@ -85,6 +85,7 @@ import { useTailleEcran } from '../lib/ecran'
 import { etatsEtapes, titrePassage } from '../lib/etapes'
 import { ligneDatesFiche, useOngletFiche, useParcoursFiche, useRaccourcisFiche } from '../lib/fiche'
 import { formaterNombre, formaterPrix } from '../lib/nombres'
+import BiensCorrespondants from '../features/rapprochement/BiensCorrespondants'
 import { exigerSupabase } from '../lib/supabase'
 import { CLASSES_LIEN } from '../features/contacts/coordonnees'
 
@@ -605,6 +606,13 @@ export default function FicheProjetAcquereur() {
               proposes={proposes}
               lectureSeule={!actif}
               onChangement={toutRelire}
+            />
+            <BiensCorrespondants
+              projet={projet}
+              contact={contact}
+              version={version}
+              onChangement={toutRelire}
+              lectureSeule={!actif}
             />
             <SectionOffres
               cible={cibleOffre}

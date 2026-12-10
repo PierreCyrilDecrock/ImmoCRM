@@ -116,7 +116,7 @@ function CarteRegle({
               return (
                 <ChampSaisie
                   key={d.cle}
-                  libelle={`${d.libelle} (${d.unite})`}
+                  libelle={`${d.libelle} (${d.unite === 'pourcent' ? '%' : d.unite})`}
                   type="number"
                   inputMode="numeric"
                   min={d.min}

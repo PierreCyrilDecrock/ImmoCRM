@@ -323,6 +323,7 @@ describe('projets d’achat dans l’export', () => {
                 propose_le: '2026-11-12',
                 reaction: 'refuse',
                 raison_refus: 'Trop de travaux',
+                prix_propose: 250000,
               },
               bien: bienEssai({ adresse: '3 impasse Fictive', ville: 'Villefictive' }),
             },

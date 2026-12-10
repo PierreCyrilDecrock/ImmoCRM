@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EtatChargement from '../components/EtatChargement'
+import Message from '../components/Message'
 import Onglets from '../components/Onglets'
 import Page from '../components/Page'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
@@ -20,6 +21,7 @@ import LigneAlerte, { type IssueEcheance } from '../features/aujourdhui/LigneAle
 import LigneNouveaute from '../features/aujourdhui/LigneNouveaute'
 import LigneRelance from '../features/aujourdhui/LigneRelance'
 import LigneRendezVous from '../features/aujourdhui/LigneRendezVous'
+import BiensAProposer from '../features/rapprochement/BiensAProposer'
 import {
   aPreparer,
   choisirMaintenant,
@@ -213,6 +215,10 @@ export default function Aujourdhui() {
   const taches = journee?.taches
   const alertes = journee?.alertes
   const nouveautes = journee?.nouveautes
+  const rapprochements = journee?.rapprochements
+  const aProposer = rapprochements?.ok ? rapprochements.donnees : null
+  const compteNouveautes =
+    nouveautes?.ok === true ? nouveautes.donnees.total + (aProposer?.total ?? 0) : null
   const totalAlertes =
     alertes !== undefined && alertes.ok
       ? alertes.donnees.reduce((somme, groupe) => somme + groupe.total, 0)
@@ -598,7 +604,7 @@ export default function Aujourdhui() {
             {...proprietesBloc('nouveautes')}
             titre="Nouveautés"
             icone="nouveaute"
-            compteur={compteur(nouveautes)}
+            compteur={compteNouveautes}
             compteurAlerte={
               nouveautes?.ok === true &&
               nouveautes.donnees.lignes.some(
@@ -608,8 +614,9 @@ export default function Aujourdhui() {
             }
             erreur={erreurDe(nouveautes)}
             vide={{
-              titre: 'Aucune demande en attente.',
-              texte: 'Toutes les demandes entrantes sont qualifiées.',
+              titre: 'Aucune nouveauté.',
+              texte:
+                'Toutes les demandes entrantes sont qualifiées, et aucun bien n’attend d’être proposé.',
             }}
             pied={
               nouveautes?.ok && (
@@ -622,7 +629,7 @@ export default function Aujourdhui() {
               )
             }
           >
-            {nouveautes?.ok && (
+            {nouveautes?.ok && nouveautes.donnees.lignes.length > 0 && (
               <ul className="divide-y divide-bord">
                 {nouveautes.donnees.lignes.map((nouveaute) => (
                   <LigneNouveaute
@@ -632,6 +639,18 @@ export default function Aujourdhui() {
                   />
                 ))}
               </ul>
+            )}
+            {rapprochements !== undefined && !rapprochements.ok && (
+              <Message genre="erreur">
+                Les biens à proposer n'ont pas pu être lus. {rapprochements.erreur.message}
+              </Message>
+            )}
+            {aProposer !== null && aProposer.groupes.length > 0 && (
+              <BiensAProposer
+                groupes={aProposer.groupes}
+                total={aProposer.total}
+                onChangement={relire}
+              />
             )}
           </BlocJournee>
         </div>

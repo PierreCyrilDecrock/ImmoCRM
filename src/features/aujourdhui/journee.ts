@@ -40,6 +40,8 @@ export const LIMITES = {
   vendeursSansNouvelles: 10,
   echeancesVentes: 10,
   nouveautes: 10,
+  // Acquéreurs à qui proposer un bien entré en mandat ou baissé de prix (étape 2.7).
+  rapprochements: 20,
 } as const
 
 /** Un projet en cours sans activité depuis ce nombre de jours est signalé. */

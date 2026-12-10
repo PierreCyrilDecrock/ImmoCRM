@@ -20,6 +20,7 @@ export type IdRegle =
   | 'echeancier_compromis'
   | 'acte_signe'
   | 'revue_sans_action'
+  | 'rapprochement'
 
 /** Ce que produit la règle. */
 export type EffetRegle = 'taches' | 'proposition' | 'alertes' | 'liste'
@@ -31,7 +32,8 @@ export type DefinitionDelai = {
   defaut: number
   min: number
   max: number
-  unite: 'jours' | 'mois'
+  /** Un délai, ou une marge en pourcentage (rapprochement). */
+  unite: 'jours' | 'mois' | 'pourcent'
 }
 
 export type Regle = {
@@ -101,6 +103,27 @@ export const REGLES: readonly Regle[] = [
     effet: 'taches',
     delais: [],
     remarque: 'Les lignes et leurs délais se règlent dans le modèle « Mise en vente » (Réglages).',
+  },
+  {
+    id: 'rapprochement',
+    nom: 'Rapprochement acquéreurs-biens',
+    declencheur: 'Un bien entre en mandat ou baisse de prix.',
+    action:
+      'Les acquéreurs dont la recherche correspond sont listés dans le bloc Nouveautés de l’écran Aujourd’hui ; « Proposer » ajoute le bien à leur sélection et crée la tâche de contact.',
+    effet: 'liste',
+    delais: [
+      {
+        cle: 'marge',
+        libelle: 'Marge au-dessus du budget',
+        defaut: 5,
+        min: 0,
+        max: 30,
+        unite: 'pourcent',
+      },
+      jours('jours', 'Durée dans les Nouveautés', 14, 1, 60),
+    ],
+    remarque:
+      'La marge vaut aussi pour les listes « Acquéreurs correspondants » et « Biens correspondants » des fiches, qui restent calculées quand la règle est désactivée.',
   },
   {
     id: 'compte_rendu_vendeur',
@@ -276,7 +299,7 @@ export function validerAutomatisations(reglages: ReglagesAutomatisations): Erreu
   for (const r of REGLES) {
     for (const d of r.delais) {
       if (!delaiAccepte(d, r.id in reglages ? reglages[r.id].delais[d.cle] : undefined)) {
-        const unite = d.unite === 'mois' ? 'mois' : 'jours'
+        const unite = d.unite === 'pourcent' ? '%' : d.unite
         noter(r.id, d.cle, `Un nombre entier de ${d.min} à ${d.max} ${unite}.`)
       }
     }
@@ -304,8 +327,9 @@ export function memesAutomatisations(
   )
 }
 
-/** « 2 jours », « le jour même », « 6 mois ». */
-export function libelleDuree(nombre: number, unite: 'jours' | 'mois'): string {
+/** « 2 jours », « le jour même », « 6 mois », « 5 % ». */
+export function libelleDuree(nombre: number, unite: DefinitionDelai['unite']): string {
+  if (unite === 'pourcent') return `${nombre} %`
   if (unite === 'mois') return `${nombre} mois`
   if (nombre === 0) return 'le jour même'
   return nombre === 1 ? '1 jour' : `${nombre} jours`

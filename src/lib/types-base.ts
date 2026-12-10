@@ -385,6 +385,7 @@ export type Database = {
           bien_id: string
           created_at: string
           id: string
+          prix_propose: number | null
           projet_acquereur_id: string
           propose_le: string
           raison_refus: string
@@ -398,6 +399,7 @@ export type Database = {
           bien_id: string
           created_at?: string
           id?: string
+          prix_propose?: number | null
           projet_acquereur_id: string
           propose_le?: string
           raison_refus?: string
@@ -410,6 +412,7 @@ export type Database = {
           bien_id?: string
           created_at?: string
           id?: string
+          prix_propose?: number | null
           projet_acquereur_id?: string
           propose_le?: string
           raison_refus?: string
@@ -1815,6 +1818,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      acquereurs_correspondants: {
+        Args: { p_bien: string; p_limite?: number }
+        Returns: {
+          contact_id: string
+          criteres: Json
+          prix_propose: number
+          projet_acquereur_id: string
+          score: number
+        }[]
+      }
       automatisation_active: {
         Args: { p_regle: string; p_user: string }
         Returns: boolean
@@ -1844,6 +1857,15 @@ export type Database = {
         Returns: undefined
       }
       automatiser_visite: { Args: { p_tache_id: string }; Returns: undefined }
+      biens_correspondants: {
+        Args: { p_limite?: number; p_projet: string }
+        Returns: {
+          bien_id: string
+          criteres: Json
+          prix_propose: number
+          score: number
+        }[]
+      }
       boucler_tache: {
         Args: {
           p_compte_rendu?: string
@@ -2301,6 +2323,78 @@ export type Database = {
           etape: string
           genre: string
           projet_id: string
+          total: number
+        }[]
+      }
+      proposer_bien_correspondant: {
+        Args: {
+          p_bien: string
+          p_motif?: string
+          p_projet: string
+          p_titre?: string
+        }
+        Returns: {
+          archived_at: string | null
+          automatisation: string | null
+          automatisation_cle: string | null
+          bien_id: string | null
+          categorie: string
+          cloturee_le: string | null
+          compte_rendu_mandat_id: string | null
+          contact_id: string | null
+          created_at: string
+          duree: number | null
+          echeance: string
+          etat: string
+          heure: string | null
+          id: string
+          lieu: string
+          mandat_checklist_id: string | null
+          motif: string
+          priorite: number
+          projet_acquereur_id: string | null
+          projet_vendeur_id: string | null
+          recurrence: string | null
+          recurrence_ancre: string | null
+          recurrence_rang: number
+          titre: string
+          transaction_echeance_id: string | null
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'taches'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      rapprochement_marge: { Args: Record<PropertyKey, never>; Returns: number }
+      rapprochement_score: {
+        Args: {
+          b: Omit<
+            Database['public']['Tables']['biens']['Row'],
+            Database['public']['Tables']['biens']['ComputedFields']
+          >
+          p: Omit<
+            Database['public']['Tables']['projets_acquereurs']['Row'],
+            Database['public']['Tables']['projets_acquereurs']['ComputedFields']
+          >
+          p_marge: number
+        }
+        Returns: Json
+      }
+      rapprochements_nouveaux: {
+        Args: { p_aujourdhui: string; p_limite?: number }
+        Returns: {
+          ancien_prix: number
+          bien_id: string
+          contact_id: string
+          evenement: string
+          evenement_le: string
+          prix_propose: number
+          projet_acquereur_id: string
+          score: number
           total: number
         }[]
       }
