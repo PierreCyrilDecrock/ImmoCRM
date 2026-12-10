@@ -43,6 +43,12 @@ import {
 } from '../features/mandats/suivi-vendeur'
 import { libelleEtape } from '../features/projets/pipeline-vendeur'
 import type { Tache } from '../features/taches/taches'
+import {
+  libelleEtapeTransaction,
+  phraseIssue,
+  type Transaction,
+} from '../features/transactions/regles-transaction'
+import { listerTransactionsLiees } from '../features/transactions/transactions'
 import { dateDuJour, ecartJours, formaterDate } from '../lib/dates'
 import { listeEnFrancais } from '../lib/etapes'
 import { accorder, formaterPrix } from '../lib/nombres'
@@ -55,6 +61,8 @@ type Etat =
       phase: 'pret'
       affiche: MandatAffiche
       avenants: Avenant[] | null
+      /** Les ventes ouvertes sur ce mandat (la plus récente d'abord) ; `null` : non lues. */
+      ventes: Transaction[] | null
       /** Le suivi du vendeur ; `null` : il n'a pas pu être lu. */
       suivi: {
         visites: number
@@ -89,16 +97,18 @@ export default function FicheMandat() {
       const lu = await lireMandatAffiche(client, id)
       if (!lu.ok) return { phase: 'erreur', message: lu.erreur.message }
       // Les avenants et le suivi du vendeur : leur absence n'empêche pas d'afficher la fiche.
-      const [avenants, visites, comptesRendus, prochain] = await Promise.all([
+      const [avenants, visites, comptesRendus, prochain, ventes] = await Promise.all([
         listerAvenants(client, id),
         compterVisitesDuMandat(client, lu.donnees.mandat),
         listerComptesRendus(client, id),
         tacheCompteRendu(client, id),
+        listerTransactionsLiees(client, { mandatId: id }),
       ])
       return {
         phase: 'pret',
         affiche: lu.donnees,
         avenants: avenants.ok ? avenants.donnees : null,
+        ventes: ventes.ok ? ventes.donnees : null,
         suivi:
           visites.ok && comptesRendus.ok && prochain.ok
             ? {
@@ -132,7 +142,7 @@ export default function FicheMandat() {
     )
   }
 
-  const { affiche, avenants, suivi } = etat
+  const { affiche, avenants, suivi, ventes } = etat
   const { mandat, bien, projet, contact } = affiche
   const enCours = mandat.etat === 'actif' && mandat.archived_at === null
   const pastille = etatAffiche(mandat, aujourdhui)
@@ -291,6 +301,19 @@ export default function FicheMandat() {
           vers={`/pipelines/vendeurs/${projet.id}`}
         />
       )}
+      {(ventes ?? []).map((vente) => (
+        <LigneListe
+          key={vente.id}
+          icone="document"
+          titre={`Vente à ${formaterPrix(vente.prix_vente)}`}
+          detail={
+            vente.etat === 'en_cours'
+              ? `En cours · étape « ${libelleEtapeTransaction(vente.etape)} »`
+              : phraseIssue(vente)
+          }
+          vers={`/pipelines/transactions/${vente.id}`}
+        />
+      ))}
     </Liste>
   )
 

@@ -12,7 +12,6 @@ import {
   grouperParEtapeAcquereur,
   informationsManquantesAcquereur,
   libelleBudget,
-  preparerOffre,
   preparerPassageAcquereur,
   preparerRecherche,
   preparerSortieAcquereur,
@@ -224,29 +223,6 @@ describe('sorties', () => {
         p_motif_perte: 'achat_confrere',
         p_motif_perte_detail: 'Agence X',
       },
-    })
-  })
-})
-
-describe('preparerOffre', () => {
-  it('demande une visite consignée, le bien et une date passée', () => {
-    const refus = preparerOffre(
-      { bienId: '', offreLe: '2026-12-01' },
-      { aujourdhui: AUJOURDHUI, nbVisites: 0 },
-    )
-    expect(refus.ok === false && Object.keys(refus.erreurs).sort()).toEqual([
-      'bienId',
-      'offreLe',
-      'visites',
-    ])
-    expect(
-      preparerOffre(
-        { bienId: 'b1', offreLe: AUJOURDHUI },
-        { aujourdhui: AUJOURDHUI, nbVisites: 2 },
-      ),
-    ).toEqual({
-      ok: true,
-      valeurs: { etat: 'gagne', offre_bien_id: 'b1', offre_le: AUJOURDHUI },
     })
   })
 })

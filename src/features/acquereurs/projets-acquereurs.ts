@@ -360,19 +360,6 @@ export async function changerEtapeAcquereur(
   )
 }
 
-/** L'offre est acceptée : le projet est gagné. */
-export async function accepterOffre(
-  client: SupabaseClient,
-  id: string,
-  valeurs: { etat: 'gagne'; offre_bien_id: string; offre_le: string },
-): Promise<Resultat<ProjetAcquereur>> {
-  const resultat = await modifier(client, 'projets_acquereurs', id, valeurs)
-  return messageCritere(
-    resultat,
-    'La base demande au moins une visite consignée au journal de ce projet avant l’offre.',
-  )
-}
-
 /** Sort le projet du pipeline (à recontacter, perdu), avec sa relance s'il y a lieu. */
 export async function sortirProjetAcquereur(
   client: SupabaseClient,

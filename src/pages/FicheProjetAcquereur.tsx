@@ -10,6 +10,7 @@ import FenetreModale from '../components/FenetreModale'
 import Icone from '../components/Icone'
 import Information from '../components/Information'
 import LienAction from '../components/LienAction'
+import LienBouton from '../components/LienBouton'
 import MenuActions from '../components/MenuActions'
 import Message from '../components/Message'
 import NavigationFiche from '../components/NavigationFiche'
@@ -24,7 +25,6 @@ import {
 } from '../features/acquereurs/biens-proposes'
 import { useChangementEtapeAcquereur } from '../features/acquereurs/changement-etape-acquereur'
 import FormulaireRecherche from '../features/acquereurs/FormulaireRecherche'
-import OffreAcceptee from '../features/acquereurs/OffreAcceptee'
 import {
   aideEtapeSuivanteAcquereur,
   criteresOffre,
@@ -54,6 +54,10 @@ import { cartesDeLAppareil } from '../features/aujourdhui/journee'
 import { adresseBien } from '../features/biens/biens'
 import { nomComplet, type Contact } from '../features/contacts/contacts'
 import SelecteurContact from '../features/contacts/SelecteurContact'
+import FenetreOffre from '../features/transactions/FenetreOffre'
+import SectionOffres from '../features/transactions/SectionOffres'
+import type { Transaction } from '../features/transactions/regles-transaction'
+import { listerTransactionsLiees } from '../features/transactions/transactions'
 import { estPortable, lienSms } from '../features/contacts/telephone'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursFiche, type CompteursFiche } from '../features/liens/compteurs-fiche'
@@ -92,6 +96,8 @@ type Etat =
       affiche: ProjetAcquereurAffiche
       proposes: BienProposeAffiche[]
       nbVisites: number
+      /** La vente ouverte par l'offre acceptée (la plus récente), s'il y en a une. */
+      transaction: Transaction | null
     }
 
 const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
@@ -112,8 +118,9 @@ function momentReception(instant: string): string {
  * de la fiche est « qu'est-ce qui manque pour avancer ? » : en haut, l'acquéreur en titre
  * (« Projet d'achat » au-dessus, Modifier et le menu « … »), puis la frise des étapes
  * (l'étape en cours, écrite là seulement, avec son ancienneté), les critères pour passer à la
- * suivante et le bouton « Passer à … » ; aux visites, ce que demande l'offre acceptée et
- * « Offre acceptée… ». « À recontacter » et « Perdu » sont dans le menu « … ». Dessous,
+ * suivante et le bouton « Passer à … » ; aux visites, ce que demande une offre et
+ * « Nouvelle offre… » (étape 2.3 : les offres se suivent dans l'onglet Biens proposés ; une
+ * offre acceptée ouvre la transaction). « À recontacter » et « Perdu » sont dans le menu « … ». Dessous,
  * acquéreur et demande, la prochaine action, puis les onglets Activité, Biens proposés,
  * Tâches, Détails (touches 1 à 4). Sur ordinateur, depuis le pipeline, « 2 sur 5 » et deux
  * flèches (K, J). Sur téléphone, acquéreur et demande sont en tête de Détails, et Appeler,
@@ -168,10 +175,11 @@ export default function FicheProjetAcquereur() {
     let actif = true
     async function charger(): Promise<Etat> {
       const client = exigerSupabase()
-      const [lu, proposes, visites] = await Promise.all([
+      const [lu, proposes, visites, transactions] = await Promise.all([
         lireProjetAcquereurAffiche(client, id),
         listerBiensProposes(client, id),
         compterVisitesProjet(client, id),
+        listerTransactionsLiees(client, { projetAcquereurIds: [id] }),
       ])
       if (!lu.ok) return { phase: 'erreur', message: lu.erreur.message }
       if (!proposes.ok) return { phase: 'erreur', message: proposes.erreur.message }
@@ -180,6 +188,7 @@ export default function FicheProjetAcquereur() {
         affiche: lu.donnees,
         proposes: proposes.donnees,
         nbVisites: visites.ok ? visites.donnees : 0,
+        transaction: transactions.ok ? (transactions.donnees[0] ?? null) : null,
       }
     }
     void charger().then((suivant) => {
@@ -216,7 +225,7 @@ export default function FicheProjetAcquereur() {
     )
   }
 
-  const { affiche, proposes, nbVisites } = etat
+  const { affiche, proposes, nbVisites, transaction } = etat
   const { projet, contact, bienOrigine } = affiche
   const archive = projet.archived_at !== null
   const actif = projet.etat === 'actif' && !archive
@@ -228,6 +237,16 @@ export default function FicheProjetAcquereur() {
     bien: null,
   }
   const offreBien = proposes.find((p) => p.propose.bien_id === projet.offre_bien_id)?.bien ?? null
+  // Les biens de la sélection qui peuvent recevoir une offre (ceux que l'acquéreur n'a pas refusés).
+  const cibleOffre = {
+    genre: 'projet' as const,
+    projetId: projet.id,
+    biens: proposes.flatMap((p) =>
+      p.bien === null || p.propose.reaction === 'refuse'
+        ? []
+        : [{ valeur: p.propose.bien_id, libelle: adresseBien(p.bien) }],
+    ),
+  }
   const titre = contact === null ? "Projet d'achat" : `Achat — ${nomComplet(contact)}`
   const enTete = enTeteProjetAcquereur(
     contact === null ? null : nomComplet(contact),
@@ -379,7 +398,7 @@ export default function FicheProjetAcquereur() {
                 criteres: aide.criteres,
               }
             : offrePossible
-              ? { titre: 'Pour noter une offre acceptée', criteres: criteresOffre(nbVisites) }
+              ? { titre: 'Avant une offre', criteres: criteresOffre(nbVisites) }
               : undefined
         }
         suivante={
@@ -416,19 +435,31 @@ export default function FicheProjetAcquereur() {
       />
       {offrePossible && (
         <div className="mt-3">
-          <Bouton onClick={() => setOffre(true)}>Offre acceptée…</Bouton>
+          <Bouton onClick={() => setOffre(true)}>Nouvelle offre…</Bouton>
         </div>
       )}
       {projet.etat === 'gagne' && (
         <div className="mt-3 flex flex-col gap-3">
           <p className="text-base text-encre">
-            {offreBien === null ? '' : `Bien retenu : ${adresseBien(offreBien)}. `}Le suivi du
-            dossier (compromis, financement, acte) viendra avec les transactions.
+            {offreBien === null ? '' : `Bien retenu : ${adresseBien(offreBien)}. `}
+            {transaction !== null && transaction.etat === 'en_cours'
+              ? 'Le compromis, le financement et l’acte se suivent dans le dossier de vente ; une vente annulée rouvre ce projet.'
+              : 'L’offre est acceptée.'}
           </p>
           <div>
-            <Bouton variante="secondaire" disabled={envoi} onClick={reprendre}>
-              {envoi ? 'Reprise…' : 'Annuler l’offre et reprendre la recherche'}
-            </Bouton>
+            {transaction !== null ? (
+              <LienBouton
+                variante="secondaire"
+                icone="document"
+                vers={`/pipelines/transactions/${transaction.id}`}
+              >
+                Dossier de vente
+              </LienBouton>
+            ) : (
+              <Bouton variante="secondaire" disabled={envoi} onClick={reprendre}>
+                {envoi ? 'Reprise…' : 'Annuler l’offre et reprendre la recherche'}
+              </Bouton>
+            )}
           </div>
         </div>
       )}
@@ -568,12 +599,20 @@ export default function FicheProjetAcquereur() {
         )
       case 'biens':
         return (
-          <BiensProposes
-            projetId={projet.id}
-            proposes={proposes}
-            lectureSeule={!actif}
-            onChangement={toutRelire}
-          />
+          <>
+            <BiensProposes
+              projetId={projet.id}
+              proposes={proposes}
+              lectureSeule={!actif}
+              onChangement={toutRelire}
+            />
+            <SectionOffres
+              cible={cibleOffre}
+              lectureSeule={!actif}
+              version={version}
+              onChangement={toutRelire}
+            />
+          </>
         )
       case 'taches':
         return (
@@ -664,10 +703,8 @@ export default function FicheProjetAcquereur() {
         />
       )}
       {offre && (
-        <OffreAcceptee
-          projetId={projet.id}
-          proposes={proposes}
-          nbVisites={nbVisites}
+        <FenetreOffre
+          cible={cibleOffre}
           onFermer={() => setOffre(false)}
           onFait={() => {
             setOffre(false)
@@ -744,7 +781,7 @@ export default function FicheProjetAcquereur() {
       {telephone && (
         <BarreActionsFiche libelle={`Actions sur ${titre}`}>
           <div className="flex flex-[2]">
-            {/* Un seul bouton bleu : « Passer à … » ou « Offre acceptée… » l'est quand il est là. */}
+            {/* Un seul bouton bleu : « Passer à … » ou « Nouvelle offre… » l'est quand il est là. */}
             <LienAction
               libelle="Appeler"
               icone="telephone"

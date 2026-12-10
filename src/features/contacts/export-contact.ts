@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { listerPage, type Resultat } from '../../lib/donnees'
 import { dateDuJour, formaterDate } from '../../lib/dates'
-import { adresseBien, libelleTypes } from '../biens/biens'
+import { adresseBien, libelleTypes, type Bien } from '../biens/biens'
 import { formaterQuotePart, listerBiensDuContact, type BienDuContact } from '../biens/proprietaires'
 import {
   libelleMotifAppel,
@@ -62,6 +62,19 @@ import {
 } from '../acquereurs/projets-acquereurs'
 import { listerAvenants, listerMandatsLies } from '../mandats/mandats'
 import {
+  libelleEtapeTransaction,
+  libelleEtatOffre,
+  phraseIssue,
+  resumeOffre,
+  type Offre,
+  type Transaction,
+} from '../transactions/regles-transaction'
+import {
+  lireBiensParIds,
+  listerOffres,
+  listerTransactionsLiees,
+} from '../transactions/transactions'
+import {
   phraseFinMandat,
   resumeAvenant,
   resumeHonoraires,
@@ -98,6 +111,10 @@ export type DonneesContact = {
   projetsAcquereurs: { affiche: ProjetAcquereurAffiche; proposes: BienProposeAffiche[] }[]
   /** Les mandats de ses projets de vente, archivés compris, chacun avec ses avenants. */
   mandats: { mandat: Mandat; avenants: Avenant[] }[]
+  /** Les offres de ses projets d'achat, archivées comprises, avec leur bien. */
+  offres: { offre: Offre; bien: Bien | null }[]
+  /** Les ventes où la personne figure : comme vendeur, acquéreur ou notaire, avec le bien. */
+  ventes: { transaction: Transaction; bien: Bien | null; roles: string[] }[]
 }
 
 const ouiNon = (valeur: boolean) => (valeur ? 'Oui' : 'Non')
@@ -374,7 +391,7 @@ function resumeProjetAcquereurExport(
 /** Le contenu du fichier d'export, en clair. `date` : le jour de l'export (`2026-11-16`). */
 export function texteExportContact(donnees: DonneesContact, date: string = dateDuJour()): string {
   const { contact, fichesFusionnees, appels, biens, taches, activites, projetsVendeurs } = donnees
-  const { projetsAcquereurs, mandats } = donnees
+  const { projetsAcquereurs, mandats, offres, ventes } = donnees
   const idsFiches = new Set([contact.id, ...fichesFusionnees.map((fiche) => fiche.id)])
   const lignes = [
     `DONNÉES PERSONNELLES — ${nomComplet(contact)}`,
@@ -446,6 +463,37 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
       ]
       lignes.push(`  · bien proposé : ${morceaux.filter((m) => m !== null).join(' — ')}`)
     }
+  }
+  lignes.push(...titre("Offres d'achat"))
+  if (offres.length === 0) lignes.push('Aucune.')
+  for (const { offre, bien } of offres) {
+    const morceaux = [
+      bien === null ? 'bien introuvable' : adresseBien(bien),
+      resumeOffre(offre),
+      libelleEtatOffre(offre.etat).toLowerCase(),
+      offre.conditions === '' ? null : `conditions : ${offre.conditions}`,
+      offre.details === '' ? null : offre.details,
+    ]
+    lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
+  }
+  lignes.push(...titre('Ventes'))
+  if (ventes.length === 0) lignes.push('Aucune.')
+  for (const { transaction, bien, roles } of ventes) {
+    const morceaux = [
+      bien === null ? 'bien introuvable' : adresseBien(bien),
+      roles.join(' et '),
+      `prix : ${formaterPrix(transaction.prix_vente)}`,
+      `offre acceptée le ${formaterDate(transaction.offre_acceptee_le)}`,
+      transaction.compromis_le === null
+        ? null
+        : `compromis le ${formaterDate(transaction.compromis_le)}`,
+      transaction.acte_le === null ? null : `acte le ${formaterDate(transaction.acte_le)}`,
+      transaction.etat === 'en_cours'
+        ? `en cours, étape « ${libelleEtapeTransaction(transaction.etape)} »`
+        : phraseIssue(transaction).toLowerCase(),
+      transaction.motif_annulation_detail === '' ? null : transaction.motif_annulation_detail,
+    ]
+    lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
   }
   lignes.push(...titre('Tâches et rendez-vous'))
   if (taches.length === 0) lignes.push('Aucun.')
@@ -583,6 +631,56 @@ export async function rassemblerDonneesContact(
     if (!avenants.ok) return avenants
     mandats.push({ mandat, avenants: avenants.donnees })
   }
+  const lesOffres = await listerOffres(
+    client,
+    { projetAcquereurIds: projetsAcquereurs.map(({ affiche }) => affiche.id) },
+    'avec',
+  )
+  if (!lesOffres.ok) return lesOffres
+  const offres = lesOffres.donnees.map(({ offre, bien }) => ({ offre, bien }))
+
+  // Les ventes, chacune une fois, avec les rôles qu'y tient la personne.
+  const parVente = new Map<string, { transaction: Transaction; roles: string[] }>()
+  const noter = (transactions: Transaction[], role: (t: Transaction) => string) => {
+    for (const transaction of transactions) {
+      const deja = parVente.get(transaction.id) ?? { transaction, roles: [] }
+      if (!deja.roles.includes(role(transaction))) deja.roles.push(role(transaction))
+      parVente.set(transaction.id, deja)
+    }
+  }
+  const commeVendeur = await listerTransactionsLiees(
+    client,
+    { projetVendeurIds: projetsVendeurs.map((affiche) => affiche.id) },
+    'avec',
+  )
+  if (!commeVendeur.ok) return commeVendeur
+  noter(commeVendeur.donnees, () => 'vendeur')
+  const commeAcquereur = await listerTransactionsLiees(
+    client,
+    { projetAcquereurIds: projetsAcquereurs.map(({ affiche }) => affiche.id) },
+    'avec',
+  )
+  if (!commeAcquereur.ok) return commeAcquereur
+  noter(commeAcquereur.donnees, () => 'acquéreur')
+  for (const idFiche of [id, ...fichesFusionnees.map((f) => f.id)]) {
+    const commeNotaire = await listerTransactionsLiees(client, { notaireId: idFiche }, 'avec')
+    if (!commeNotaire.ok) return commeNotaire
+    noter(commeNotaire.donnees, (t) =>
+      t.notaire_vendeur_id === idFiche ? 'notaire du vendeur' : 'notaire de l’acquéreur',
+    )
+  }
+  const biensVentes = await lireBiensParIds(client, [
+    ...new Set([...parVente.values()].map(({ transaction }) => transaction.bien_id)),
+  ])
+  if (!biensVentes.ok) return biensVentes
+  const ventes = [...parVente.values()]
+    .map(({ transaction, roles }) => ({
+      transaction,
+      roles,
+      bien: biensVentes.donnees.find((bien) => bien.id === transaction.bien_id) ?? null,
+    }))
+    .sort((a, b) => b.transaction.offre_acceptee_le.localeCompare(a.transaction.offre_acceptee_le))
+
   appels.sort((a, b) => b.created_at.localeCompare(a.created_at))
   // Le plus récent d'abord, toutes fiches confondues.
   activites.sort((a, b) =>
@@ -603,6 +701,8 @@ export async function rassemblerDonneesContact(
       projetsVendeurs,
       projetsAcquereurs,
       mandats,
+      offres,
+      ventes,
     },
   }
 }

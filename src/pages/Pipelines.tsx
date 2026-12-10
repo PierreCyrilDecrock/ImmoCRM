@@ -7,17 +7,25 @@ import OngletAcquereurs from '../features/acquereurs/OngletAcquereurs'
 import type { EtatProjetAcquereur } from '../features/acquereurs/pipeline-acquereur'
 import NouveauProjetVendeur from '../features/projets/NouveauProjetVendeur'
 import OngletVendeurs from '../features/projets/OngletVendeurs'
+import OngletTransactions from '../features/transactions/OngletTransactions'
+import type { EtatTransaction } from '../features/transactions/regles-transaction'
 import { useCreationDeLaPage } from '../features/saisie/creation-page'
 import type { EtatProjet } from '../features/projets/pipeline-vendeur'
 import { dateDuJour } from '../lib/dates'
 
-type Pipeline = 'vendeurs' | 'acquereurs'
-/** Les quatre vues sont les mêmes dans les deux pipelines. */
+type Pipeline = 'vendeurs' | 'acquereurs' | 'transactions'
+/** Les quatre vues sont les mêmes dans les deux pipelines de projets. */
 type Vue = EtatProjet & EtatProjetAcquereur
-type Memoire = { pipeline: Pipeline; vues: Record<Pipeline, Vue> }
+type Memoire = {
+  pipeline: Pipeline
+  vues: Record<Exclude<Pipeline, 'transactions'>, Vue>
+  vueTransactions: EtatTransaction
+}
 
 const CLE_SESSION = 'immocrm.pipelines'
 const VUES: readonly Vue[] = ['actif', 'a_recontacter', 'perdu', 'gagne']
+const VUES_TRANSACTIONS: readonly EtatTransaction[] = ['en_cours', 'vendue', 'annulee']
+const PIPELINES: readonly Pipeline[] = ['vendeurs', 'acquereurs', 'transactions']
 
 const vueLue = (valeur: unknown): Vue => VUES.find((vue) => vue === valeur) ?? 'actif'
 
@@ -26,13 +34,19 @@ function lireMemoire(): Memoire {
     const lu = JSON.parse(sessionStorage.getItem(CLE_SESSION) ?? '{}') as {
       pipeline?: unknown
       vues?: Record<string, unknown>
+      vueTransactions?: unknown
     }
     return {
-      pipeline: lu.pipeline === 'acquereurs' ? 'acquereurs' : 'vendeurs',
+      pipeline: PIPELINES.find((pipeline) => pipeline === lu.pipeline) ?? 'vendeurs',
       vues: { vendeurs: vueLue(lu.vues?.vendeurs), acquereurs: vueLue(lu.vues?.acquereurs) },
+      vueTransactions: VUES_TRANSACTIONS.find((vue) => vue === lu.vueTransactions) ?? 'en_cours',
     }
   } catch {
-    return { pipeline: 'vendeurs', vues: { vendeurs: 'actif', acquereurs: 'actif' } }
+    return {
+      pipeline: 'vendeurs',
+      vues: { vendeurs: 'actif', acquereurs: 'actif' },
+      vueTransactions: 'en_cours',
+    }
   }
 }
 
@@ -45,23 +59,36 @@ function memoriser(valeur: Memoire) {
 }
 
 /**
- * Page Pipelines : deux onglets, Vendeurs (du premier contact au mandat) et Acquéreurs (de
- * la demande à l'offre). Chacun montre ses projets en cours par étape, puis ceux à
- * recontacter, perdus et gagnés. L'onglet et la vue choisis sont gardés pendant la session.
+ * Page Pipelines : trois onglets, Vendeurs (du premier contact au mandat), Acquéreurs (de la
+ * demande à l'offre) et Transactions (de l'offre acceptée à l'encaissement). Les deux
+ * premiers montrent leurs projets en cours par étape, puis ceux à recontacter, perdus et
+ * gagnés ; le troisième ses dossiers en cours, puis les ventes conclues et annulées. L'onglet
+ * et la vue choisis sont gardés pendant la session.
  */
 export default function Pipelines() {
   const [memoire, setMemoire] = useState(lireMemoire)
-  const [creation, setCreation] = useState<Pipeline | null>(null)
+  const [creation, setCreation] = useState<Exclude<Pipeline, 'transactions'> | null>(null)
   const aujourdhui = dateDuJour()
-  // Sur téléphone et tablette, le « + » crée un projet de l'onglet affiché.
-  useCreationDeLaPage(memoire.pipeline === 'vendeurs' ? 'projetVendeur' : 'demande')
+  // Sur téléphone et tablette, le « + » crée un projet de l'onglet affiché ; une transaction
+  // naît d'une offre acceptée : le « + » ouvre alors le menu.
+  useCreationDeLaPage(
+    memoire.pipeline === 'vendeurs'
+      ? 'projetVendeur'
+      : memoire.pipeline === 'acquereurs'
+        ? 'demande'
+        : null,
+  )
 
   function choisir(suivante: Memoire) {
     setMemoire(suivante)
     memoriser(suivante)
   }
-  const choisirVue = (vue: Vue) =>
-    choisir({ ...memoire, vues: { ...memoire.vues, [memoire.pipeline]: vue } })
+  const choisirVue = (vue: Vue) => {
+    if (memoire.pipeline !== 'transactions') {
+      choisir({ ...memoire, vues: { ...memoire.vues, [memoire.pipeline]: vue } })
+    }
+  }
+  const pipelineProjets = memoire.pipeline === 'transactions' ? null : memoire.pipeline
 
   return (
     <Page
@@ -69,11 +96,13 @@ export default function Pipelines() {
       large
       actions={
         // Une seule façon de créer par écran : sous 1024 px, c'est le « + » flottant.
-        <div className="hidden lg:block">
-          <Bouton icone="ajouter" onClick={() => setCreation(memoire.pipeline)}>
-            {memoire.pipeline === 'vendeurs' ? 'Projet vendeur' : 'Demande entrante'}
-          </Bouton>
-        </div>
+        pipelineProjets !== null && (
+          <div className="hidden lg:block">
+            <Bouton icone="ajouter" onClick={() => setCreation(pipelineProjets)}>
+              {pipelineProjets === 'vendeurs' ? 'Projet vendeur' : 'Demande entrante'}
+            </Bouton>
+          </div>
+        )
       }
     >
       {/* Onglets de page, soulignés ; les quatre vues suivent dessous, en petites pastilles. */}
@@ -83,6 +112,7 @@ export default function Pipelines() {
         options={[
           { valeur: 'vendeurs', libelle: 'Vendeurs' },
           { valeur: 'acquereurs', libelle: 'Acquéreurs' },
+          { valeur: 'transactions', libelle: 'Transactions' },
         ]}
         valeur={memoire.pipeline}
         onChange={(pipeline) => choisir({ ...memoire, pipeline })}
@@ -90,10 +120,16 @@ export default function Pipelines() {
 
       {memoire.pipeline === 'vendeurs' ? (
         <OngletVendeurs vue={memoire.vues.vendeurs} onVue={choisirVue} aujourdhui={aujourdhui} />
-      ) : (
+      ) : memoire.pipeline === 'acquereurs' ? (
         <OngletAcquereurs
           vue={memoire.vues.acquereurs}
           onVue={choisirVue}
+          aujourdhui={aujourdhui}
+        />
+      ) : (
+        <OngletTransactions
+          vue={memoire.vueTransactions}
+          onVue={(vueTransactions) => choisir({ ...memoire, vueTransactions })}
           aujourdhui={aujourdhui}
         />
       )}

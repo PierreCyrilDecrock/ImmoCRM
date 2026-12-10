@@ -26,6 +26,7 @@ import FicheBien from './pages/FicheBien'
 import FicheContact from './pages/FicheContact'
 import CompteRenduVendeur from './pages/CompteRenduVendeur'
 import FicheMandat from './pages/FicheMandat'
+import FicheTransaction from './pages/FicheTransaction'
 import FicheProjetVendeur from './pages/FicheProjetVendeur'
 import FicheProjetAcquereur from './pages/FicheProjetAcquereur'
 import Journal from './pages/Journal'
@@ -111,6 +112,7 @@ function Pages() {
           <Route path="/pipelines" element={<Pipelines />} />
           <Route path="/pipelines/vendeurs/:id" element={<FicheProjetVendeur />} />
           <Route path="/pipelines/acquereurs/:id" element={<FicheProjetAcquereur />} />
+          <Route path="/pipelines/transactions/:id" element={<FicheTransaction />} />
           <Route path="/taches" element={<Taches />} />
           <Route path="/plus" element={<Plus />} />
           <Route path="/plus/journal" element={<Journal />} />
