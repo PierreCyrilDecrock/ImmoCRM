@@ -459,6 +459,25 @@ Le CRM **ne rédige ni ne diffuse l'annonce** : il suit la mise en vente et vér
 
 Code : `src/features/checklists/`.
 
+### Automatisations de tâches
+
+Le CRM **crée des tâches et des rappels ; il n'envoie jamais rien** (migrations `0025_automatisations` et `0026_automatisations_parametres`). Une règle = un déclencheur → des tâches.
+
+| Élément | Rôle |
+| --- | --- |
+| Colonne `reglages.automatisations` | Les écarts aux réglages conseillés, seuls gardés : `{ "<règle>": { "active": false, "delais": { "<délai>": 3 } } }`. Une règle absente est active, avec ses délais conseillés. La base refuse une règle ou un délai inconnu (`automatisations_lisibles`) |
+| Colonne `taches.automatisation` | La règle qui a créé la tâche (affichée par un éclair sur la ligne et une mention dans la tâche) |
+| Colonne `taches.automatisation_cle` | `règle:clé` de l'événement ; index unique par compte : un événement déclenché deux fois ne crée pas de doublon (`on conflict do nothing`) |
+| Déclencheur `taches_automatisation_garder` | La seule porte : une tâche d'une règle désactivée n'est pas créée |
+| Fonctions `automatisation_active`, `automatisation_delai`, `creer_tache_automatique` | Lire une règle et un délai du compte ; créer une tâche sans doublon |
+| Estimation réalisée (`automatiser_estimation`) | Tâche d'estimation cochée faite, ou activité « estimation » du jour : « Envoyer l'avis de valeur » J+2 et « Rappeler le vendeur » J+7 |
+| Visite terminée (`automatiser_visite`) | Tâche de visite cochée faite : « Compte rendu de la visite » le jour même (fait d'office si la visite est consignée avec ses retours), puis « Rappeler l'acquéreur » J+1 |
+| Acte signé (`automatiser_acte`) | Pour le vendeur et l'acquéreur : avis client J+7, recommandation J+30, nouvelles à 6 mois, anniversaire à 1 an ; vendeur, acquéreur et co-acquéreur passent en veille et clients |
+| Règles regroupées | Relance suivante (`boucler_tache`, nouveau paramètre `p_prochaine_automatisation`), compte rendu vendeur (fréquence), alertes de mandat (`mandats_a_echeance`, deux paliers réglables, colonne `premier`), échéancier de compromis (délais réglables, rétractation fixée par la loi), checklist de mise en vente, contacts sans prochaine action (liste de revue) |
+| Déclencheur `reglages_automatisations_rattraper` | Une règle réactivée (compte rendu, checklist, échéancier) recrée les tâches manquantes des mandats et ventes en cours |
+
+Les dates sont comptées depuis le jour de l'événement, jamais avant aujourd'hui. Le même calcul existe dans l'application (`src/features/automatisations/regles.ts`, `moteur.ts`, testés) pour la page Réglages → Automatisations (`#/plus/reglages/automatisations`) et pour prévoir la suite dans la boucle de relance.
+
 ### Consentement et RGPD des contacts
 
 Ces règles traduisent la section Conformité du cadrage. Elles sont **à faire valider par un juriste**.

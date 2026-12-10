@@ -28,6 +28,8 @@ export function tacheEssai(valeurs: Partial<Tache> = {}): Tache {
     compte_rendu_mandat_id: null,
     transaction_echeance_id: null,
     mandat_checklist_id: null,
+    automatisation: null,
+    automatisation_cle: null,
     ...valeurs,
   }
 }

@@ -47,7 +47,7 @@ import {
   TYPES_ECHANGE,
   type BrouillonGarde,
 } from './consigner-echange'
-import { useDelaisRelance } from './delais-relance'
+import { useReglagesRelance } from './delais-relance'
 import { ID_CONSIGNER_ECHANGE, placerCurseur } from './curseur-consigner'
 import GroupePastilles from './GroupePastilles'
 
@@ -111,7 +111,7 @@ export default function ConsignerEchange({
 }: Props) {
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
-  const delais = useDelaisRelance()
+  const { delais, automatisations } = useReglagesRelance()
   const lien = lienDeFiche(fiche)
   const cleFiche = ficheEchange(lien)
   const ficheContact = fiche.contact !== undefined
@@ -232,7 +232,7 @@ export default function ConsignerEchange({
   const candidate =
     taches === null ? null : tacheAClore(tachesDeLaFiche(taches, lien), brouillon.type, aujourdhui)
   const close = candidate !== null && candidate.id !== refusee ? candidate : null
-  const suite = taches === null ? null : resteePrevue(taches, close, aujourdhui)
+  const suite = taches === null ? null : resteePrevue(taches, close, aujourdhui, automatisations)
   const prochaine = prochaineEffective(brouillon.prochaine, suite)
 
   async function enregistrer(evenement?: FormEvent) {
@@ -242,6 +242,7 @@ export default function ConsignerEchange({
       aujourdhui,
       heure: heureDuMoment(),
       delais,
+      automatisations,
       taches,
       close: activiteCreee ? null : close,
       liens,

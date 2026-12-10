@@ -12,10 +12,13 @@ import {
   type TypeActivite,
 } from '../activites/activites'
 import { deNom, nomComplet, type Contact } from '../contacts/contacts'
+import type { ReglagesAutomatisations } from '../automatisations/regles'
 import {
   bouclerTache,
   brouillonBoucle,
+  plusProcheSuite,
   preparerBoucle,
+  suiteAutomatique,
   suitePrevue,
   type ParametresBoucle,
   type SuitePrevue,
@@ -146,8 +149,15 @@ export function resteePrevue(
   taches: readonly Tache[],
   close: Tache | null,
   aujourdhui: string,
+  /** Les automatisations : clore une visite ou une estimation crée déjà la suite. */
+  automatisations?: ReglagesAutomatisations,
 ): SuitePrevue | null {
-  if (close !== null) return suitePrevue(close, taches, aujourdhui)
+  if (close !== null) {
+    return plusProcheSuite(
+      suitePrevue(close, taches, aujourdhui),
+      automatisations === undefined ? null : suiteAutomatique(close, automatisations, aujourdhui),
+    )
+  }
   const prochaine = [...taches]
     .filter((tache) => tache.etat === 'a_faire')
     .sort((a, b) => a.echeance.localeCompare(b.echeance))[0]
@@ -203,6 +213,8 @@ export type ContexteEchange = {
   aujourdhui: string
   heure: string
   delais: DelaisRelance
+  /** Les automatisations choisies (Réglages) ; celles par défaut si elles manquent. */
+  automatisations?: ReglagesAutomatisations
   /** Les tâches à faire du contact. */
   taches: readonly Tache[]
   /** La tâche que l'échange clôt, ou `null`. */
@@ -222,9 +234,10 @@ export function preparerEchange(
   brouillon: BrouillonCompteRendu,
   contexte: ContexteEchange,
 ): { ok: true; envoi: EnvoiEchange } | { ok: false; erreurs: ErreursCompteRendu } {
-  const { aujourdhui, heure, delais, taches, close, liens, contactFacultatif } = contexte
+  const { aujourdhui, heure, delais, automatisations, taches, close, liens, contactFacultatif } =
+    contexte
   const contact = brouillon.contact
-  const suite = resteePrevue(taches, close, aujourdhui)
+  const suite = resteePrevue(taches, close, aujourdhui, automatisations)
   const effectif = { ...brouillon, prochaine: prochaineEffective(brouillon.prochaine, suite) }
   const preparation = preparerCompteRendu(effectif, {
     aujourdhui,
@@ -243,7 +256,8 @@ export function preparerEchange(
     effectif.prochaine,
     prochaineProposeeCompteRendu(effectif, aujourdhui, delais),
   )
-  const depart = brouillonBoucle(close, contact, { aujourdhui, delais, suite })
+  const relanceProposee = automatisations?.relance_suivante.active ?? true
+  const depart = brouillonBoucle(close, contact, { aujourdhui, delais, suite, relanceProposee })
   const boucle = preparerBoucle(
     {
       ...depart,
@@ -255,7 +269,7 @@ export function preparerEchange(
       titre: proposee.titre,
       echeance: proposee.echeance,
     },
-    { tache: close, contact, aujourdhui, suite },
+    { tache: close, contact, aujourdhui, suite, relanceProposee },
   )
   if (!boucle.ok) {
     // Les vérifications sont les mêmes que plus haut : ce cas ne devrait pas se produire.

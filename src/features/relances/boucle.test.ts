@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
 import { contactEssai } from '../contacts/contact-essai'
 import { tacheEssai } from '../taches/tache-essai'
+import { AUTOMATISATIONS_PAR_DEFAUT } from '../automatisations/regles'
 import {
   bouclerTache,
   brouillonBoucle,
+  plusProcheSuite,
   preparerBoucle,
+  regleDeLaRelance,
+  suiteAutomatique,
   reactionBienRetenue,
   RESULTATS_RELANCE,
   suitePrevue,
@@ -150,6 +154,7 @@ describe('preparerBoucle', () => {
         p_prochaine_categorie: 'relance',
         p_prochaine_echeance: '2026-12-17',
         p_prochaine_motif: '',
+        p_prochaine_automatisation: 'relance_suivante',
         p_sans_prochaine_action: false,
       },
     })
@@ -380,5 +385,64 @@ describe('réaction au bien après une visite', () => {
       { tache: sansProjet, contact, aujourdhui, suite: null },
     )
     expect(preparation.ok && 'p_reaction_bien' in preparation.parametres).toBe(false)
+  })
+})
+
+describe('automatisations dans la boucle', () => {
+  const regles = AUTOMATISATIONS_PAR_DEFAUT
+  const sans = (id: keyof typeof regles) => ({ ...regles, [id]: { ...regles[id], active: false } })
+
+  it('annonce le rappel de l’acquéreur créé automatiquement après une visite', () => {
+    const visite = tacheEssai({ id: 'v1', contact_id: 'c1', categorie: 'visite', bien_id: 'b1' })
+    expect(suiteAutomatique(visite, regles, aujourdhui)).toEqual({
+      titre: 'Rappeler l’acquéreur après la visite',
+      echeance: '2026-11-18',
+      serie: false,
+      regle: 'Visite terminée',
+    })
+    expect(suiteAutomatique(visite, sans('visite_terminee'), aujourdhui)).toBeNull()
+  })
+
+  it('annonce l’avis de valeur après une estimation', () => {
+    const estimation = tacheEssai({ contact_id: 'c1', categorie: 'estimation' })
+    expect(suiteAutomatique(estimation, regles, aujourdhui)).toMatchObject({
+      titre: 'Envoyer l’avis de valeur',
+      echeance: '2026-11-19',
+      regle: 'Estimation réalisée',
+    })
+  })
+
+  it('n’annonce rien pour une simple relance', () => {
+    expect(suiteAutomatique(tache, regles, aujourdhui)).toBeNull()
+  })
+
+  it('retient la suite la plus proche', () => {
+    const tot = { titre: 'A', echeance: '2026-11-18', serie: false }
+    const tard = { titre: 'B', echeance: '2026-11-30', serie: false }
+    expect(plusProcheSuite(tard, tot)).toBe(tot)
+    expect(plusProcheSuite(null, tard)).toBe(tard)
+    expect(plusProcheSuite(tot, null)).toBe(tot)
+  })
+
+  it('ne propose pas de date quand la règle « Relance suivante » est désactivée', () => {
+    const brouillon = brouillonBoucle(tache, contact, {
+      aujourdhui,
+      delais: DELAIS_PAR_DEFAUT,
+      suite: null,
+      relanceProposee: false,
+    })
+    expect(brouillon.echeance).toBe('')
+  })
+
+  it('mentionne la règle sur la relance proposée et gardée, pas sur une action réécrite', () => {
+    const brouillon = brouillonBoucle(tache, contact, {
+      aujourdhui,
+      delais: DELAIS_PAR_DEFAUT,
+      suite: null,
+    })
+    expect(regleDeLaRelance(brouillon, { contact })).toBe('relance_suivante')
+    expect(regleDeLaRelance({ ...brouillon, titre: 'Envoyer le dossier' }, { contact })).toBeNull()
+    expect(regleDeLaRelance(brouillon, { contact, relanceProposee: false })).toBeNull()
+    expect(regleDeLaRelance({ ...brouillon, mode: 'aucune' }, { contact })).toBeNull()
   })
 })

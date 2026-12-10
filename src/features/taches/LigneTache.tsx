@@ -1,5 +1,6 @@
 import Bouton from '../../components/Bouton'
 import Etiquette from '../../components/Etiquette'
+import { nomRegle } from '../automatisations/regles'
 import Icone from '../../components/Icone'
 import LigneGlissable from '../../components/LigneGlissable'
 import { VISIBLE_AU_SURVOL } from '../../components/survol'
@@ -77,6 +78,7 @@ export default function LigneTache({
   const aFaire = tache.etat === 'a_faire'
   const recurrence = libelleRecurrence(tache.recurrence)
   const jourADroite = echeanceADroite !== undefined
+  const regle = nomRegle(tache.automatisation)
   const detail = detailLigneTache(affichee, {
     aujourdhui,
     masquer,
@@ -137,6 +139,15 @@ export default function LigneTache({
             >
               {tache.titre}
             </span>
+            {regle !== null && (
+              <span
+                title={`Créée par la règle « ${regle} »`}
+                className="mt-1 shrink-0 text-encre-douce"
+              >
+                <Icone nom="automatique" className="size-4" />
+                <span className="sr-only">, créée par la règle « {regle} »</span>
+              </span>
+            )}
             {recurrence !== null && (
               <span title={recurrence} className="mt-1 shrink-0 text-encre-douce">
                 <Icone nom="repeter" className="size-4" />

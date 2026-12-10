@@ -223,6 +223,8 @@ const TRACES = {
       <path d="M12 2.5v4M10 4.5l2 2 2-2" />
     </>
   ),
+  // Éclair : tâche créée par une automatisation.
+  automatique: <path d="M13 3 5 14h6l-1 7 8-11h-6z" />,
   copier: (
     <>
       <rect x="8.5" y="8.5" width="12" height="12" rx="2" />

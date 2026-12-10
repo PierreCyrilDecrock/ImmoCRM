@@ -75,7 +75,7 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
   }
 
   if (alerte.genre === 'mandat_echeance') {
-    const { mandat, contact, bien, palier } = alerte.echeance
+    const { mandat, contact, bien, premier } = alerte.echeance
     const qui = contact === null ? null : nomComplet(contact)
     return (
       <li className="flex flex-col gap-1 py-1">
@@ -92,7 +92,7 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
               </span>
             )}
             <span
-              className={`block text-sm font-semibold ${palier === 30 ? 'text-alerte' : 'text-danger'}`}
+              className={`block text-sm font-semibold ${premier ? 'text-alerte' : 'text-danger'}`}
             >
               {mandat.date_fin === null ? '' : phraseEcheance(mandat.date_fin, aujourdhui)}
             </span>

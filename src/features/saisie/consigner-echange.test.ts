@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
 import { bienEssai } from '../biens/bien-essai'
 import { contactEssai } from '../contacts/contact-essai'
+import { AUTOMATISATIONS_PAR_DEFAUT } from '../automatisations/regles'
 import { DELAIS_PAR_DEFAUT } from '../relances/delais'
 import { tacheEssai } from '../taches/tache-essai'
 import {
@@ -196,6 +197,7 @@ describe('preparerEchange', () => {
           p_prochaine_categorie: 'relance',
           p_prochaine_echeance: '2026-11-25',
           p_prochaine_motif: '',
+          p_prochaine_automatisation: 'relance_suivante',
           p_sans_prochaine_action: false,
         },
       },
@@ -229,6 +231,28 @@ describe('preparerEchange', () => {
       p_visite_interet: 'fort',
     })
     expect(preparation.envoi.parametres).not.toHaveProperty('p_resultat')
+  })
+
+  it('avec la règle « Visite terminée », ne double pas le rappel qu’elle crée', () => {
+    const brouillon = { ...brouillonEchange(contact), type: 'visite' as const }
+    const contexte = {
+      ...CONTEXTE,
+      automatisations: AUTOMATISATIONS_PAR_DEFAUT,
+      taches: [visiteDuJour],
+      close: visiteDuJour,
+    }
+    expect(
+      resteePrevue([visiteDuJour], visiteDuJour, AUJOURDHUI, AUTOMATISATIONS_PAR_DEFAUT),
+    ).toEqual({
+      titre: 'Rappeler l’acquéreur après la visite',
+      echeance: '2026-11-24',
+      serie: false,
+      regle: 'Visite terminée',
+    })
+    const preparation = preparerEchange(brouillon, contexte)
+    expect(preparation.ok && preparation.envoi.genre === 'boucle').toBe(true)
+    if (!preparation.ok || preparation.envoi.genre !== 'boucle') return
+    expect(preparation.envoi.parametres).not.toHaveProperty('p_prochaine_titre')
   })
 
   it('refuse une note vide et une date passée', () => {

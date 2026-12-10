@@ -48,6 +48,7 @@ describe('lireReglages', () => {
         nom_affiche: 'Camille Fictif',
         delais_relance: { chaud: '3j', tiede: '2s', froid: '3m', veille: '12m' },
         mention_agent_commercial: 'Agent commercial fictif',
+        automatisations: REGLAGES_PAR_DEFAUT.automatisations,
       },
     })
   })
@@ -83,6 +84,7 @@ describe('enregistrerReglages', () => {
         nom_affiche: 'Camille Fictif',
         delais_relance: REGLAGES_PAR_DEFAUT.delais_relance,
         mention_agent_commercial: '',
+        automatisations: REGLAGES_PAR_DEFAUT.automatisations,
       },
     })
     expect(appels).toContainEqual([
@@ -167,6 +169,30 @@ describe('noterExport', () => {
     expect(appels).toContainEqual([
       'upsert',
       { dernier_export_le: '2026-11-18T09:30:00.000Z' },
+      { onConflict: 'user_id' },
+    ])
+  })
+})
+
+describe('réglages des automatisations', () => {
+  it('lit une règle désactivée', async () => {
+    const { client } = fauxClient({
+      data: [{ nom_affiche: '', automatisations: { visite_terminee: { active: false } } }],
+      error: null,
+    })
+    const resultat = await lireReglages(client)
+    expect(resultat.ok && resultat.donnees.automatisations.visite_terminee.active).toBe(false)
+    expect(resultat.ok && resultat.donnees.automatisations.acte_signe.active).toBe(true)
+  })
+
+  it('n’enregistre que ce qui diffère des valeurs conseillées', async () => {
+    const { client, appels } = fauxClient({ data: { nom_affiche: '' }, error: null })
+    const automatisations = structuredClone(REGLAGES_PAR_DEFAUT.automatisations)
+    automatisations.estimation_realisee.active = false
+    await enregistrerReglages(client, { automatisations })
+    expect(appels).toContainEqual([
+      'upsert',
+      { automatisations: { estimation_realisee: { active: false } } },
       { onConflict: 'user_id' },
     ])
   })

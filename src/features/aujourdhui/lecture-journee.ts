@@ -15,6 +15,7 @@ import type { Contact } from '../contacts/contacts'
 import { ordreSansAction, SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
 import type { Mandat } from '../mandats/regles-mandat'
 import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
+import { revueSansActionActive } from '../automatisations/moteur'
 import { lireReglagesEtSauvegardes, type DatesSauvegarde } from '../reglages/reglages'
 import { exportARappeler, joursDepuisExport } from '../sauvegarde/rappel-export'
 import { fichesDe, lireFiches, type AvecLiens, type FichesLues } from '../liens/fiches-liees'
@@ -58,8 +59,10 @@ export type ProjetCalme = {
 export type MandatAEcheance = {
   mandat: Mandat
   jours: number
-  /** 30, 15 ou 0 (échu). */
+  /** Premier palier, second palier (30 et 15 jours conseillés, réglables) ou 0 (échu). */
   palier: number
+  /** Au premier palier : alerte orange ; au second ou échu : rouge. */
+  premier: boolean
   contact: Contact | null
   bien: Bien | null
 }
@@ -176,6 +179,7 @@ type LigneEcheance = {
   contact_id: string | null
   jours: number
   palier: number
+  premier: boolean
   total: number
 }
 
@@ -373,7 +377,11 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     })),
     taches: avecFiches(blocTaches, (tache) => afficher(tache, lues)),
     alertes: construireAlertes(
-      sansAction,
+      // Règle « Contacts sans prochaine action » désactivée : ils ne sont plus signalés ici
+      // (la vue reste dans Contacts).
+      reglages.ok && !revueSansActionActive(reglages.donnees.reglages.automatisations)
+        ? { ok: true, donnees: { lignes: [], total: 0 } }
+        : sansAction,
       dernieres.ok ? (id) => !derniereDe.has(id) : () => undefined,
       calmes.ok ? { ok: true, donnees: lignesCalmes } : calmes,
       suiviMandats(echeances, mandatsAEcheance, sansNouvelles, lues),
@@ -473,6 +481,7 @@ function suiviMandats(
                 mandat,
                 jours: ligne.jours,
                 palier: ligne.palier,
+                premier: ligne.premier,
                 ...fichesDe(ligne, fiches),
               },
             },

@@ -1300,6 +1300,7 @@ export type Database = {
       reglages: {
         Row: {
           apparence: NonNullable<Json>
+          automatisations: NonNullable<Json>
           created_at: string
           dernier_export_le: string | null
           derniere_sauvegarde_le: string | null
@@ -1316,6 +1317,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           apparence?: NonNullable<Json>
+          automatisations?: NonNullable<Json>
           created_at?: string
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
@@ -1331,6 +1333,7 @@ export type Database = {
         }
         Update: {
           apparence?: NonNullable<Json>
+          automatisations?: NonNullable<Json>
           created_at?: string
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
@@ -1349,6 +1352,8 @@ export type Database = {
       taches: {
         Row: {
           archived_at: string | null
+          automatisation: string | null
+          automatisation_cle: string | null
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
@@ -1377,6 +1382,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          automatisation?: string | null
+          automatisation_cle?: string | null
           bien_id?: string | null
           categorie?: string
           cloturee_le?: string | null
@@ -1404,6 +1411,8 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          automatisation?: string | null
+          automatisation_cle?: string | null
           bien_id?: string | null
           categorie?: string
           cloturee_le?: string | null
@@ -1806,10 +1815,40 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      automatisation_active: {
+        Args: { p_regle: string; p_user: string }
+        Returns: boolean
+      }
+      automatisation_delai: {
+        Args: {
+          p_cle: string
+          p_defaut: number
+          p_regle: string
+          p_user: string
+        }
+        Returns: number
+      }
+      automatisations_lisibles: { Args: { p_valeur: Json }; Returns: boolean }
+      automatiser_acte: {
+        Args: { p_transaction_id: string }
+        Returns: undefined
+      }
+      automatiser_estimation: {
+        Args: {
+          p_bien: string
+          p_contact: string
+          p_jour: string
+          p_projet_vendeur: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      automatiser_visite: { Args: { p_tache_id: string }; Returns: undefined }
       boucler_tache: {
         Args: {
           p_compte_rendu?: string
           p_id: string
+          p_prochaine_automatisation?: string
           p_prochaine_categorie?: string
           p_prochaine_echeance?: string
           p_prochaine_heure?: string
@@ -1830,6 +1869,8 @@ export type Database = {
         }
         Returns: {
           archived_at: string | null
+          automatisation: string | null
+          automatisation_cle: string | null
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
@@ -1871,6 +1912,8 @@ export type Database = {
         }
         Returns: {
           archived_at: string | null
+          automatisation: string | null
+          automatisation_cle: string | null
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
@@ -1902,6 +1945,23 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      creer_tache_automatique: {
+        Args: {
+          p_bien?: string
+          p_categorie: string
+          p_cle: string
+          p_contact: string
+          p_echeance: string
+          p_motif: string
+          p_priorite: number
+          p_projet_acquereur?: string
+          p_projet_vendeur?: string
+          p_regle: string
+          p_titre: string
+          p_user: string
+        }
+        Returns: undefined
       }
       dernieres_activites: {
         Args: { p_contacts: string[] }
@@ -2107,6 +2167,7 @@ export type Database = {
           jours: number
           mandat_id: string
           palier: number
+          premier: boolean
           projet_vendeur_id: string
           total: number
         }[]
@@ -2196,6 +2257,8 @@ export type Database = {
         }
         Returns: {
           archived_at: string | null
+          automatisation: string | null
+          automatisation_cle: string | null
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
@@ -2240,6 +2303,10 @@ export type Database = {
           projet_id: string
           total: number
         }[]
+      }
+      regle_automatisation_connue: {
+        Args: { p_regle: string }
+        Returns: boolean
       }
       retablir_modele_checklist: { Args: { p_modele: string }; Returns: number }
       signer_mandat: {
@@ -2305,6 +2372,8 @@ export type Database = {
         }
         Returns: {
           archived_at: string | null
+          automatisation: string | null
+          automatisation_cle: string | null
           bien_id: string | null
           categorie: string
           cloturee_le: string | null
@@ -2351,6 +2420,8 @@ export type Database = {
         }
         Returns: {
           archived_at: string | null
+          automatisation: string | null
+          automatisation_cle: string | null
           bien_id: string | null
           categorie: string
           cloturee_le: string | null

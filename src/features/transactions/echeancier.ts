@@ -19,8 +19,9 @@ export type NatureEcheance =
   'retractation' | 'depot_pret' | 'obtention_pret' | 'condition_suspensive' | 'acte'
 
 /**
- * Délais proposés à la signature du compromis, en jours après sa date (mêmes valeurs que la
- * fonction `generer_echeancier_transaction` de la base). Ce sont des valeurs d'usage, à
+ * Délais conseillés à la signature du compromis, en jours après sa date (mêmes valeurs que la
+ * fonction `generer_echeancier_transaction` de la base ; réglables dans Réglages →
+ * Automatisations). Ce sont des valeurs d'usage, à
  * corriger sur chaque dossier selon le compromis signé.
  */
 export const DELAIS_ECHEANCIER = {
@@ -72,6 +73,8 @@ export function echeancierPropose(
     Transaction,
     'compromis_le' | 'notification_le' | 'sans_pret' | 'pret_limite_le' | 'acte_prevu_le'
   >,
+  /** Délais réglés dans Réglages → Automatisations (règle « Échéancier du compromis »). */
+  delais: { depotPret: number; obtentionPret: number; acte: number } = DELAIS_ECHEANCIER,
 ): EcheanceProposee[] {
   const compromis = transaction.compromis_le
   const retractation = finRetractationAcquereur(transaction)
@@ -85,18 +88,18 @@ export function echeancierPropose(
           {
             nature: 'depot_pret' as const,
             libelle: LIBELLES_NATURE.depot_pret,
-            date: apres(DELAIS_ECHEANCIER.depotPret),
+            date: apres(delais.depotPret),
           },
           {
             nature: 'obtention_pret' as const,
             libelle: LIBELLES_NATURE.obtention_pret,
-            date: transaction.pret_limite_le ?? apres(DELAIS_ECHEANCIER.obtentionPret),
+            date: transaction.pret_limite_le ?? apres(delais.obtentionPret),
           },
         ]),
     {
       nature: 'acte',
       libelle: LIBELLES_NATURE.acte,
-      date: transaction.acte_prevu_le ?? apres(DELAIS_ECHEANCIER.acte),
+      date: transaction.acte_prevu_le ?? apres(delais.acte),
     },
   ]
 }
