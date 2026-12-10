@@ -12,6 +12,7 @@ import { adresseBien, type Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
 import ChoixLiens from '../liens/ChoixLiens'
 import type { LienProjet } from '../liens/lien-projet'
+import EcrireDepuisTache from '../messages/EcrireDepuisTache'
 import AutreCreation from '../saisie/AutreCreation'
 import { nomRegle } from '../automatisations/regles'
 import { useActionsTache } from './actions-tache'
@@ -56,6 +57,8 @@ type Props = {
    * lieu de clore la tâche en un geste.
    */
   onBoucler?: () => void
+  /** « Écrire un message » sur une tâche liée à un contact : la fenêtre de message (étape 2.8). */
+  onEcrire?: () => void
   /** Ouverte directement par le « + » : « Créer autre chose » ouvre le menu complet. */
   onAutreChose?: () => void
 }
@@ -76,6 +79,7 @@ export default function FormulaireTache({
   onFermer,
   onChangement,
   onBoucler,
+  onEcrire,
   onAutreChose,
 }: Props) {
   const { notifier } = useNotifications()
@@ -220,6 +224,9 @@ export default function FormulaireTache({
           </Message>
         )}
         {echec !== null && <Message genre="erreur">{echec}</Message>}
+        {existante !== null && aFaire && affichee?.contact != null && onEcrire !== undefined && (
+          <EcrireDepuisTache tache={existante} contact={affichee.contact} onEcrire={onEcrire} />
+        )}
 
         <ChampSaisie
           libelle="Que faut-il faire ?"

@@ -41,6 +41,7 @@ import Pipelines from './pages/Pipelines'
 import Plus from './pages/Plus'
 import Reglages from './pages/Reglages'
 import Automatisations from './pages/Automatisations'
+import ModelesMessages from './pages/ModelesMessages'
 import Taches from './pages/Taches'
 
 /**
@@ -122,6 +123,7 @@ function Pages() {
           <Route path="/plus/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
           <Route path="/plus/reglages" element={<Reglages />} />
           <Route path="/plus/reglages/automatisations" element={<Automatisations />} />
+          <Route path="/plus/reglages/modeles" element={<ModelesMessages />} />
           <Route path="/plus/apparence" element={<Apparence />} />
           <Route path="/plus/apparence/themes/nouveau" element={<ModifierTheme />} />
           <Route path="/plus/apparence/themes/:id" element={<ModifierTheme />} />

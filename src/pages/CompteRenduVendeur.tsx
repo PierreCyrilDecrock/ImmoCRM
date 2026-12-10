@@ -17,7 +17,10 @@ import {
   lireDonneesCompteRendu,
   type DonneesCompteRendu,
 } from '../features/mandats/comptes-rendus'
+import { lireModelesMessages } from '../features/messages/messages'
+import { remplir, valeursVariables, type ModeleMessage } from '../features/messages/modeles'
 import {
+  bilanVisites,
   CANAUX_COMPTE_RENDU,
   canalPropose,
   evolutionProposee,
@@ -37,12 +40,20 @@ import { exigerSupabase } from '../lib/supabase'
 type Etat =
   | { phase: 'chargement' }
   | { phase: 'erreur'; message: string }
-  | { phase: 'pret'; donnees: DonneesCompteRendu; prepare: string }
+  | { phase: 'pret'; donnees: DonneesCompteRendu; prepare: string; objet: string }
 
-/** Le texte préparé à partir de ce qui a été lu. */
-function preparer(donnees: DonneesCompteRendu, aujourdhui: string): string {
+/**
+ * Le texte et l'objet préparés à partir de ce qui a été lu : d'après le modèle « Compte rendu
+ * au vendeur » (Réglages → Modèles de messages, étape 2.8), ou le texte d'origine s'il a été
+ * retiré.
+ */
+function preparer(
+  donnees: DonneesCompteRendu,
+  modele: ModeleMessage | null,
+  aujourdhui: string,
+): { texte: string; objet: string } {
   const { mandat, bien, contact } = donnees.affiche
-  return texteCompteRendu({
+  const preparation = {
     prenom: contact?.prenom ?? '',
     adresse: bien === null ? 'votre bien' : adresseBien(bien),
     depuis: donnees.periode.jour,
@@ -55,7 +66,33 @@ function preparer(donnees: DonneesCompteRendu, aujourdhui: string): string {
       joursEnVente: ecartJours(mandat.date_debut ?? mandat.date_signature, aujourdhui),
     }),
     signature: donnees.signature,
-  })
+  }
+  const objetParDefaut = `Point sur la vente${bien === null ? '' : ` — ${adresseBien(bien)}`}`
+  if (modele === null) return { texte: texteCompteRendu(preparation), objet: objetParDefaut }
+  const valeurs = valeursVariables(
+    {
+      contact,
+      bien,
+      rendezVous: null,
+      nbVisites: donnees.visites.length,
+      signature: donnees.signature,
+      suivi: {
+        debut: donnees.periode.jour,
+        bilan: bilanVisites(preparation),
+        evolution: preparation.evolution,
+      },
+    },
+    aujourdhui,
+  )
+  return {
+    texte: remplir(modele.texte, valeurs).texte,
+    objet: modele.objet === '' ? objetParDefaut : remplir(modele.objet, valeurs).texte,
+  }
+}
+
+/** Le modèle du compte rendu : le premier modèle actif de cet usage. */
+function modeleCompteRendu(modeles: readonly ModeleMessage[]): ModeleMessage | null {
+  return modeles.find((m) => m.usage === 'compte_rendu_vendeur' && m.archived_at === null) ?? null
 }
 
 /**
@@ -81,16 +118,27 @@ export default function CompteRenduVendeur() {
 
   useEffect(() => {
     let actif = true
-    void lireDonneesCompteRendu(exigerSupabase(), id, dateDuJour()).then((lu) => {
+    const client = exigerSupabase()
+    void Promise.all([
+      lireDonneesCompteRendu(client, id, dateDuJour()),
+      lireModelesMessages(client),
+    ]).then(([lu, modeles]) => {
       if (!actif) return
       if (!lu.ok) {
         setEtat({ phase: 'erreur', message: lu.erreur.message })
         return
       }
-      const prepare = preparer(lu.donnees, dateDuJour())
-      setEtat({ phase: 'pret', donnees: lu.donnees, prepare })
+      // Sans modèle lisible, le texte d'origine : le compte rendu reste possible.
+      const modele = modeles.ok ? modeleCompteRendu(modeles.donnees) : null
+      const { texte: prepare, objet } = preparer(lu.donnees, modele, dateDuJour())
+      setEtat({ phase: 'pret', donnees: lu.donnees, prepare, objet })
       setTexte(prepare)
-      setCanal(canalPropose(lu.donnees.affiche.contact))
+      const contact = lu.donnees.affiche.contact
+      setCanal(
+        modele?.canal === 'courriel' && contact !== null && contact.courriels.length > 0
+          ? 'courriel'
+          : canalPropose(contact),
+      )
     })
     return () => {
       actif = false
@@ -112,12 +160,11 @@ export default function CompteRenduVendeur() {
     )
   }
 
-  const { donnees, prepare } = etat
+  const { donnees, prepare, objet } = etat
   const { mandat, bien, contact } = donnees.affiche
   const enCours = mandat.etat === 'actif' && mandat.archived_at === null
   const telephone = contact?.telephones[0]
   const courriel = contact?.courriels[0]
-  const objet = `Point sur la vente${bien === null ? '' : ` — ${adresseBien(bien)}`}`
   const lien =
     canal === 'sms' && telephone !== undefined
       ? lienSmsAvecTexte(telephone, texte)

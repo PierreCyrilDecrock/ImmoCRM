@@ -940,6 +940,49 @@ export type Database = {
           },
         ]
       }
+      modeles_messages: {
+        Row: {
+          archived_at: string | null
+          canal: string
+          created_at: string
+          id: string
+          nom: string
+          objet: string
+          prospection: boolean
+          texte: string
+          updated_at: string
+          usage: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          canal?: string
+          created_at?: string
+          id?: string
+          nom: string
+          objet?: string
+          prospection?: boolean
+          texte: string
+          updated_at?: string
+          usage?: string | null
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          canal?: string
+          created_at?: string
+          id?: string
+          nom?: string
+          objet?: string
+          prospection?: boolean
+          texte?: string
+          updated_at?: string
+          usage?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       offres: {
         Row: {
           archived_at: string | null
@@ -2179,6 +2222,10 @@ export type Database = {
         Args: { p_user: string }
         Returns: undefined
       }
+      initialiser_modeles_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       jour_ouvrable: { Args: { p_jour: string }; Returns: string }
       mandats_a_echeance: {
         Args: { p_aujourdhui?: string; p_limite?: number }
@@ -2232,6 +2279,18 @@ export type Database = {
           libelle: string
           rang: number
           vigilance: boolean
+        }[]
+      }
+      modeles_messages_conseilles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          canal: string
+          nom: string
+          objet: string
+          prospection: boolean
+          rang: number
+          texte: string
+          usage: string
         }[]
       }
       motif_echeance_transaction: {
@@ -2403,6 +2462,28 @@ export type Database = {
         Returns: boolean
       }
       retablir_modele_checklist: { Args: { p_modele: string }; Returns: number }
+      retablir_modele_message: {
+        Args: { p_id: string }
+        Returns: {
+          archived_at: string | null
+          canal: string
+          created_at: string
+          id: string
+          nom: string
+          objet: string
+          prospection: boolean
+          texte: string
+          updated_at: string
+          usage: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'modeles_messages'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       signer_mandat: {
         Args: {
           p_date_debut?: string
