@@ -381,7 +381,13 @@ export default function BoucleRelance({
                 {suite.regle === undefined ? 'Déjà prévu' : 'Prévu automatiquement'} : {suite.titre}
                 , {libelleJour(suite.echeance, aujourdhui).toLowerCase()}
                 {suite.serie ? ' (tâche qui se répète)' : ''}
-                {suite.regle === undefined ? '' : ` (règle « ${suite.regle} »)`}.
+                {suite.regle === undefined ? '' : ` (règle « ${suite.regle} »)`}
+                {/* « dim. 13 déc. » finit déjà par un point : pas de second point. */}
+                {suite.serie ||
+                suite.regle !== undefined ||
+                !libelleJour(suite.echeance, aujourdhui).endsWith('.')
+                  ? '.'
+                  : ''}
               </Message>
               <div className="-ml-2 self-start">
                 <Bouton
