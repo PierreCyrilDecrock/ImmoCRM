@@ -14,6 +14,8 @@ import { libelleEtape } from '../projets/pipeline-vendeur'
 import { phraseEcheanceProche } from '../transactions/echeancier'
 import { ancienneteExport } from '../sauvegarde/rappel-export'
 import { initialesDe } from '../saisie/recents'
+import ReportsRapides from '../taches/ReportsRapides'
+import { phraseMiseEnVenteEnRetard, phraseRetractationMandat } from './alertes'
 import BoutonAppel from './BoutonAppel'
 import { joursDepuis } from './journee'
 import type { Alerte } from './lecture-journee'
@@ -25,6 +27,13 @@ type Props = {
   onPlanifier: (contact: Contact) => void
   /** Une issue d'un mandat qui arrive à échéance : avenant de prolongation ou de prix, clôture. */
   onIssueMandat: (mandat: Mandat, issue: IssueEcheance) => void
+  /**
+   * Traitée (`traitee`, par exemple après l'appel) ou reportée à un jour : l'alerte ne revient
+   * pas avant (jamais le jour même).
+   */
+  onReporter: (jour: string | 'traitee') => void
+  /** Le calendrier : reporter l'alerte à une autre date. */
+  onAutreDate: () => void
 }
 
 /** Les trois issues d'un mandat qui arrive à échéance. */
@@ -49,7 +58,80 @@ const CLASSES_LIGNE =
  * 3 sem. » ; toucher la ligne ouvre la fiche ; un seul geste, le rond « Planifier »
  * (calendrier), qui ouvre la création d'une action pour ce contact.
  */
-export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMandat }: Props) {
+export default function LigneAlerte({
+  alerte,
+  aujourdhui,
+  onPlanifier,
+  onIssueMandat,
+  onReporter,
+  onAutreDate,
+}: Props) {
+  /** Le second geste de chaque alerte : la remettre à plus tard (Demain, Dans 3 jours…). */
+  const reporter = (titre: string) => (
+    <ReportsRapides
+      replie
+      aujourdhui={aujourdhui}
+      titre={titre}
+      onReporter={onReporter}
+      onAutreDate={onAutreDate}
+    />
+  )
+  /** Appeler depuis une alerte la traite pour aujourd'hui. */
+  const appel = (contact: Contact) => (
+    <BoutonAppel contact={contact} rond onAppel={() => onReporter('traitee')} />
+  )
+
+  if (alerte.genre === 'retractation_mandat') {
+    const { mandat, fin, bien } = alerte.retractation
+    return (
+      <li className="flex items-center gap-2 pr-1">
+        <Link to={`/plus/mandats/${mandat.id}`} className={CLASSES_LIGNE}>
+          <Icone nom="alerte" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold break-words text-encre">
+              {titreMandat(mandat)} signé hors établissement
+            </span>
+            {bien !== null && (
+              <span className="block text-sm break-words text-encre-douce">
+                {adresseBien(bien)}
+              </span>
+            )}
+            <span className="block text-sm font-semibold text-alerte">
+              {phraseRetractationMandat(fin, aujourdhui)} · diffusion bloquée
+            </span>
+            <span className="sr-only">, ouvrir le mandat</span>
+          </span>
+        </Link>
+        {reporter('Rétractation du vendeur')}
+      </li>
+    )
+  }
+
+  if (alerte.genre === 'checklist_retard') {
+    const { retard } = alerte
+    const qui = retard.contact === null ? null : nomComplet(retard.contact)
+    return (
+      <li className="flex items-center gap-2 pr-1">
+        <Link to={`/plus/mandats/${retard.mandatId}`} className={CLASSES_LIGNE}>
+          <Icone nom="taches" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold break-words text-encre">
+              {retard.bien === null ? (qui ?? 'Mise en vente') : adresseBien(retard.bien)}
+            </span>
+            {retard.bien !== null && qui !== null && (
+              <span className="block text-sm break-words text-encre-douce">Vendeur : {qui}</span>
+            )}
+            <span className="block text-sm font-semibold text-danger">
+              {phraseMiseEnVenteEnRetard(retard.libelles, retard.premiereEcheance, aujourdhui)}
+            </span>
+            <span className="sr-only">, ouvrir la mise en vente du mandat</span>
+          </span>
+        </Link>
+        {reporter('Mise en vente en retard')}
+      </li>
+    )
+  }
+
   if (alerte.genre === 'export_a_faire') {
     return (
       <li className="flex items-start gap-3 py-3">
@@ -68,6 +150,7 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
             <LienBouton icone="document" variante="secondaire" vers="/plus/reglages">
               Exporter
             </LienBouton>
+            {reporter('Exporter vos données')}
           </div>
         </div>
       </li>
@@ -117,6 +200,7 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
           <Bouton variante="sobre" icone="fermer" onClick={() => onIssueMandat(mandat, 'cloturer')}>
             Clôturer
           </Bouton>
+          {reporter(titreMandat(mandat))}
         </div>
       </li>
     )
@@ -142,7 +226,8 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
             <span className="sr-only">, préparer le compte rendu</span>
           </span>
         </Link>
-        {suivi.contact !== null && <BoutonAppel contact={suivi.contact} rond />}
+        {suivi.contact !== null && appel(suivi.contact)}
+        {reporter(`Nouvelles à ${nom}`)}
       </li>
     )
   }
@@ -174,7 +259,8 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
             <span className="sr-only">, ouvrir la vente</span>
           </span>
         </Link>
-        {echeance.contact !== null && <BoutonAppel contact={echeance.contact} rond />}
+        {echeance.contact !== null && appel(echeance.contact)}
+        {reporter(echeance.libelle)}
       </li>
     )
   }
@@ -208,7 +294,8 @@ export default function LigneAlerte({ alerte, aujourdhui, onPlanifier, onIssueMa
             <span className="sr-only">, ouvrir le projet</span>
           </span>
         </Link>
-        {projet.contact !== null && <BoutonAppel contact={projet.contact} rond />}
+        {projet.contact !== null && appel(projet.contact)}
+        {reporter(`Projet de ${nom}`)}
       </li>
     )
   }

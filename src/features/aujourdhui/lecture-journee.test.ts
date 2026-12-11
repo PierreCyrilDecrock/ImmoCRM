@@ -3,6 +3,16 @@ import { fauxClient } from '../../lib/faux-client'
 import { lireJournee } from './lecture-journee'
 import { LIMITES } from './journee'
 
+/**
+ * Le faux client renvoie la même ligne à toutes les lectures : elle porte donc aussi les
+ * dates que les alertes classent par urgence.
+ */
+const DATES = {
+  premiere_echeance: '2026-11-10',
+  sans_nouvelles_depuis: '2026-11-01',
+  calme_depuis: '2026-11-01',
+}
+
 describe('lireJournee', () => {
   it('lit chaque bloc avec une limite, et dit qu’une journée vide est vide', async () => {
     const { client, appels } = fauxClient({ data: [], error: null, count: 0 })
@@ -18,6 +28,7 @@ describe('lireJournee', () => {
           cle: 'export_a_faire',
           titre: 'Sauvegarde de vos données',
           total: 1,
+          enRetard: 0,
           alertes: [{ genre: 'export_a_faire', cle: 'export', jours: null }],
         },
       ],
@@ -35,7 +46,7 @@ describe('lireJournee', () => {
     expect(plages.length).toBeGreaterThanOrEqual(7)
     for (const [, debut, fin] of plages) {
       expect(debut).toBe(0)
-      expect(Number(fin)).toBeLessThan(LIMITES.agenda)
+      expect(Number(fin)).toBeLessThan(LIMITES.alertesReportees)
     }
     expect(appels).toContainEqual([
       'rpc',
@@ -59,11 +70,19 @@ describe('lireJournee', () => {
       'transactions_echeances_proches',
       { p_aujourdhui: '2026-11-17', p_jours: 7, p_limite: LIMITES.echeancesVentes },
     ])
+    // Les mises en vente en retard et les alertes reportées (étape 2.10).
+    expect(appels).toContainEqual([
+      'rpc',
+      'mandats_checklist_en_retard',
+      { p_aujourdhui: '2026-11-17', p_limite: LIMITES.checklistsEnRetard },
+    ])
+    expect(appels).toContainEqual(['from', 'alertes_reportees'])
+    expect(appels).toContainEqual(['gte', 'jusqu_au', '2026-11-18'])
   })
 
   it('ne rappelle pas d’exporter quand le dernier export est récent', async () => {
     const { client } = fauxClient({
-      data: [{ dernier_export_le: '2026-11-15T09:00:00Z' }],
+      data: [{ ...DATES, dernier_export_le: '2026-11-15T09:00:00Z' }],
       error: null,
       count: 0,
     })
@@ -75,7 +94,7 @@ describe('lireJournee', () => {
 
   it('rappelle d’exporter quand le dernier export a 7 jours', async () => {
     const { client } = fauxClient({
-      data: [{ dernier_export_le: '2026-11-10T09:00:00Z' }],
+      data: [{ ...DATES, dernier_export_le: '2026-11-10T09:00:00Z' }],
       error: null,
       count: 0,
     })
@@ -97,7 +116,7 @@ describe('lireJournee', () => {
 
   it('reprend le nom affiché des réglages déjà lus pour les sauvegardes', async () => {
     const { client } = fauxClient({
-      data: [{ nom_affiche: 'Camille', dernier_export_le: '2026-11-15T09:00:00Z' }],
+      data: [{ ...DATES, nom_affiche: 'Camille', dernier_export_le: '2026-11-15T09:00:00Z' }],
       error: null,
       count: 0,
     })

@@ -38,6 +38,7 @@ export type TableArchivable = {
  */
 export const TABLES: Record<NomTable, { archivable: boolean }> = {
   activites: { archivable: true },
+  alertes_reportees: { archivable: false },
   agenda_flux: { archivable: false },
   appels_sans_accord: { archivable: true },
   biens: { archivable: true },
@@ -152,6 +153,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   initialiser_modeles_messages: { ecrit: true },
   jour_ouvrable: { ecrit: false },
   mandats_a_echeance: { ecrit: false },
+  mandats_checklist_en_retard: { ecrit: false },
   mandats_sans_nouvelles: { ecrit: false },
   manques_annonce: { ecrit: false },
   modeles_messages_conseilles: { ecrit: false },

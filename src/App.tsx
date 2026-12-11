@@ -11,6 +11,8 @@ import FournisseurRecherche from './features/recherche/FournisseurRecherche'
 import BoutonCreer from './features/saisie/BoutonCreer'
 import RecentesColonne from './features/saisie/RecentesColonne'
 import SaisieRapide from './features/saisie/SaisieRapide'
+import { pastilleAlertes } from './features/aujourdhui/alertes'
+import { useAlertesEnRetard } from './features/aujourdhui/reports-alertes'
 import { pastilleRetards } from './features/taches/retards'
 import { useTachesEnRetard } from './features/taches/suivi-retards'
 import { erreurConfigSupabase, supabase } from './lib/supabase'
@@ -47,11 +49,14 @@ import Taches from './pages/Taches'
 /**
  * La coquille une fois connecté : la recherche des contacts (`FournisseurRecherche`), la
  * navigation et ce qu'elle porte (recherche, fiches
- * récentes, « Créer », état des enregistrements, pastille des tâches en retard), la page en
+ * récentes, « Créer », état des enregistrements, pastilles des alertes et des tâches en
+ * retard), la page en
  * cours et la saisie rapide.
  */
 function Coquille() {
   const retards = pastilleRetards(useTachesEnRetard())
+  // Seconde pastille (étape 2.10) : les alertes en retard, sur l'entrée Aujourd'hui.
+  const alertes = pastilleAlertes(useAlertesEnRetard())
   return (
     // La recherche des contacts : barre de l'accueil, loupe des autres pages (étape F.3).
     <FournisseurRecherche>
@@ -67,7 +72,10 @@ function Coquille() {
             </>
           ),
         }}
-        pastilles={retards === null ? {} : { '/taches': retards }}
+        pastilles={{
+          ...(alertes === null ? {} : { '/': alertes }),
+          ...(retards === null ? {} : { '/taches': retards }),
+        }}
         flottant={(rafraichir) => <SaisieRapide rafraichir={rafraichir} />}
       />
     </FournisseurRecherche>

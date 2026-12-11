@@ -7,7 +7,8 @@ import { dateReport, libelleJour, REPORTS } from './echeances'
 import type { Tache } from './taches'
 
 type Props = {
-  tache: Tache
+  /** Ce qui est reporté : son titre, et sa date actuelle (le report propose le lendemain). */
+  tache: Pick<Tache, 'titre' | 'echeance'>
   aujourdhui: string
   envoi: boolean
   onReporter: (echeance: string) => void

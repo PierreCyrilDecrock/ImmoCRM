@@ -4,6 +4,13 @@ import EtatChargement from '../components/EtatChargement'
 import Message from '../components/Message'
 import Onglets from '../components/Onglets'
 import Page from '../components/Page'
+import {
+  ALERTES_D_EMBLEE,
+  alertesMontrees,
+  compterAlertesEnRetard,
+  retourAlerte,
+  sansAlertes,
+} from '../features/aujourdhui/alertes'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
 import BlocJournee from '../features/aujourdhui/BlocJournee'
 import CarteMaintenant from '../features/aujourdhui/CarteMaintenant'
@@ -16,7 +23,8 @@ import {
   replisMemorises,
   type CleBloc,
 } from '../features/aujourdhui/journee'
-import { lireJournee, type Journee } from '../features/aujourdhui/lecture-journee'
+import { lireJournee, type Alerte, type Journee } from '../features/aujourdhui/lecture-journee'
+import { masquerAlerte, publierAlertesEnRetard } from '../features/aujourdhui/reports-alertes'
 import LigneAlerte, { type IssueEcheance } from '../features/aujourdhui/LigneAlerte'
 import LigneNouveaute from '../features/aujourdhui/LigneNouveaute'
 import LigneRelance from '../features/aujourdhui/LigneRelance'
@@ -65,9 +73,17 @@ import type { Mandat } from '../features/mandats/regles-mandat'
 import { FILTRES_VIDES, memoriserFiltres } from '../features/contacts/filtres'
 import { titreRelance } from '../features/relances/boucle'
 import FormulaireTache from '../features/taches/FormulaireTache'
+import ReportTache from '../features/taches/ReportTache'
+import { useNotifications } from '../components/notifications-contexte'
 import { useGestesTache } from '../features/taches/gestes-tache'
 import LigneTache from '../features/taches/LigneTache'
-import { dateDuJour, formaterJourEtSemaine, heureDuMoment, minutesDuJour } from '../lib/dates'
+import {
+  dateDuJour,
+  formaterJourCourt,
+  formaterJourEtSemaine,
+  heureDuMoment,
+  minutesDuJour,
+} from '../lib/dates'
 import type { Resultat } from '../lib/donnees'
 import { useSurvolPossible } from '../lib/ecran'
 import { useMaintenant } from '../lib/horloge'
@@ -120,7 +136,8 @@ function VoirTout({
  * rappeler », « 1 tâche ») et une ligne courte (la fin du dernier rendez-vous, l'avancement
  * dès le premier geste) ; puis la carte « Maintenant » (le rendez-vous en cours ou le
  * prochain) à côté des trois actions qui comptent ; enfin cinq blocs dans l'ordre où la
- * journée se vit : agenda, relances, autres tâches, alertes, nouveautés. Chaque bloc a son
+ * journée se vit : agenda, relances, autres tâches, alertes (regroupées, le groupe le plus
+ * urgent d'abord ; chacune se traite ou se reporte en un geste), nouveautés. Chaque bloc a son
  * compteur et se replie. L'écran suit l'heure à la minute (temps restant, trait
  * « maintenant ») sans relire la base.
  */
@@ -145,6 +162,16 @@ export default function Aujourdhui() {
   const survol = useSurvolPossible()
   const derniereLecture = useRef(0)
   const [cartes] = useState(() => cartesDeLAppareil(navigator.userAgent))
+  // Alertes traitées ou reportées depuis la dernière lecture : retirées sans attendre.
+  const [masquees, setMasquees] = useState<ReadonlySet<string>>(() => new Set())
+  // Groupes d'alertes dépliés au-delà des trois premières.
+  const [groupesDeplies, setGroupesDeplies] = useState<ReadonlySet<string>>(() => new Set())
+  // Une alerte à reporter à une date choisie dans le calendrier.
+  const [alerteAReporter, setAlerteAReporter] = useState<{ alerte: Alerte; titre: string } | null>(
+    null,
+  )
+  const [reportEnCours, setReportEnCours] = useState(false)
+  const { notifier } = useNotifications()
 
   const relire = useCallback(() => {
     setLecture(true)
@@ -158,6 +185,7 @@ export default function Aujourdhui() {
       if (!actif) return
       derniereLecture.current = Date.now()
       setJournee(lue)
+      setMasquees(new Set())
       setLecture(false)
     })
     return () => {
@@ -204,6 +232,38 @@ export default function Aujourdhui() {
     })
   }
 
+  /**
+   * Traite (jusqu'à demain) ou reporte une alerte : elle disparaît aussitôt et ne revient pas
+   * avant le jour dit. « Annuler » la fait revenir.
+   */
+  async function remettre(alerte: Alerte, jour: string | 'traitee') {
+    const retour = retourAlerte(jour, aujourdhui)
+    const motif = jour === 'traitee' ? 'traitee' : 'reportee'
+    setReportEnCours(true)
+    const resultat = await masquerAlerte(exigerSupabase(), alerte.cle, retour, motif)
+    setReportEnCours(false)
+    if (!resultat.ok) {
+      notifier('erreur', `Le report de l’alerte a échoué. ${resultat.erreur.message}`)
+      return
+    }
+    setAlerteAReporter(null)
+    setMasquees((avant) => new Set([...avant, alerte.cle]))
+    // Une alerte traitée par un appel : l'appel se passe, pas besoin d'un message.
+    if (motif === 'traitee') return
+    notifier('succes', `Alerte reportée au ${formaterJourCourt(retour, aujourdhui)}`, {
+      libelle: 'Annuler',
+      onAction: () => {
+        void masquerAlerte(exigerSupabase(), alerte.cle, aujourdhui, 'reportee').then((annule) => {
+          if (!annule.ok) {
+            notifier('erreur', `L’annulation a échoué. ${annule.erreur.message}`)
+            return
+          }
+          relire()
+        })
+      },
+    })
+  }
+
   const proprietesBloc = (bloc: CleBloc) => ({
     cle: bloc,
     replie: replies.includes(bloc),
@@ -213,12 +273,21 @@ export default function Aujourdhui() {
   const agenda = journee?.agenda
   const relances = journee?.relances
   const taches = journee?.taches
-  const alertes = journee?.alertes
+  const alertesLues = journee?.alertes
+  const alertes: Resultat<ReturnType<typeof sansAlertes>> | undefined =
+    alertesLues === undefined || !alertesLues.ok
+      ? alertesLues
+      : { ok: true, donnees: sansAlertes(alertesLues.donnees, masquees, aujourdhui) }
   const nouveautes = journee?.nouveautes
   const rapprochements = journee?.rapprochements
   const aProposer = rapprochements?.ok ? rapprochements.donnees : null
   const compteNouveautes =
     nouveautes?.ok === true ? nouveautes.donnees.total + (aProposer?.total ?? 0) : null
+  const alertesEnRetard = alertes?.ok === true ? compterAlertesEnRetard(alertes.donnees) : null
+  // La pastille de l'entrée Aujourd'hui suit ce que montre l'écran.
+  useEffect(() => {
+    if (alertesEnRetard !== null) publierAlertesEnRetard(alertesEnRetard)
+  }, [alertesEnRetard])
   const totalAlertes =
     alertes !== undefined && alertes.ok
       ? alertes.donnees.reduce((somme, groupe) => somme + groupe.total, 0)
@@ -527,6 +596,7 @@ export default function Aujourdhui() {
           <BlocJournee
             {...proprietesBloc('alertes')}
             titre="Alertes"
+            sousTitre="La plus urgente en premier"
             icone="alerte"
             compteur={totalAlertes}
             compteurAlerte
@@ -534,68 +604,101 @@ export default function Aujourdhui() {
             vide={{
               titre: 'Aucune alerte.',
               texte:
-                'Vos données sont exportées, aucune échéance de vente n’approche, aucun mandat n’arrive à échéance, chaque vendeur a des nouvelles, chaque projet avance et chaque contact a sa prochaine action.',
+                'Vos données sont exportées, aucun délai de rétractation ni aucune échéance de vente n’approche, aucun mandat n’arrive à échéance, chaque mise en vente est à jour, chaque vendeur a des nouvelles, chaque projet avance et chaque contact a sa prochaine action.',
             }}
           >
             {alertes?.ok && (
               <div className="flex flex-col gap-3">
-                {alertes.donnees.map((groupe) => (
-                  <section key={groupe.cle} aria-label={groupe.titre}>
-                    <h3 className="text-sm font-semibold text-encre-douce">
-                      {groupe.titre} ({groupe.total})
-                    </h3>
-                    <ul
-                      className={`divide-y divide-bord ${groupe.cle === 'contact_sans_action' ? '-mx-2' : ''}`}
-                    >
-                      {groupe.alertes.map((alerte) => (
-                        <LigneAlerte
-                          key={alerte.cle}
-                          alerte={alerte}
-                          aujourdhui={aujourdhui}
-                          onPlanifier={setAPlanifier}
-                          onIssueMandat={(mandat, choisie) => setIssue({ mandat, issue: choisie })}
-                        />
-                      ))}
-                    </ul>
-                    {groupe.cle === 'contact_sans_action' &&
-                      groupe.total > groupe.alertes.length && (
-                        // La suite, dans Contacts, sur l'onglet « Sans prochaine action ».
-                        <Link
-                          to="/contacts"
-                          onClick={() => memoriserFiltres({ ...FILTRES_VIDES, sansAction: true })}
+                {alertes.donnees.map((groupe) => {
+                  const { montrees, reste } = alertesMontrees(
+                    groupe,
+                    groupesDeplies.has(groupe.cle),
+                  )
+                  return (
+                    <section key={groupe.cle} aria-label={groupe.titre}>
+                      <h3
+                        className={`text-sm font-semibold ${groupe.enRetard > 0 ? 'text-danger' : 'text-encre-douce'}`}
+                      >
+                        {groupe.titre} ({groupe.total})
+                      </h3>
+                      <ul
+                        className={`divide-y divide-bord ${groupe.cle === 'contact_sans_action' ? '-mx-2' : ''}`}
+                      >
+                        {montrees.map((alerte) => (
+                          <LigneAlerte
+                            key={alerte.cle}
+                            alerte={alerte}
+                            aujourdhui={aujourdhui}
+                            onPlanifier={setAPlanifier}
+                            onIssueMandat={(mandat, choisie) =>
+                              setIssue({ mandat, issue: choisie })
+                            }
+                            onReporter={(jour) => void remettre(alerte, jour)}
+                            onAutreDate={() => setAlerteAReporter({ alerte, titre: groupe.titre })}
+                          />
+                        ))}
+                      </ul>
+                      {(reste > 0 ||
+                        (groupesDeplies.has(groupe.cle) &&
+                          groupe.alertes.length > ALERTES_D_EMBLEE + 1)) && (
+                        <button
+                          type="button"
+                          aria-expanded={groupesDeplies.has(groupe.cle)}
+                          onClick={() =>
+                            setGroupesDeplies((avant) => {
+                              const suivants = new Set(avant)
+                              if (!suivants.delete(groupe.cle)) suivants.add(groupe.cle)
+                              return suivants
+                            })
+                          }
                           className={`${CLASSES_LIEN} mt-1`}
                         >
-                          Voir les {groupe.total}
-                          <span className="sr-only"> contacts sans prochaine action</span>
-                        </Link>
+                          {groupesDeplies.has(groupe.cle)
+                            ? 'N’afficher que les premières'
+                            : `Afficher ${reste === 1 ? 'l’autre' : `les ${reste} autres`}`}
+                        </button>
                       )}
-                    {(groupe.cle === 'mandat_echeance' ||
-                      groupe.cle === 'vendeur_sans_nouvelles') && (
-                      <VoirTout
-                        affiches={groupe.alertes.length}
-                        total={groupe.total}
-                        vers="/plus/mandats"
-                        libelle="Ouvrir les mandats"
-                      />
-                    )}
-                    {groupe.cle === 'echeance_vente' && (
-                      <VoirTout
-                        affiches={groupe.alertes.length}
-                        total={groupe.total}
-                        vers="/pipelines"
-                        libelle="Ouvrir les ventes"
-                      />
-                    )}
-                    {groupe.cle === 'projet_sans_activite' && (
-                      <VoirTout
-                        affiches={groupe.alertes.length}
-                        total={groupe.total}
-                        vers="/pipelines"
-                        libelle="Ouvrir les pipelines"
-                      />
-                    )}
-                  </section>
-                ))}
+                      {groupe.cle === 'contact_sans_action' &&
+                        groupe.total > groupe.alertes.length && (
+                          // La suite, dans Contacts, sur l'onglet « Sans prochaine action ».
+                          <Link
+                            to="/contacts"
+                            onClick={() => memoriserFiltres({ ...FILTRES_VIDES, sansAction: true })}
+                            className={`${CLASSES_LIEN} mt-1`}
+                          >
+                            Voir les {groupe.total}
+                            <span className="sr-only"> contacts sans prochaine action</span>
+                          </Link>
+                        )}
+                      {(groupe.cle === 'mandat_echeance' ||
+                        groupe.cle === 'vendeur_sans_nouvelles' ||
+                        groupe.cle === 'checklist_retard') && (
+                        <VoirTout
+                          affiches={groupe.alertes.length}
+                          total={groupe.total}
+                          vers="/plus/mandats"
+                          libelle="Ouvrir les mandats"
+                        />
+                      )}
+                      {(groupe.cle === 'echeance_vente' || groupe.cle === 'retractation') && (
+                        <VoirTout
+                          affiches={groupe.alertes.length}
+                          total={groupe.total}
+                          vers="/pipelines"
+                          libelle="Ouvrir les ventes"
+                        />
+                      )}
+                      {groupe.cle === 'projet_sans_activite' && (
+                        <VoirTout
+                          affiches={groupe.alertes.length}
+                          total={groupe.total}
+                          vers="/pipelines"
+                          libelle="Ouvrir les pipelines"
+                        />
+                      )}
+                    </section>
+                  )
+                })}
               </div>
             )}
           </BlocJournee>
@@ -677,6 +780,16 @@ export default function Aujourdhui() {
             setIssue(null)
             relire()
           }}
+        />
+      )}
+
+      {alerteAReporter !== null && (
+        <ReportTache
+          tache={{ titre: alerteAReporter.titre, echeance: aujourdhui }}
+          aujourdhui={aujourdhui}
+          envoi={reportEnCours}
+          onReporter={(jour) => void remettre(alerteAReporter.alerte, jour)}
+          onFermer={() => setAlerteAReporter(null)}
         />
       )}
 

@@ -42,6 +42,11 @@ export const LIMITES = {
   nouveautes: 10,
   // Acquéreurs à qui proposer un bien entré en mandat ou baissé de prix (étape 2.7).
   rapprochements: 20,
+  // Mandats dont la mise en vente a des étapes en retard, et mandats en rétractation (2.10).
+  checklistsEnRetard: 10,
+  retractations: 20,
+  // Alertes traitées ou reportées encore masquées : quelques-unes chaque jour.
+  alertesReportees: 100,
 } as const
 
 /** Un projet en cours sans activité depuis ce nombre de jours est signalé. */
