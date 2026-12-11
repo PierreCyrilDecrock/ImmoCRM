@@ -4,7 +4,7 @@ Revue de l'interface faite après l'étape D.7 (version 1.0.0), avec un regard d
 
 Les captures « avant » et les maquettes « après » sont dans l'artefact « Revue d'interface ImmoCRM » (privé). Si une session a besoin de les voir, collez-lui son lien.
 
-Une [deuxième revue](revue-design-2.md), faite le 24 novembre 2026 une fois la phase E terminée, ajoute 16 propositions (phase F) et les règles 9 à 12.
+Une [deuxième revue](revue-design-2.md), faite le 24 novembre 2026 une fois la phase E terminée, ajoute 16 propositions (phase F) et les règles 9 à 12. Une [troisième](revue-design-3.md), faite le 11 décembre 2026 à la livraison de la version 2, ajoute 16 propositions (phase G) et les règles 13 à 17.
 
 ## Comment la revue a été faite
 

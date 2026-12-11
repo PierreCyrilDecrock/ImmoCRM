@@ -386,6 +386,18 @@ Règles qui s'ajoutent aux huit de la phase E, dès maintenant, pour tout nouvel
 11. **Le chiffre qui sert à décider reste visible** : prix, retard, heure ne sont jamais coupés ni remplacés par une pastille. Dans une ligne trop étroite, c'est le texte d'à côté qui se coupe (le type d'un bien, le rôle d'un contact) : le prix d'un bien (en encre, en chiffres alignés) et le retard d'un contact (en rouge, en mots) restent entiers (étape F.3).
 12. **Une tâche n'apparaît qu'une fois par écran.**
 
+## Corrections prévues (phase G)
+
+La [revue de design n° 3](revue-design-3.md) du 11 décembre 2026 a relevé 16 propositions sur les écrans de la version 2, faites par les étapes G.1 à G.7 du plan. Elles modifieront des composants décrits plus haut ou propres à la version 2 : la fiche Mandat et sa checklist de mise en vente, `CarteMandat` (variante de profil sur la fiche Bien), la page Biens (vue Mandats), la fiche de la vente (`ChronologieVente` et `EcheancierVente` réunis), l'écran Aujourd'hui (`CompteursJournee`, nouvelles demandes, `LigneAlerte` à deux niveaux, deux colonnes sur ordinateur), la page Automatisations (interrupteur), la page du compte rendu au vendeur, `PuceTemperature` et `TemperatureContact`, `LigneTache`, `HistoriqueParJour`, la liste des contacts (lettres et index) et `EtatChargement` (silhouettes). Chaque étape met à jour leur description ici.
+
+Règles qui s'ajoutent aux douze des phases E et F, dès maintenant, pour tout nouvel écran :
+
+13. **Un titre se lit en mots** : l'adresse ou le nom d'abord, un numéro ou un montant dessous.
+14. **Un bouton principal ne propose pas un geste que la base refusera** : il devient un état qui dit quand le geste sera possible.
+15. **Une échéance due se voit là où on la traite** : fiche, liste et accueil, avec son geste.
+16. **Une couleur, un sens** : rouge pour un retard ou un risque, ambre pour une échéance proche ; jamais pour une température ni une priorité.
+17. **Un symbole a toujours son mot** : un dessin seul s'accompagne d'un texte court ou d'un nom lu.
+
 ## Composants prévus (phase D)
 
 Les composants montrés par les maquettes de la version 3 (canevas « ImmoCRM — nouveau style ») sont tous construits : ceux de D.1 sont décrits dans « Gestes rapides », ceux de D.2 dans « Structure » et « Saisie rapide », ceux de D.3 et D.4 dans « Écran Aujourd'hui », ceux de D.5, D.6 et D.7 dans « Fiches ». L'étape D.7 a repris ces composants pour les fiches Bien et Projet ; elle n'ajoute que ce que ces fiches demandaient en plus : `PhotoPrincipale` (photo et galerie), `ProchaineTacheFiche` et `CarteProchaineTache` (la carte commune avec `ProchaineAction`), `LiensProjet`, les étapes à toucher de `BarreEtapes` (`choix`), et les crochets communs de `src/lib/fiche.ts`.
