@@ -13,12 +13,10 @@ import MenuActions from '../components/MenuActions'
 import Message from '../components/Message'
 import Page from '../components/Page'
 import { nomComplet } from '../features/contacts/contacts'
-import { titreMandat } from '../features/mandats/regles-mandat'
+import { titreFicheMandat, titreMandat } from '../features/mandats/regles-mandat'
 import { adresseCourte } from '../features/projets/carte-pipeline'
-import { ancienneteCourte, ancienneteEtape } from '../features/projets/pipeline-vendeur'
-import ChronologieVente from '../features/transactions/ChronologieVente'
 import {
-  prochaineEcheanceDossier,
+  echeancierDossier,
   rangSuivant,
   type EcheanceVente,
   type PieceVente,
@@ -34,23 +32,24 @@ import PiecesVente from '../features/transactions/PiecesVente'
 import { useDossierVente } from '../features/transactions/use-dossier-vente'
 import { useChangementEtapeTransaction } from '../features/transactions/changement-etape-transaction'
 import {
+  attentePassage,
   ETAPES_TRANSACTION,
   estEtapeTransaction,
-  finRetractationAcquereur,
   genreEtatTransaction,
   libelleEtapeTransaction,
   libelleEtatTransaction,
-  ligneEcheance,
-  phraseIssue,
-  prochaineEcheance,
+  libelleMotifAnnulation,
+  lignePartiesVente,
   rangEtape,
+  repereEtapeFrise,
   resumeHonorairesTransaction,
+  titreLienProjet,
 } from '../features/transactions/regles-transaction'
 import {
   lireTransactionAffichee,
   type TransactionAffichee,
 } from '../features/transactions/transactions'
-import { dateDuJour, formaterDate, jourEnMots } from '../lib/dates'
+import { dateDuJour, formaterDate } from '../lib/dates'
 import { etatsEtapes } from '../lib/etapes'
 import { formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
@@ -59,9 +58,6 @@ type Etat =
   | { phase: 'chargement' }
   | { phase: 'erreur'; message: string }
   | { phase: 'pret'; affichee: TransactionAffichee }
-
-const enCoursDeVente = (transaction: { etat: string; archived_at: string | null }) =>
-  transaction.etat === 'en_cours' && transaction.archived_at === null
 
 type Fenetre =
   | { genre: 'modifier' | 'encaisser' | 'annuler' | 'vigilance' }
@@ -72,13 +68,16 @@ const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
 
 /**
  * Fiche d'une transaction (étape 2.3) : la vente d'un bien, de l'offre acceptée à
- * l'encaissement des honoraires. Sa frise d'étapes, la prochaine échéance, les dates clés
- * (compromis, rétractation, prêt, acte), les honoraires, les parties et leurs notaires. Une
- * vente en cours se modifie, change d'étape, s'annule avant l'acte (avec son motif) et se
- * conclut à l'encaissement des honoraires.
+ * l'encaissement des honoraires. Titrée par l'adresse du bien, le prix et les parties dessous
+ * (règle 13). Sa frise d'étapes porte la date de l'étape franchie (« Compromis · signé le
+ * 8 déc. ») et un bouton qui dit quand l'étape suivante sera possible tant qu'un délai court
+ * (règle 14). Une vente en cours se modifie, change d'étape, s'annule avant l'acte (avec son
+ * motif) et se conclut à l'encaissement des honoraires.
  *
- * Le dossier (étape 2.4) : la chronologie (fait, à venir, en retard), l'échéancier généré à la
- * signature du compromis (chaque échéance modifiable, avec sa tâche) et la checklist des pièces
+ * Le dossier (étapes 2.4 et G.3) : un seul échéancier réunit les étapes faites et les
+ * échéances à venir, seul endroit où s'écrivent les dates (règle 4) ; chaque échéance se
+ * modifie, avec sa tâche. « Le dossier » ne garde que ce qui n'est pas une date (prix,
+ * honoraires, financement, notes), puis les liens, les notaires et la checklist des pièces
  * adaptée au type de bien, avec la vigilance sur l'origine des fonds.
  */
 export default function FicheTransaction() {
@@ -128,21 +127,17 @@ export default function FicheTransaction() {
   const { affichee } = etat
   const { transaction, bien, mandat, vendeur, acquereur, coAcquereur } = affichee
   const enCours = transaction.etat === 'en_cours' && transaction.archived_at === null
-  const adresse = bien === null ? 'Bien introuvable' : bien.adresse
+  const adresse = titreFicheMandat(bien)
   const titre = bien === null ? 'Vente' : `Vente — ${adresseCourte(bien)}`
   const rang = rangEtape(transaction.etape)
   const suivante = ETAPES_TRANSACTION[rang + 1]
-  // La prochaine échéance : celle de l'échéancier s'il y en a une à tenir, sinon celle de l'étape.
-  const duDossier =
-    enCoursDeVente(transaction) && dossierVente.phase === 'pret'
-      ? prochaineEcheanceDossier(dossierVente.dossier.echeances)
+  // Tant qu'un délai court, le bouton dit quand l'étape suivante sera possible (règle 14).
+  const attente =
+    enCours && suivante !== undefined
+      ? attentePassage(transaction, suivante.valeur, aujourdhui)
       : null
-  const echeance = ligneEcheance(
-    duDossier ?? prochaineEcheance(transaction, aujourdhui),
-    aujourdhui,
-    jourEnMots,
-  )
-  const finRetractation = finRetractationAcquereur(transaction)
+  const nomVendeur = vendeur === null ? null : nomComplet(vendeur)
+  const nomAcquereur = acquereur === null ? null : nomComplet(acquereur)
   const annulable = enCours && transaction.acte_le === null
 
   const elementsMenu = [
@@ -173,11 +168,33 @@ export default function FicheTransaction() {
           <Etiquette genre={genreEtatTransaction(transaction.etat)}>
             {libelleEtatTransaction(transaction.etat)}
           </Etiquette>
-          <span>{adresse}</span>
         </p>
-        <h1 className="text-titre-fiche leading-tight font-bold tracking-tight break-words text-encre md:text-titre">
-          Vente à {formaterPrix(transaction.prix_vente)}
+        <h1
+          title={adresse}
+          className="line-clamp-2 text-titre-fiche leading-tight font-bold tracking-tight break-words text-encre md:text-titre"
+        >
+          {adresse}
         </h1>
+        <p className="text-base font-semibold text-encre">
+          Vente à {formaterPrix(transaction.prix_vente)}
+        </p>
+        <p className="text-sm break-words text-encre-douce">
+          {/* Chaque partie se replie d'un bloc : un nom n'est jamais coupé du sien. */}
+          {lignePartiesVente(
+            nomVendeur,
+            nomAcquereur,
+            coAcquereur === null ? null : nomComplet(coAcquereur),
+          )
+            .split(' → ')
+            .map((partie, rang) => (
+              <span key={partie} className="inline-block">
+                {rang > 0 && <span aria-hidden="true">→&nbsp;</span>}
+                {rang > 0 && <span className="sr-only">; </span>}
+                {partie}
+                {rang === 0 && '\u00a0'}
+              </span>
+            ))}
+        </p>
       </div>
       {enCours && (
         <div className="flex shrink-0 gap-2">
@@ -199,12 +216,13 @@ export default function FicheTransaction() {
         etapes={etatsEtapes(ETAPES_TRANSACTION, transaction.etape, transaction.etat === 'vendue')}
         anciennete={
           enCours
-            ? {
-                court: ancienneteCourte(transaction.etape_le, aujourdhui),
-                texte: ancienneteEtape(transaction.etape_le, aujourdhui),
-                alerte: false,
-              }
+            ? { ...repereEtapeFrise(transaction, aujourdhui), alerte: false, datee: true }
             : undefined
+        }
+        attente={
+          attente === null
+            ? undefined
+            : { libelle: attente.libelle, explication: attente.explication }
         }
         suivante={
           !enCours
@@ -233,67 +251,24 @@ export default function FicheTransaction() {
             : undefined
         }
       />
-      {enCours && echeance.texte !== '' && (
-        <p className={`mt-3 text-sm ${echeance.alerte ? 'text-danger' : 'text-encre-douce'}`}>
-          Prochaine échéance : {echeance.texte}
-        </p>
-      )}
     </Carte>
   )
 
-  const aNoter = <span className="text-encre-douce">À noter</span>
   const dossier = (
     <Carte titre="Le dossier">
       <dl className="divide-y divide-bord">
         <Information nom="Prix de vente">{formaterPrix(transaction.prix_vente)}</Information>
         <Information nom="Honoraires">{resumeHonorairesTransaction(transaction)}</Information>
-        <Information nom="Offre acceptée le">
-          {formaterDate(transaction.offre_acceptee_le)}
-        </Information>
-        <Information nom="Compromis">
-          {transaction.compromis_le !== null
-            ? `Signé le ${formaterDate(transaction.compromis_le)}`
-            : transaction.compromis_prevu_le !== null
-              ? `Prévu le ${formaterDate(transaction.compromis_prevu_le)}`
-              : aNoter}
-          {transaction.notification_le !== null && (
-            <span className="block text-sm text-encre-douce">
-              Notifié le {formaterDate(transaction.notification_le)}
-            </span>
-          )}
-        </Information>
-        {finRetractation !== null && (
-          <Information nom="Rétractation de l’acquéreur">
-            Jusqu’au {formaterDate(finRetractation)} inclus
-            {aujourdhui > finRetractation && (
-              <span className="block text-sm text-encre-douce">Délai purgé</span>
-            )}
-          </Information>
-        )}
         <Information nom="Financement">
           {transaction.sans_pret
             ? 'Sans prêt'
             : transaction.accord_pret_le !== null
-              ? `Accord de prêt le ${formaterDate(transaction.accord_pret_le)}`
-              : transaction.pret_limite_le !== null
-                ? `Accord attendu au plus tard le ${formaterDate(transaction.pret_limite_le)}`
-                : aNoter}
+              ? 'Prêt accordé'
+              : 'Avec prêt, accord attendu'}
         </Information>
-        <Information nom="Acte">
-          {transaction.acte_le !== null
-            ? `Signé le ${formaterDate(transaction.acte_le)}`
-            : transaction.acte_prevu_le !== null
-              ? `Prévu le ${formaterDate(transaction.acte_prevu_le)}`
-              : aNoter}
-        </Information>
-        {transaction.honoraires_encaisses_le !== null && (
-          <Information nom="Honoraires encaissés le">
-            {formaterDate(transaction.honoraires_encaisses_le)}
-          </Information>
-        )}
-        {!enCours && (
-          <Information nom="Issue">
-            {phraseIssue(transaction)}
+        {transaction.etat === 'annulee' && (
+          <Information nom="Motif de l’annulation">
+            {libelleMotifAnnulation(transaction.motif_annulation) || 'Non précisé'}
             {transaction.motif_annulation_detail !== '' && (
               <span className="block text-sm break-words text-encre-douce">
                 {transaction.motif_annulation_detail}
@@ -340,7 +315,7 @@ export default function FicheTransaction() {
       {transaction.projet_vendeur_id !== null && (
         <LigneListe
           icone="pipelines"
-          titre="Projet de vente"
+          titre={titreLienProjet('vente', nomVendeur)}
           vers={`/pipelines/vendeurs/${transaction.projet_vendeur_id}`}
         />
       )}
@@ -363,7 +338,7 @@ export default function FicheTransaction() {
       {transaction.projet_acquereur_id !== null && (
         <LigneListe
           icone="pipelines"
-          titre="Projet d’achat"
+          titre={titreLienProjet('achat', nomAcquereur)}
           vers={`/pipelines/acquereurs/${transaction.projet_acquereur_id}`}
         />
       )}
@@ -423,27 +398,18 @@ export default function FicheTransaction() {
           )}
           {dossierVente.phase === 'pret' && (
             <>
-              <ChronologieVente
-                transaction={transaction}
-                echeances={dossierVente.dossier.echeances}
-                aujourdhui={aujourdhui}
-                onOuvrir={
-                  enCours
-                    ? (echeanceId) => {
-                        const echeance = dossierVente.dossier.echeances.find(
-                          (ligne) => ligne.id === echeanceId,
-                        )
-                        if (echeance !== undefined) setFenetre({ genre: 'echeance', echeance })
-                      }
-                    : undefined
-                }
-              />
               <EcheancierVente
-                echeances={dossierVente.dossier.echeances}
+                {...echeancierDossier(transaction, dossierVente.dossier.echeances, aujourdhui)}
                 aujourdhui={aujourdhui}
                 modifiable={enCours}
                 compromisSigne={transaction.compromis_le !== null}
-                onOuvrir={(echeance) => setFenetre({ genre: 'echeance', echeance })}
+                delaisProposes={dossierVente.dossier.echeances.length > 0}
+                onOuvrir={(echeanceId) => {
+                  const echeance = dossierVente.dossier.echeances.find(
+                    (ligne) => ligne.id === echeanceId,
+                  )
+                  if (echeance !== undefined) setFenetre({ genre: 'echeance', echeance })
+                }}
                 onAjouter={() => setFenetre({ genre: 'echeance', echeance: null })}
               />
               <PiecesVente
@@ -465,10 +431,11 @@ export default function FicheTransaction() {
           {notaires}
         </div>
       </div>
-      <p className="text-sm text-encre-douce">
-        Étape « {libelleEtapeTransaction(transaction.etape)} »
-        {transaction.etat === 'annulee' ? ' au moment de l’annulation.' : '.'}
-      </p>
+      {transaction.etat === 'annulee' && (
+        <p className="text-sm text-encre-douce">
+          Étape « {libelleEtapeTransaction(transaction.etape)} » au moment de l’annulation.
+        </p>
+      )}
 
       {changement.fenetre}
       {fenetre?.genre === 'modifier' && (

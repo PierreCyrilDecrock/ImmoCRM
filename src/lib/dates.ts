@@ -170,6 +170,22 @@ export function formaterDateCourte(date: string, aujourdhui: string = dateDuJour
   return (proche ? DATE_COURTE : DATE_COURTE_ANNEE).format(new Date(versInstant(date)))
 }
 
+const JOUR_MOIS = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+
+/**
+ * Le jour et le mois en toutes lettres, dans une phrase : « 18 décembre ». L'année est
+ * ajoutée si elle diffère de celle de `aujourdhui` (« 4 janvier 2027 »). Vide si illisible.
+ */
+export function formaterJourMois(date: string, aujourdhui: string = dateDuJour()): string {
+  if (!estDateValide(date)) return ''
+  if (date.slice(0, 4) !== aujourdhui.slice(0, 4)) return formaterDate(date)
+  return JOUR_MOIS.format(new Date(versInstant(date)))
+}
+
 const JOUR_SEMAINE = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',

@@ -1,7 +1,6 @@
-import type { GenreEtiquette } from '../../components/Etiquette'
-import { ajouterJours, ecartJours, estDateValide, formaterDate } from '../../lib/dates'
+import { ajouterJours, ecartJours, estDateValide } from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
-import { estJourNonOuvre } from '../mandats/regles-mandat'
+import { estJourNonOuvre, type RepereMandat } from '../mandats/regles-mandat'
 import { finRetractationAcquereur, type Transaction } from './regles-transaction'
 
 /**
@@ -118,46 +117,6 @@ export function statutEcheance(
   return 'a_venir'
 }
 
-export const GENRE_STATUT: Record<StatutEcheance, GenreEtiquette> = {
-  faite: 'succes',
-  en_retard: 'danger',
-  proche: 'alerte',
-  a_venir: 'neutre',
-}
-
-/**
- * L'échéance en quelques mots, selon son état : « Fait le 12 décembre 2026 », « En retard de
- * 3 jours », « Aujourd’hui », « Demain », « Dans 3 jours », « À venir » (la date est écrite à côté).
- */
-export function phraseStatutEcheance(
-  echeance: Pick<EcheanceVente, 'echeance_le' | 'faite_le'>,
-  aujourdhui: string,
-): string {
-  if (echeance.faite_le !== null) return `Fait le ${formaterDate(echeance.faite_le)}`
-  const ecart = ecartJours(aujourdhui, echeance.echeance_le)
-  if (ecart < 0) return `En retard de ${-ecart} jour${ecart === -1 ? '' : 's'}`
-  if (ecart === 0) return 'Aujourd’hui'
-  if (ecart === 1) return 'Demain'
-  if (ecart <= JOURS_ECHEANCE_PROCHE) return `Dans ${ecart} jours`
-  return 'À venir'
-}
-
-/**
- * La prochaine échéance d'après l'échéancier : la plus ancienne non tenue (en retard d'abord,
- * puis la plus proche). `null` s'il n'y en a pas : la fiche reprend alors l'échéance de l'étape.
- */
-export function prochaineEcheanceDossier(
-  echeances: readonly Pick<
-    EcheanceVente,
-    'libelle' | 'echeance_le' | 'faite_le' | 'archived_at' | 'created_at'
-  >[],
-): { libelle: string; date: string } | null {
-  const suivante = trierEcheances(
-    echeances.filter((echeance) => echeance.archived_at === null && echeance.faite_le === null),
-  )[0]
-  return suivante === undefined ? null : { libelle: suivante.libelle, date: suivante.echeance_le }
-}
-
 /** Les échéances actives d'une vente, par date (puis par ordre de création). */
 export function trierEcheances<E extends Pick<EcheanceVente, 'echeance_le' | 'created_at'>>(
   echeances: readonly E[],
@@ -169,85 +128,203 @@ export function trierEcheances<E extends Pick<EcheanceVente, 'echeance_le' | 'cr
 }
 
 // ---------------------------------------------------------------------------
-// Chronologie du dossier
+// Échéancier du dossier (chronologie et échéances réunies, étape G.3)
 // ---------------------------------------------------------------------------
 
-/** Un moment du dossier : fait, à venir ou en retard. */
+/** Une échéance à venir est signalée en ambre à ce nombre de jours ou moins (gris au-delà). */
+export const JOURS_ECHEANCE_A_SURVEILLER = 15
+
+/**
+ * Le délai d'une échéance à tenir, en pastille : « Aujourd’hui », « Demain », « Dans 7 j »
+ * (ambre à 15 jours ou moins, gris au-delà), « En retard de 3 j » (rouge). Le texte lu est la
+ * phrase entière (« Dans 7 jours »).
+ */
+export function delaiEcheance(date: string, aujourdhui: string): RepereMandat {
+  const ecart = ecartJours(aujourdhui, date)
+  if (ecart < 0) {
+    const jours = -ecart
+    return {
+      texte: `En retard de ${jours} j`,
+      annonce: `En retard de ${jours} jour${jours === 1 ? '' : 's'}`,
+      ton: 'danger',
+    }
+  }
+  if (ecart === 0) return { texte: 'Aujourd’hui', annonce: 'Aujourd’hui', ton: 'alerte' }
+  if (ecart === 1) return { texte: 'Demain', annonce: 'Demain', ton: 'alerte' }
+  return {
+    texte: `Dans ${ecart} j`,
+    annonce: `Dans ${ecart} jours`,
+    ton: ecart <= JOURS_ECHEANCE_A_SURVEILLER ? 'alerte' : 'neutre',
+  }
+}
+
+/** Une ligne de l'échéancier : un moment fait, une échéance à venir ou en retard. */
 export type MomentDossier = {
   cle: string
   date: string
   libelle: string
+  /** La note de l'échéance, s'il y en a une. */
+  note: string
   etat: 'fait' | 'a_venir' | 'en_retard'
+  /** Le délai relatif d'une échéance à tenir (à venir ou en retard) ; `null` si c'est fait. */
+  delai: RepereMandat | null
   /** L'échéance correspondante, si le moment en est une (pour la modifier). */
   echeanceId: string | null
 }
 
+/** L'échéancier en deux parts, de part et d'autre du trait « Aujourd’hui ». */
+export type EcheancierDossier = {
+  /** Ce qui est fait, puis ce qui est en retard, du plus ancien au plus récent. */
+  passe: MomentDossier[]
+  /** Ce qui vient, aujourd'hui compris, du plus proche au plus lointain. */
+  aVenir: MomentDossier[]
+}
+
+type PourEcheancier = Pick<
+  Transaction,
+  | 'offre_acceptee_le'
+  | 'compromis_prevu_le'
+  | 'compromis_le'
+  | 'notification_le'
+  | 'sans_pret'
+  | 'pret_limite_le'
+  | 'accord_pret_le'
+  | 'acte_prevu_le'
+  | 'acte_le'
+  | 'honoraires_encaisses_le'
+  | 'vigilance_fonds_le'
+  | 'annulee_le'
+  | 'etat'
+>
+
+type EcheancePourDossier = Pick<
+  EcheanceVente,
+  'id' | 'nature' | 'libelle' | 'echeance_le' | 'faite_le' | 'note' | 'archived_at' | 'created_at'
+>
+
 /**
- * La chronologie du dossier, du plus ancien au plus lointain : les dates clés déjà passées
- * (offre acceptée, compromis, accord de prêt, acte, encaissement, vigilance sur les fonds)
- * et chaque échéance de l'échéancier, tenue (à sa date de réalisation), à venir ou en retard.
- * Une échéance tenue remplace la date clé qui dit la même chose (accord de prêt, acte).
+ * L'échéancier de la fiche de la vente, seul endroit où s'écrivent ses dates (règle 4) : les
+ * étapes faites (offre acceptée, compromis signé et notifié, accord de prêt, acte, vigilance,
+ * encaissement, annulation) et chaque échéance de l'échéancier, tenue (à sa date de
+ * réalisation), à venir ou en retard, avec son délai relatif.
+ *
+ * - Une échéance tenue remplace la date clé qui dit la même chose (accord de prêt, acte).
+ * - La fin du délai de rétractation passée est faite (le délai est purgé), même si la base ne
+ *   la coche qu'au passage au financement.
+ * - Les dates notées sur la vente sans échéance qui les porte (compromis prévu, délai de
+ *   rétractation, date limite du prêt, acte prévu) y prennent place, pour n'être écrites
+ *   qu'ici.
+ * - Une vente terminée n'attend plus rien : ses échéances non tenues ne s'affichent pas.
  */
-export function chronologieDossier(
-  transaction: Pick<
-    Transaction,
-    | 'offre_acceptee_le'
-    | 'compromis_le'
-    | 'accord_pret_le'
-    | 'acte_le'
-    | 'honoraires_encaisses_le'
-    | 'vigilance_fonds_le'
-    | 'annulee_le'
-    | 'etat'
-  >,
-  echeances: readonly Pick<
-    EcheanceVente,
-    'id' | 'nature' | 'libelle' | 'echeance_le' | 'faite_le' | 'archived_at' | 'created_at'
-  >[],
+export function echeancierDossier(
+  transaction: PourEcheancier,
+  echeances: readonly EcheancePourDossier[],
   aujourdhui: string,
-): MomentDossier[] {
+): EcheancierDossier {
   const actives = echeances.filter((echeance) => echeance.archived_at === null)
   const natures = new Set(actives.map((echeance) => echeance.nature))
-  const moments: MomentDossier[] = []
+  const enCours = transaction.etat === 'en_cours'
+  const moments: { moment: MomentDossier; rang: number }[] = []
   const fait = (cle: string, date: string | null, libelle: string) => {
-    if (date !== null) moments.push({ cle, date, libelle, etat: 'fait', echeanceId: null })
+    if (date === null) return
+    moments.push({
+      moment: { cle, date, libelle, note: '', etat: 'fait', delai: null, echeanceId: null },
+      rang: RANGS_DOSSIER[cle] ?? 4,
+    })
   }
+  const attendu = (cle: string, date: string | null, libelle: string) => {
+    if (date === null || !enCours) return
+    moments.push({
+      moment: {
+        cle,
+        date,
+        libelle,
+        note: '',
+        etat: date < aujourdhui ? 'en_retard' : 'a_venir',
+        delai: delaiEcheance(date, aujourdhui),
+        echeanceId: null,
+      },
+      rang: RANGS_DOSSIER[cle] ?? 4,
+    })
+  }
+
   fait('offre', transaction.offre_acceptee_le, 'Offre acceptée')
-  fait('compromis', transaction.compromis_le, 'Compromis signé')
-  if (!natures.has('obtention_pret')) fait('pret', transaction.accord_pret_le, 'Accord de prêt')
-  if (!natures.has('acte')) fait('acte', transaction.acte_le, 'Acte signé')
+  if (transaction.compromis_le === null) {
+    attendu('compromis', transaction.compromis_prevu_le, 'Signature du compromis')
+  } else {
+    fait('compromis', transaction.compromis_le, 'Compromis signé')
+    if (
+      transaction.notification_le !== null &&
+      transaction.notification_le !== transaction.compromis_le
+    ) {
+      fait('notification', transaction.notification_le, 'Compromis notifié à l’acquéreur')
+    }
+  }
+  if (!natures.has('retractation')) {
+    const fin = finRetractationAcquereur(transaction)
+    if (fin !== null && fin < aujourdhui) fait('retractation', fin, LIBELLES_NATURE.retractation)
+    else attendu('retractation', fin, LIBELLES_NATURE.retractation)
+  }
+  if (!natures.has('obtention_pret')) {
+    if (transaction.accord_pret_le !== null) {
+      fait('pret', transaction.accord_pret_le, 'Accord de prêt')
+    } else if (!transaction.sans_pret) {
+      attendu('obtention_pret', transaction.pret_limite_le, LIBELLES_NATURE.obtention_pret)
+    }
+  }
+  if (!natures.has('acte')) {
+    if (transaction.acte_le !== null) fait('acte', transaction.acte_le, 'Acte signé')
+    else attendu('acte', transaction.acte_prevu_le, LIBELLES_NATURE.acte)
+  }
   fait('vigilance', transaction.vigilance_fonds_le, 'Vigilance sur l’origine des fonds')
   fait('honoraires', transaction.honoraires_encaisses_le, 'Honoraires encaissés')
   fait('annulation', transaction.annulee_le, 'Vente annulée')
-  const terminee = transaction.etat !== 'en_cours'
-  for (const echeance of trierEcheances(actives)) {
+
+  for (const echeance of actives) {
     const statut = statutEcheance(echeance, aujourdhui)
-    // Une vente terminée n'attend plus rien : ses échéances non tenues ne s'affichent pas.
-    if (terminee && statut !== 'faite') continue
+    // Le délai de rétractation passé est purgé : rien n'est en retard.
+    const purge = echeance.nature === 'retractation' && statut === 'en_retard'
+    const faite = statut === 'faite' || purge
+    if (!enCours && !faite) continue
     moments.push({
-      cle: `echeance-${echeance.id}`,
-      date: echeance.faite_le ?? echeance.echeance_le,
-      libelle: echeance.libelle,
-      etat: statut === 'faite' ? 'fait' : statut === 'en_retard' ? 'en_retard' : 'a_venir',
-      echeanceId: echeance.id,
+      moment: {
+        cle: `echeance-${echeance.id}`,
+        date: echeance.faite_le ?? echeance.echeance_le,
+        libelle: echeance.libelle,
+        note: echeance.note,
+        etat: faite ? 'fait' : statut === 'en_retard' ? 'en_retard' : 'a_venir',
+        delai: faite ? null : delaiEcheance(echeance.echeance_le, aujourdhui),
+        echeanceId: echeance.id,
+      },
+      rang: RANGS_DOSSIER[echeance.nature] ?? 4,
     })
   }
-  // Ce qui est fait d'abord à date égale, puis le retard, puis ce qui vient ; à égalité,
-  // l'ordre du dossier (l'acte avant les honoraires signés le même jour).
+
+  // Par date ; à date égale, ce qui est fait d'abord, puis le retard, puis ce qui vient ; à
+  // égalité encore, l'ordre du dossier (l'acte avant les honoraires signés le même jour),
+  // puis l'ordre de création.
   const ordre = { fait: 0, en_retard: 1, a_venir: 2 }
-  const rangs = new Map(moments.map((moment) => [moment.cle, rangDansLeDossier(moment, actives)]))
-  return moments.sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      ordre[a.etat] - ordre[b.etat] ||
-      (rangs.get(a.cle) ?? 0) - (rangs.get(b.cle) ?? 0),
-  )
+  const tries = moments
+    .map((entree, position) => ({ ...entree, position }))
+    .sort(
+      (a, b) =>
+        a.moment.date.localeCompare(b.moment.date) ||
+        ordre[a.moment.etat] - ordre[b.moment.etat] ||
+        a.rang - b.rang ||
+        a.position - b.position,
+    )
+    .map(({ moment }) => moment)
+  return {
+    passe: tries.filter((moment) => moment.etat !== 'a_venir'),
+    aVenir: tries.filter((moment) => moment.etat === 'a_venir'),
+  }
 }
 
 /** Rang d'un moment dans le déroulé d'une vente, pour départager deux moments du même jour. */
 const RANGS_DOSSIER: Record<string, number> = {
   offre: 0,
   compromis: 1,
+  notification: 1.5,
   retractation: 2,
   depot_pret: 3,
   condition_suspensive: 4,
@@ -257,17 +334,6 @@ const RANGS_DOSSIER: Record<string, number> = {
   acte: 7,
   honoraires: 8,
   annulation: 9,
-}
-
-function rangDansLeDossier(
-  moment: MomentDossier,
-  echeances: readonly Pick<EcheanceVente, 'id' | 'nature'>[],
-): number {
-  const nature =
-    moment.echeanceId === null
-      ? moment.cle
-      : echeances.find((echeance) => echeance.id === moment.echeanceId)?.nature
-  return nature === undefined ? 4 : (RANGS_DOSSIER[nature] ?? 4)
 }
 
 // ---------------------------------------------------------------------------

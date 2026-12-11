@@ -14,6 +14,7 @@ import {
   formaterDuree,
   formaterHeure,
   formaterDateCourte,
+  formaterJourMois,
   formaterJourCourt,
   phraseProchaineAction,
   formaterJourSemaine,
@@ -292,6 +293,14 @@ describe('phraseProchaineAction', () => {
     expect(phraseProchaineAction('2027-05-04', '2026-11-25')).toBe(
       'Prochaine action : mar. 4 mai 2027.',
     )
+  })
+})
+
+describe('formaterJourMois', () => {
+  it('écrit le jour et le mois en toutes lettres, l’année seulement si elle change', () => {
+    expect(formaterJourMois('2026-12-18', '2026-12-11')).toBe('18 décembre')
+    expect(formaterJourMois('2027-01-04', '2026-12-11')).toBe('4 janvier 2027')
+    expect(formaterJourMois('', '2026-12-11')).toBe('')
   })
 })
 

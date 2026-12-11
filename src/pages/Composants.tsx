@@ -40,6 +40,7 @@ import ExemplesTaches from '../features/taches/ExemplesTaches'
 import ExemplesListes from '../features/projets/ExemplesListes'
 import ExemplesMandat from '../features/mandats/ExemplesMandat'
 import ExemplesListeMandats from '../features/mandats/ExemplesListeMandats'
+import ExemplesVente from '../features/transactions/ExemplesVente'
 import ReportsRapides from '../features/taches/ReportsRapides'
 import { ajouterJours, dateDuJour } from '../lib/dates'
 import { etatsEtapes } from '../lib/etapes'
@@ -529,6 +530,10 @@ export default function Composants() {
 
       <Carte titre="Mandats dans Biens et sur la fiche d’un bien">
         <ExemplesListeMandats aujourdhui={aujourdhui} />
+      </Carte>
+
+      <Carte titre="Fiche de la vente">
+        <ExemplesVente aujourdhui={aujourdhui} />
       </Carte>
 
       <Carte titre="Historique et journal">

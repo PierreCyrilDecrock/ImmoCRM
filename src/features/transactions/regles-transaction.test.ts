@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { jourEnMots } from '../../lib/dates'
 import {
+  attentePassage,
   blocagePassage,
   brouillonTransaction,
   erreurEncaissement,
@@ -8,8 +9,10 @@ import {
   grouperParEtapeTransaction,
   honorairesProposes,
   informationsManquantes,
+  lignePartiesVente,
   ligneEcheance,
   offreExpiree,
+  passagePossibleLe,
   phraseIssue,
   preparerAcceptation,
   preparerAnnulation,
@@ -19,10 +22,12 @@ import {
   preparerReponse,
   prixOffre,
   prochaineEcheance,
+  repereEtapeFrise,
   resumeHonorairesTransaction,
   resumeOffre,
   resumeParties,
   retractationPurgee,
+  titreLienProjet,
   type BrouillonPassage,
 } from './regles-transaction'
 import { transactionEssai } from './transaction-essai'
@@ -422,6 +427,89 @@ describe('passage d’une étape à l’autre', () => {
   })
 })
 
+describe('bouton qui dit quand (règle 14)', () => {
+  // Compromis signé le mardi 8 décembre 2026 : rétractation jusqu'au vendredi 18 inclus.
+  const signe = transaction({ etape: 'compromis', compromis_le: '2026-12-08' })
+
+  it('le financement est possible le lendemain de la fin du délai', () => {
+    expect(passagePossibleLe(signe, 'financement', AUJOURDHUI)).toBe('2026-12-19')
+    expect(passagePossibleLe(signe, 'financement', '2026-12-18')).toBe('2026-12-19')
+    expect(passagePossibleLe(signe, 'financement', '2026-12-19')).toBeNull()
+    // L'acte et les honoraires attendent la même date.
+    expect(passagePossibleLe(signe, 'acte', AUJOURDHUI)).toBe('2026-12-19')
+  })
+
+  it('jours fériés compris : un délai qui finit à Noël va au lundi 28', () => {
+    const noel = transaction({ etape: 'compromis', compromis_le: '2026-12-15' })
+    expect(passagePossibleLe(noel, 'financement', '2026-12-27')).toBe('2026-12-29')
+    expect(passagePossibleLe(noel, 'financement', '2026-12-29')).toBeNull()
+  })
+
+  it('aucune date à attendre : en arrière, sans compromis, ou déjà au financement', () => {
+    expect(passagePossibleLe(signe, 'offre_acceptee', AUJOURDHUI)).toBeNull()
+    expect(passagePossibleLe(transaction(), 'compromis', AUJOURDHUI)).toBeNull()
+    // Sans compromis, c'est une information qui manque (la fenêtre la demande).
+    expect(passagePossibleLe(transaction(), 'financement', AUJOURDHUI)).toBeNull()
+    expect(passagePossibleLe({ ...signe, etape: 'financement' }, 'acte', AUJOURDHUI)).toBeNull()
+  })
+
+  it('la notification fait courir le délai', () => {
+    const notifie = { ...signe, notification_le: '2026-12-10' }
+    // Fin le dimanche 20, prorogée au lundi 21 : possible le mardi 22.
+    expect(passagePossibleLe(notifie, 'financement', AUJOURDHUI)).toBe('2026-12-22')
+  })
+
+  it('dit quand, et pourquoi', () => {
+    expect(attentePassage(signe, 'financement', AUJOURDHUI)).toEqual({
+      possibleLe: '2026-12-19',
+      libelle: 'Financement possible le 19 déc.',
+      explication: 'L’acquéreur peut se rétracter jusqu’au 18\u00a0décembre inclus.',
+    })
+    expect(attentePassage(signe, 'financement', '2026-12-19')).toBeNull()
+  })
+
+  it('le blocage reprend la même règle', () => {
+    expect(blocagePassage(signe, 'financement', AUJOURDHUI)).toMatch(/18 décembre 2026 inclus/)
+    expect(blocagePassage(signe, 'financement', '2026-12-19')).toBeNull()
+  })
+})
+
+describe('repereEtapeFrise', () => {
+  it('donne la date de l’étape franchie', () => {
+    expect(repereEtapeFrise(transaction(), AUJOURDHUI)).toEqual({
+      court: 'acceptée le 20 nov.',
+      texte: 'Acceptée le 20 novembre 2026',
+    })
+    expect(
+      repereEtapeFrise(
+        transaction({ etape: 'compromis', compromis_le: '2026-12-08', etape_le: '2026-12-10' }),
+        AUJOURDHUI,
+      ),
+    ).toEqual({ court: 'signé le 8 déc.', texte: 'Signé le 8 décembre 2026' })
+    expect(
+      repereEtapeFrise(
+        transaction({ etape: 'honoraires', acte_le: '2026-12-01', compromis_le: '2026-09-01' }),
+        AUJOURDHUI,
+      ).court,
+    ).toBe('acte signé le 1 déc.')
+  })
+
+  it('sans date propre, la date d’entrée dans l’étape', () => {
+    expect(
+      repereEtapeFrise(
+        transaction({ etape: 'financement', compromis_le: '2026-11-01', etape_le: '2026-11-19' }),
+        AUJOURDHUI,
+      ),
+    ).toEqual({ court: 'depuis le 19 nov.', texte: 'Depuis le 19 novembre 2026' })
+    expect(
+      repereEtapeFrise(
+        transaction({ etape: 'financement', accord_pret_le: '2026-12-02' }),
+        AUJOURDHUI,
+      ).court,
+    ).toBe('accord le 2 déc.')
+  })
+})
+
 describe('issue de la transaction', () => {
   it('encaisse les honoraires après l’acte', () => {
     expect(erreurEncaissement({ acte_le: null }, AUJOURDHUI, AUJOURDHUI)).not.toBeNull()
@@ -486,6 +574,23 @@ describe('resumeParties', () => {
   it('dit qui vend et qui achète', () => {
     expect(resumeParties('Léa Fausse', 'Jean Fictif', null)).toBe('Léa Fausse → Jean Fictif')
     expect(resumeParties(null, 'Jean Fictif', 'Anne Fictif')).toBe('? → Jean Fictif et Anne Fictif')
+  })
+})
+
+describe('en-tête de la fiche de la vente', () => {
+  it('nomme les parties sous le titre', () => {
+    expect(lignePartiesVente('Camille Exemple', 'Noa Fictif', null)).toBe(
+      'Camille Exemple, vendeur → Noa Fictif, acquéreur',
+    )
+    expect(lignePartiesVente('Camille Exemple', 'Noa Fictif', 'Lou Essai')).toBe(
+      'Camille Exemple, vendeur → Noa Fictif et Lou Essai, acquéreurs',
+    )
+    expect(lignePartiesVente(null, null, null)).toBe('Vendeur inconnu → acquéreur inconnu')
+  })
+  it('nomme les liens des projets', () => {
+    expect(titreLienProjet('vente', 'Camille Exemple')).toBe('Projet de vente de Camille Exemple')
+    expect(titreLienProjet('achat', 'Noa Fictif')).toBe('Projet d’achat de Noa Fictif')
+    expect(titreLienProjet('achat', null)).toBe('Projet d’achat')
   })
 })
 
