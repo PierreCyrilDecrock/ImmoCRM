@@ -43,7 +43,7 @@ import {
 import IdentiteContact from '../features/contacts/IdentiteContact'
 import LignesCoordonnees from '../features/contacts/LignesCoordonnees'
 import LignesOrigine from '../features/contacts/LignesOrigine'
-import { lirePageContacts } from '../features/contacts/liste-contacts'
+import { lirePageContacts } from '../features/contacts/lecture-contacts'
 import MenuContact from '../features/contacts/MenuContact'
 import EcrireAuContact from '../features/messages/EcrireAuContact'
 import NotesContact from '../features/contacts/NotesContact'
@@ -64,6 +64,7 @@ import {
   useOngletFiche,
   useParcoursFiche,
   useRaccourcisFiche,
+  useTitreChargement,
 } from '../lib/fiche'
 import { exigerSupabase } from '../lib/supabase'
 
@@ -107,6 +108,8 @@ const CLASSES_MODIFIER =
  */
 export default function FicheContact() {
   const { id = '' } = useParams()
+  // Pendant la lecture : le titre de la ligne touchée, sinon « Contact ».
+  const titreChargement = useTitreChargement('Contact')
   const taille = useTailleEcran()
   const ordinateur = taille === 'ordinateur'
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
@@ -184,8 +187,8 @@ export default function FicheContact() {
 
   if (etat.phase === 'chargement') {
     return (
-      <Page fiche titre="Contact" retour={RETOUR}>
-        <EtatChargement />
+      <Page fiche titre={titreChargement} retour={RETOUR}>
+        <EtatChargement silhouettes="fiche" />
       </Page>
     )
   }

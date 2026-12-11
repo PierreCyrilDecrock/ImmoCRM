@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import ChampChoix from '../components/ChampChoix'
@@ -38,11 +38,23 @@ import {
 import FormulaireContact from '../features/contacts/FormulaireContact'
 import { useCreationDeLaPage } from '../features/saisie/creation-page'
 import LigneContact from '../features/contacts/LigneContact'
-import { useJamaisContactes, useListeContacts } from '../features/contacts/liste-contacts'
+import IndexLettres from '../features/contacts/IndexLettres'
+import {
+  useIndexLettres,
+  useJamaisContactes,
+  useListeContacts,
+} from '../features/contacts/lecture-contacts'
+import {
+  ancreLettre,
+  groupesParLettre,
+  lettreLue,
+  type EntreeIndex,
+} from '../features/contacts/liste-contacts'
 import { memoriserParcours, type EtatParcours } from '../lib/parcours'
 import { dateDuJour } from '../lib/dates'
 import { accorder } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
+import { useTailleEcran } from '../lib/ecran'
 
 /** Fiches qui ressemblent à celle qu'on allait créer, avec le brouillon qui les a fait remonter. */
 type Alerte = { brouillon: BrouillonContact; doublons: Contact[] }
@@ -158,6 +170,51 @@ export default function Contacts() {
   const nbFiltres = nombreFiltres(filtres)
   // Sur téléphone et tablette, le « + » crée un contact (« Nouveau contact express »).
   useCreationDeLaPage('contact')
+  // Repères de A à Z (étape G.7) : seulement dans l'ordre alphabétique de toute la liste ;
+  // avec une recherche, un filtre ou la vue « Sans prochaine action », pas de lettres.
+  const alphabetique = !restreinte && !sansAction
+  const ecran = useTailleEcran()
+  const indexLettres = useIndexLettres({
+    actif: alphabetique && ecran !== 'ordinateur',
+    archives,
+    total: liste.total,
+    complete: !liste.resteALire && !liste.chargement && !liste.rafraichissement,
+    contacts: liste.contacts,
+  })
+  const [listeAffichee, setListeAffichee] = useState<HTMLElement | null>(null)
+  // La lettre touchée dans l'index, tant que ses noms ne sont pas encore lus.
+  const lettreVisee = useRef<EntreeIndex | null>(null)
+  const { chargerJusqua, resteALire, suiteEnCours, erreurSuite } = liste
+  const nbLus = liste.contacts.length
+
+  /** Descend aux noms d'une lettre, s'ils sont lus ; dit si c'est fait. */
+  function descendreA(entree: EntreeIndex): boolean {
+    if (nbLus <= entree.rang) return false
+    document.getElementById(ancreLettre(entree.lettre))?.scrollIntoView({ block: 'start' })
+    return true
+  }
+
+  // Toucher une lettre pas encore lue : la suite se lit jusqu'à elle, puis la page y descend.
+  function choisirLettre(entree: EntreeIndex) {
+    lettreVisee.current = null
+    if (descendreA(entree)) return
+    lettreVisee.current = entree
+    chargerJusqua(entree.rang)
+  }
+
+  useEffect(() => {
+    const visee = lettreVisee.current
+    if (visee === null || suiteEnCours) return
+    if (nbLus > visee.rang) {
+      document.getElementById(ancreLettre(visee.lettre))?.scrollIntoView({ block: 'start' })
+      lettreVisee.current = null
+    } else if (!resteALire || erreurSuite !== null) {
+      lettreVisee.current = null
+    } else {
+      // Au-delà de 1 000 noms, une lecture ne suffit pas : on relit jusqu'à la lettre.
+      chargerJusqua(visee.rang)
+    }
+  }, [nbLus, resteALire, suiteEnCours, erreurSuite, chargerJusqua])
 
   // Nombre de fiches sans prochaine action, affiché sur l'onglet (toutes fiches actives).
   useEffect(() => {
@@ -390,18 +447,59 @@ export default function Contacts() {
               {decompte}
             </p>
           )}
-          <Liste>
-            {liste.contacts.map((contact) => (
-              <LigneContact
-                key={contact.id}
-                contact={contact}
-                aujourdhui={aujourdhui}
-                jamaisContacte={jamaisContactes.get(contact.id)}
-                sansAction={sansAction}
-                etat={etatLien}
-              />
-            ))}
-          </Liste>
+          {alphabetique ? (
+            <div
+              ref={setListeAffichee}
+              className={`flex flex-col gap-2 ${indexLettres !== null && indexLettres.length > 1 ? 'pr-7 md:pr-3 lg:pr-0' : ''}`}
+            >
+              {groupesParLettre(liste.contacts).map((groupe, rang, groupes) => {
+                // L'ancre va au premier groupe d'une lettre (un tri inattendu peut la répéter).
+                const premier =
+                  groupes.findIndex((autre) => autre.lettre === groupe.lettre) === rang
+                return (
+                  <section
+                    key={`${groupe.lettre}-${groupe.lignes[0]?.id ?? rang}`}
+                    id={premier ? ancreLettre(groupe.lettre) : undefined}
+                    className="flex flex-col gap-1"
+                  >
+                    {/* La lettre reste collée en haut tant qu'on défile dans son groupe. */}
+                    <h2 className="sticky top-0 z-10 -mx-4 bg-fond/95 px-5 py-1.5 text-sm font-semibold text-encre-douce backdrop-blur-sm md:-mx-8 md:px-9">
+                      <span aria-hidden="true">{groupe.lettre}</span>
+                      <span className="sr-only">Noms en {lettreLue(groupe.lettre)}</span>
+                    </h2>
+                    <Liste>
+                      {groupe.lignes.map((contact) => (
+                        <LigneContact
+                          key={contact.id}
+                          contact={contact}
+                          aujourdhui={aujourdhui}
+                          jamaisContacte={jamaisContactes.get(contact.id)}
+                          sansAction={sansAction}
+                          etat={etatLien}
+                        />
+                      ))}
+                    </Liste>
+                  </section>
+                )
+              })}
+            </div>
+          ) : (
+            <Liste>
+              {liste.contacts.map((contact) => (
+                <LigneContact
+                  key={contact.id}
+                  contact={contact}
+                  aujourdhui={aujourdhui}
+                  jamaisContacte={jamaisContactes.get(contact.id)}
+                  sansAction={sansAction}
+                  etat={etatLien}
+                />
+              ))}
+            </Liste>
+          )}
+          {alphabetique && indexLettres !== null && (
+            <IndexLettres entrees={indexLettres} onChoisir={choisirLettre} liste={listeAffichee} />
+          )}
           <SuiteListe
             resteALire={liste.resteALire}
             suiteEnCours={liste.suiteEnCours}

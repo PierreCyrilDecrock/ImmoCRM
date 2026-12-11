@@ -1,5 +1,6 @@
 import type { PointerEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { etatAvecTitre } from '../lib/navigation'
 import Icone from './Icone'
 
 type Ligne = { texte: string; alerte: boolean }
@@ -43,6 +44,8 @@ type Props = {
    * au projet précédent ou suivant depuis la fiche (`{ parcours: étape }`).
    */
   etat?: unknown
+  /** Titre de la fiche ouverte, passé avec la navigation (étape G.7 : `etatAvecTitre`). */
+  titreFiche?: string
 }
 
 /**
@@ -63,6 +66,7 @@ export default function CartePipeline({
   onSaisir,
   estompee = false,
   etat,
+  titreFiche,
 }: Props) {
   return (
     <div
@@ -70,7 +74,7 @@ export default function CartePipeline({
     >
       <Link
         to={vers}
-        state={etat}
+        state={etatAvecTitre(etat, titreFiche)}
         className="flex min-w-0 flex-col gap-0.5 rounded-xl p-3 break-words hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         <span

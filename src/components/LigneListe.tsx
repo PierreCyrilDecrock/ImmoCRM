@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { etatAvecTitre } from '../lib/navigation'
 import Icone, { type NomIcone } from './Icone'
 
 type Props = {
@@ -59,6 +60,11 @@ type Props = {
    * contacts y range sa recherche, pour que la fiche propose le contact suivant.
    */
   etat?: unknown
+  /**
+   * Titre de la fiche ouverte (l'adresse d'un bien, le nom d'un contact), passé avec la
+   * navigation : la fiche l'affiche pendant qu'elle lit le reste (étape G.7).
+   */
+  titreFiche?: string
   /** Action au toucher, quand la ligne n'ouvre pas une page. */
   onAction?: () => void
 }
@@ -83,6 +89,7 @@ export default function LigneListe({
   chevronDesTablette = false,
   vers,
   etat,
+  titreFiche,
   onAction,
 }: Props) {
   const coupeTitre = titreSurDeuxLignes ? 'line-clamp-2 break-words' : 'truncate'
@@ -147,7 +154,11 @@ export default function LigneListe({
   return (
     <li>
       {vers !== undefined ? (
-        <Link to={vers} state={etat} className={`${CLASSES_LIGNE} ${CLASSES_ACTIVE}`}>
+        <Link
+          to={vers}
+          state={etatAvecTitre(etat, titreFiche)}
+          className={`${CLASSES_LIGNE} ${CLASSES_ACTIVE}`}
+        >
           {contenu}
         </Link>
       ) : onAction !== undefined ? (

@@ -6,7 +6,7 @@ import { adresseComplete, interlocuteur, type Contact } from './contacts'
  * doigt, sans changer la mise en page (recette D.8).
  */
 export const CLASSES_LIEN =
-  "relative font-medium text-accent underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+  "relative font-medium text-accent underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-accent"
 
 /** Vrai si la fiche n'a aucune coordonnée (ni numéro, ni courriel, ni adresse, ni personne à joindre). */
 export function sansCoordonnees(contact: Contact): boolean {

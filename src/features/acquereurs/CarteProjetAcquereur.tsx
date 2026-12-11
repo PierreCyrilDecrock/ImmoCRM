@@ -58,6 +58,7 @@ export default function CarteProjetAcquereur({
       vers={`/pipelines/acquereurs/${projet.id}`}
       titre={titre}
       sousTitre=""
+      titreFiche={contact === null ? undefined : nomComplet(contact)}
       temperature={
         repere === null ? undefined : (
           <PuceTemperature temperature={repere.temperature} texte={repere.texte} />

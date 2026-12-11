@@ -49,6 +49,7 @@ export default function CarteTransaction({
       onSaisir={onSaisir}
       estompee={estompee}
       etat={{ parcours: transaction.etape }}
+      titreFiche={bien?.adresse}
     />
   )
 }

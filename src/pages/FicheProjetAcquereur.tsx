@@ -83,7 +83,13 @@ import SectionTaches from '../features/taches/SectionTaches'
 import { dateDuJour, formaterDate, formaterHeure, heureDuMoment } from '../lib/dates'
 import { useTailleEcran } from '../lib/ecran'
 import { etatsEtapes, titrePassage } from '../lib/etapes'
-import { ligneDatesFiche, useOngletFiche, useParcoursFiche, useRaccourcisFiche } from '../lib/fiche'
+import {
+  ligneDatesFiche,
+  useOngletFiche,
+  useParcoursFiche,
+  useRaccourcisFiche,
+  useTitreChargement,
+} from '../lib/fiche'
 import { formaterNombre, formaterPrix } from '../lib/nombres'
 import BiensCorrespondants from '../features/rapprochement/BiensCorrespondants'
 import { exigerSupabase } from '../lib/supabase'
@@ -129,6 +135,8 @@ function momentReception(instant: string): string {
  */
 export default function FicheProjetAcquereur() {
   const { id = '' } = useParams()
+  // Pendant la lecture : le titre de la ligne touchée, sinon « Projet d'achat ».
+  const titreChargement = useTitreChargement("Projet d'achat")
   const taille = useTailleEcran()
   const ordinateur = taille === 'ordinateur'
   const telephone = taille === 'telephone'
@@ -213,8 +221,8 @@ export default function FicheProjetAcquereur() {
 
   if (etat.phase === 'chargement') {
     return (
-      <Page fiche titre="Projet d'achat" retour={RETOUR}>
-        <EtatChargement />
+      <Page fiche titre={titreChargement} retour={RETOUR}>
+        <EtatChargement silhouettes="fiche" />
       </Page>
     )
   }

@@ -92,6 +92,7 @@ function ListeTerminees({
             ].join(' · ')}
             detailSurDeuxLignes
             vers={`/pipelines/transactions/${affichee.id}`}
+            titreFiche={affichee.bien?.adresse}
           />
         ))}
       </Liste>

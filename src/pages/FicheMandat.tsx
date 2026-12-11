@@ -68,6 +68,7 @@ import { dateDuJour, formaterDate, formaterJourCourt } from '../lib/dates'
 import { listeEnFrancais } from '../lib/etapes'
 import { accorder, formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
+import { useTitreChargement } from '../lib/fiche'
 
 type Etat =
   | { phase: 'chargement' }
@@ -118,6 +119,8 @@ const RETOUR = { vers: '/biens?vue=mandats', libelle: 'Mandats' }
  */
 export default function FicheMandat() {
   const { id = '' } = useParams()
+  // Pendant la lecture : le titre de la ligne touchée, sinon « Mandat ».
+  const titreChargement = useTitreChargement('Mandat')
   const aujourdhui = dateDuJour()
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [version, setVersion] = useState(0)
@@ -179,8 +182,8 @@ export default function FicheMandat() {
 
   if (etat.phase === 'chargement') {
     return (
-      <Page fiche titre="Mandat" retour={RETOUR}>
-        <EtatChargement />
+      <Page fiche titre={titreChargement} retour={RETOUR}>
+        <EtatChargement silhouettes="fiche-tuiles" />
       </Page>
     )
   }

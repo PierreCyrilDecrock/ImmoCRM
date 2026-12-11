@@ -68,7 +68,13 @@ import SectionTaches from '../features/taches/SectionTaches'
 import { dateDuJour, formaterDate } from '../lib/dates'
 import { useTailleEcran } from '../lib/ecran'
 import { etatsEtapes, titrePassage } from '../lib/etapes'
-import { ligneDatesFiche, useOngletFiche, useParcoursFiche, useRaccourcisFiche } from '../lib/fiche'
+import {
+  ligneDatesFiche,
+  useOngletFiche,
+  useParcoursFiche,
+  useRaccourcisFiche,
+  useTitreChargement,
+} from '../lib/fiche'
 import { formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
 
@@ -99,6 +105,8 @@ const prix = (montant: number | null) => (montant === null ? null : formaterPrix
  */
 export default function FicheProjetVendeur() {
   const { id = '' } = useParams()
+  // Pendant la lecture : le titre de la ligne touchée, sinon « Projet de vente ».
+  const titreChargement = useTitreChargement('Projet de vente')
   const taille = useTailleEcran()
   const ordinateur = taille === 'ordinateur'
   const telephone = taille === 'telephone'
@@ -176,8 +184,8 @@ export default function FicheProjetVendeur() {
 
   if (etat.phase === 'chargement') {
     return (
-      <Page fiche titre="Projet de vente" retour={RETOUR}>
-        <EtatChargement />
+      <Page fiche titre={titreChargement} retour={RETOUR}>
+        <EtatChargement silhouettes="fiche" />
       </Page>
     )
   }
