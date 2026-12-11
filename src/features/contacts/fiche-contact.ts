@@ -54,32 +54,50 @@ export const TEMPERATURES_FICHE = [
   { valeur: 'chaud', libelle: 'Chaud' },
 ] as const
 
-/** Une couleur par température : chaud en rouge, tiède en ambre, froid en bleu, veille en gris. */
-export const COULEURS_TEMPERATURE: Record<Temperature, string> = {
-  chaud: 'bg-danger',
-  tiede: 'bg-alerte',
-  froid: 'bg-accent',
-  veille: 'bg-bord-fort',
+/**
+ * La jauge d'une température (revue de design n° 3, proposition 10, règle 16) : trois barres
+ * en encre, jamais une couleur d'alerte. Trois barres et le mot en gras pour Chaud, deux pour
+ * Tiède, une pour Froid ; En veille, aucune barre et le mot seul, en gris (`attenue`). Le rouge
+ * et l'ambre restent aux retards et aux échéances.
+ */
+export type Jauge = {
+  /** Barres pleines, sur trois : 0 (veille) à 3 (chaud). */
+  barres: 0 | 1 | 2 | 3
+  /** Le mot en gras : Chaud. */
+  gras: boolean
+  /** Le mot seul, en gris, sans jauge : En veille. */
+  attenue: boolean
+}
+
+const JAUGES: Record<Temperature, Jauge> = {
+  chaud: { barres: 3, gras: true, attenue: false },
+  tiede: { barres: 2, gras: false, attenue: false },
+  froid: { barres: 1, gras: false, attenue: false },
+  veille: { barres: 0, gras: false, attenue: true },
+}
+
+export function jaugeTemperature(temperature: Temperature): Jauge {
+  return JAUGES[temperature]
 }
 
 /**
  * La puce de température de l'en-tête de la fiche, sur téléphone et tablette (étape E.6) :
- * « ● Chaud », « ● En veille », ou « ○ Température » quand rien n'est renseigné (un rond
- * vide, `couleur` à `null`). Le texte est toujours écrit : la couleur ne le dit jamais seule.
+ * la jauge et « Chaud », « En veille », ou « Température » quand rien n'est renseigné
+ * (`jauge` à `null` : trois barres vides). Le mot est toujours écrit.
  */
 export function puceTemperatureFiche(temperature: Temperature | null): {
   texte: string
-  couleur: string | null
+  jauge: Jauge | null
   /** Ce que lit un lecteur d'écran sur le bouton. */
   annonce: string
 } {
   if (temperature === null) {
-    return { texte: 'Température', couleur: null, annonce: 'Température non renseignée, choisir' }
+    return { texte: 'Température', jauge: null, annonce: 'Température non renseignée, choisir' }
   }
   const texte = temperature === 'veille' ? 'En veille' : (libelleTemperature(temperature) ?? '')
   return {
     texte,
-    couleur: COULEURS_TEMPERATURE[temperature],
+    jauge: jaugeTemperature(temperature),
     annonce: `Température : ${texte.toLowerCase()}, changer`,
   }
 }

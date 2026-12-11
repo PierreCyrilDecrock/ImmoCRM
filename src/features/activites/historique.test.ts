@@ -4,6 +4,8 @@ import {
   compterTypes,
   filtreTypes,
   filtreTypesVisible,
+  liensDeCarte,
+  liensHistorique,
   pastilleResultat,
   pastillesTypes,
   titreJourHistorique,
@@ -121,5 +123,85 @@ describe('filtre par type en pastilles', () => {
     expect(filtreTypes(cinq, 'appel')?.[1]?.libelle).toBe('Appels')
     // Comptes illisibles, un type choisi : tous les types, sans nombre, pour revenir à « Tout ».
     expect(filtreTypes(null, 'sms')).toHaveLength(11)
+  })
+})
+
+describe('liensHistorique', () => {
+  const MAISON = { id: 'b1', libelle: '80 avenue du Test, 00000 Villefictive' }
+  const STUDIO = { id: 'b2', libelle: '3 rue Imaginaire, 00000 Villefictive' }
+  const CAMILLE = { id: 'c1', libelle: 'Camille Exemple' }
+
+  it('tait le seul bien d’un vendeur, et le dit une fois sous le titre', () => {
+    const resultat = liensHistorique(
+      [
+        { contactId: 'c1', bienId: 'b1' },
+        { contactId: 'c1', bienId: 'b1' },
+        { contactId: 'c1', bienId: null },
+      ],
+      { propre: 'contact', contacts: [CAMILLE], biens: [MAISON] },
+    )
+    expect(resultat).toEqual({
+      taire: { contact: null, bien: 'b1' },
+      phrase: 'Liés à 80 avenue du Test, 00000 Villefictive, sauf mention.',
+    })
+  })
+
+  it('montre un autre bien sur sa carte', () => {
+    const { taire } = liensHistorique(
+      [
+        { contactId: 'c1', bienId: 'b1' },
+        { contactId: 'c1', bienId: 'b2' },
+      ],
+      { propre: 'contact', contacts: [CAMILLE], biens: [MAISON] },
+    )
+    expect(
+      liensDeCarte({ contact: null, bien: { id: 'b2' } }, { propre: 'contact' }, taire),
+    ).toEqual({ contact: null, bien: { id: 'b2' } })
+    expect(
+      liensDeCarte({ contact: null, bien: { id: 'b1' } }, { propre: 'contact' }, taire),
+    ).toEqual({ contact: null, bien: null })
+  })
+
+  it('écrit le bien sur chaque carte quand la fiche en a plusieurs, ou qu’ils sont inconnus', () => {
+    const activites = [{ contactId: 'c1', bienId: 'b1' }]
+    expect(
+      liensHistorique(activites, { propre: 'contact', contacts: null, biens: [MAISON, STUDIO] }),
+    ).toEqual({ taire: { contact: null, bien: null }, phrase: null })
+    expect(liensHistorique(activites, { propre: 'contact', contacts: null, biens: null })).toEqual({
+      taire: { contact: null, bien: null },
+      phrase: null,
+    })
+  })
+
+  it('ne dit rien quand aucune carte ne porte le bien de la fiche', () => {
+    expect(
+      liensHistorique([{ contactId: 'c1', bienId: null }], {
+        propre: 'contact',
+        contacts: null,
+        biens: [MAISON],
+      }).phrase,
+    ).toBeNull()
+  })
+
+  it('tait le seul propriétaire sur la fiche d’un bien', () => {
+    const { taire, phrase } = liensHistorique([{ contactId: 'c1', bienId: 'b1' }], {
+      propre: 'bien',
+      contacts: [CAMILLE],
+      biens: [MAISON],
+    })
+    expect(taire).toEqual({ contact: 'c1', bien: null })
+    expect(phrase).toBe('Liés à Camille Exemple, sauf mention.')
+    expect(
+      liensDeCarte({ contact: { id: 'c1' }, bien: { id: 'b1' } }, { propre: 'bien' }, taire),
+    ).toEqual({ contact: null, bien: null })
+  })
+
+  it('nomme la personne et le bien d’un projet, une fois', () => {
+    expect(
+      liensHistorique([{ contactId: 'c1', bienId: 'b1' }], {
+        contacts: [CAMILLE],
+        biens: [MAISON],
+      }).phrase,
+    ).toBe('Liés à Camille Exemple et 80 avenue du Test, 00000 Villefictive, sauf mention.')
   })
 })

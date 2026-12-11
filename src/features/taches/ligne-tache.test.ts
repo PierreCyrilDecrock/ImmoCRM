@@ -7,6 +7,7 @@ import {
   detailLigneTache,
   jourAffiche,
   jourDeLaVue,
+  marquesTache,
   titreSansNom,
 } from './ligne-tache'
 import { tacheEssai } from './tache-essai'
@@ -203,5 +204,37 @@ describe('titreSansNom', () => {
   it('rend null quand le titre ne nomme pas le contact', () => {
     expect(titreSansNom('Envoyer le mandat', 'Camille Fictif')).toBeNull()
     expect(titreSansNom('Envoyer le mandat', ' ')).toBeNull()
+  })
+})
+
+describe('marquesTache', () => {
+  it('nomme la règle qui a créé la tâche, avec le chemin vers les automatisations', () => {
+    const tache = tacheEssai({
+      automatisation: 'checklist_mise_en_vente',
+      created_at: '2026-10-27T09:00:00Z',
+    })
+    expect(marquesTache(tache, AUJOURDHUI)).toEqual([
+      {
+        genre: 'automatique',
+        texte: 'Auto · Mise en vente',
+        explication: 'Créée par la règle «\u00a0Checklist de mise en vente\u00a0», le 27 octobre.',
+        lien: '/plus/reglages/automatisations',
+      },
+    ])
+  })
+
+  it('dit la récurrence en mots', () => {
+    const [marque] = marquesTache(tacheEssai({ recurrence: 'deux_semaines' }), AUJOURDHUI)
+    expect(marque).toMatchObject({ genre: 'recurrence', texte: 'Tous les 15 jours', lien: null })
+  })
+
+  it('met la règle avant la récurrence, et rien pour une tâche saisie à la main', () => {
+    const deux = marquesTache(
+      tacheEssai({ automatisation: 'compte_rendu_vendeur', recurrence: 'mois' }),
+      AUJOURDHUI,
+    )
+    expect(deux.map((marque) => marque.texte)).toEqual(['Auto · Compte rendu', 'Tous les mois'])
+    expect(marquesTache(tacheEssai({}), AUJOURDHUI)).toEqual([])
+    expect(marquesTache(tacheEssai({ automatisation: 'inconnue' }), AUJOURDHUI)).toEqual([])
   })
 })

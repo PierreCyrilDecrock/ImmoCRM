@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 
 type Props<V extends string> = {
   /** Nom du choix, lu par les lecteurs d'écran (« Température »). */
@@ -6,8 +6,10 @@ type Props<V extends string> = {
   /**
    * `annonce` : le choix dit en entier, quand le libellé est abrégé (« 7 j » : « 7 derniers
    * jours », « — » : « Non précisée ») ; lu par les lecteurs d'écran et montré en info-bulle.
+   * `dessin` : un petit dessin devant le libellé (la jauge d'une température), caché aux
+   * lecteurs d'écran.
    */
-  options: readonly { valeur: V; libelle: string; annonce?: string }[]
+  options: readonly { valeur: V; libelle: string; annonce?: string; dessin?: ReactNode }[]
   /** Le choix actuel ; `null` : aucun n'est allumé. */
   valeur: V | null
   onChange: (valeur: V) => void
@@ -80,7 +82,14 @@ export default function ChoixSegmente<V extends string>({
                 : 'font-medium text-encre-douce hover:text-encre disabled:hover:text-encre-douce'
             }`}
           >
-            {option.libelle}
+            {option.dessin === undefined ? (
+              option.libelle
+            ) : (
+              <span className="inline-flex items-center justify-center gap-1.5">
+                {option.dessin}
+                {option.libelle}
+              </span>
+            )}
           </button>
         )
       })}

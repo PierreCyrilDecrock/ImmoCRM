@@ -13,7 +13,8 @@ import {
   type Contact,
   type Temperature,
 } from './contacts'
-import { COULEURS_TEMPERATURE, puceTemperatureFiche, TEMPERATURES_FICHE } from './fiche-contact'
+import { jaugeTemperature, puceTemperatureFiche, TEMPERATURES_FICHE } from './fiche-contact'
+import JaugeTemperature from './JaugeTemperature'
 import PuceTemperature from './PuceTemperature'
 
 type Props = {
@@ -24,7 +25,7 @@ type Props = {
   onChange: (contact: Contact) => void
   /**
    * `segmentee` (par défaut) : la commande Froid, Tiède, Chaud, dans le profil sur ordinateur.
-   * `puce` : une puce colorée (« ● Chaud ») à côté du rôle, dans l'en-tête sur téléphone et
+   * `puce` : une puce (la jauge et « Chaud ») à côté du rôle, dans l'en-tête sur téléphone et
    * tablette (étape E.6) ; la toucher ouvre les trois choix.
    */
   forme?: 'segmentee' | 'puce'
@@ -86,7 +87,10 @@ export default function TemperatureContact({
     <div className="flex flex-col gap-1">
       <ChoixSegmente
         libelle="Température"
-        options={TEMPERATURES_FICHE}
+        options={TEMPERATURES_FICHE.map((option) => ({
+          ...option,
+          dessin: <JaugeTemperature jauge={jaugeTemperature(option.valeur)} />,
+        }))}
         valeur={actuelle?.valeur ?? null}
         desactive={desactive || envoi}
         onChange={(valeur) => void choisir(valeur)}
@@ -144,10 +148,7 @@ function PuceAChoisir({
         onClick={() => choisir(option.valeur)}
         className={CLASSES_ELEMENT}
       >
-        <span
-          aria-hidden="true"
-          className={`size-3 shrink-0 rounded-full ${COULEURS_TEMPERATURE[option.valeur]}`}
-        />
+        <JaugeTemperature jauge={jaugeTemperature(option.valeur)} />
         <span className={`flex-1 ${choisie ? 'font-semibold' : ''}`}>{option.libelle}</span>
         {choisie && <Icone nom="succes" className="size-5 shrink-0 text-accent" />}
       </button>
@@ -167,14 +168,13 @@ function PuceAChoisir({
         aria-controls={ouvert ? id : undefined}
         // Une puce discrète dans la ligne des rôles, mais 44 px à toucher (le pseudo-élément
         // déborde en haut et en bas sans pousser la ligne).
-        className={`relative inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-sm font-medium whitespace-nowrap text-encre ring-1 ring-bord-fort/40 ring-inset after:absolute after:inset-x-0 after:-inset-y-2.5 hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${
+        className={`relative inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-sm whitespace-nowrap ${
+          puce.jauge?.attenue === true ? 'text-encre-douce' : 'text-encre'
+        } ${puce.jauge?.gras === true ? 'font-semibold' : 'font-medium'} ring-1 ring-bord-fort/40 ring-inset after:absolute after:inset-x-0 after:-inset-y-2.5 hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${
           ouvert ? 'bg-creux' : 'bg-surface'
         }`}
       >
-        <span
-          aria-hidden="true"
-          className={`size-2 rounded-full ${puce.couleur ?? 'ring-1 ring-bord-fort ring-inset'}`}
-        />
+        <JaugeTemperature jauge={puce.jauge} />
         {puce.texte}
         <Icone nom="chevron" className="size-3.5 rotate-90 text-encre-douce" />
       </button>

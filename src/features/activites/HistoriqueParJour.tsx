@@ -12,13 +12,25 @@ import {
   type ActiviteAffichee,
 } from './activites'
 import FormulaireActivite from './FormulaireActivite'
-import { pastilleResultat, titreJourHistorique } from './historique'
+import {
+  liensDeCarte,
+  pastilleResultat,
+  titreJourHistorique,
+  type LiensHistorique,
+} from './historique'
 
 type Props = {
   activites: readonly ActiviteAffichee[]
   aujourdhui: string
-  /** Lien à ne pas répéter sur chaque carte, et à ne pas changer (la fiche affichée). */
+  /** Lien à ne pas changer dans la fenêtre d'une carte (la fiche affichée). */
   masquer?: 'contact' | 'bien'
+  /** Le lien que la fiche est elle-même : jamais écrit sur une carte. */
+  propre?: 'contact' | 'bien'
+  /**
+   * Le bien (ou la personne) de la fiche, que la phrase sous le titre dit une fois
+   * (`liensHistorique`) : les cartes qui le portent ne le répètent pas.
+   */
+  taire?: LiensHistorique['taire']
   /** Appelé après une correction : l'historique se relit. */
   onChangement: () => void
 }
@@ -28,7 +40,14 @@ type Props = {
  * · il y a 8 jours »), chacune en carte avec son dessin, son heure, son résultat en pastille
  * (« Pas de réponse », « Intéressé ») et son texte. Toucher une carte l'ouvre pour la corriger.
  */
-export default function HistoriqueParJour({ activites, aujourdhui, masquer, onChangement }: Props) {
+export default function HistoriqueParJour({
+  activites,
+  aujourdhui,
+  masquer,
+  propre = masquer,
+  taire = { contact: null, bien: null },
+  onChangement,
+}: Props) {
   const [ouverte, setOuverte] = useState<ActiviteAffichee | null>(null)
 
   return (
@@ -43,9 +62,11 @@ export default function HistoriqueParJour({ activites, aujourdhui, masquer, onCh
               {jour.activites.map((affichee) => {
                 const { activite, contact, bien } = affichee
                 const pastille = pastilleResultat(activite)
+                // Règle 4 : ni la fiche elle-même, ni son seul bien (ou sa seule personne).
+                const montres = liensDeCarte({ contact, bien }, { propre }, taire)
                 const liens = [
-                  masquer === 'contact' || contact === null ? null : nomComplet(contact),
-                  masquer === 'bien' || bien === null ? null : adresseBien(bien),
+                  montres.contact === null ? null : nomComplet(montres.contact),
+                  montres.bien === null ? null : adresseBien(montres.bien),
                 ].filter((lien) => lien !== null)
                 const visite = lignesCompteRenduVisite(activite)
                 return (

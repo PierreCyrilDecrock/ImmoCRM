@@ -41,6 +41,9 @@ function tachesExemple(aujourdhui: string): TacheAffichee[] {
         id: 'exemple-r2',
         titre: 'Envoyer l’avis de valeur',
         echeance: ajouterJours(aujourdhui, -6),
+        // Créée par une règle : « Auto · Estimation », et la bulle dit laquelle.
+        automatisation: 'estimation_realisee',
+        created_at: `${ajouterJours(aujourdhui, -8)}T09:00:00Z`,
       }),
       contact,
       bien,
@@ -90,7 +93,7 @@ function tachesExemple(aujourdhui: string): TacheAffichee[] {
         titre: 'Commander les panneaux « À vendre »',
         categorie: 'administratif',
         echeance: aujourdhui,
-        recurrence: 'mois',
+        recurrence: 'deux_semaines',
       }),
       contact: null,
       bien: null,

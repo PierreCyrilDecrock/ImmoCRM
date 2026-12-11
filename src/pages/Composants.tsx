@@ -32,6 +32,9 @@ import Volet from '../components/Volet'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
 import BlocJournee from '../features/aujourdhui/BlocJournee'
 import ExemplesHistorique from '../features/activites/ExemplesHistorique'
+import { jaugeTemperature, TEMPERATURES_FICHE } from '../features/contacts/fiche-contact'
+import JaugeTemperature from '../features/contacts/JaugeTemperature'
+import PuceTemperature from '../features/contacts/PuceTemperature'
 import ExemplesJournee from '../features/aujourdhui/ExemplesJournee'
 import { progression } from '../features/aujourdhui/maintenant'
 import { videAutresTaches } from '../features/aujourdhui/ordre-journee'
@@ -479,14 +482,20 @@ export default function Composants() {
         <div className="flex flex-col gap-4">
           <ChoixSegmente
             libelle="Température (exemple)"
-            options={[
-              { valeur: 'froid', libelle: 'Froid' },
-              { valeur: 'tiede', libelle: 'Tiède' },
-              { valeur: 'chaud', libelle: 'Chaud' },
-            ]}
+            options={TEMPERATURES_FICHE.map((option) => ({
+              ...option,
+              dessin: <JaugeTemperature jauge={jaugeTemperature(option.valeur)} />,
+            }))}
             valeur={temperature}
             onChange={setTemperature}
           />
+          {/* La jauge de température (étape G.6) : en encre, jamais en rouge ni en ambre. */}
+          <div className="flex flex-wrap items-center gap-4">
+            <PuceTemperature temperature="chaud" texte="Chaud" />
+            <PuceTemperature temperature="tiede" texte="Tiède" />
+            <PuceTemperature temperature="froid" texte="Froid" />
+            <PuceTemperature temperature="veille" texte="Veille" />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <NavigationFiche
               position="12 sur 48"

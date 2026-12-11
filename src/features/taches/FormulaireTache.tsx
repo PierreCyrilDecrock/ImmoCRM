@@ -15,7 +15,8 @@ import ChoixLiens from '../liens/ChoixLiens'
 import type { LienProjet } from '../liens/lien-projet'
 import EcrireDepuisTache from '../messages/EcrireDepuisTache'
 import AutreCreation from '../saisie/AutreCreation'
-import { nomRegle } from '../automatisations/regles'
+import { Link } from 'react-router-dom'
+import { ADRESSE_AUTOMATISATIONS, origineTache } from '../automatisations/regles'
 import { useActionsTache } from './actions-tache'
 import { libelleVue, REPORTS, vueDe } from './echeances'
 import { RECURRENCES, type Recurrence } from './recurrence'
@@ -86,6 +87,7 @@ export default function FormulaireTache({
   const { notifier } = useNotifications()
   const actions = useActionsTache(onChangement)
   const existante = affichee?.tache ?? null
+  const origine = existante === null ? null : origineTache(existante, aujourdhui)
   const [brouillon, setBrouillon] = useState<BrouillonTache>(() =>
     affichee !== undefined
       ? brouillonTacheDepuis(affichee)
@@ -218,10 +220,18 @@ export default function FormulaireTache({
             {libelleEtatTache(existante.etat)} le {formaterDate(existante.cloturee_le)}.
           </Message>
         )}
-        {existante !== null && nomRegle(existante.automatisation) !== null && (
+        {origine !== null && (
+          // D'où vient la tâche (règle 17), et où la règle se règle.
           <Message genre="info">
-            Créée automatiquement par la règle « {nomRegle(existante.automatisation)} ». Elle se
-            modifie comme une autre ; la règle se règle dans Réglages → Automatisations.
+            {origine}. Elle se modifie comme une autre ; la règle se règle dans{' '}
+            <Link
+              to={ADRESSE_AUTOMATISATIONS}
+              onClick={onFermer}
+              className="font-medium text-accent-fort underline underline-offset-2"
+            >
+              Réglages → Automatisations
+            </Link>
+            .
           </Message>
         )}
         {echec !== null && <Message genre="erreur">{echec}</Message>}

@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Icone from './Icone'
 
@@ -11,6 +11,11 @@ type Props = {
   titre: string
   /** Juste sous le titre, en encre : le vendeur (vente) ; vide pour un achat. */
   sousTitre: string
+  /**
+   * La température de la personne (jauge et mot), au bout de la ligne qui la nomme : le
+   * sous-titre s'il y en a un (le vendeur), sinon le titre (l'acquéreur).
+   */
+  temperature?: ReactNode
   /**
    * Ce que vaut le projet, en chiffres alignés : « 300 000 € espérés », « Estimé 410 –
    * 440 k€ », « Budget 200 – 300 k€ » ; en gris s'il n'est pas `connue` (« Prix à connaître »).
@@ -50,6 +55,7 @@ export default function CartePipeline({
   vers,
   titre,
   sousTitre,
+  temperature,
   valeur,
   details,
   etape,
@@ -67,10 +73,18 @@ export default function CartePipeline({
         state={etat}
         className="flex min-w-0 flex-col gap-0.5 rounded-xl p-3 break-words hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
-        <span className={`font-semibold text-encre ${onSaisir === undefined ? '' : 'pr-8'}`}>
-          {titre}
+        <span
+          className={`flex flex-wrap items-baseline justify-between gap-x-2 ${onSaisir === undefined ? '' : 'pr-8'}`}
+        >
+          <span className="font-semibold text-encre">{titre}</span>
+          {sousTitre === '' && temperature}
         </span>
-        {sousTitre !== '' && <span className="text-sm text-encre">{sousTitre}</span>}
+        {sousTitre !== '' && (
+          <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <span className="text-sm text-encre">{sousTitre}</span>
+            {temperature}
+          </span>
+        )}
         <span
           className={`text-sm ${valeur.connue ? 'font-medium text-encre tabular-nums' : 'text-encre-douce'}`}
         >

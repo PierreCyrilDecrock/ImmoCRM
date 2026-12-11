@@ -1,5 +1,7 @@
 import type { PointerEvent } from 'react'
 import CartePipeline from '../../components/CartePipeline'
+import { repereContact } from '../contacts/ligne-contact'
+import PuceTemperature from '../contacts/PuceTemperature'
 import { formaterJourCourt } from '../../lib/dates'
 import { accorder } from '../../lib/nombres'
 import { nomComplet } from '../contacts/contacts'
@@ -50,11 +52,17 @@ export default function CarteProjetAcquereur({
           alerte: false,
         }
       : ligneAnciennete(projet.etape_le, aujourdhui)
+  const repere = contact === null ? null : repereContact(contact)
   return (
     <CartePipeline
       vers={`/pipelines/acquereurs/${projet.id}`}
       titre={titre}
       sousTitre=""
+      temperature={
+        repere === null ? undefined : (
+          <PuceTemperature temperature={repere.temperature} texte={repere.texte} />
+        )
+      }
       valeur={valeurAcquereur(projet)}
       details={details}
       etape={etape}

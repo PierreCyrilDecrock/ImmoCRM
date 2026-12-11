@@ -1,5 +1,6 @@
 import type { Temperature } from './contacts'
-import { COULEURS_TEMPERATURE } from './fiche-contact'
+import { jaugeTemperature } from './fiche-contact'
+import JaugeTemperature from './JaugeTemperature'
 
 type Props = {
   temperature: Temperature
@@ -8,16 +9,20 @@ type Props = {
 }
 
 /**
- * La température d'un contact en petite puce colorée suivie de son nom (« ● Chaud »). Le nom
- * est toujours écrit : la couleur ne le dit jamais seule.
+ * La température d'un contact (revue de design n° 3, proposition 10) : la jauge de trois
+ * barres en encre, suivie du mot (« ▮▮▮ Chaud », le mot en gras ; « Veille » seul, en gris).
+ * Jamais de rouge ni d'ambre : ils disent un retard ou une échéance (règle 16). Le mot est
+ * toujours écrit ; un lecteur d'écran entend « Température : chaud ».
  */
 export default function PuceTemperature({ temperature, texte }: Props) {
+  const jauge = jaugeTemperature(temperature)
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap text-encre-douce">
-      <span
-        aria-hidden="true"
-        className={`size-2 rounded-full ${COULEURS_TEMPERATURE[temperature]}`}
-      />
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap ${
+        jauge.attenue ? 'text-encre-douce' : 'text-encre'
+      } ${jauge.gras ? 'font-semibold' : ''}`}
+    >
+      <JaugeTemperature jauge={jauge} />
       <span className="sr-only">Température : </span>
       {texte}
     </span>

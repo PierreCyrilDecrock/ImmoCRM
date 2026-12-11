@@ -14,7 +14,7 @@ export type Recurrence = 'jour' | 'semaine' | 'deux_semaines' | 'mois' | 'an'
 export const RECURRENCES: readonly { valeur: Recurrence; libelle: string }[] = [
   { valeur: 'jour', libelle: 'Tous les jours' },
   { valeur: 'semaine', libelle: 'Toutes les semaines' },
-  { valeur: 'deux_semaines', libelle: 'Toutes les deux semaines' },
+  { valeur: 'deux_semaines', libelle: 'Tous les 15 jours' },
   { valeur: 'mois', libelle: 'Tous les mois' },
   { valeur: 'an', libelle: 'Tous les ans' },
 ]
@@ -26,6 +26,17 @@ export function estRecurrence(valeur: string | null): valeur is Recurrence {
 /** « Tous les mois » ; `null` pour une tâche unique ou une valeur inconnue. */
 export function libelleRecurrence(valeur: string | null): string | null {
   return RECURRENCES.find((option) => option.valeur === valeur)?.libelle ?? null
+}
+
+/**
+ * Ce que dit la boucle d'une tâche récurrente quand on la touche (étape G.6, règle 17) :
+ * « Revient tous les 15 jours. La suivante est créée quand celle-ci est close. » `null` pour
+ * une tâche unique.
+ */
+export function explicationRecurrence(valeur: string | null): string | null {
+  const libelle = libelleRecurrence(valeur)
+  if (libelle === null) return null
+  return `Revient ${libelle.charAt(0).toLocaleLowerCase('fr')}${libelle.slice(1)}. La suivante est créée quand celle-ci est close.`
 }
 
 /** Date de l'occurrence de rang `rang` d'une série qui commence le `ancre`. */

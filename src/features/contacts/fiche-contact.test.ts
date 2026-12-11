@@ -5,6 +5,7 @@ import {
   ligneAccord,
   ongletAffiche,
   ongletsContact,
+  jaugeTemperature,
   puceTemperatureFiche,
 } from './fiche-contact'
 
@@ -34,28 +35,40 @@ describe('phrases du profil', () => {
   })
 })
 
-describe('puce de température de l’en-tête', () => {
-  it('écrit la température et lui donne sa couleur', () => {
-    expect(puceTemperatureFiche('chaud')).toEqual({
-      texte: 'Chaud',
-      couleur: 'bg-danger',
-      annonce: 'Température : chaud, changer',
-    })
-    expect(puceTemperatureFiche('tiede').couleur).toBe('bg-alerte')
-    expect(puceTemperatureFiche('froid').couleur).toBe('bg-accent')
+describe('jauge de température', () => {
+  it('compte trois barres pour Chaud (en gras), deux pour Tiède, une pour Froid', () => {
+    expect(jaugeTemperature('chaud')).toEqual({ barres: 3, gras: true, attenue: false })
+    expect(jaugeTemperature('tiede')).toEqual({ barres: 2, gras: false, attenue: false })
+    expect(jaugeTemperature('froid')).toEqual({ barres: 1, gras: false, attenue: false })
   })
 
-  it('dit « En veille » en gris', () => {
+  it('n’a aucune barre pour un contact en veille : le mot seul, en gris', () => {
+    expect(jaugeTemperature('veille')).toEqual({ barres: 0, gras: false, attenue: true })
+  })
+})
+
+describe('puce de température de l’en-tête', () => {
+  it('écrit la température avec sa jauge, sans couleur d’alerte', () => {
+    expect(puceTemperatureFiche('chaud')).toEqual({
+      texte: 'Chaud',
+      jauge: { barres: 3, gras: true, attenue: false },
+      annonce: 'Température : chaud, changer',
+    })
+    expect(puceTemperatureFiche('tiede').jauge?.barres).toBe(2)
+    expect(puceTemperatureFiche('froid').jauge?.barres).toBe(1)
+  })
+
+  it('dit « En veille », le mot seul', () => {
     expect(puceTemperatureFiche('veille')).toMatchObject({
       texte: 'En veille',
-      couleur: 'bg-bord-fort',
+      jauge: { barres: 0, attenue: true },
     })
   })
 
   it('invite à choisir quand rien n’est renseigné', () => {
     expect(puceTemperatureFiche(null)).toEqual({
       texte: 'Température',
-      couleur: null,
+      jauge: null,
       annonce: 'Température non renseignée, choisir',
     })
   })

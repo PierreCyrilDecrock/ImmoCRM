@@ -488,7 +488,14 @@ export default function FicheBien() {
               vide="masquer"
               onVoirTout={() => choisirOnglet('taches')}
             />
-            <SectionJournal bien={bien} version={version} onChangement={toutRelire} historique />
+            <SectionJournal
+              bien={bien}
+              version={version}
+              onChangement={toutRelire}
+              historique
+              // Les propriétaires, une fois lus : le seul ne se répète pas sur chaque carte.
+              lies={proprietaires.phase === 'pret' ? { contacts: lesProprietaires } : undefined}
+            />
           </>
         )
       case 'projets':

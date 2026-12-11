@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
 import LienBouton from '../../components/LienBouton'
 import { VISIBLE_AU_SURVOL } from '../../components/survol'
-import { formaterHeure } from '../../lib/dates'
+import { dateDuJour, formaterHeure } from '../../lib/dates'
 import BoutonAgenda from '../agenda/BoutonAgenda'
 import { deNom, nomComplet } from '../contacts/contacts'
 import type { TacheAffichee } from '../taches/taches'
 import CaseTache from '../taches/CaseTache'
+import Icone from '../../components/Icone'
+import { marquesTache } from '../taches/ligne-tache'
 import { adresseRendezVous, lienItineraire, type Cartes } from './journee'
 import { adresseCourte, detailRendezVous, ficheDuRendezVous } from './maintenant'
 
@@ -71,6 +73,9 @@ export default function LigneRendezVous({
     adresseCourte(tache, bien, contact),
     contact === null ? null : nomComplet(contact),
   )
+  // Un rendez-vous qui revient (ou créé par une règle) le dit en mots, au bout du détail ; la
+  // bulle qui dit d'où il vient est sur la ligne de la tâche, dans Tâches.
+  const marques = marquesTache(tache, dateDuJour())
   const estompe = passe || ciDessus
   const couleur = estompe ? 'text-encre-douce' : 'text-encre'
   const ouverte = !survol && depliee
@@ -91,7 +96,21 @@ export default function LigneRendezVous({
       <span className={`line-clamp-3 text-base font-medium break-words ${couleur}`}>
         {tache.titre}
       </span>
-      {detail !== '' && <span className="block truncate text-sm text-encre-douce">{detail}</span>}
+      {(detail !== '' || marques.length > 0) && (
+        <span className="block truncate text-sm text-encre-douce">
+          {detail}
+          {marques.map((marque, rang) => (
+            <span key={marque.genre} title={marque.explication}>
+              {(rang > 0 || detail !== '') && ' · '}
+              <Icone
+                nom={marque.genre === 'automatique' ? 'automatique' : 'repeter'}
+                className="inline size-3.5 align-[-2px]"
+              />{' '}
+              {marque.texte}
+            </span>
+          ))}
+        </span>
+      )}
       {ciDessus && <span className="sr-only"> (dans la carte ci-dessus)</span>}
     </>
   )

@@ -11,6 +11,7 @@ import LigneBien from '../biens/LigneBien'
 import PastilleStatut from '../biens/PastilleStatut'
 import { contactEssai } from '../contacts/contact-essai'
 import LigneContact from '../contacts/LigneContact'
+import PuceTemperature from '../contacts/PuceTemperature'
 import {
   actionPipeline,
   ligneAnciennete,
@@ -184,6 +185,8 @@ export default function ExemplesListes({ aujourdhui }: { aujourdhui: string }) {
         vers="/plus/composants"
         titre={titre}
         sousTitre={sousTitre}
+        // La température du vendeur, en jauge (étape G.6).
+        temperature={<PuceTemperature temperature="chaud" texte="Chaud" />}
         valeur={valeurVendeur(exemple.montants)}
         details={[]}
         etape={ligneAnciennete(avant(exemple.depuis), aujourdhui)}
