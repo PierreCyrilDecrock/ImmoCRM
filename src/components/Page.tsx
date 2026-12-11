@@ -81,6 +81,7 @@ export default function Page({
   const largeur = large ? 'max-w-[100rem]' : fiche ? 'max-w-6xl' : 'max-w-5xl'
   // Une page qui a son propre en-tête (une fiche) porte la loupe sur sa ligne de retour.
   const loupeAuRetour = enTete !== undefined
+  const aActions = actions !== undefined && actions !== false && actions !== null
 
   return (
     <div className={`mx-auto flex w-full ${largeur} flex-col gap-5 px-4 pt-4 pb-8 md:px-8 md:pt-8`}>
@@ -106,12 +107,16 @@ export default function Page({
         {enTete !== undefined ? (
           enTete
         ) : (
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          // Sans actions, la loupe reste à droite du titre même quand il passe sur deux lignes
+          // (« Compte rendu au vendeur » au téléphone, étape G.5) : la ligne ne se replie pas.
+          <div
+            className={`flex min-h-11 items-center justify-between gap-x-4 gap-y-2 ${aActions ? 'flex-wrap' : ''}`}
+          >
             <h1 className="min-w-0 text-titre leading-tight font-bold tracking-tight break-words text-encre md:text-4xl">
               {titre}
             </h1>
             {/* La loupe suit les actions (celles-ci ne s'affichent que sur ordinateur, sans loupe). */}
-            {actions === undefined || actions === false || actions === null ? (
+            {!aActions ? (
               <LoupeRecherche />
             ) : (
               <div className="flex items-center gap-2">

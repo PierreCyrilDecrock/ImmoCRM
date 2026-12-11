@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import BarreActionsFiche from '../components/BarreActionsFiche'
 import { useNavigate, useParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
@@ -9,13 +10,18 @@ import Information from '../components/Information'
 import LienBouton from '../components/LienBouton'
 import Message from '../components/Message'
 import Page from '../components/Page'
+import Volet from '../components/Volet'
 import { useNotifications } from '../components/notifications-contexte'
 import { adresseBien } from '../features/biens/biens'
 import { nomComplet } from '../features/contacts/contacts'
 import {
+  barreCompteRendu,
   consignerCompteRendu,
   lireDonneesCompteRendu,
+  suiteEnvoi,
   type DonneesCompteRendu,
+  type EtapeEnvoi,
+  type EvenementEnvoi,
 } from '../features/mandats/comptes-rendus'
 import { lireModelesMessages } from '../features/messages/messages'
 import { remplir, valeursVariables, type ModeleMessage } from '../features/messages/modeles'
@@ -33,6 +39,7 @@ import {
   type CanalCompteRendu,
 } from '../features/mandats/suivi-vendeur'
 import { ajouterJours, dateDuJour, ecartJours, formaterDate } from '../lib/dates'
+import { useTailleEcran } from '../lib/ecran'
 import { accorder } from '../lib/nombres'
 import { copierTexte } from '../lib/presse-papiers'
 import { exigerSupabase } from '../lib/supabase'
@@ -111,7 +118,9 @@ export default function CompteRenduVendeur() {
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [texte, setTexte] = useState('')
   const [canal, setCanal] = useState<CanalCompteRendu>('sms')
-  const [ouvert, setOuvert] = useState(false)
+  const [etape, setEtape] = useState<EtapeEnvoi>('preparation')
+  const [resumeOuvert, setResumeOuvert] = useState(false)
+  const telephoneSeul = useTailleEcran() === 'telephone'
   const [envoi, setEnvoi] = useState(false)
   const [echec, setEchec] = useState<string | null>(null)
   const retour = { vers: `/plus/mandats/${id}`, libelle: 'Mandat' }
@@ -145,6 +154,20 @@ export default function CompteRenduVendeur() {
     }
   }, [id])
 
+  const signaler = (evenement: EvenementEnvoi) =>
+    setEtape((actuelle) => suiteEnvoi(actuelle, evenement))
+  const ouvert = etape !== 'preparation'
+
+  // Messages ou Mail ouvert : au retour dans l'application, la barre demande « Message envoyé ? ».
+  const attendRetour = etape === 'ouvert' || etape === 'parti'
+  useEffect(() => {
+    if (!attendRetour) return
+    const suivre = () =>
+      setEtape((actuelle) => suiteEnvoi(actuelle, document.hidden ? 'page_cachee' : 'page_visible'))
+    document.addEventListener('visibilitychange', suivre)
+    return () => document.removeEventListener('visibilitychange', suivre)
+  }, [attendRetour])
+
   if (etat.phase === 'chargement') {
     return (
       <Page fiche titre="Compte rendu au vendeur" retour={retour}>
@@ -177,7 +200,7 @@ export default function CompteRenduVendeur() {
     const reussi = await copierTexte(texte)
     if (reussi) {
       notifier('succes', 'Texte copié : collez-le dans votre messagerie')
-      setOuvert(true)
+      signaler('copier')
     } else notifier('erreur', 'Le navigateur a refusé la copie : sélectionnez le texte à la main.')
   }
 
@@ -194,7 +217,10 @@ export default function CompteRenduVendeur() {
     })
     setEnvoi(false)
     if (!resultat.ok) {
-      setEchec(`L'envoi n'a pas été consigné. ${resultat.erreur.message}`)
+      const message = `L'envoi n'a pas été consigné. ${resultat.erreur.message}`
+      setEchec(message)
+      // Au téléphone, la barre du bas a le regard : l'échec se dit aussi en bulle.
+      if (telephoneSeul) notifier('erreur', message)
       return
     }
     notifier(
@@ -206,8 +232,13 @@ export default function CompteRenduVendeur() {
     navigate(`/plus/mandats/${mandat.id}`)
   }
 
-  const resume = (
-    <Carte titre="Ce que le texte reprend">
+  const visitesEtDemandes = [
+    donnees.visites.length === 0 ? 'Aucune visite' : accorder(donnees.visites.length, 'visite'),
+    donnees.demandes === 0 ? 'aucune demande' : accorder(donnees.demandes, 'demande'),
+  ].join(' · ')
+
+  const contenuResume = (
+    <>
       <dl className="divide-y divide-bord">
         <Information nom="Période">
           Depuis le {formaterDate(donnees.periode.jour)}
@@ -246,7 +277,38 @@ export default function CompteRenduVendeur() {
           </ul>
         </>
       )}
-    </Carte>
+    </>
+  )
+
+  // Au téléphone, « Ce que le texte reprend » est replié sous le texte : son résumé suffit.
+  const resume = telephoneSeul ? (
+    <section className="rounded-2xl bg-surface px-4 ring-1 ring-bord">
+      <Volet
+        titre="Ce que le texte reprend"
+        resume={visitesEtDemandes}
+        ouvert={resumeOuvert}
+        onBasculer={() => setResumeOuvert(!resumeOuvert)}
+      >
+        {contenuResume}
+      </Volet>
+    </section>
+  ) : (
+    <Carte titre="Ce que le texte reprend">{contenuResume}</Carte>
+  )
+
+  const barre = barreCompteRendu(etape, canal, lien !== null)
+  const consignable = !envoi && !trop && texte.trim() !== ''
+
+  const choixCanal = (
+    <ChoixSegmente
+      libelle="Envoyer par"
+      options={CANAUX_COMPTE_RENDU}
+      valeur={canal}
+      onChange={(valeur) => {
+        setCanal(valeur)
+        signaler('canal')
+      }}
+    />
   )
 
   return (
@@ -267,8 +329,12 @@ export default function CompteRenduVendeur() {
             libelle="Texte à envoyer"
             aide="Relisez et corrigez : rien ne part sans vous."
             value={texte}
-            onChange={(evenement) => setTexte(evenement.target.value)}
-            rows={16}
+            onChange={(evenement) => {
+              setTexte(evenement.target.value)
+              signaler('texte')
+            }}
+            rows={8}
+            hauteurAuto
             erreur={
               trop
                 ? `${LONGUEUR_MAX_COMPTE_RENDU} caractères au plus.`
@@ -286,15 +352,6 @@ export default function CompteRenduVendeur() {
           )}
           {enCours && (
             <>
-              <ChoixSegmente
-                libelle="Envoyer par"
-                options={CANAUX_COMPTE_RENDU}
-                valeur={canal}
-                onChange={(valeur) => {
-                  setCanal(valeur)
-                  setOuvert(false)
-                }}
-              />
               {canal === 'sms' && telephone === undefined && (
                 <p className="text-sm text-alerte">
                   Le vendeur n'a pas de numéro : copiez le texte, ou choisissez le courriel.
@@ -305,48 +362,122 @@ export default function CompteRenduVendeur() {
                   Le vendeur n'a pas d'adresse de courriel : copiez le texte, ou choisissez le SMS.
                 </p>
               )}
-              <div className="flex flex-wrap gap-2">
-                {lien !== null && (
-                  <LienBouton
-                    icone={canal === 'sms' ? 'sms' : 'courriel'}
-                    href={lien}
-                    variante={ouvert ? 'secondaire' : 'principal'}
-                    onClick={() => setOuvert(true)}
-                  >
-                    {canal === 'sms' ? 'Ouvrir dans Messages' : 'Ouvrir dans la messagerie'}
-                  </LienBouton>
-                )}
-                <Bouton
-                  variante={lien === null && !ouvert ? 'principal' : 'secondaire'}
-                  icone="copier"
-                  onClick={() => void copier()}
-                >
-                  Copier le texte
-                </Bouton>
-              </div>
               {echec !== null && <Message genre="erreur">{echec}</Message>}
-              <div className="flex flex-col gap-2 rounded-lg bg-creux p-3">
-                <p className="text-sm text-encre">
-                  {ouvert
-                    ? 'Le message est parti ? Consignez-le : il entre au journal et le prochain compte rendu est prévu dans 15 jours.'
-                    : 'Une fois le message envoyé depuis votre téléphone, consignez-le ici.'}
-                </p>
-                <div>
+              {/* Tablette et ordinateur : les gestes sous le texte, comme avant l'étape G.5. */}
+              <div className="hidden flex-col gap-3 md:flex">
+                {choixCanal}
+                <div className="flex flex-wrap gap-2">
+                  {lien !== null && (
+                    <LienBouton
+                      icone={canal === 'sms' ? 'sms' : 'courriel'}
+                      href={lien}
+                      variante={ouvert ? 'secondaire' : 'principal'}
+                      onClick={() => signaler('ouvrir')}
+                    >
+                      {canal === 'sms' ? 'Ouvrir dans Messages' : 'Ouvrir dans la messagerie'}
+                    </LienBouton>
+                  )}
                   <Bouton
-                    variante={ouvert ? 'principal' : 'secondaire'}
+                    variante={lien === null && !ouvert ? 'principal' : 'secondaire'}
+                    icone="copier"
+                    onClick={() => void copier()}
+                  >
+                    Copier le texte
+                  </Bouton>
+                </div>
+                <div className="flex flex-col gap-2 rounded-lg bg-creux p-3">
+                  <p className="text-sm text-encre">
+                    {ouvert
+                      ? 'Le message est parti ? Consignez-le : il entre au journal et le prochain compte rendu est prévu dans 15 jours.'
+                      : 'Une fois le message envoyé depuis votre téléphone, consignez-le ici.'}
+                  </p>
+                  <div>
+                    <Bouton
+                      variante={ouvert ? 'principal' : 'secondaire'}
+                      icone="succes"
+                      disabled={!consignable}
+                      onClick={() => void consigner()}
+                    >
+                      {envoi ? 'Consignation…' : 'Consigner l’envoi'}
+                    </Bouton>
+                  </div>
+                </div>
+              </div>
+              {/* Téléphone : un recours si la question ne vient pas (message envoyé autrement). */}
+              {barre.mode === 'preparation' && (
+                <div className="md:hidden">
+                  <Bouton
+                    variante="sobre"
                     icone="succes"
-                    disabled={envoi || trop || texte.trim() === ''}
+                    disabled={!consignable}
+                    onClick={() => void consigner()}
+                  >
+                    {envoi ? 'Consignation…' : 'Déjà envoyé ? Consigner l’envoi'}
+                  </Bouton>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <div className="flex flex-col gap-4">{resume}</div>
+      </div>
+      {enCours && (
+        <BarreActionsFiche libelle="Envoyer le compte rendu">
+          {barre.mode === 'question' ? (
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <p role="status" className="text-base font-semibold text-encre">
+                Message envoyé ?
+              </p>
+              <div className="flex gap-2">
+                <div className="flex shrink-0 whitespace-nowrap">
+                  <Bouton variante="secondaire" onClick={() => signaler('pas_encore')}>
+                    Pas encore
+                  </Bouton>
+                </div>
+                <div className="flex min-w-0 flex-1">
+                  <Bouton
+                    variante="principal"
+                    icone="succes"
+                    pleineLargeur
+                    disabled={!consignable}
                     onClick={() => void consigner()}
                   >
                     {envoi ? 'Consignation…' : 'Consigner l’envoi'}
                   </Bouton>
                 </div>
               </div>
-            </>
+            </div>
+          ) : (
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              {choixCanal}
+              <div className="flex gap-2">
+                <div className="flex min-w-0 flex-1">
+                  <Bouton
+                    variante={barre.principal === 'copier' ? 'principal' : 'secondaire'}
+                    icone="copier"
+                    pleineLargeur
+                    onClick={() => void copier()}
+                  >
+                    Copier
+                  </Bouton>
+                </div>
+                {barre.ouvrir !== null && lien !== null && (
+                  <div className="flex min-w-0 flex-[2] [&>a]:w-full">
+                    <LienBouton
+                      icone={canal === 'sms' ? 'sms' : 'courriel'}
+                      href={lien}
+                      variante="principal"
+                      onClick={() => signaler('ouvrir')}
+                    >
+                      {barre.ouvrir}
+                    </LienBouton>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
-        </div>
-        <div className="flex flex-col gap-4">{resume}</div>
-      </div>
+        </BarreActionsFiche>
+      )}
     </Page>
   )
 }
