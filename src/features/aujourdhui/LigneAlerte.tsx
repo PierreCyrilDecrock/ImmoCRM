@@ -23,6 +23,8 @@ import type { Alerte } from './lecture-journee'
 type Props = {
   alerte: Alerte
   aujourdhui: string
+  /** Rangée parmi les urgentes : son échéance est dépassée, elle se dit en rouge (règle 16). */
+  urgente?: boolean
   /** Ouvre la création d'une prochaine action pour ce contact. */
   onPlanifier: (contact: Contact) => void
   /** Une issue d'un mandat qui arrive à échéance : avenant de prolongation ou de prix, clôture. */
@@ -57,10 +59,15 @@ const CLASSES_LIGNE =
  * les initiales colorées selon le rôle, le nom, le rôle et « jamais contacté » ou « il y a
  * 3 sem. » ; toucher la ligne ouvre la fiche ; un seul geste, le rond « Planifier »
  * (calendrier), qui ouvre la création d'une action pour ce contact.
+ *
+ * Règle 17 (étape G.4) : sur ordinateur, les gestes sont écrits (« Appeler », « Reporter »,
+ * « Planifier ») ; au téléphone et à la tablette, les ronds gardent leur dessin, avec leur nom
+ * lu par les lecteurs d'écran et en bulle, et le menu des reports dit chaque choix en mots.
  */
 export default function LigneAlerte({
   alerte,
   aujourdhui,
+  urgente = false,
   onPlanifier,
   onIssueMandat,
   onReporter,
@@ -70,6 +77,7 @@ export default function LigneAlerte({
   const reporter = (titre: string) => (
     <ReportsRapides
       replie
+      avecLibelle="ordinateur"
       aujourdhui={aujourdhui}
       titre={titre}
       onReporter={onReporter}
@@ -78,7 +86,7 @@ export default function LigneAlerte({
   )
   /** Appeler depuis une alerte la traite pour aujourd'hui. */
   const appel = (contact: Contact) => (
-    <BoutonAppel contact={contact} rond onAppel={() => onReporter('traitee')} />
+    <BoutonAppel contact={contact} rond nommeSurOrdinateur onAppel={() => onReporter('traitee')} />
   )
 
   if (alerte.genre === 'retractation_mandat') {
@@ -220,7 +228,9 @@ export default function LigneAlerte({
                 {adresseBien(suivi.bien)}
               </span>
             )}
-            <span className="block text-sm font-semibold text-alerte">
+            <span
+              className={`block text-sm font-semibold ${urgente ? 'text-danger' : 'text-alerte'}`}
+            >
               {phraseSansNouvelles(suivi.depuis, suivi.derniere, aujourdhui)}
             </span>
             <span className="sr-only">, préparer le compte rendu</span>
@@ -288,7 +298,9 @@ export default function LigneAlerte({
                 .filter((morceau) => morceau !== null && morceau !== '')
                 .join(' · ')}
             </span>
-            <span className="block text-sm font-semibold text-alerte">
+            <span
+              className={`block text-sm font-semibold ${urgente ? 'text-danger' : 'text-alerte'}`}
+            >
               Sans activité depuis {jours} jours
             </span>
             <span className="sr-only">, ouvrir le projet</span>
@@ -323,9 +335,12 @@ export default function LigneAlerte({
         onClick={() => onPlanifier(contact)}
         aria-label={`Planifier une action avec ${nom}`}
         title="Planifier"
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-surface text-sm font-semibold text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:w-auto lg:rounded-lg lg:px-3"
       >
         <Icone nom="calendrier" className="size-5" />
+        <span aria-hidden="true" className="hidden lg:inline">
+          Planifier
+        </span>
       </button>
     </li>
   )

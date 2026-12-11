@@ -13,6 +13,11 @@ type Props = {
   surInverse?: boolean
   /** Le dessin seul dans un rond de 44 px, pour une ligne de liste (relance). */
   rond?: boolean
+  /**
+   * Avec `rond` : le rond au téléphone et à la tablette, « Appeler » écrit sur ordinateur
+   * (alertes et nouvelles demandes de l'écran Aujourd'hui, étape G.4, règle 17).
+   */
+  nommeSurOrdinateur?: boolean
 }
 
 /**
@@ -21,7 +26,25 @@ type Props = {
  * Sans numéro, rien n'est affiché. En `rond`, sans accord, un dessin de téléphone barré et
  * grisé : rien qui ressemble à un appel possible.
  */
-export default function BoutonAppel({ contact, onAppel, surInverse = false, rond = false }: Props) {
+export default function BoutonAppel(props: Props) {
+  if (props.rond === true && props.nommeSurOrdinateur === true) {
+    // Deux formes, une seule visible à la fois : l'autre est retirée de l'affichage et de la
+    // lecture (`hidden`).
+    return (
+      <>
+        <span className="contents lg:hidden">
+          <BoutonAppel {...props} nommeSurOrdinateur={false} />
+        </span>
+        <span className="hidden shrink-0 lg:contents">
+          <BoutonAppel {...props} rond={false} nommeSurOrdinateur={false} />
+        </span>
+      </>
+    )
+  }
+  return <FormeAppel {...props} />
+}
+
+function FormeAppel({ contact, onAppel, surInverse = false, rond = false }: Props) {
   const numero = contact.telephones[0]
   if (numero === undefined) return null
   const nom = nomComplet(contact)

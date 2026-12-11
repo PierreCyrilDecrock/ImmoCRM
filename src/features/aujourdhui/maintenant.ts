@@ -313,7 +313,7 @@ export function resumeJournee(journee: {
 }
 
 /** Les blocs auxquels mène un compteur de l'en-tête. */
-export type BlocCompte = 'agenda' | 'relances' | 'taches'
+export type BlocCompte = 'demandes' | 'agenda' | 'relances' | 'taches' | 'alertes'
 
 /** Un compteur de l'en-tête : une pastille qu'on touche pour descendre à son bloc. */
 export type CompteurJournee = {
@@ -321,31 +321,51 @@ export type CompteurJournee = {
   nombre: number
   /** Ce qui suit le nombre : « rendez-vous », « à rappeler », « tâches ». */
   libelle: string
-  /** Le nombre s'écrit en rouge : il y a du retard dans le bloc. */
+  /** Le nombre s'écrit en rouge : il y a du retard (ou un risque) dans le bloc. */
   alerte: boolean
+  /** Le nombre s'écrit en bleu : ce qui vient d'arriver (les nouvelles demandes). */
+  accent: boolean
   /** Le nom du bloc, pour les lecteurs d'écran (« Aller à « À rappeler » »). */
   destination: string
 }
 
 /**
- * Les compteurs de l'en-tête (étape F.2, proposition 3 de la revue n° 2) : « 3 rendez-vous »,
- * « 4 à rappeler », « 1 tâche ». Un compteur à zéro ne s'affiche pas ; le nombre est rouge
- * quand le bloc a du retard. Leur somme est le total de la progression tant que rien n'est
- * fait (les tâches comptent aussi celles montrées sous « À préparer »).
+ * Les compteurs de l'en-tête (étape F.2, proposition 3 de la revue n° 2 ; étape G.4,
+ * proposition 4 de la revue n° 3) : « 2 nouvelles demandes » (en bleu, en premier),
+ * « 3 rendez-vous », « 4 à rappeler », « 1 tâche », puis « 2 alertes » (les urgentes, en
+ * rouge : le même nombre que la pastille de l'entrée Aujourd'hui). Un compteur à zéro ne
+ * s'affiche pas ; le nombre est rouge quand le bloc a du retard. Rendez-vous, rappels et
+ * tâches font, ensemble, le total de la progression tant que rien n'est fait (les tâches
+ * comptent aussi celles montrées sous « À préparer »).
  */
 export function compteursJournee(journee: {
+  /** Nouvelles demandes à qualifier ; 0 si elles n'ont pas pu être lues. */
+  demandes?: number
   rendezVous: number
   rappels: number
   rappelsEnRetard: boolean
   taches: number
   tachesEnRetard: boolean
+  /** Alertes urgentes ; 0 si elles n'ont pas pu être lues. */
+  alertesUrgentes?: number
 }): CompteurJournee[] {
+  const demandes = journee.demandes ?? 0
+  const alertes = journee.alertesUrgentes ?? 0
   const compteurs: CompteurJournee[] = [
+    {
+      bloc: 'demandes',
+      nombre: demandes,
+      libelle: demandes > 1 ? 'nouvelles demandes' : 'nouvelle demande',
+      alerte: false,
+      accent: true,
+      destination: '« Nouvelles demandes »',
+    },
     {
       bloc: 'agenda',
       nombre: journee.rendezVous,
       libelle: 'rendez-vous',
       alerte: false,
+      accent: false,
       destination: 'l’agenda du jour',
     },
     {
@@ -353,6 +373,7 @@ export function compteursJournee(journee: {
       nombre: journee.rappels,
       libelle: 'à rappeler',
       alerte: journee.rappelsEnRetard,
+      accent: false,
       destination: '« À rappeler »',
     },
     {
@@ -360,7 +381,16 @@ export function compteursJournee(journee: {
       nombre: journee.taches,
       libelle: journee.taches > 1 ? 'tâches' : 'tâche',
       alerte: journee.tachesEnRetard,
+      accent: false,
       destination: '« Autres tâches »',
+    },
+    {
+      bloc: 'alertes',
+      nombre: alertes,
+      libelle: alertes > 1 ? 'alertes' : 'alerte',
+      alerte: true,
+      accent: false,
+      destination: '« Alertes », urgentes',
     },
   ]
   return compteurs.filter((compteur) => compteur.nombre > 0)

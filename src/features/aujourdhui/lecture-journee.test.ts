@@ -20,19 +20,9 @@ describe('lireJournee', () => {
     expect(journee.agenda).toEqual({ ok: true, donnees: { lignes: [], total: 0 } })
     expect(journee.relances).toEqual({ ok: true, donnees: { lignes: [], total: 0 } })
     expect(journee.taches).toEqual({ ok: true, donnees: { lignes: [], total: 0 } })
-    // Sans aucun export enregistré, la seule alerte est le rappel d'exporter.
-    expect(journee.alertes).toEqual({
-      ok: true,
-      donnees: [
-        {
-          cle: 'export_a_faire',
-          titre: 'Sauvegarde de vos données',
-          total: 1,
-          enRetard: 0,
-          alertes: [{ genre: 'export_a_faire', cle: 'export', jours: null }],
-        },
-      ],
-    })
+    // Sans aucun export ni aucune fiche, la base ne sert pas encore : rien à rappeler.
+    expect(journee.alertes).toEqual({ ok: true, donnees: [] })
+    expect(journee.dernierExport).toEqual({ jours: null })
     expect(journee.nouveautes).toEqual({ ok: true, donnees: { lignes: [], total: 0 } })
     // Les biens à proposer (étape 2.7), calculés par la base.
     expect(journee.rapprochements).toEqual({ ok: true, donnees: { groupes: [], total: 0 } })
@@ -90,6 +80,8 @@ describe('lireJournee', () => {
     expect(journee.alertes.ok && journee.alertes.donnees.map((g) => g.cle)).not.toContain(
       'export_a_faire',
     )
+    // La ligne calme du pied de page, elle, le dit toujours.
+    expect(journee.dernierExport).toEqual({ jours: 2 })
   })
 
   it('rappelle d’exporter quand le dernier export a 7 jours', async () => {
@@ -103,6 +95,34 @@ describe('lireJournee', () => {
       ? journee.alertes.donnees.find((g) => g.cle === 'export_a_faire')
       : undefined
     expect(groupe?.alertes).toEqual([{ genre: 'export_a_faire', cle: 'export', jours: 7 }])
+  })
+
+  it('rappelle d’exporter, sans export, une fois la base utilisée depuis 7 jours', async () => {
+    const { client, appels } = fauxClient({
+      data: [{ ...DATES, created_at: '2026-11-09T09:00:00Z' }],
+      error: null,
+      count: 0,
+    })
+    const journee = await lireJournee(client, '2026-11-17')
+    const groupe = journee.alertes.ok
+      ? journee.alertes.donnees.find((g) => g.cle === 'export_a_faire')
+      : undefined
+    expect(groupe?.alertes).toEqual([{ genre: 'export_a_faire', cle: 'export', jours: null }])
+    // La première fiche créée, archivées comprises.
+    expect(appels).toContainEqual(['order', 'created_at', { ascending: true }])
+  })
+
+  it('ne rappelle pas d’exporter une base utilisée depuis moins de 7 jours', async () => {
+    const { client } = fauxClient({
+      data: [{ ...DATES, created_at: '2026-11-12T09:00:00Z' }],
+      error: null,
+      count: 0,
+    })
+    const journee = await lireJournee(client, '2026-11-17')
+    expect(journee.alertes.ok && journee.alertes.donnees.map((g) => g.cle)).not.toContain(
+      'export_a_faire',
+    )
+    expect(journee.dernierExport).toEqual({ jours: null })
   })
 
   it('compte les tâches faites depuis minuit, heure de Paris, sans lire de ligne', async () => {
@@ -133,5 +153,6 @@ describe('lireJournee', () => {
     expect(journee.rapprochements.ok).toBe(false)
     expect(journee.faitesDuJour.ok).toBe(false)
     expect(journee.nomAffiche).toBe('')
+    expect(journee.dernierExport).toBeNull()
   })
 })

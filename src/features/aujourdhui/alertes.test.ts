@@ -4,8 +4,14 @@ import { mandatEssai } from '../mandats/mandat-essai'
 import {
   alerteEnRetard,
   alertesMontrees,
-  compterAlertesEnRetard,
+  alerteUrgente,
+  compterAlertesUrgentes,
+  enTeteAlertes,
+  exportDansAlertes,
   groupeDe,
+  ligneExport,
+  niveauAlerte,
+  niveauxAlertes,
   hierarchiser,
   joursAvantEcheance,
   pastilleAlertes,
@@ -190,7 +196,7 @@ describe('hierarchiser', () => {
     expect(groupes[1]?.alertes.map((alerte) => alerte.cle)).toEqual(['vente-v3', 'retractation-m5'])
     expect(groupes[2]?.alertes.map((alerte) => alerte.cle)).toEqual(['vente-v2', 'vente-v1'])
     expect(groupes[0]?.enRetard).toBe(1)
-    expect(compterAlertesEnRetard(groupes)).toBe(3)
+    expect(compterAlertesUrgentes(groupes)).toBe(3)
   })
 
   it('retire les alertes traitées ou reportées, et le groupe vidé', () => {
@@ -333,7 +339,101 @@ describe('pastilleAlertes', () => {
   it('compte les alertes en retard, jusqu’à 9+', () => {
     expect(pastilleAlertes(0)).toBeNull()
     expect(pastilleAlertes(null)).toBeNull()
-    expect(pastilleAlertes(1)).toEqual({ texte: '1', annonce: '1 alerte en retard' })
-    expect(pastilleAlertes(12)).toEqual({ texte: '9+', annonce: '12 alertes en retard' })
+    expect(pastilleAlertes(1)).toEqual({ texte: '1', annonce: '1 alerte urgente' })
+    expect(pastilleAlertes(12)).toEqual({ texte: '9+', annonce: '12 alertes urgentes' })
+  })
+})
+
+describe('niveaux des alertes (étape G.4)', () => {
+  it('rend urgente une alerte dont l’échéance est dépassée, jamais la sauvegarde', () => {
+    expect(niveauAlerte(mandatAEcheance('m', -2), AUJOURDHUI)).toBe('urgente')
+    expect(niveauAlerte(vente('v', 'acte', 3), AUJOURDHUI)).toBe('a_surveiller')
+    expect(niveauAlerte(sansAction('c'), AUJOURDHUI)).toBe('a_surveiller')
+    // 20 jours sans export : l'échéance est dépassée, mais la sauvegarde reste calme.
+    expect(alerteEnRetard(exportAFaire(20), AUJOURDHUI)).toBe(true)
+    expect(alerteUrgente(exportAFaire(20), AUJOURDHUI)).toBe(false)
+  })
+
+  it('partage les groupes en urgentes puis à surveiller, au même compte que la pastille', () => {
+    const groupes = hierarchiser(
+      [
+        exportAFaire(20),
+        mandatAEcheance('m1', -2),
+        mandatAEcheance('m2', 20),
+        vente('v1', 'acte', -1),
+        sansAction('c1'),
+        projet('p1', '2026-11-28'),
+      ],
+      { contact_sans_action: 4 },
+      new Set(),
+      AUJOURDHUI,
+    )
+    const niveaux = niveauxAlertes(groupes, AUJOURDHUI)
+    expect(niveaux.urgentes.map((groupe) => groupe.cle)).toEqual([
+      'mandat_echeance',
+      'echeance_vente',
+    ])
+    expect(niveaux.urgentes[0]?.alertes.map((alerte) => alerte.cle)).toEqual([
+      'echeance_premier-m1',
+    ])
+    expect(niveaux.aSurveiller.map((groupe) => groupe.cle)).toEqual([
+      // 20 jours sans export : la plus pressante de celles à surveiller.
+      'export_a_faire',
+      'mandat_echeance',
+      'projet_sans_activite',
+      'contact_sans_action',
+    ])
+    expect(niveaux.nombreUrgentes).toBe(2)
+    // Un mandat, un projet, la sauvegarde et quatre contacts.
+    expect(niveaux.nombreASurveiller).toBe(7)
+    // La pastille de la navigation et le nombre « urgentes » du bloc sont égaux.
+    expect(compterAlertesUrgentes(groupes)).toBe(niveaux.nombreUrgentes)
+    expect(pastilleAlertes(compterAlertesUrgentes(groupes))?.texte).toBe('2')
+  })
+
+  it('compte à surveiller les alertes non lues d’un groupe', () => {
+    const groupes = hierarchiser(
+      [mandatAEcheance('m1', -2)],
+      { mandat_echeance: 5 },
+      new Set(),
+      AUJOURDHUI,
+    )
+    const niveaux = niveauxAlertes(groupes, AUJOURDHUI)
+    expect(niveaux.nombreUrgentes).toBe(1)
+    expect(niveaux.aSurveiller[0]).toMatchObject({ total: 4, alertes: [], enRetard: 0 })
+  })
+
+  it('dit l’en-tête du bloc en deux nombres, sans un nombre à zéro', () => {
+    expect(enTeteAlertes({ nombreUrgentes: 2, nombreASurveiller: 7 })).toEqual([
+      { texte: '2 urgentes', urgent: true },
+      { texte: '7 à surveiller', urgent: false },
+    ])
+    expect(enTeteAlertes({ nombreUrgentes: 1, nombreASurveiller: 0 })).toEqual([
+      { texte: '1 urgente', urgent: true },
+    ])
+    expect(enTeteAlertes({ nombreUrgentes: 0, nombreASurveiller: 3 })).toEqual([
+      { texte: '3 à surveiller', urgent: false },
+    ])
+  })
+})
+
+describe('sauvegarde : alerte et ligne de pied de page (étape G.4)', () => {
+  it('ne rappelle l’export qu’après 7 jours', () => {
+    expect(exportDansAlertes(0, 30)).toBe(false)
+    expect(exportDansAlertes(6, 30)).toBe(false)
+    expect(exportDansAlertes(7, 30)).toBe(true)
+  })
+
+  it('sans aucun export, attend que la base serve depuis 7 jours', () => {
+    expect(exportDansAlertes(null, null)).toBe(false)
+    expect(exportDansAlertes(null, 6)).toBe(false)
+    expect(exportDansAlertes(null, 7)).toBe(true)
+  })
+
+  it('dit la date du dernier export en une ligne calme', () => {
+    expect(ligneExport(0)).toBe("Dernier export de vos données : aujourd'hui")
+    expect(ligneExport(1)).toBe('Dernier export de vos données : hier')
+    expect(ligneExport(3)).toBe('Dernier export de vos données : il y a 3 jours')
+    expect(ligneExport(null)).toBe('Aucun export de vos données pour l’instant')
   })
 })

@@ -21,9 +21,10 @@ type Props = {
   auSurvol?: boolean
   /**
    * Montre « Reporter » : devant la rangée, ou à côté de l'horloge repliée, à partir de la
-   * tablette.
+   * tablette (`true`) ou de l'ordinateur seulement (`'ordinateur'`, alertes de l'écran
+   * Aujourd'hui, étape G.4).
    */
-  avecLibelle?: boolean
+  avecLibelle?: boolean | 'ordinateur'
   /**
    * Forme repliée (étape E.3) : un seul bouton horloge, qui ouvre les reports dans une feuille
    * montant du bas sur téléphone, dans un petit menu près du bouton ailleurs.
@@ -115,6 +116,8 @@ function ReportsReplies({
   const feuille = useTailleEcran() === 'telephone'
   const { ouvert, basculer, fermer, bouton, menu, style, surTouche } = useMenuFlottant(!feuille)
   const libelle = `Reporter « ${titre} »`
+  const nomme = avecLibelle !== false
+  const des = avecLibelle === 'ordinateur' ? 'lg' : 'md'
 
   /** Ferme le menu (le clavier revient au bouton), puis fait le geste choisi. */
   function choisir(geste: () => void) {
@@ -172,12 +175,20 @@ function ReportsReplies({
         aria-controls={ouvert ? id : undefined}
         title="Reporter"
         className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${
-          avecLibelle ? 'md:rounded-lg md:px-3 md:ring-1 md:ring-bord-fort/40 md:ring-inset' : ''
+          !nomme
+            ? ''
+            : des === 'lg'
+              ? 'lg:rounded-lg lg:px-3 lg:ring-1 lg:ring-bord-fort/40 lg:ring-inset'
+              : 'md:rounded-lg md:px-3 md:ring-1 md:ring-bord-fort/40 md:ring-inset'
         } ${ouvert ? 'bg-creux text-encre' : ''}`}
       >
         <Icone nom="horloge" className="size-5" />
-        {avecLibelle && (
-          <span className="hidden text-sm font-semibold text-encre md:inline">Reporter</span>
+        {nomme && (
+          <span
+            className={`hidden text-sm font-semibold text-encre ${des === 'lg' ? 'lg:inline' : 'md:inline'}`}
+          >
+            Reporter
+          </span>
         )}
       </button>
       {ouvert &&
