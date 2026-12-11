@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { bienEssai } from './bien-essai'
-import { ligneBien, prixDeListe, typeCourt, typeEtSurface } from './liste-biens'
+import {
+  cheminVueBiens,
+  ligneBien,
+  prixDeListe,
+  typeCourt,
+  typeEtSurface,
+  vueBiensLue,
+} from './liste-biens'
 
 // Le séparateur de milliers français est une espace insécable : on la ramène à une espace.
 const lisible = (texte: string) => texte.replace(/\s/g, ' ')
@@ -87,5 +94,18 @@ describe('ligne d’un bien', () => {
   it('n’a pas de troisième ligne sans commune', () => {
     expect(ligneBien(bienEssai()).commune).toBeNull()
     expect(ligneBien(bienEssai({ ville: 'Villefictive' })).commune).toBe('Villefictive')
+  })
+})
+
+describe('vues de la page Biens', () => {
+  it('lit la vue dans l’adresse, « Biens » par défaut', () => {
+    expect(vueBiensLue('mandats')).toBe('mandats')
+    expect(vueBiensLue(null)).toBe('biens')
+    expect(vueBiensLue('autre')).toBe('biens')
+  })
+
+  it('donne l’adresse de chaque vue', () => {
+    expect(cheminVueBiens('mandats')).toBe('/biens?vue=mandats')
+    expect(cheminVueBiens('biens')).toBe('/biens')
   })
 })

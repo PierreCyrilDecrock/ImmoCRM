@@ -117,7 +117,11 @@ export default function ProprietairesBien({
     onChangement()
   }
 
-  const remarque = remarqueQuotesParts(proprietaires.map((p) => p.lien.quote_part))
+  // La quote-part n'a de sens qu'à plusieurs propriétaires : seul, il possède tout.
+  const plusieurs = proprietaires.length > 1
+  const remarque = plusieurs
+    ? remarqueQuotesParts(proprietaires.map((p) => p.lien.quote_part))
+    : null
 
   return (
     <Carte titre="Propriétaires">
@@ -140,15 +144,16 @@ export default function ProprietairesBien({
                   <span className="text-sm text-encre-douce"> (fiche archivée)</span>
                 )}
               </span>
-              {lectureSeule ? (
+              {!plusieurs ? null : lectureSeule ? (
                 lien.quote_part !== null && (
                   <span className="text-sm text-encre-douce">
                     {formaterQuotePart(lien.quote_part)}
                   </span>
                 )
               ) : (
+                // En gris : un réglage, pas un lien (revue de design n° 3, proposition 5).
                 <Bouton
-                  variante="discret"
+                  variante="sobre"
                   aria-label={`Quote-part ${deNom(nomComplet(contact))}`}
                   onClick={() => choisir(contact)}
                 >

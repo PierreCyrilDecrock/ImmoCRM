@@ -3,6 +3,7 @@ import type { Ligne } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
 import { libelleInteretVisite, libelleSuiteVisite } from '../activites/activites'
 import { analyserTelephone } from '../contacts/telephone'
+import { diffusionBloquee, type Mandat, type RepereMandat } from './regles-mandat'
 
 /**
  * Suivi du vendeur pendant le mandat (étape 2.2) : échéances à 30 et 15 jours, compte rendu
@@ -118,6 +119,91 @@ export function quandCompteRendu(etat: EtatCompteRendu): string {
 /** Le titre de la carte : « … à envoyer aujourd’hui » ou « … en retard de 3 j ». */
 export function titreCompteRenduDu(etat: EtatCompteRendu): string {
   return etat.genre === 'en_retard' ? `en retard de ${etat.jours} j` : 'à envoyer aujourd’hui'
+}
+
+/**
+ * La couleur de l'état du compte rendu : ambre quand il est dû aujourd'hui, rouge en retard,
+ * gris sinon (règle 16).
+ */
+export function tonCompteRendu(etat: EtatCompteRendu): RepereMandat['ton'] {
+  if (etat.genre === 'du') return 'alerte'
+  if (etat.genre === 'en_retard') return 'danger'
+  return 'neutre'
+}
+
+/**
+ * Le compte rendu, tel que la liste des mandats le signale : « Compte rendu auj. » quand il
+ * est dû, « Compte rendu, 3 j de retard » en retard ; rien sinon.
+ */
+export function gesteCompteRendu(etat: EtatCompteRendu): RepereMandat | null {
+  if (etat.genre === 'du') {
+    return {
+      texte: 'Compte rendu auj.',
+      annonce: 'Compte rendu au vendeur à envoyer aujourd’hui',
+      ton: 'alerte',
+    }
+  }
+  if (etat.genre === 'en_retard') {
+    return {
+      texte: `Compte rendu, ${etat.jours} j de retard`,
+      annonce: `Compte rendu au vendeur en retard de ${accorder(etat.jours, 'jour')}`,
+      ton: 'danger',
+    }
+  }
+  return null
+}
+
+/** Ce qu'il faut savoir d'un mandat en cours pour dire ce qui demande un geste. */
+export type SuiviMandat = {
+  mandat: Pick<
+    Mandat,
+    'hors_etablissement' | 'demande_expresse' | 'date_signature' | 'etat' | 'archived_at'
+  >
+  compteRendu: EtatCompteRendu
+  /** L'avancement de la checklist de mise en vente ; `null` s'il n'est pas connu. */
+  miseEnVente: { faites: number; total: number } | null
+  /** L'étape de la vente en cours sur ce mandat (`compromis`…) ; `null` sans vente. */
+  etapeVente: string | null
+}
+
+/** Les étapes d'une vente où le bien est sous compromis (signé, acte pas encore passé). */
+const ETAPES_SOUS_COMPROMIS = ['compromis', 'financement', 'acte']
+
+/**
+ * La troisième ligne d'un mandat dans la liste : seulement ce qui demande un geste (règle 11),
+ * le plus pressant d'abord. Le compte rendu dû ou en retard ; la diffusion bloquée par la
+ * rétractation ; une vente en cours (« Sous compromis », « Offre acceptée ») ; sinon une mise
+ * en vente pas finie (« Mise en vente 0/6 »). Rien quand tout suit son cours.
+ */
+export function gestesMandat(suivi: SuiviMandat, aujourdhui: string): RepereMandat[] {
+  const gestes: RepereMandat[] = []
+  const compteRendu = gesteCompteRendu(suivi.compteRendu)
+  if (compteRendu !== null) gestes.push(compteRendu)
+  if (diffusionBloquee(suivi.mandat, aujourdhui)) {
+    gestes.push({
+      texte: 'Diffusion bloquée',
+      annonce: 'Diffusion bloquée pendant la rétractation du vendeur',
+      ton: 'alerte',
+    })
+  }
+  if (suivi.etapeVente !== null && ETAPES_SOUS_COMPROMIS.includes(suivi.etapeVente)) {
+    gestes.push({ texte: 'Sous compromis', annonce: 'Sous compromis', ton: 'neutre' })
+  } else if (suivi.etapeVente === 'offre_acceptee') {
+    gestes.push({ texte: 'Offre acceptée', annonce: 'Offre acceptée', ton: 'neutre' })
+  } else if (
+    suivi.etapeVente === null &&
+    suivi.miseEnVente !== null &&
+    suivi.miseEnVente.total > 0 &&
+    suivi.miseEnVente.faites < suivi.miseEnVente.total
+  ) {
+    const { faites, total } = suivi.miseEnVente
+    gestes.push({
+      texte: `Mise en vente ${faites}/${total}`,
+      annonce: `Mise en vente : ${faites} sur ${total}`,
+      ton: 'neutre',
+    })
+  }
+  return gestes
 }
 
 /**

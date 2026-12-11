@@ -55,6 +55,7 @@ import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursBien, type CompteursBien } from '../features/liens/compteurs-fiche'
 import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
 import CarteMandat from '../features/mandats/CarteMandat'
+import CarteMandatProfil from '../features/mandats/CarteMandatProfil'
 import { useMandatsLies } from '../features/mandats/mandats-lies'
 import SectionProjetsVendeurs from '../features/projets/SectionProjetsVendeurs'
 import ConsignerEchange from '../features/saisie/ConsignerEchange'
@@ -141,7 +142,8 @@ export default function FicheBien() {
   const [cartes] = useState(() => cartesDeLAppareil(navigator.userAgent))
   const toutRelire = () => setVersion((v) => v + 1)
   useConsultation(etat.phase === 'pret' ? ficheDeBien(etat.bien) : null)
-  // Le mandat du bien : bandeau « Diffusion bloquée » et carte dans l'onglet Projets.
+  // Le mandat du bien : bandeau « Diffusion bloquée », carte du profil (mandat en cours) et
+  // carte de l'onglet Acquéreurs (avec l'historique des mandats).
   const mandats = useMandatsLies({ bienId: id }, version)
   const aujourdhui = dateDuJour()
 
@@ -449,6 +451,10 @@ export default function FicheBien() {
       lectureSeule={archive}
     />
   )
+  // Le mandat en cours, dans le profil (proposition 5) ; rien sans mandat actif.
+  const carteMandat = mandats.phase === 'pret' && mandats.actif !== null && (
+    <CarteMandatProfil mandat={mandats.actif} aujourdhui={aujourdhui} version={version} />
+  )
   const ligneDates = <p className="text-sm text-encre-douce">{ligneDatesFiche(bien, aujourdhui)}</p>
 
   function contenuOnglet(choisi: OngletBien): ReactNode {
@@ -653,6 +659,7 @@ export default function FicheBien() {
                 href={itineraire}
               />
             </div>
+            {carteMandat}
             {proprietairesCarte}
             {prochaineTache}
             <div className="flex flex-col gap-2">
@@ -696,6 +703,7 @@ export default function FicheBien() {
     >
       {message}
       {prochaineTache}
+      {carteMandat}
       {taille === 'tablette' && (
         <div className="flex gap-2">
           <LienAction

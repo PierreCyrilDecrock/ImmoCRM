@@ -16,6 +16,8 @@ type Props = {
   aujourdhui: string
   /** Change quand le mandat change : la checklist est relue. */
   cle: string
+  /** Sans la ligne « Prochaine étape » (carte du mandat dans le profil d'un bien). */
+  sansProchaine?: boolean
 }
 
 /**
@@ -23,7 +25,12 @@ type Props = {
  * projet de vente : « Mise en vente : 3 sur 6 », la barre, et la prochaine ligne à faire. La
  * checklist elle-même se coche sur la fiche du mandat.
  */
-export default function AvancementMiseEnVente({ mandatId, aujourdhui, cle }: Props) {
+export default function AvancementMiseEnVente({
+  mandatId,
+  aujourdhui,
+  cle,
+  sansProchaine = false,
+}: Props) {
   const [lignes, setLignes] = useState<LigneChecklist[] | null | 'erreur'>(null)
 
   useEffect(() => {
@@ -59,7 +66,7 @@ export default function AvancementMiseEnVente({ mandatId, aujourdhui, cle }: Pro
         faites={avancement.faites}
         total={avancement.total}
       />
-      {prochaine !== undefined && (
+      {!sansProchaine && prochaine !== undefined && (
         <p
           className={`text-sm ${etatLigne(prochaine, aujourdhui) === 'en_retard' ? 'text-alerte' : 'text-encre-douce'}`}
         >

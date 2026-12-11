@@ -38,8 +38,8 @@ export default function Plus() {
           icone="document"
           titre="Mandats"
           detailSurDeuxLignes
-          detail="Mandats en cours, leur date de fin et leurs avenants ; mandats terminés"
-          vers="/plus/mandats"
+          detail="Désormais dans Biens : mandats en cours, leur date de fin ; mandats terminés"
+          vers="/biens?vue=mandats"
         />
         <LigneListe
           icone="palette"

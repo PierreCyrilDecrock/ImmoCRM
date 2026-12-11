@@ -1,35 +1,35 @@
 import { useEffect, useState } from 'react'
-import EtatChargement from '../components/EtatChargement'
-import EtatVide from '../components/EtatVide'
-import Etiquette from '../components/Etiquette'
-import LigneListe from '../components/LigneListe'
-import Liste from '../components/Liste'
-import Message from '../components/Message'
-import Onglets from '../components/Onglets'
-import Page from '../components/Page'
-import SuiteListe from '../components/SuiteListe'
-import { nomComplet } from '../features/contacts/contacts'
+import EtatChargement from '../../components/EtatChargement'
+import EtatVide from '../../components/EtatVide'
+import LigneListe from '../../components/LigneListe'
+import Liste from '../../components/Liste'
+import Message from '../../components/Message'
+import Onglets from '../../components/Onglets'
+import SuiteListe from '../../components/SuiteListe'
+import { dateDuJour } from '../../lib/dates'
+import { useListePaginee, type LecteurPage } from '../../lib/liste-paginee'
+import { formaterPrix } from '../../lib/nombres'
+import { exigerSupabase } from '../../lib/supabase'
+import { nomComplet } from '../contacts/contacts'
 import {
   lireMandatsActifs,
   lirePageMandatsTermines,
   MAX_MANDATS_ACTIFS,
   TAILLE_PAGE_MANDATS,
   type MandatAffiche,
-} from '../features/mandats/mandats'
+} from './mandats'
 import {
-  diffusionBloquee,
+  libelleTypeMandat,
+  pastilleJoursRestants,
   phraseFinMandat,
-  phraseJoursRestants,
-  titreMandat,
-} from '../features/mandats/regles-mandat'
-import { dateDuJour, formaterDate } from '../lib/dates'
-import { useListePaginee, type LecteurPage } from '../lib/liste-paginee'
-import { formaterPrix } from '../lib/nombres'
-import { exigerSupabase } from '../lib/supabase'
+  titreFicheMandat,
+} from './regles-mandat'
+import GestesMandat from './GestesMandat'
+import PastilleRepere from './PastilleRepere'
+import { lireSuiviMandats, type SuiviLu } from './suivi-mandats'
+import { gestesMandat } from './suivi-vendeur'
 
 type Vue = 'actifs' | 'termines'
-
-const RETOUR = { vers: '/plus', libelle: 'Plus' }
 
 type EtatActifs =
   | { phase: 'chargement' }
@@ -39,10 +39,10 @@ type EtatActifs =
 const lireTermines: LecteurPage<MandatAffiche> = (_cle, debut, compter) =>
   lirePageMandatsTermines(exigerSupabase(), { debut, compter })
 
-/** « Exclusif n° 12 · Camille Fictif · 285 000 € » */
+/** « Exclusif · Camille Fictif · 285 000 € » : le type, le vendeur et le prix. */
 function detailMandat({ mandat, contact }: MandatAffiche): string {
   return [
-    titreMandat(mandat),
+    libelleTypeMandat(mandat.type) || 'Mandat',
     contact === null ? null : nomComplet(contact),
     formaterPrix(mandat.prix_vente),
   ]
@@ -51,27 +51,40 @@ function detailMandat({ mandat, contact }: MandatAffiche): string {
 }
 
 /**
- * Page Mandats (étape 2.1) : les mandats en cours, la fin la plus proche d'abord, avec leur
- * date de fin et les jours restants ; les mandats terminés dans le second onglet. Le CRM suit
- * la vie du mandat sans le rédiger : un mandat se crée en passant un projet de vente à
+ * La vue « Mandats » de la page Biens (revue de design n° 3, proposition 8) : les mandats en
+ * cours, la fin la plus proche d'abord ; les terminés dans le second onglet. Chaque ligne :
+ * l'adresse et, à sa droite, les jours restants en pastille ; dessous, le type, le vendeur et
+ * le prix ; en troisième ligne, seulement ce qui demande un geste (règle 11). Le CRM suit la
+ * vie du mandat sans le rédiger : un mandat se crée en passant un projet de vente à
  * « Mandat signé ».
  */
-export default function Mandats() {
+export default function ListeMandats() {
   const aujourdhui = dateDuJour()
   const [vue, setVue] = useState<Vue>('actifs')
   const [actifs, setActifs] = useState<EtatActifs>({ phase: 'chargement' })
+  const [suivis, setSuivis] = useState<Map<string, SuiviLu>>(new Map())
   const termines = useListePaginee('termines', lireTermines, TAILLE_PAGE_MANDATS)
 
   useEffect(() => {
     let actif = true
-    void lireMandatsActifs(exigerSupabase()).then((resultat) => {
+    void (async () => {
+      const client = exigerSupabase()
+      const resultat = await lireMandatsActifs(client)
       if (!actif) return
-      setActifs(
-        resultat.ok
-          ? { phase: 'pret', ...resultat.donnees }
-          : { phase: 'erreur', message: resultat.erreur.message },
+      if (!resultat.ok) {
+        setActifs({ phase: 'erreur', message: resultat.erreur.message })
+        return
+      }
+      setActifs({ phase: 'pret', ...resultat.donnees })
+      // Le suivi vient ensuite : la liste s'affiche sans l'attendre. Sans lui, la troisième
+      // ligne reste vide.
+      const suivi = await lireSuiviMandats(
+        client,
+        resultat.donnees.mandats.map((affiche) => affiche.id),
+        dateDuJour(),
       )
-    })
+      if (actif && suivi.ok) setSuivis(suivi.donnees)
+    })()
     return () => {
       actif = false
     }
@@ -79,25 +92,18 @@ export default function Mandats() {
 
   function ligneActive(affiche: MandatAffiche) {
     const { mandat, bien } = affiche
-    const echu = mandat.date_fin !== null && mandat.date_fin < aujourdhui
-    const repere = diffusionBloquee(mandat, aujourdhui) ? (
-      <Etiquette genre="alerte">Diffusion bloquée</Etiquette>
-    ) : echu ? (
-      <Etiquette genre="alerte">Échu</Etiquette>
-    ) : undefined
+    const suivi = suivis.get(affiche.id)
+    const gestes = suivi === undefined ? [] : gestesMandat({ mandat, ...suivi }, aujourdhui)
     return (
       <LigneListe
         key={affiche.id}
-        icone="document"
-        titre={bien?.adresse ?? 'Bien introuvable'}
+        titre={titreFicheMandat(bien)}
         titreSurDeuxLignes
-        finTitre={repere}
+        // À droite du titre : le détail garde toute la largeur dessous (le prix se lit).
+        finTitre={<PastilleRepere repere={pastilleJoursRestants(mandat, aujourdhui)} />}
         detail={detailMandat(affiche)}
-        sousDetail={
-          mandat.date_fin === null
-            ? phraseJoursRestants(null, aujourdhui)
-            : `Fin le ${formaterDate(mandat.date_fin)} · ${phraseJoursRestants(mandat.date_fin, aujourdhui)}`
-        }
+        detailSurDeuxLignes
+        sousDetail={gestes.length === 0 ? undefined : <GestesMandat gestes={gestes} />}
         vers={`/plus/mandats/${affiche.id}`}
       />
     )
@@ -151,8 +157,7 @@ export default function Mandats() {
           {termines.lignes.map((affiche) => (
             <LigneListe
               key={affiche.id}
-              icone="document"
-              titre={affiche.bien?.adresse ?? 'Bien introuvable'}
+              titre={titreFicheMandat(affiche.bien)}
               titreSurDeuxLignes
               detail={detailMandat(affiche)}
               sousDetail={phraseFinMandat(affiche.mandat, aujourdhui)}
@@ -171,19 +176,18 @@ export default function Mandats() {
   }
 
   return (
-    <Page titre="Mandats" retour={RETOUR}>
-      <div className="md:max-w-sm">
-        <Onglets
-          libelle="Mandats"
-          options={[
-            { valeur: 'actifs', libelle: 'En cours' },
-            { valeur: 'termines', libelle: 'Terminés' },
-          ]}
-          valeur={vue}
-          onChange={setVue}
-        />
-      </div>
+    <>
+      <Onglets
+        libelle="Mandats en cours ou terminés"
+        forme="pastilles"
+        options={[
+          { valeur: 'actifs', libelle: 'En cours' },
+          { valeur: 'termines', libelle: 'Terminés' },
+        ]}
+        valeur={vue}
+        onChange={setVue}
+      />
       {vue === 'actifs' ? contenuActifs() : contenuTermines()}
-    </Page>
+    </>
   )
 }
