@@ -4,6 +4,8 @@ Deuxième revue de l'interface, faite une fois la phase E terminée (les 19 corr
 
 Les captures « avant » et les maquettes « après » sont dans l'artefact « Revue d'interface ImmoCRM n° 2 » (privé). Si une session a besoin de les voir, collez-lui son lien.
 
+Une [troisième revue](revue-design-3.md), faite le 11 décembre 2026 à la livraison de la version 2, ajoute 16 propositions (phase G) et les règles 13 à 17.
+
 ## Comment la revue a été faite
 
 L'application a été lancée en local sur un faux serveur qui rejoue des données fictives (12 contacts, 7 biens, 11 projets, 13 tâches), l'heure figée au mardi 24 novembre 2026 à 10 h 20. Treize écrans ont été capturés au téléphone (390 px), à la tablette (820 px) et à l'ordinateur (1440 px), en clair et en sombre, puis relus un par un.

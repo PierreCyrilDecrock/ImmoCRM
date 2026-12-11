@@ -1,6 +1,6 @@
 # ImmoCRM — Plan de développement
 
-Ce plan découpe la construction d'ImmoCRM en 66 étapes, de la fondation technique à la version 4 : les 45 étapes d'origine, plus 8 étapes d'interface (phase D) ajoutées le 21 novembre 2026, 7 étapes de corrections de design (phase E) ajoutées le 23 novembre 2026 et 6 étapes de corrections de design n° 2 (phase F) ajoutées le 24 novembre 2026, toutes à faire entre la version 1 et la version 2. Il s'appuie sur le [document de cadrage](cadrage.md), qui reste la référence fonctionnelle.
+Ce plan découpe la construction d'ImmoCRM en 73 étapes, de la fondation technique à la version 4 : les 45 étapes d'origine, plus 8 étapes d'interface (phase D) ajoutées le 21 novembre 2026, 7 étapes de corrections de design (phase E) ajoutées le 23 novembre 2026 et 6 étapes de corrections de design n° 2 (phase F) ajoutées le 24 novembre 2026, toutes à faire entre la version 1 et la version 2, et 7 étapes de corrections de design n° 3 (phase G) ajoutées le 11 décembre 2026, à faire entre la version 2 et la version 3. Il s'appuie sur le [document de cadrage](cadrage.md), qui reste la référence fonctionnelle.
 
 ## Mode d'emploi
 
@@ -42,6 +42,7 @@ Ces choix découlent de l'architecture du cadrage (site statique sur GitHub Page
 | Interface — corrections de design | Alléger les écrans, lever les contradictions, une action principale par écran | E.1 à E.7, avant la recette D.8 |
 | Interface — corrections de design n° 2 | Montrer ce qui sert à décider, dire les absences calmement, plus aucun doublon | F.1 à F.6, avant la recette D.8 |
 | Version 2 — Les dossiers | Sécuriser mandats et ventes | 2.1 à 2.11 |
+| Interface — corrections de design n° 3 | Rendre lisibles mandats, ventes et automatisations : chaque échéance une fois, au bon endroit, avec son geste | G.1 à G.7, après la version 2 et avant la version 3 |
 | Version 3 — Le pilotage | Décider avec des chiffres | 3.1 à 3.8 |
 | Version 4 — Le confort | Gagner du temps | 4.1 à 4.7 |
 
@@ -1564,9 +1565,230 @@ Aucune nouvelle fonction.
 - Critère du cadrage à suivre ensuite : aucune échéance manquée sur un trimestre.
 
 ÉTAPE SUIVANTE
-3.1 : objectifs et calcul de l'effort nécessaire, début de la version 3.
+G.1 : première étape des corrections de design n° 3 (docs/revue-design-3.md), avant la version 3.
 
 Applique la procédure de fin d'étape et marque la version 2 comme livrée.
+```
+
+---
+
+# Interface — corrections de design n° 3
+
+Une troisième revue de design, faite le 11 décembre 2026 le jour de la livraison de la version 2, a relevé 16 propositions : les écrans de la version 2 (mandats, ventes, automatisations, compte rendu au vendeur, alertes) n'ont pas encore la lisibilité du reste ; leurs échéances se cachent, se répètent ou se coupent, et des signes s'affichent sans leur mot. Elles sont décrites une à une, avec cinq nouvelles règles (13 à 17), dans [docs/revue-design-3.md](revue-design-3.md). Les sept étapes qui suivent les réalisent, **après la version 2 et avant la version 3** ; la dernière vérifie la phase entière.
+
+Comme les phases D, E et F, elles ne changent pas le périmètre du cadrage : aucune nouvelle donnée, aucune migration attendue (si une étape en avait besoin, elle le dit dans sa pull request avant de l'écrire). Elles déplacent, regroupent ou allègent ; elles ne retirent aucune fonction. Les captures « avant » et les maquettes « après » sont dans l'artefact « Revue d'interface ImmoCRM n° 3 » : si une session a besoin de les voir, collez-lui son lien.
+
+## Étape G.1 — Fiche mandat : un titre en mots, l'échéance devant
+
+```text
+Lis CLAUDE.md, docs/revue-design-3.md (règles 13 à 17, propositions 1, 2 et 13), docs/revue-design-2.md et docs/revue-design.md (règles 1 à 12), docs/design.md (« Structure », « Fiches », « Actions et saisie ») et docs/avancement.md avant de commencer.
+
+ÉTAPE EN COURS — G.1 Fiche mandat : un titre en mots, l'échéance devant
+Au téléphone, le titre de la fiche mandat (« Exclusif n° SIMUL-011-A269 ») se casse en cinq lignes, et le compte rendu au vendeur dû aujourd'hui ne se lit qu'en gris, tout en bas.
+- En-tête (proposition 1, règle 13) :
+  - l'adresse du bien en titre, sur deux lignes au plus ; au-dessus, la pastille d'état et « Mandat exclusif · fin le 27 janv. » ; dessous, en gris, « N° … · vendeur · prix » ;
+  - au téléphone, les boutons (Compte rendu, Modifier, « … ») passent sous le titre, sur une ligne ; sur ordinateur, ils restent à droite ;
+  - tuiles à libellés courts, jamais coupés : « Restent 47 j », « Visites 1 », « Compte rendu ».
+- Compte rendu dû (proposition 2, règle 15) :
+  - dû aujourd'hui ou en retard : une carte ambre sous l'en-tête (« à envoyer aujourd'hui », ou « en retard de 3 j » en rouge), avec la période, les visites et les demandes reprises, « Préparer le compte rendu » (bleu) et « Reporter » ; la tuile passe en ambre ; le bouton « Compte rendu » de l'en-tête redevient blanc tant que la carte est là (règle 2) ;
+  - le bloc « Comptes rendus au vendeur » dit « Aujourd'hui », « Dans 4 jours » ou « En retard de 3 j » plutôt que la date seule ;
+  - sans échéance proche, rien ne change.
+- Checklist de mise en vente (proposition 13) :
+  - la case ronde des tâches (CaseTache), cocher clôt la tâche comme aujourd'hui ;
+  - lignes rangées par échéance, délai relatif à droite (« dans 3 j » ; ambre sous 7 jours, rouge dépassé) ;
+  - le manque de mention de l'annonce se corrige d'un toucher : « L'ajouter » ouvre Réglages au bon champ ;
+  - les pièces du dossier de vente gardent leur case carrée (documents, pas tâches).
+- Titre, sous-titre, état du compte rendu (à venir, dû, en retard), ordre et délais de la checklist : fonctions pures testées (regles-mandat.ts, suivi-vendeur.ts, regles-checklist.ts).
+- Mets à jour docs/design.md (fiche Mandat, checklist), la page « Composants de l'interface » et docs/guide-utilisateur.md si le rituel du vendredi en parle.
+
+À TESTER
+- Au téléphone, ouvrir un mandat : l'adresse tient sur une ou deux lignes, les boutons sont dessous, aucune tuile n'est coupée.
+- Avec un compte rendu dû aujourd'hui (activité simulée sur le projet de test), la carte ambre est sous le titre ; « Préparer le compte rendu » ouvre la page du compte rendu.
+- Reporter le compte rendu à demain : la carte disparaît, le bloc du bas dit « Demain ».
+- La checklist est dans l'ordre des échéances, avec des cases rondes ; cocher « Photos » la fait passer en fait, et la tâche disparaît de la page Tâches.
+- Sans statut d'agent commercial dans Réglages, « L'ajouter » mène au bon champ.
+
+ÉTAPE SUIVANTE
+G.2 : le mandat sur la fiche du bien et la vue Mandats de la page Biens.
+
+Applique la procédure de fin d'étape.
+```
+
+## Étape G.2 — Biens : le mandat suit le bien
+
+```text
+Lis CLAUDE.md, docs/revue-design-3.md (règles 13 à 17, propositions 5 et 8), docs/revue-design-2.md et docs/revue-design.md (règles 1 à 12), docs/design.md (« Structure », « Listes », « Fiches ») et docs/avancement.md avant de commencer.
+
+ÉTAPE EN COURS — G.2 Biens : le mandat suit le bien
+Un bien en mandat ne dit rien de son mandat dans son profil, et les mandats sont rangés dans « Plus », avec leur délai coupé au téléphone.
+- Fiche Bien (proposition 5) :
+  - une carte « Mandat » dans le profil, sous le prix et avant les propriétaires (au téléphone, sous la prochaine tâche) : type, « N° … · fin le 27 janv. », jours restants en pastille (ambre sous 30 jours, rouge échu), « Mise en vente : 0 sur 6 », état du compte rendu au vendeur (celui de G.1), « Ouvrir le mandat › » ;
+  - sans mandat actif, rien ; la carte de l'onglet reste pour l'historique des mandats ;
+  - « Quote-part » en gris, et seulement quand le bien a plusieurs propriétaires.
+- Vue Mandats (proposition 8, règle 11) :
+  - la page Biens reçoit deux vues, « Biens » et « Mandats » (commande segmentée, dans l'adresse : #/biens?vue=mandats) ; la vue Mandats reprend la liste actuelle (fin la plus proche d'abord, onglets En cours et Terminés) ;
+  - chaque ligne : l'adresse ; dessous, type, vendeur et prix ; à droite, les jours restants en pastille, jamais coupés ; en troisième ligne, seulement ce qui demande un geste (« Compte rendu auj. », « Mise en vente 0/6 », « Sous compromis ») ;
+  - #/plus/mandats mène à la nouvelle vue ; l'entrée du menu « Plus » reste ;
+  - le « + » et « Créer » ne changent pas (un mandat se crée depuis un projet de vente, comme aujourd'hui).
+- Ce qui demande un geste sur un mandat et la pastille des jours restants : fonctions pures testées (regles-mandat.ts, suivi-vendeur.ts).
+- Mets à jour docs/design.md (fiche Bien, liste des mandats), la page « Composants de l'interface » et docs/guide-utilisateur.md (revue du vendredi : les mandats sont dans Biens).
+
+À TESTER
+- Ouvrir un bien en mandat : la carte Mandat est dans le profil, avec la fin et les jours restants ; « Ouvrir le mandat » mène à la fiche.
+- Ouvrir un bien sans mandat : pas de carte.
+- Biens → Mandats : au téléphone, aucun délai n'est coupé ; un mandat dont le compte rendu est dû porte « Compte rendu auj. ».
+- Un ancien favori #/plus/mandats ouvre la vue Mandats.
+
+ÉTAPE SUIVANTE
+G.3 : la fiche de la vente.
+
+Applique la procédure de fin d'étape.
+```
+
+## Étape G.3 — Vente : un échéancier, un bouton qui dit quand
+
+```text
+Lis CLAUDE.md, docs/revue-design-3.md (règles 13 à 17, proposition 3), docs/revue-design-2.md et docs/revue-design.md (règles 1 à 12), docs/design.md (« Fiches », BarreEtapes) et docs/avancement.md avant de commencer.
+
+ÉTAPE EN COURS — G.3 Vente : un échéancier, un bouton qui dit quand
+Sur la fiche de la vente, la fin du délai de rétractation est écrite quatre fois, et « Passer à Financement » est proposé en bleu alors que la base le refusera avant la fin du délai.
+- Un seul bloc « Échéancier » réunit « Chronologie du dossier » et « Échéancier » : étapes faites (rond vert et date), trait « Aujourd'hui », échéances à venir avec un délai relatif en pastille (ambre sous 15 jours, gris au-delà, rouge dépassé), « Ajouter une condition suspensive » en bas, mention « Délais proposés d'après les usages… » conservée (règle 4).
+- « Le dossier » ne garde que ce qui n'est pas une date : prix, honoraires, financement, notaires, notes. La ligne « Prochaine échéance » de l'en-tête disparaît.
+- Frise : « Compromis · signé le 8 déc. » (la date de l'étape franchie : offre acceptée, compromis signé, acte signé) plutôt que l'ancienneté depuis la saisie.
+- Règle 14 : tant que le délai de rétractation court, « Passer à Financement » devient un état gris non cliquable, « Financement possible le 19 déc. », avec « L'acquéreur peut se rétracter jusqu'au 18 décembre inclus. » ; même logique pour toute étape que la base refuserait faute de date atteinte. Les étapes qui demandent une information manquante gardent le comportement actuel (la fenêtre qui la demande).
+- En-tête (règle 13) : l'adresse du bien en titre ; dessous, « Vente à 210 000 € » et « vendeur → acquéreur » avec leurs noms ; dans les liens, « Projet de vente de Camille Exemple », « Projet d'achat de Noa Fictif ».
+- La date à partir de laquelle l'étape suivante est possible, le délai relatif et la fusion chronologie-échéances : fonctions pures testées (regles-transaction.ts, echeancier.ts) ; elles reprennent les mêmes règles que la base (jours fériés compris).
+- Mets à jour docs/design.md (fiche de la vente) et la page « Composants de l'interface ».
+
+À TESTER
+- Sur une vente au compromis signé il y a moins de 10 jours, la fin de rétractation n'apparaît qu'une fois ; le bouton dit « Financement possible le … » et ne se touche pas.
+- Le lendemain de la fin du délai (ou sur une vente plus ancienne), « Passer à Financement » redevient bleu et fonctionne.
+- Ajouter une condition suspensive : elle apparaît dans l'échéancier, à sa date.
+- Le titre est l'adresse ; les deux parties sont nommées sous le titre.
+
+ÉTAPE SUIVANTE
+G.4 : l'écran Aujourd'hui (nouvelles demandes, alertes, deux colonnes sur ordinateur).
+
+Applique la procédure de fin d'étape.
+```
+
+## Étape G.4 — Aujourd'hui : les demandes devant, l'urgent à part
+
+```text
+Lis CLAUDE.md, docs/revue-design-3.md (règles 13 à 17, propositions 4, 6 et 7), docs/revue-design-2.md et docs/revue-design.md (règles 1 à 12), docs/design.md (« Écran Aujourd'hui ») et docs/avancement.md avant de commencer.
+
+ÉTAPE EN COURS — G.4 Aujourd'hui : les demandes devant, l'urgent à part
+Les demandes reçues des portails arrivent au cinquième écran du téléphone ; le bloc Alertes mélange risques, dates légales et sauvegarde sous un compteur qui ne correspond pas à la pastille ; sur ordinateur, la moitié droite de l'écran est vide.
+- Nouvelles demandes (proposition 4) :
+  - un bloc « Nouvelles demandes », juste après la carte « Maintenant » et avant l'agenda, avec l'ancienneté (en rouge au-delà d'une heure) et « Appeler » ;
+  - « Biens à proposer » devient un bloc séparé, en bas, après les alertes ;
+  - les compteurs du haut ajoutent « 2 nouvelles demandes » (en premier) et « 2 alertes » (les urgentes), chacun menant à son bloc (règle 9) ; un compteur à zéro ne s'affiche pas.
+- Alertes (proposition 7) :
+  - deux niveaux : « urgentes » (le calcul de la pastille de l'entrée Aujourd'hui, mis en commun) puis « à surveiller » ; l'en-tête dit « 2 urgentes » en rouge et « 7 à surveiller » en gris ;
+  - gestes nommés sur ordinateur (« Appeler », « Reporter », « Planifier ») ; au téléphone, les ronds gardent leur dessin, avec un nom lu et le texte dans la ligne dépliée ;
+  - la sauvegarde sort du bloc : une ligne calme en pied de page (« Dernier export de vos données : il y a 3 jours · Exporter ») ; elle revient dans « à surveiller » après 7 jours sans export, ou sans aucun export une fois la base utilisée depuis 7 jours.
+- Ordinateur (proposition 6) : à partir de 1200 px, deux colonnes ; à gauche « Maintenant », agenda, « À rappeler » ; à droite trois actions, nouvelles demandes, alertes, autres tâches, biens à proposer ; compteurs sur toute la largeur ; l'ordre au clavier et pour les lecteurs d'écran suit l'ordre du téléphone. Téléphone et tablette en une colonne.
+- Compteurs, niveaux d'alerte, règle de la ligne de sauvegarde : fonctions pures testées (lecture-journee.ts, alertes.ts).
+- Mets à jour docs/design.md (« Écran Aujourd'hui »), la page « Composants de l'interface » et docs/guide-utilisateur.md (rituel du matin).
+
+À TESTER
+- Au téléphone, avec l'activité simulée, le bloc « Nouvelles demandes » est dans les deux premiers écrans ; « Appeler » appelle le bon contact.
+- La pastille de l'entrée Aujourd'hui et le nombre « urgentes » du bloc Alertes sont égaux.
+- Sur ordinateur (1440 px), les alertes urgentes se voient sans défiler.
+- Faire un export : la ligne de pied de page dit « aujourd'hui » et l'export ne figure plus dans les alertes.
+
+ÉTAPE SUIVANTE
+G.5 : la page Automatisations et le compte rendu au vendeur au téléphone.
+
+Applique la procédure de fin d'étape.
+```
+
+## Étape G.5 — Automatisations en une ligne, compte rendu en entier
+
+```text
+Lis CLAUDE.md, docs/revue-design-3.md (règles 13 à 17, propositions 9 et 14), docs/revue-design-2.md et docs/revue-design.md (règles 1 à 12), docs/design.md (« Actions et saisie ») et docs/avancement.md avant de commencer.
+
+ÉTAPE EN COURS — G.5 Automatisations en une ligne, compte rendu en entier
+La page Automatisations fait six écrans de champs ouverts avec un seul « Enregistrer » tout en bas ; au téléphone, le texte du compte rendu au vendeur est coupé dans un champ qui défile.
+- Automatisations (proposition 9) :
+  - une ligne par règle : nom, « quand → alors » en une phrase courte, interrupteur à droite (nom lu « Activer … ») ; la pastille « Active » et la case « Activer » disparaissent (règle 4) ;
+  - toucher la ligne déplie ses délais ; sous un champ, rien quand la valeur est conseillée, sinon « Modifié · conseillé 15 j » ; une pastille « Modifié » sur la ligne repliée ;
+  - une barre collée en bas apparaît dès qu'une valeur change (« 1 réglage modifié · Annuler · Enregistrer », bleu seulement alors) ; elle sert aussi au rythme des relances ; quitter la page avec une modification non enregistrée demande confirmation ;
+  - « Revenir aux réglages conseillés » reste, en bas ; le bandeau d'explication tient en une phrase.
+  - Si l'interrupteur n'existe pas parmi les composants, crée-le (src/components, 44 px de cible, clavier, contraste dans les deux thèmes) et décris-le dans docs/design.md.
+- Compte rendu au vendeur (proposition 14) :
+  - la loupe à droite du titre, comme sur les autres pages ;
+  - un champ qui grandit avec le texte (ChampTexteLong, hauteur automatique) ;
+  - au téléphone, une barre collée en bas : canal, « Copier », « Ouvrir dans Messages » (ou « Mail ») ; au retour dans l'application après l'ouverture, la barre devient « Message envoyé ? Consigner l'envoi » (bleu) ou « Pas encore » ;
+  - « Ce que le texte reprend » replié au téléphone ; sur ordinateur, la disposition actuelle reste, sans la ligne de loupe.
+- Phrase « quand → alors », écart au conseil, état de la barre : fonctions pures testées (regles.ts, comptes-rendus.ts).
+- Mets à jour docs/design.md et la page « Composants de l'interface ».
+
+À TESTER
+- Automatisations au téléphone : les règles tiennent dans un à deux écrans ; changer « Fréquence » du compte rendu à 10 : la ligne dit « Modifié », la barre apparaît ; Enregistrer, recharger : la valeur est gardée.
+- Quitter la page sans enregistrer : une confirmation est demandée.
+- Compte rendu au vendeur au téléphone : le texte se lit en entier en faisant défiler la page ; « Ouvrir dans Messages », revenir : la question « Message envoyé ? » apparaît ; « Consigner l'envoi » l'ajoute au journal.
+
+ÉTAPE SUIVANTE
+G.6 : la température, les symboles des tâches et l'historique.
+
+Applique la procédure de fin d'étape.
+```
+
+## Étape G.6 — Signes communs : température, symboles, historique
+
+```text
+Lis CLAUDE.md, docs/revue-design-3.md (règles 13 à 17, propositions 10, 11 et 12), docs/revue-design-2.md et docs/revue-design.md (règles 1 à 12), docs/design.md (« Étiquettes », « Listes », « Fiches », LigneTache, HistoriqueParJour) et docs/avancement.md avant de commencer.
+
+ÉTAPE EN COURS — G.6 Signes communs : température, symboles, historique
+« Chaud » s'affiche dans le rouge des retards ; un éclair et une boucle suivent des tâches sans dire ce qu'ils veulent dire ; l'historique d'une fiche répète la même adresse sur chaque échange.
+- Température (proposition 10, règle 16) : une jauge de trois barres en encre, suivie du mot (trois barres et mot en gras pour Chaud, deux pour Tiède, une pour Froid, mot seul en gris pour Veille), partout : liste des contacts, en-têtes de fiche, choix de la température, cartes de pipeline. Le texte lu ne change pas. Vérifie les contrastes dans les deux thèmes.
+- Symboles (proposition 12, règle 17) :
+  - l'éclair et la boucle quittent le titre et passent dans la ligne de détail avec leur mot : « ⚡ Auto · Mise en vente » (nom court de la règle), « ↻ Tous les 15 jours » (la récurrence en mots) ;
+  - dans la fenêtre d'une tâche : « Créée par la règle « … », le … », avec un lien vers Réglages → Automatisations ;
+  - partout où une tâche s'affiche : Tâches, Aujourd'hui, « À venir » et prochaine action des fiches.
+- Historique (proposition 11, règle 4) : une carte ne montre le bien (ou la personne) que s'il diffère de celui de la fiche ouverte, ou si la fiche en a plusieurs ; quand tous les échanges affichés portent sur le même, une ligne grise sous « Historique » le dit une fois (« Liés à 80 avenue du Test, sauf mention. ») ; le Journal garde toutes ses lignes.
+- Jauge, ligne de détail d'une tâche (règle et récurrence en mots), ce qu'une carte d'historique montre : fonctions pures testées (ligne-tache.ts, recurrence.ts, historique.ts, regles.ts).
+- Mets à jour docs/design.md (température, LigneTache, HistoriqueParJour) et la page « Composants de l'interface ».
+
+À TESTER
+- Liste des contacts : plus aucun rouge à côté de « Chaud » ; le rouge ne reste que sur les retards.
+- Une tâche de mise en vente porte « Auto · Mise en vente » ; sa fenêtre dit quelle règle l'a créée et mène à la page Automatisations.
+- Une tâche récurrente porte « Tous les 15 jours ».
+- Fiche d'un vendeur qui n'a qu'un bien : l'adresse n'est plus sur chaque carte ; un échange sur un autre bien la montre.
+
+ÉTAPE SUIVANTE
+G.7 : les repères de A à Z, le chargement en silhouettes, et la vérification de la phase G.
+
+Applique la procédure de fin d'étape.
+```
+
+## Étape G.7 — Contacts de A à Z, chargement en silhouettes, vérification de la phase
+
+```text
+Lis CLAUDE.md, docs/revue-design-3.md (règles 13 à 17, propositions 15 et 16, et toutes les autres pour la vérification), docs/revue-design-2.md et docs/revue-design.md (règles 1 à 12), docs/design.md (« Listes », « Structure ») et docs/avancement.md avant de commencer.
+
+ÉTAPE EN COURS — G.7 Contacts de A à Z, chargement en silhouettes, vérification de la phase
+- Contacts (proposition 15) :
+  - dans l'ordre alphabétique, une lettre au-dessus de chaque groupe (première lettre du nom, sans accent), collée en haut pendant le défilement ;
+  - au téléphone et à la tablette, sur le bord droit, l'index des lettres présentes, à toucher ou à glisser du pouce, avec un nom lu ; toucher une lettre pas encore lue charge la suite jusqu'à elle ;
+  - avec un autre tri ou un filtre, pas de lettres.
+- Chargement (proposition 16) :
+  - le titre d'une fiche est repris de la ligne touchée (adresse, nom), passé avec la navigation ; sans lui, le titre générique reste ;
+  - les blocs prennent leur place en silhouettes grises à la taille du contenu attendu, sans animation si l'appareil demande moins de mouvement ; le texte lu reste « Chargement… ».
+- Groupes par lettre, titre transmis : fonctions pures testées (liste-contacts.ts, navigation.ts).
+- Vérification de la phase G, comme la recette D.8 : parcours au navigateur automatisé, au téléphone (390 px), à la tablette (820 px) et à l'ordinateur (1440 px), en clair et en sombre, avec « Simuler une activité » ; chaque proposition 1 à 16 et chaque règle 13 à 17 cochée ; pas de défilement de côté, aucun texte sous le contraste requis, aucune cible sous 44 px, aucune erreur dans la console. Corrige les écarts.
+- C'est la dernière étape de la phase G : mets à jour docs/revue-design-3.md si une proposition a été adaptée en chemin (« Adapté »), ajoute à docs/design.md la section « Corrections de design n° 3 (phase G) » avec les règles 13 à 17, et note dans docs/avancement.md que la phase est terminée.
+
+À TESTER
+- Contacts au téléphone : les lettres restent collées en haut en défilant ; toucher « M » dans l'index descend aux noms en M.
+- Sur un réseau lent (mode avion puis réseau, ou réseau lent dans le navigateur), ouvrir un mandat depuis la liste : l'adresse s'affiche tout de suite, le reste se dessine à sa place.
+- Reprendre au téléphone les cinq propositions « D'abord » de la revue n° 3 et vérifier chacune.
+
+ÉTAPE SUIVANTE
+3.1 : objectifs et calcul de l'effort nécessaire, début de la version 3.
+
+Applique la procédure de fin d'étape et marque la phase G comme terminée.
 ```
 
 ---
@@ -1944,21 +2166,21 @@ Applique la procédure de fin d'étape et marque la version 4 comme livrée.
 
 | Section du cadrage | Étapes qui la réalisent |
 | --- | --- |
-| Écran « Aujourd'hui » | 1.11, D.3, D.4, E.1, E.2, 2.10, 3.2 |
+| Écran « Aujourd'hui » | 1.11, D.3, D.4, E.1, E.2, F.2, 2.10, G.4, 3.2 |
 | Aucun contact sans prochaine action | 1.8, 2.6, 3.4 |
-| Contacts | 1.1, 1.2, 1.3, D.5, E.5, E.6 |
-| Biens de tous types | 1.4, 1.5, D.7, E.5 |
-| Tâches et agenda | 1.6, D.1, E.3, 2.9 |
-| Journal d'activité | 1.7, 1.12, D.6, E.6, 4.1 |
+| Contacts | 1.1, 1.2, 1.3, D.5, E.5, E.6, F.3, F.5, G.6, G.7 |
+| Biens de tous types | 1.4, 1.5, D.7, E.5, F.3, F.4, G.2 |
+| Tâches et agenda | 1.6, D.1, E.3, F.1, 2.9, G.6 |
+| Journal d'activité | 1.7, 1.12, D.6, E.6, F.5, G.6, 4.1 |
 | Pipeline vendeur | 1.9, E.5, E.7 |
 | Pipeline acquéreur | 1.10, E.5, E.7, 2.7 |
-| Mandats | 2.1, 2.2, 2.5 |
-| Pipeline transaction | 2.3, 2.4 |
-| Automatisations et rappels | 1.8, 2.2, 2.4, 2.5, 2.6, 4.6 |
+| Mandats | 2.1, 2.2, 2.5, G.1, G.2 |
+| Pipeline transaction | 2.3, 2.4, G.3 |
+| Automatisations et rappels | 1.8, 2.2, 2.4, 2.5, 2.6, G.5, 4.6 |
 | Communication | 2.8, 4.3 |
 | Prospection | 3.5, 3.6, 3.7 |
 | Pilotage | 3.1, 3.2, 3.3, 3.4 |
 | Administratif | 4.4, 4.5 |
 | Conformité | 1.3, 2.1, 2.4, 2.5, 4.3, 4.5, 4.6 |
 | Architecture technique et sauvegardes | 0.1 à 0.5, 1.13, 4.7 |
-| L'interface | D.0 à D.8, E.1 à E.7 |
+| L'interface | D.0 à D.8, E.1 à E.7, F.1 à F.6, G.1 à G.7 |

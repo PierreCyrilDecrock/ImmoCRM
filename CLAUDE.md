@@ -9,11 +9,12 @@ ImmoCRM est le CRM personnel d'un mandataire immobilier : un seul utilisateur, s
 Documents de référence :
 
 - [docs/cadrage.md](docs/cadrage.md) — ce que l'outil doit faire (référence fonctionnelle).
-- [docs/plan-developpement.md](docs/plan-developpement.md) — les 66 étapes de construction et leurs prompts (dont la phase D, l'interface version 3, et les phases E et F, les corrections de design, livrées avant la version 2).
+- [docs/plan-developpement.md](docs/plan-developpement.md) — les 73 étapes de construction et leurs prompts (dont la phase D, l'interface version 3, et les phases E et F, les corrections de design, livrées avant la version 2 ; puis la phase G, les corrections de design n° 3, à faire avant la version 3).
 - [docs/avancement.md](docs/avancement.md) — où en est le projet, étape par étape.
 - [docs/design.md](docs/design.md) — les composants d'interface disponibles, à réutiliser dans chaque écran.
 - [docs/revue-design.md](docs/revue-design.md) — la revue de design du 23/11/2026 : ses 19 corrections (phase E) et les règles d'interface 1 à 8 qui en découlent.
 - [docs/revue-design-2.md](docs/revue-design-2.md) — la revue de design n° 2 du 24/11/2026 : ses 16 propositions (phase F) et les règles d'interface 9 à 12.
+- [docs/revue-design-3.md](docs/revue-design-3.md) — la revue de design n° 3 du 11/12/2026 : ses 16 propositions sur les écrans de la version 2 (phase G) et les règles d'interface 13 à 17.
 - [docs/donnees.md](docs/donnees.md) — les conventions des tables, la couche d'accès aux données, les données fictives et le test de sécurité.
 - [docs/sauvegarde.md](docs/sauvegarde.md) — l'export, la sauvegarde automatique chiffrée et la restauration, pas à pas.
 - [docs/guide-utilisateur.md](docs/guide-utilisateur.md) — les trois rituels (matin, après chaque échange, vendredi), en une page.

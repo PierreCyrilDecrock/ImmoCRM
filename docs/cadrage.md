@@ -157,6 +157,18 @@ Une deuxième revue, faite le 24 novembre 2026 une fois la phase E terminée, a 
 | Fiches | L'historique filtré par pastilles ; un en-tête de fiche Contact sans ligne orpheline ; le prénom en premier dans le formulaire | F.5 |
 | Pipelines et ordinateur | La valeur et le jour sur chaque carte, le total des colonnes ; « Créer » en blanc pour laisser le bleu à la page | F.6 |
 
+Une troisième revue, faite le 11 décembre 2026 à la livraison de la version 2, a relevé 16 propositions sur les écrans de cette version ([revue-design-3.md](revue-design-3.md)). La phase G du plan (étapes G.1 à G.7) les réalise avant la version 3, sans rien ajouter au périmètre :
+
+| Écran ou geste | Ce que la proposition apporte | Étape |
+| --- | --- | --- |
+| Fiche mandat | L'adresse en titre ; le compte rendu au vendeur dû se voit en haut, avec « Préparer » ; la checklist de mise en vente avec la case ronde des tâches et des délais relatifs | G.1 |
+| Biens | Le mandat dans le profil du bien (fin, mise en vente, compte rendu) ; une vue Mandats dans la page Biens, délais jamais coupés | G.2 |
+| Fiche de la vente | Chaque échéance écrite une fois, dans un seul échéancier ; un bouton qui dit quand l'étape suivante sera possible ; l'adresse et les parties en titre | G.3 |
+| Aujourd'hui | Les nouvelles demandes juste après « Maintenant » ; des alertes urgentes à part, au même compte que la pastille ; la sauvegarde en pied de page ; deux colonnes sur ordinateur | G.4 |
+| Réglages et compte rendu | Les automatisations en une ligne chacune, réglages à la demande ; le texte du compte rendu au vendeur lisible en entier au téléphone | G.5 |
+| Signes communs | La température en jauge, sans rouge ; « Auto » et la récurrence écrits en mots ; l'historique sans adresse répétée | G.6 |
+| Contacts et chargement | Des lettres et un index de A à Z ; des fiches qui se dessinent en silhouettes sur un réseau lent | G.7 |
+
 Quatre règles valent pour tous les écrans :
 
 1. Chaque geste rapide a un équivalent visible : glisser une ligne n'est jamais le seul chemin.
