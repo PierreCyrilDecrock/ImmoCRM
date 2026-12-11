@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { dateDeSerie, libelleRecurrence, occurrenceSuivante, type Occurrence } from './recurrence'
+import {
+  dateDeSerie,
+  explicationRecurrence,
+  libelleRecurrence,
+  occurrenceSuivante,
+  type Occurrence,
+} from './recurrence'
 
 /** Une occurrence d'essai ; par défaut la première d'une série mensuelle du 31 janvier. */
 function occurrence(valeurs: Partial<Occurrence> = {}): Occurrence {
@@ -96,8 +102,25 @@ describe('occurrenceSuivante', () => {
 
 describe('libelleRecurrence', () => {
   it('donne le libellé en clair', () => {
-    expect(libelleRecurrence('deux_semaines')).toBe('Toutes les deux semaines')
+    expect(libelleRecurrence('deux_semaines')).toBe('Tous les 15 jours')
+    expect(libelleRecurrence('semaine')).toBe('Toutes les semaines')
     expect(libelleRecurrence(null)).toBeNull()
     expect(libelleRecurrence('inconnue')).toBeNull()
+  })
+})
+
+describe('explicationRecurrence', () => {
+  it('dit le rythme et quand vient la suivante', () => {
+    expect(explicationRecurrence('deux_semaines')).toBe(
+      'Revient tous les 15 jours. La suivante est créée quand celle-ci est close.',
+    )
+    expect(explicationRecurrence('mois')).toBe(
+      'Revient tous les mois. La suivante est créée quand celle-ci est close.',
+    )
+  })
+
+  it('ne dit rien pour une tâche unique', () => {
+    expect(explicationRecurrence(null)).toBeNull()
+    expect(explicationRecurrence('inconnue')).toBeNull()
   })
 })

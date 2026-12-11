@@ -13,7 +13,9 @@ import {
   regleModifiee,
   lireAutomatisations,
   memesAutomatisations,
+  nomCourtRegle,
   nomRegle,
+  origineTache,
   REGLES,
   validerAutomatisations,
   versColonneAutomatisations,
@@ -79,6 +81,46 @@ describe('catalogue des règles', () => {
     expect(nomRegle('estimation_realisee')).toBe('Estimation réalisée')
     expect(nomRegle(null)).toBeNull()
     expect(nomRegle('inconnue')).toBeNull()
+  })
+
+  it('a un nom court pour chaque règle, pour la ligne d’une tâche', () => {
+    expect(nomCourtRegle('checklist_mise_en_vente')).toBe('Mise en vente')
+    expect(nomCourtRegle('compte_rendu_vendeur')).toBe('Compte rendu')
+    expect(nomCourtRegle(null)).toBeNull()
+    for (const r of REGLES) expect(r.nomCourt.length).toBeLessThanOrEqual(15)
+  })
+})
+
+describe('origineTache', () => {
+  const AUJOURDHUI = '2026-12-11'
+
+  it('dit quelle règle a créé la tâche, et quel jour (à Paris)', () => {
+    expect(
+      origineTache(
+        { automatisation: 'checklist_mise_en_vente', created_at: '2026-10-27T08:00:00Z' },
+        AUJOURDHUI,
+      ),
+    ).toBe('Créée par la règle «\u00a0Checklist de mise en vente\u00a0», le 27 octobre')
+    // 23 h 30 (UTC) le 31 décembre : déjà le 1er janvier à Paris, l'année d'avant.
+    expect(
+      origineTache(
+        { automatisation: 'acte_signe', created_at: '2024-12-31T23:30:00Z' },
+        AUJOURDHUI,
+      ),
+    ).toBe('Créée par la règle «\u00a0Acte signé\u00a0», le 1 janvier 2025')
+  })
+
+  it('ne dit rien d’une tâche saisie à la main', () => {
+    expect(
+      origineTache({ automatisation: null, created_at: '2026-10-27T08:00:00Z' }, AUJOURDHUI),
+    ).toBeNull()
+    expect(origineTache({ automatisation: 'inconnue', created_at: '' }, AUJOURDHUI)).toBeNull()
+  })
+
+  it('se passe de la date si elle est illisible', () => {
+    expect(origineTache({ automatisation: 'visite_terminee', created_at: '' }, AUJOURDHUI)).toBe(
+      'Créée par la règle «\u00a0Visite terminée\u00a0»',
+    )
   })
 })
 

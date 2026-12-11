@@ -1,14 +1,14 @@
+import { useId } from 'react'
 import Bouton from '../../components/Bouton'
 import Etiquette from '../../components/Etiquette'
-import { nomRegle } from '../automatisations/regles'
 import Icone from '../../components/Icone'
 import LigneGlissable from '../../components/LigneGlissable'
 import { VISIBLE_AU_SURVOL } from '../../components/survol'
 import { formaterDate } from '../../lib/dates'
 import { useSurvolPossible } from '../../lib/ecran'
 import CaseTache from './CaseTache'
-import { detailLigneTache } from './ligne-tache'
-import { libelleRecurrence } from './recurrence'
+import { detailLigneTache, marquesTache } from './ligne-tache'
+import MarqueTache from './MarqueTache'
 import ReportsRapides from './ReportsRapides'
 import { genreEtatTache, libelleEtatTache, type TacheAffichee } from './taches'
 
@@ -76,9 +76,10 @@ export default function LigneTache({
   const survol = useSurvolPossible()
   const { tache } = affichee
   const aFaire = tache.etat === 'a_faire'
-  const recurrence = libelleRecurrence(tache.recurrence)
+  const idDetail = useId()
   const jourADroite = echeanceADroite !== undefined
-  const regle = nomRegle(tache.automatisation)
+  // L'éclair et la boucle, avec leur mot, au bout de la ligne de détail (règle 17).
+  const marques = marquesTache(tache, aujourdhui)
   const detail = detailLigneTache(affichee, {
     aujourdhui,
     masquer,
@@ -88,7 +89,8 @@ export default function LigneTache({
   })
   const rapide = aFaire && onReporterA !== undefined
   const seGlisse = aFaire && (glissable ?? onReporterA !== undefined)
-  // La ligne de détail, morceau par morceau (priorité, jour, heure en gras, contact, adresse).
+  // Le début de la ligne de détail, morceau par morceau (priorité, jour, heure en gras) ; le
+  // contact et l'adresse (`detail.autres`) viennent après l'éclair et la boucle.
   // Dans l'onglet « À faire », ce qui sert à décider l'ouvre : le retard (« Depuis 6 j »), ou
   // l'heure quand le jour n'est pas écrit.
   const heure =
@@ -112,7 +114,6 @@ export default function LigneTache({
       : null,
     detail.jourEnTete ? null : jour,
     detail.heureEnTete ? null : heure,
-    ...detail.autres.map((texte, rang) => ({ cle: `autre-${rang}`, texte, classe: undefined })),
   ].filter((morceau) => morceau !== null)
 
   const contenu = (
@@ -127,61 +128,99 @@ export default function LigneTache({
         </span>
       )}
 
-      <div className="relative flex min-w-0 flex-1">
+      {/*
+        Toucher la ligne ouvre la tâche : le bouton du titre s'étend à toute la zone (son
+        pseudo-élément `after`), et les mots de l'éclair et de la boucle passent au-dessus,
+        pour dire d'où ils viennent sans ouvrir la tâche.
+      */}
+      <div
+        className={`relative flex min-w-0 flex-1 flex-col rounded-lg py-2 ${survol ? '' : 'has-[>button:active]:bg-creux'}`}
+      >
         <button
           type="button"
           onClick={onOuvrir}
-          className={`min-w-0 flex-1 rounded-lg py-2 text-left focus-visible:outline-2 focus-visible:outline-accent ${survol ? '' : 'active:bg-creux'}`}
+          aria-describedby={idDetail}
+          className="min-w-0 text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent"
         >
-          <span className="flex items-start gap-1.5">
-            <span
-              className={`line-clamp-3 min-w-0 text-base font-medium break-words ${aFaire ? 'text-encre' : 'text-encre-douce line-through'}`}
-            >
-              {tache.titre}
-            </span>
-            {regle !== null && (
-              <span
-                title={`Créée par la règle « ${regle} »`}
-                className="mt-1 shrink-0 text-encre-douce"
-              >
-                <Icone nom="automatique" className="size-4" />
-                <span className="sr-only">, créée par la règle « {regle} »</span>
-              </span>
-            )}
-            {recurrence !== null && (
-              <span title={recurrence} className="mt-1 shrink-0 text-encre-douce">
-                <Icone nom="repeter" className="size-4" />
-                <span className="sr-only">, {recurrence}</span>
-              </span>
-            )}
+          <span
+            className={`line-clamp-3 min-w-0 text-base font-medium break-words ${aFaire ? 'text-encre' : 'text-encre-douce line-through'}`}
+          >
+            {tache.titre}
           </span>
-          <span className="block truncate text-sm text-encre-douce">
-            {morceaux.map((morceau, rang) => (
-              <span key={morceau.cle} className={morceau.classe}>
-                {rang > 0 && <span className="font-normal text-encre-douce"> · </span>}
-                {morceau.annonce === undefined ? (
-                  morceau.texte
-                ) : (
-                  <>
-                    <span aria-hidden="true">{morceau.texte}</span>
-                    <span className="sr-only">{morceau.annonce}</span>
-                  </>
-                )}
-              </span>
-            ))}
-          </span>
-          {!aFaire && (
-            <span className="mt-1 flex">
-              <Etiquette genre={genreEtatTache(tache.etat)}>
-                {libelleEtatTache(tache.etat)} le {formaterDate(tache.cloturee_le)}
-              </Etiquette>
-            </span>
-          )}
         </button>
+        {/*
+          La ligne de détail en trois temps : ce qui sert à décider (jour, heure, priorité) ne
+          se coupe pas ; puis l'éclair et la boucle avec leur mot ; puis le contact et
+          l'adresse, qui prennent la place qui reste (`basis-0`) et cèdent en premier.
+        */}
+        <span id={idDetail} className="flex min-w-0 text-sm whitespace-nowrap text-encre-douce">
+          {[
+            ...morceaux.map((morceau) => ({
+              cle: morceau.cle,
+              classe: 'shrink-0',
+              contenu: (
+                <span className={morceau.classe}>
+                  {morceau.annonce === undefined ? (
+                    morceau.texte
+                  ) : (
+                    <>
+                      <span aria-hidden="true">{morceau.texte}</span>
+                      <span className="sr-only">{morceau.annonce}</span>
+                    </>
+                  )}
+                </span>
+              ),
+            })),
+            ...marques.map((marque) => ({
+              cle: marque.genre,
+              classe: 'flex min-w-0 items-center',
+              contenu: <MarqueTache marque={marque} />,
+            })),
+            ...(detail.autres.length > 0
+              ? [
+                  {
+                    cle: 'autres',
+                    classe: 'flex-1 basis-0',
+                    contenu: <>{detail.autres.join(' · ')}</>,
+                  },
+                ]
+              : []),
+          ].map((partie, rang) => (
+            <span key={partie.cle} className={`flex min-w-0 ${partie.classe}`}>
+              {partie.cle === 'autres' ? (
+                // Le point se coupe avec le reste : il ne reste pas seul en bout de ligne.
+                <span className="min-w-0 truncate">
+                  {rang > 0 && (
+                    <span aria-hidden="true" className="whitespace-pre">
+                      {' · '}
+                    </span>
+                  )}
+                  {partie.contenu}
+                </span>
+              ) : (
+                <>
+                  {rang > 0 && (
+                    <span aria-hidden="true" className="shrink-0 whitespace-pre">
+                      {' · '}
+                    </span>
+                  )}
+                  {partie.contenu}
+                </>
+              )}
+            </span>
+          ))}
+        </span>
+        {!aFaire && (
+          <span className="mt-1 flex">
+            <Etiquette genre={genreEtatTache(tache.etat)}>
+              {libelleEtatTache(tache.etat)} le {formaterDate(tache.cloturee_le)}
+            </Etiquette>
+          </span>
+        )}
 
         {/* Ordinateur : les reports en un geste viennent par-dessus la fin du texte. */}
         {rapide && survol && (
-          <div className={`absolute inset-y-0 right-0 flex ${VISIBLE_AU_SURVOL}`}>
+          <div className={`absolute inset-y-0 right-0 z-20 flex ${VISIBLE_AU_SURVOL}`}>
             <span aria-hidden="true" className="w-6 bg-linear-to-r from-transparent to-creux" />
             <div className="flex items-center bg-creux pl-1">
               <ReportsRapides

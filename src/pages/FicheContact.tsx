@@ -369,6 +369,7 @@ export default function FicheContact() {
               version={version}
               onChangement={toutRelire}
               historique
+              lies={{ biens: biens.map((possede) => possede.bien) }}
             />
           </>
         )

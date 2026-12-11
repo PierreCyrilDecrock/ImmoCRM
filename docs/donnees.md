@@ -494,7 +494,7 @@ Le CRM **crée des tâches et des rappels ; il n'envoie jamais rien** (migration
 | Élément | Rôle |
 | --- | --- |
 | Colonne `reglages.automatisations` | Les écarts aux réglages conseillés, seuls gardés : `{ "<règle>": { "active": false, "delais": { "<délai>": 3 } } }`. Une règle absente est active, avec ses délais conseillés. La base refuse une règle ou un délai inconnu (`automatisations_lisibles`) |
-| Colonne `taches.automatisation` | La règle qui a créé la tâche (affichée par un éclair sur la ligne et une mention dans la tâche) |
+| Colonne `taches.automatisation` | La règle qui a créé la tâche (affichée sur la ligne par « ⚡ Auto · » et le nom court de la règle, et dans la tâche par « Créée par la règle « … », le … ») |
 | Colonne `taches.automatisation_cle` | `règle:clé` de l'événement ; index unique par compte : un événement déclenché deux fois ne crée pas de doublon (`on conflict do nothing`) |
 | Déclencheur `taches_automatisation_garder` | La seule porte : une tâche d'une règle désactivée n'est pas créée |
 | Fonctions `automatisation_active`, `automatisation_delai`, `creer_tache_automatique` | Lire une règle et un délai du compte ; créer une tâche sans doublon |

@@ -7,9 +7,12 @@ import SuiteListe from '../../components/SuiteListe'
 import { dateDuJour } from '../../lib/dates'
 import { useListePaginee, type LecteurPage } from '../../lib/liste-paginee'
 import { exigerSupabase } from '../../lib/supabase'
+import type { Bien } from '../biens/biens'
+import type { Contact } from '../contacts/contacts'
 import {
   lienDeFiche,
   liensDeFiche,
+  liensDeLaFiche,
   masqueDeFiche,
   verrouDeFiche,
   type FicheOrigine,
@@ -27,7 +30,7 @@ import { useComptesTypes } from './comptes-types'
 import FilActivites from './FilActivites'
 import FiltreTypes from './FiltreTypes'
 import FormulaireActivite from './FormulaireActivite'
-import { filtreTypes } from './historique'
+import { filtreTypes, liensHistorique } from './historique'
 import HistoriqueParJour from './HistoriqueParJour'
 
 type Props = FicheOrigine & {
@@ -44,6 +47,11 @@ type Props = FicheOrigine & {
    * un échange » est au-dessus).
    */
   historique?: boolean
+  /**
+   * Les biens du contact, ou les propriétaires du bien, une fois lus : l'historique tait sur
+   * chaque carte le seul bien (ou la seule personne) de la fiche, et le dit une fois.
+   */
+  lies?: { contacts?: readonly Contact[]; biens?: readonly Bien[] }
 }
 
 /** Lit une page du fil décrit par la clé (critère, numéro de relecture). */
@@ -90,6 +98,17 @@ export default function SectionJournal(props: Props) {
 
   const relire = props.onChangement ?? (() => setVersion((v) => v + 1))
   const historique = props.historique === true
+  // Le Journal garde toutes ses lignes ; l'historique ne répète pas le bien de la fiche.
+  const fiche = liensDeLaFiche(props, props.lies)
+  const liens = historique
+    ? liensHistorique(
+        fil.lignes.map(({ activite }) => ({
+          contactId: activite.contact_id,
+          bienId: activite.bien_id,
+        })),
+        fiche,
+      )
+    : null
 
   return (
     <Carte titre={historique ? 'Historique' : 'Journal'}>
@@ -111,6 +130,10 @@ export default function SectionJournal(props: Props) {
               ))}
             </div>
           </div>
+        )}
+
+        {liens?.phrase != null && !fil.chargement && fil.lignes.length > 0 && (
+          <p className="-mt-2 text-sm text-encre-douce">{liens.phrase}</p>
         )}
 
         {pastilles !== null && (
@@ -138,6 +161,8 @@ export default function SectionJournal(props: Props) {
                 activites={fil.lignes}
                 aujourdhui={aujourdhui}
                 masquer={masquer}
+                propre={fiche.propre}
+                taire={liens?.taire}
                 onChangement={relire}
               />
             ) : (

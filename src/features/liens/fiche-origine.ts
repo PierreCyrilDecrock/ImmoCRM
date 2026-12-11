@@ -1,5 +1,6 @@
-import type { Bien } from '../biens/biens'
-import type { Contact } from '../contacts/contacts'
+import type { LiensFiche, RepereLien } from '../activites/historique'
+import { adresseBien, type Bien } from '../biens/biens'
+import { nomComplet, type Contact } from '../contacts/contacts'
 import type { LienFiche } from './fiches-liees'
 import type { LienProjet } from './lien-projet'
 
@@ -50,4 +51,44 @@ export function masqueDeFiche(fiche: FicheOrigine): 'contact' | 'bien' | undefin
   if (fiche.contact !== undefined) return 'contact'
   if (fiche.bien !== undefined) return 'bien'
   return undefined
+}
+
+/** Une personne, pour l'historique : son identifiant et son nom. */
+export function repereContact(contact: Contact): RepereLien {
+  return { id: contact.id, libelle: nomComplet(contact) }
+}
+
+/** Un bien, pour l'historique : son identifiant et son adresse. */
+export function repereBien(bien: Bien): RepereLien {
+  return { id: bien.id, libelle: adresseBien(bien) }
+}
+
+/**
+ * Ce que la fiche est et ce qu'elle a, pour l'historique (étape G.6) : un contact et ses
+ * biens, un bien et ses propriétaires (s'ils sont lus, `lies`), un projet et son contact et
+ * son bien.
+ */
+export function liensDeLaFiche(
+  fiche: FicheOrigine,
+  lies: { contacts?: readonly Contact[]; biens?: readonly Bien[] } = {},
+): LiensFiche {
+  if (fiche.contact !== undefined) {
+    return {
+      propre: 'contact',
+      contacts: [repereContact(fiche.contact)],
+      biens: lies.biens?.map(repereBien) ?? null,
+    }
+  }
+  if (fiche.bien !== undefined) {
+    return {
+      propre: 'bien',
+      contacts: lies.contacts?.map(repereContact) ?? null,
+      biens: [repereBien(fiche.bien)],
+    }
+  }
+  const { contact, bien } = fiche.projet
+  return {
+    contacts: contact === null ? [] : [repereContact(contact)],
+    biens: bien === null ? [] : [repereBien(bien)],
+  }
 }

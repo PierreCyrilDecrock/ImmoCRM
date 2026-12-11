@@ -9,6 +9,8 @@
  * déclenchement que `moteur.ts`, qui les décrit et les teste.
  */
 
+import { dateDuJour, formaterJourMois } from '../../lib/dates'
+
 /** Identifiant d'une règle, identique dans la base (`taches.automatisation`). */
 export type IdRegle =
   | 'relance_suivante'
@@ -39,6 +41,11 @@ export type DefinitionDelai = {
 export type Regle = {
   id: IdRegle
   nom: string
+  /**
+   * Le nom en deux ou trois mots, sur la ligne d'une tâche qu'elle a créée (« Auto · Mise en
+   * vente », étape G.6).
+   */
+  nomCourt: string
   /** Le déclencheur, en une phrase. */
   declencheur: string
   /** Ce qui est créé, en une phrase. */
@@ -68,6 +75,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'relance_suivante',
     nom: 'Relance suivante',
+    nomCourt: 'Relance',
     declencheur: 'Une tâche liée à un contact est cochée.',
     action:
       'La prochaine relance est proposée à la date que donne la température du contact ; vous la validez ou la changez.',
@@ -79,6 +87,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'estimation_realisee',
     nom: 'Estimation réalisée',
+    nomCourt: 'Estimation',
     declencheur:
       'Une tâche d’estimation est cochée, ou une estimation du jour est notée au journal.',
     action: 'Deux tâches : envoyer l’avis de valeur, puis rappeler le vendeur.',
@@ -92,6 +101,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'visite_terminee',
     nom: 'Visite terminée',
+    nomCourt: 'Visite',
     declencheur: 'Une tâche de visite est cochée.',
     action:
       'Deux tâches : recueillir le compte rendu à chaud (le compte rendu saisi la clôt), puis rappeler l’acquéreur.',
@@ -105,6 +115,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'checklist_mise_en_vente',
     nom: 'Checklist de mise en vente',
+    nomCourt: 'Mise en vente',
     declencheur: 'Un mandat est signé.',
     action:
       'Une tâche par ligne datée de la checklist : diagnostics, photos, annonce, panneau, diffusion.',
@@ -116,6 +127,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'rapprochement',
     nom: 'Rapprochement acquéreurs-biens',
+    nomCourt: 'Rapprochement',
     declencheur: 'Un bien entre en mandat ou baisse de prix.',
     action:
       'Les acquéreurs dont la recherche correspond sont listés dans le bloc Nouveautés de l’écran Aujourd’hui ; « Proposer » ajoute le bien à leur sélection et crée la tâche de contact.',
@@ -138,6 +150,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'compte_rendu_vendeur',
     nom: 'Compte rendu au vendeur',
+    nomCourt: 'Compte rendu',
     declencheur: 'Un mandat est actif.',
     action:
       'Une tâche « Compte rendu au vendeur » à intervalle régulier, avec le texte préparé à l’ouverture.',
@@ -148,6 +161,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'alertes_mandat',
     nom: 'Mandat proche de son terme',
+    nomCourt: 'Fin de mandat',
     declencheur: 'Un mandat actif approche de sa date de fin.',
     action:
       'Une alerte sur l’écran Aujourd’hui, à deux paliers : renouveler, renégocier le prix ou clôturer.',
@@ -161,6 +175,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'echeancier_compromis',
     nom: 'Échéancier du compromis',
+    nomCourt: 'Compromis',
     declencheur: 'Un compromis est signé.',
     action:
       'L’échéancier du dossier et une tâche par échéance : rétractation, dépôt du prêt, accord de prêt, acte.',
@@ -177,6 +192,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'acte_signe',
     nom: 'Acte signé',
+    nomCourt: 'Après l’acte',
     declencheur: 'L’acte authentique est signé.',
     action:
       'Pour le vendeur et l’acquéreur : demande d’avis client, demande de recommandation, nouvelles, appel à la date anniversaire. Ils passent en veille client.',
@@ -199,6 +215,7 @@ export const REGLES: readonly Regle[] = [
   {
     id: 'revue_sans_action',
     nom: 'Contacts sans prochaine action',
+    nomCourt: 'Revue',
     declencheur: 'Un contact n’a plus aucune tâche à faire.',
     action:
       'Il est signalé sur l’écran Aujourd’hui et listé dans Contacts, onglet « Sans prochaine action », pour la revue du vendredi.',
@@ -223,6 +240,35 @@ export function estIdRegle(valeur: unknown): valeur is IdRegle {
 /** Le nom d'une règle, pour la mention portée par une tâche ; `null` si elle est inconnue. */
 export function nomRegle(id: string | null): string | null {
   return estIdRegle(id) ? regle(id).nom : null
+}
+
+/** Le nom court d'une règle (« Mise en vente ») ; `null` si elle est inconnue. */
+export function nomCourtRegle(id: string | null): string | null {
+  return estIdRegle(id) ? regle(id).nomCourt : null
+}
+
+/** La page des automatisations, où chaque règle se règle. */
+export const ADRESSE_AUTOMATISATIONS = '/plus/reglages/automatisations'
+
+/**
+ * D'où vient une tâche créée par une règle (étape G.6, règle 17 : un symbole dit d'où il
+ * vient) : « Créée par la règle « Checklist de mise en vente », le 27 octobre ». Le jour est
+ * celui de la création, à Paris ; l'année n'est écrite que si elle diffère. `null` pour une
+ * tâche saisie à la main (ou une règle inconnue).
+ */
+export function origineTache(
+  tache: { automatisation: string | null; created_at: string },
+  aujourdhui: string,
+): string | null {
+  const nom = nomRegle(tache.automatisation)
+  if (nom === null) return null
+  const instant = new Date(tache.created_at)
+  const jour = Number.isNaN(instant.getTime())
+    ? ''
+    : formaterJourMois(dateDuJour(instant), aujourdhui)
+  // Espaces insécables dans les guillemets : « et » ne passent pas seuls à la ligne.
+  const regleCitee = `la règle «\u00a0${nom}\u00a0»`
+  return jour === '' ? `Créée par ${regleCitee}` : `Créée par ${regleCitee}, le ${jour}`
 }
 
 // ---------------------------------------------------------------------------

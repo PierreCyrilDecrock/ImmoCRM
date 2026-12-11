@@ -1,6 +1,8 @@
 import Bouton from '../../components/Bouton'
 import CaseTache from './CaseTache'
 import { libelleJour } from './echeances'
+import { marquesTache } from './ligne-tache'
+import MarqueTache from './MarqueTache'
 import ReportsRapides from './ReportsRapides'
 import { horaireTache, type Tache } from './taches'
 
@@ -43,6 +45,8 @@ export default function CarteProchaineTache({
 }: Props) {
   const enRetard = tache.echeance < aujourdhui
   const horaire = horaireTache(tache)
+  // L'éclair et la boucle, avec leur mot (règle 17), à la suite du jour.
+  const marques = marquesTache(tache, aujourdhui)
   return (
     <div className="flex flex-col gap-2 rounded-2xl bg-surface p-2 pr-3 ring-1 ring-bord">
       <div className="flex items-center gap-1">
@@ -56,6 +60,12 @@ export default function CarteProchaineTache({
               {enRetard && ' · en retard'}
             </span>
             {horaire !== '' && <span className="font-semibold text-encre"> · {horaire}</span>}
+            {marques.map((marque) => (
+              <span key={marque.genre} className="text-encre-douce">
+                <span aria-hidden="true"> · </span>
+                <MarqueTache marque={marque} />
+              </span>
+            ))}
           </p>
           {detail !== undefined && detail !== '' && (
             <p className="text-sm break-words text-encre-douce">{detail}</p>

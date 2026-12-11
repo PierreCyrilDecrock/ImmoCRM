@@ -172,3 +172,102 @@ export function filtreTypes(
 ): PastilleType[] | null {
   return filtreTypesVisible(comptes, choisi) ? pastillesTypes(comptes, choisi) : null
 }
+
+// ---------------------------------------------------------------------------
+// Ce qu'une carte montre (revue de design n° 3, proposition 11, règle 4)
+// ---------------------------------------------------------------------------
+
+/** Une personne ou un bien d'une fiche : son identifiant et ce qu'on en écrit. */
+export type RepereLien = { id: string; libelle: string }
+
+/**
+ * Ce que la fiche ouverte est, et ce qu'elle a : `propre`, le lien qu'elle est elle-même
+ * (jamais écrit sur une carte) ; `contacts` et `biens`, ses personnes et ses biens (les biens
+ * d'un vendeur, les propriétaires d'un bien, le contact et le bien d'un projet), `null` s'ils
+ * ne sont pas connus.
+ */
+export type LiensFiche = {
+  propre?: 'contact' | 'bien'
+  contacts: readonly RepereLien[] | null
+  biens: readonly RepereLien[] | null
+}
+
+/** Ce qu'il faut savoir d'une activité : à qui et à quel bien elle est liée. */
+export type LiensActivite = { contactId: string | null; bienId: string | null }
+
+/**
+ * Ce que montrent les cartes de l'historique : pour chaque genre de lien, l'identifiant qui
+ * ne s'écrit pas sur les cartes (celui de la fiche), et la phrase dite une fois sous le titre
+ * « Historique » (« Liés à 80 avenue du Test, sauf mention. »), ou `null`.
+ */
+export type LiensHistorique = {
+  taire: { contact: string | null; bien: string | null }
+  phrase: string | null
+}
+
+/**
+ * Le lien qu'une carte n'a pas à répéter, pour un genre : celui de la fiche quand elle n'en a
+ * qu'un (le seul bien d'un vendeur) et qu'au moins une carte le porte. Une fiche qui en a
+ * plusieurs les écrit sur chaque carte, comme une fiche dont les liens ne sont pas connus.
+ */
+function lienATaire(
+  reperes: readonly RepereLien[] | null,
+  ids: readonly (string | null)[],
+): RepereLien | null {
+  const seul = reperes?.length === 1 ? reperes[0] : undefined
+  return seul !== undefined && ids.includes(seul.id) ? seul : null
+}
+
+/**
+ * Ce qu'une carte de l'historique montre selon la fiche ouverte (étape G.6) : une carte ne
+ * dit le bien (ou la personne) que s'il diffère de celui de la fiche, ou si la fiche en a
+ * plusieurs. Quand des cartes le taisent, une ligne grise le dit une fois sous le titre ;
+ * « sauf mention » couvre les échanges sur un autre bien, qui le montrent. Le lien que la
+ * fiche est elle-même n'est jamais écrit, ni dans la phrase. Le Journal (Plus) n'appelle pas
+ * cette fonction : il garde toutes ses lignes.
+ */
+export function liensHistorique(
+  activites: readonly LiensActivite[],
+  fiche: LiensFiche,
+): LiensHistorique {
+  const contact =
+    fiche.propre === 'contact'
+      ? null
+      : lienATaire(
+          fiche.contacts,
+          activites.map((activite) => activite.contactId),
+        )
+  const bien =
+    fiche.propre === 'bien'
+      ? null
+      : lienATaire(
+          fiche.biens,
+          activites.map((activite) => activite.bienId),
+        )
+  const lies = [contact?.libelle, bien?.libelle].filter(
+    (libelle): libelle is string => libelle !== undefined && libelle !== '',
+  )
+  return {
+    taire: { contact: contact?.id ?? null, bien: bien?.id ?? null },
+    phrase: lies.length === 0 ? null : `Liés à ${lies.join(' et ')}, sauf mention.`,
+  }
+}
+
+/**
+ * Les liens qu'une carte écrit, dans l'ordre : la personne, puis le bien. Rien du lien que la
+ * fiche est elle-même, ni de celui que dit la phrase sous le titre (`taire`).
+ */
+export function liensDeCarte<C, B>(
+  carte: { contact: (C & { id: string }) | null; bien: (B & { id: string }) | null },
+  fiche: Pick<LiensFiche, 'propre'>,
+  taire: LiensHistorique['taire'],
+): { contact: C | null; bien: B | null } {
+  const { contact, bien } = carte
+  return {
+    contact:
+      contact === null || fiche.propre === 'contact' || contact.id === taire.contact
+        ? null
+        : contact,
+    bien: bien === null || fiche.propre === 'bien' || bien.id === taire.bien ? null : bien,
+  }
+}

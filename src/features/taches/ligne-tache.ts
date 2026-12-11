@@ -1,6 +1,8 @@
+import { ADRESSE_AUTOMATISATIONS, nomCourtRegle, origineTache } from '../automatisations/regles'
 import { adresseBien, type Bien } from '../biens/biens'
 import { nomComplet } from '../contacts/contacts'
 import { libelleJour, type Vue } from './echeances'
+import { explicationRecurrence, libelleRecurrence } from './recurrence'
 import { pastilleRetard } from './retards'
 import { horaireTache, libelleCategorie, type Tache } from './taches'
 
@@ -150,4 +152,51 @@ export function titreSansNom(titre: string, nom: string): string | null {
     .replace(/\s+/g, ' ')
     .replace(/\s+([,.;:])/g, '$1')
     .trim()
+}
+
+// ---------------------------------------------------------------------------
+// Les symboles et leur mot (revue de design n° 3, proposition 12, règle 17)
+// ---------------------------------------------------------------------------
+
+/**
+ * Un symbole porté par une tâche, avec son mot : l'éclair d'une tâche créée par une règle
+ * (« Auto · Mise en vente »), la boucle d'une tâche qui revient (« Tous les 15 jours »).
+ * Toucher le mot (ou le survoler) dit d'où il vient (`explication`) et, pour une règle, mène
+ * à la page des automatisations (`lien`).
+ */
+export type MarqueTache = {
+  genre: 'automatique' | 'recurrence'
+  /** Le mot écrit à côté du dessin. */
+  texte: string
+  /** Ce que dit la bulle : « Créée par la règle « … », le 27 octobre ». */
+  explication: string
+  /** La page où la règle se règle ; `null` pour une récurrence. */
+  lien: string | null
+}
+
+/**
+ * Les symboles d'une tâche, dans l'ordre de la ligne de détail : la règle qui l'a créée, puis
+ * sa récurrence. Rien pour une tâche saisie à la main et unique.
+ */
+export function marquesTache(
+  tache: Pick<Tache, 'automatisation' | 'recurrence' | 'created_at'>,
+  aujourdhui: string,
+): MarqueTache[] {
+  const marques: MarqueTache[] = []
+  const court = nomCourtRegle(tache.automatisation)
+  const origine = origineTache(tache, aujourdhui)
+  if (court !== null && origine !== null) {
+    marques.push({
+      genre: 'automatique',
+      texte: `Auto · ${court}`,
+      explication: `${origine}.`,
+      lien: ADRESSE_AUTOMATISATIONS,
+    })
+  }
+  const recurrence = libelleRecurrence(tache.recurrence)
+  const explication = explicationRecurrence(tache.recurrence)
+  if (recurrence !== null && explication !== null) {
+    marques.push({ genre: 'recurrence', texte: recurrence, explication, lien: null })
+  }
+  return marques
 }
