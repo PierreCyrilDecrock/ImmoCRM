@@ -438,6 +438,19 @@ Le CRM **suit les délais et les pièces du dossier ; il ne rédige rien** (migr
 
 Code : `src/features/transactions/echeancier.ts`, `dossier.ts`, `ChronologieVente.tsx`, `EcheancierVente.tsx`, `PiecesVente.tsx`.
 
+### Écran « Aujourd'hui » complet (étape 2.10)
+
+Migration `0033_alertes_du_jour`.
+
+| Élément | Contenu |
+| --- | --- |
+| Table `alertes_reportees` | Une ligne par alerte et par compte (unique sur `user_id`, `cle`) : `cle` (clé calculée par l'écran, par exemple `vente-<id>`, `echeance_premier-<id>`, `checklist-<id>`, `export` ; lettres, `_`, puis `-` et un identifiant, 80 caractères au plus), `jusqu_au` (jour où l'alerte revient si elle tient toujours), `motif` (`traitee` ou `reportee`). Aucune donnée de client. Pas d'archivage ni de suppression ; règles d'accès habituelles. Laissée **hors de l'export complet** (elle ne vaut que quelques jours) |
+| Fonction `mandats_checklist_en_retard` | Mandats actifs dont une étape datée de la mise en vente n'est pas faite à sa date : une ligne par mandat (bien, vendeur, plus ancienne date dépassée, nombre et libellés des étapes), le plus ancien retard d'abord. Index partiel `mandats_checklist_a_faire_idx` |
+
+**Hiérarchie des alertes** (`src/features/aujourdhui/alertes.ts`, testé) : chaque alerte a une échéance (fin d'un délai, date d'une condition, fin du mandat, date d'une étape, 15 jours sans nouvelles, 7 jours sans export, 15 jours sans activité). Son urgence = jours avant l'échéance (négatif : dépassée) + une marge selon l'enjeu : 0 pour un délai légal ou contractuel (échéances des ventes dont la rétractation de l'acquéreur, fin de mandat), 5 pour une mise en vente en retard, 7 pour un vendeur sans nouvelles, l'export ou la fin de la rétractation du vendeur, 10 pour un projet sans activité ; les contacts sans prochaine action viennent après tout (60). Les alertes d'un groupe vont de la plus urgente à la moins urgente, et les groupes suivent leur alerte la plus urgente. Une alerte est **en retard** quand son échéance est dépassée : leur nombre fait la pastille de l'entrée Aujourd'hui. Les mandats en rétractation (signés hors établissement, sans demande expresse, fin du délai dans 7 jours ou moins) sont lus dans `mandats` et leur fin calculée dans l'application (`finRetractation`).
+
+**Volume** : `supabase/tests/dossiers-fictifs-volume.sql` (projet de test seulement, après `contacts-fictifs-volume.sql`) ajoute 200 mandats et 50 ventes fictifs, et des étapes de mise en vente en retard.
+
 ### Modèles de checklist et mise en vente
 
 Le CRM **ne rédige ni ne diffuse l'annonce** : il suit la mise en vente et vérifie les mentions obligatoires (migration `0024_checklists_mise_en_vente`). Les mentions et délais sont **à faire valider par un juriste**.

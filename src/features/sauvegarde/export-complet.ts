@@ -69,6 +69,7 @@ export async function lireToutesLesPages(
 export const LIBELLES_TABLES: Record<NomTable, string> = {
   activites: 'journal',
   agenda_flux: "lien d'agenda",
+  alertes_reportees: 'alertes reportées',
   appels_sans_accord: 'appels sans accord',
   biens: 'biens',
   biens_photos: 'photos (références)',
@@ -95,9 +96,10 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
 
 /**
  * Tables laissées hors de l'export : le jeton secret du flux d'agenda n'a rien à faire dans
- * un fichier qui circule (il se régénère en un geste dans Réglages).
+ * un fichier qui circule (il se régénère en un geste dans Réglages). Les alertes reportées de
+ * l'écran Aujourd'hui ne valent que quelques jours : rien à restaurer.
  */
-export const TABLES_NON_EXPORTEES: readonly NomTable[] = ['agenda_flux']
+export const TABLES_NON_EXPORTEES: readonly NomTable[] = ['agenda_flux', 'alertes_reportees']
 
 /**
  * Les tables exportées, dans l'ordre alphabétique : toutes celles que connaît l'application,

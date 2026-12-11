@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { instantDeParis } from '../../lib/dates'
+import { ajouterJours, instantDeParis } from '../../lib/dates'
 import {
   appeler,
   compter,
@@ -12,8 +12,8 @@ import type { Activite } from '../activites/activites'
 import type { ProjetAcquereur } from '../acquereurs/pipeline-acquereur'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
-import { ordreSansAction, SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
-import type { Mandat } from '../mandats/regles-mandat'
+import { ordreSansAction } from '../contacts/jamais-contactes'
+import { finRetractation, type Mandat } from '../mandats/regles-mandat'
 import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
 import { revueSansActionActive } from '../automatisations/moteur'
 import { lireReglagesEtSauvegardes, type DatesSauvegarde } from '../reglages/reglages'
@@ -26,6 +26,7 @@ import {
 } from '../rapprochement/rapprochement'
 import type { Tache, TacheAffichee } from '../taches/taches'
 import { JOURS_ECHEANCE_PROCHE } from '../transactions/echeancier'
+import { hierarchiser, type CleGroupe } from './alertes'
 import {
   assembler,
   conditionsAgenda,
@@ -119,13 +120,40 @@ export type Alerte =
   | { genre: 'mandat_echeance'; cle: string; echeance: MandatAEcheance }
   | { genre: 'vendeur_sans_nouvelles'; cle: string; suivi: VendeurSansNouvelles }
   | { genre: 'echeance_vente'; cle: string; echeance: EcheanceVenteProche }
+  | { genre: 'retractation_mandat'; cle: string; retractation: RetractationMandat }
+  | { genre: 'checklist_retard'; cle: string; retard: MiseEnVenteEnRetard }
 
-/** Un groupe d'alertes du même genre, avec son nombre total. */
+/**
+ * Un mandat signé hors établissement dont le délai de rétractation du vendeur finit dans
+ * 7 jours ou moins : la diffusion reste bloquée jusque-là (sauf demande expresse).
+ */
+export type RetractationMandat = {
+  mandat: Mandat
+  /** Dernier jour du délai. */
+  fin: string
+  contact: Contact | null
+  bien: Bien | null
+}
+
+/** Un mandat actif dont des étapes datées de la mise en vente ne sont pas faites à temps. */
+export type MiseEnVenteEnRetard = {
+  mandatId: string
+  /** La plus ancienne date dépassée. */
+  premiereEcheance: string
+  nombre: number
+  /** Les étapes en retard, la plus ancienne d'abord. */
+  libelles: string[]
+  contact: Contact | null
+  bien: Bien | null
+}
+
+/** Un groupe d'alertes, avec son nombre total et le nombre de ses alertes en retard. */
 export type GroupeAlertes = {
-  cle: Alerte['genre']
+  cle: CleGroupe
   titre: string
   alertes: Alerte[]
   total: number
+  enRetard: number
 }
 
 /** Une demande entrante non qualifiée (projet acquéreur à l'étape « Demande »). */
@@ -152,6 +180,40 @@ export type Journee = {
   nomAffiche: string
   /** Le nombre de tâches faites aujourd'hui, pour l'anneau de progression. */
   faitesDuJour: Resultat<number>
+}
+
+/** Jours avant la fin de la rétractation du vendeur à partir desquels l'alerte paraît. */
+export const JOURS_ALERTE_RETRACTATION = 7
+
+/**
+ * Au-delà de ce nombre de jours après la signature, un délai de rétractation de 14 jours
+ * (prorogé des week-ends et jours fériés) est forcément fini.
+ */
+const JOURS_MAX_RETRACTATION = 25
+
+type LigneChecklistRetard = {
+  mandat_id: string
+  bien_id: string | null
+  contact_id: string | null
+  premiere_echeance: string
+  nombre: number
+  libelles: string[]
+  total: number
+}
+
+/** Les mandats dont la rétractation du vendeur finit dans 7 jours ou moins. */
+export function retractationsProches(
+  mandats: readonly Mandat[],
+  aujourdhui: string,
+): { mandat: Mandat; fin: string }[] {
+  const limite = ajouterJours(aujourdhui, JOURS_ALERTE_RETRACTATION)
+  return mandats.flatMap((mandat) => {
+    if (!mandat.hors_etablissement || mandat.demande_expresse || mandat.etat !== 'actif') {
+      return []
+    }
+    const fin = finRetractation(mandat.date_signature)
+    return fin >= aujourdhui && fin <= limite ? [{ mandat, fin }] : []
+  })
 }
 
 /** Ordre des tâches : par jour, puis par heure, priorité et ancienneté. */
@@ -249,6 +311,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     sansNouvelles,
     echeancesVentes,
     rapprochements,
+    retardsChecklists,
+    retractations,
+    masquees,
   ] = await Promise.all([
     lireTaches(client, conditionsAgenda(aujourdhui), LIMITES.agenda),
     lireTaches(client, conditionsRelances('en_retard', aujourdhui), LIMITES.relances),
@@ -306,6 +371,34 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       p_aujourdhui: aujourdhui,
       p_limite: LIMITES.rapprochements,
     }),
+    appeler(client, 'mandats_checklist_en_retard', {
+      p_aujourdhui: aujourdhui,
+      p_limite: LIMITES.checklistsEnRetard,
+    }),
+    // Mandats signés hors établissement il y a peu, sans demande expresse : la fin du délai
+    // se calcule ici (jours fériés compris), comme sur la fiche du mandat.
+    listerPage(client, 'mandats', {
+      filtres: [
+        { colonne: 'etat', genre: 'egal', valeur: 'actif' },
+        { colonne: 'hors_etablissement', genre: 'egal', valeur: 'true' },
+        { colonne: 'demande_expresse', genre: 'egal', valeur: 'false' },
+        {
+          colonne: 'date_signature',
+          genre: 'min',
+          valeur: ajouterJours(aujourdhui, -JOURS_MAX_RETRACTATION),
+        },
+      ],
+      tri: [{ colonne: 'date_signature' }, { colonne: 'id' }],
+      debut: 0,
+      taille: LIMITES.retractations,
+    }),
+    // Les alertes traitées ou reportées qui ne doivent pas encore revenir.
+    listerPage(client, 'alertes_reportees', {
+      filtres: [{ colonne: 'jusqu_au', genre: 'min', valeur: ajouterJours(aujourdhui, 1) }],
+      tri: [{ colonne: 'id' }],
+      debut: 0,
+      taille: LIMITES.alertesReportees,
+    }),
   ])
   const sauvegardes = reglages.ok ? reglages.donnees.sauvegardes : null
   const nomAffiche = reglages.ok ? reglages.donnees.reglages.nom_affiche : ''
@@ -322,6 +415,12 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
   const lignesRapprochements: LigneRapprochementNouveau[] = rapprochements.ok
     ? rapprochements.donnees
     : []
+  const lignesRetards: LigneChecklistRetard[] = retardsChecklists.ok
+    ? retardsChecklists.donnees
+    : []
+  const proches = retractations.ok
+    ? retractationsProches(retractations.donnees.lignes, aujourdhui)
+    : []
 
   // Seconde vague : les fiches liées à toutes ces lignes, et la dernière activité des
   // contacts à relancer et des contacts sans prochaine action.
@@ -334,6 +433,8 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     ...lignesSansNouvelles,
     ...lignesEcheancesVentes,
     ...lignesRapprochements,
+    ...lignesRetards,
+    ...proches.map(({ mandat }) => ({ contact_id: null, bien_id: mandat.bien_id })),
     ...(demandes.ok
       ? demandes.donnees.lignes.map((p) => ({
           contact_id: p.contact_id,
@@ -406,8 +507,30 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       calmes.ok ? { ok: true, donnees: lignesCalmes } : calmes,
       suiviMandats(echeances, mandatsAEcheance, sansNouvelles, lues),
       echeancesVentes.ok
-        ? { ok: true, donnees: groupeEcheancesVentes(lignesEcheancesVentes, lues) }
+        ? { ok: true, donnees: lotEcheancesVentes(lignesEcheancesVentes, lues) }
         : echeancesVentes,
+      retardsChecklists.ok
+        ? { ok: true, donnees: lotChecklists(lignesRetards, lues) }
+        : retardsChecklists,
+      retractations.ok
+        ? {
+            ok: true,
+            donnees: {
+              total: proches.length,
+              alertes: proches.map(({ mandat, fin }) => ({
+                genre: 'retractation_mandat',
+                cle: `retractation-${mandat.id}`,
+                retractation: {
+                  mandat,
+                  fin,
+                  ...fichesDe({ contact_id: null, bien_id: mandat.bien_id }, lues),
+                },
+              })),
+            },
+          }
+        : retractations,
+      // Si elles n'ont pas pu être lues, toutes les alertes s'affichent.
+      new Set(masquees.ok ? masquees.donnees.lignes.map((ligne) => ligne.cle) : []),
       lues,
       // Si les réglages n'ont pas pu être lus, le rappel est simplement omis.
       sauvegardes,
@@ -454,15 +577,13 @@ function avecFiches<L>(
   }
 }
 
-/** Les échéances proches ou dépassées des ventes en cours, en un groupe d'alertes. */
-function groupeEcheancesVentes(
-  lignes: readonly LigneEcheanceVente[],
-  fiches: FichesLues,
-): GroupeAlertes {
+/** Les alertes lues d'un genre, et leur nombre total connu de la base. */
+type Lot = { alertes: Alerte[]; total: number }
+
+/** Les échéances proches ou dépassées des ventes en cours. */
+function lotEcheancesVentes(lignes: readonly LigneEcheanceVente[], fiches: FichesLues): Lot {
   return {
-    cle: 'echeance_vente',
-    titre: 'Échéances des ventes',
-    total: lignes[0]?.total ?? 0,
+    total: Number(lignes[0]?.total ?? 0),
     alertes: lignes.map((ligne) => ({
       genre: 'echeance_vente',
       cle: `vente-${ligne.echeance_id}`,
@@ -479,18 +600,37 @@ function groupeEcheancesVentes(
   }
 }
 
-/**
- * Les groupes d'alertes, dans l'ordre d'importance : la sauvegarde des données (le fichier
- * clients est l'actif principal), les échéances des ventes (délais du compromis), les mandats qui arrivent à échéance, les vendeurs sans
- * nouvelles, les projets en cours qui s'endorment, puis les contacts sans prochaine action. Un groupe vide n'apparaît pas.
- */
+/** Les mandats dont la mise en vente a des étapes en retard. */
+function lotChecklists(lignes: readonly LigneChecklistRetard[], fiches: FichesLues): Lot {
+  return {
+    total: Number(lignes[0]?.total ?? 0),
+    alertes: lignes.map((ligne) => ({
+      genre: 'checklist_retard',
+      cle: `checklist-${ligne.mandat_id}`,
+      retard: {
+        mandatId: ligne.mandat_id,
+        premiereEcheance: ligne.premiere_echeance,
+        nombre: ligne.nombre,
+        libelles: ligne.libelles,
+        ...fichesDe(ligne, fiches),
+      },
+    })),
+  }
+}
+
+/** La clé d'une alerte de mandat à échéance : un palier franchi fait revenir une alerte reportée. */
+function clePalier(ligne: LigneEcheance): string {
+  const palier = ligne.palier <= 0 ? 'echu' : ligne.premier ? 'premier' : 'second'
+  return `echeance_${palier}-${ligne.mandat_id}`
+}
+
 /** Les alertes des mandats : échéances, puis vendeurs sans nouvelles. */
 function suiviMandats(
   echeances: Resultat<LigneEcheance[]>,
   mandats: Resultat<PageLignes<Mandat>>,
   sansNouvelles: Resultat<LigneSansNouvelles[]>,
   fiches: FichesLues,
-): Resultat<GroupeAlertes[]> {
+): Resultat<Lot[]> {
   if (!echeances.ok) return echeances
   if (!mandats.ok) return mandats
   if (!sansNouvelles.ok) return sansNouvelles
@@ -499,16 +639,14 @@ function suiviMandats(
     ok: true,
     donnees: [
       {
-        cle: 'mandat_echeance',
-        titre: 'Mandats qui arrivent à échéance',
-        total: echeances.donnees[0]?.total ?? 0,
+        total: Number(echeances.donnees[0]?.total ?? 0),
         alertes: echeances.donnees.flatMap((ligne): Alerte[] => {
           const mandat = parId.get(ligne.mandat_id)
           if (mandat === undefined) return []
           return [
             {
               genre: 'mandat_echeance',
-              cle: `echeance-${ligne.mandat_id}`,
+              cle: clePalier(ligne),
               echeance: {
                 mandat,
                 jours: ligne.jours,
@@ -521,9 +659,7 @@ function suiviMandats(
         }),
       },
       {
-        cle: 'vendeur_sans_nouvelles',
-        titre: `Vendeurs sans nouvelles depuis ${JOURS_SANS_NOUVELLES} jours`,
-        total: sansNouvelles.donnees[0]?.total ?? 0,
+        total: Number(sansNouvelles.donnees[0]?.total ?? 0),
         alertes: sansNouvelles.donnees.map((ligne) => ({
           genre: 'vendeur_sans_nouvelles',
           cle: `nouvelles-${ligne.mandat_id}`,
@@ -539,12 +675,19 @@ function suiviMandats(
   }
 }
 
+/**
+ * Toutes les alertes, regroupées et hiérarchisées (voir `alertes.ts`) : les plus urgentes
+ * d'abord, sans celles qui ont été traitées ou reportées.
+ */
 function construireAlertes(
   sansAction: Resultat<PageLignes<Contact>>,
   jamaisContacte: (id: string) => boolean | undefined,
   calmes: Resultat<LigneProjetCalme[]>,
-  mandats: Resultat<GroupeAlertes[]>,
-  ventes: Resultat<GroupeAlertes>,
+  mandats: Resultat<Lot[]>,
+  ventes: Resultat<Lot>,
+  checklists: Resultat<Lot>,
+  retractations: Resultat<Lot>,
+  masquees: ReadonlySet<string>,
   fiches: FichesLues,
   sauvegardes: DatesSauvegarde | null,
   aujourdhui: string,
@@ -553,12 +696,12 @@ function construireAlertes(
   if (!calmes.ok) return calmes
   if (!mandats.ok) return mandats
   if (!ventes.ok) return ventes
+  if (!checklists.ok) return checklists
+  if (!retractations.ok) return retractations
   const rappelExport =
     sauvegardes !== null && exportARappeler(sauvegardes.dernier_export_le, aujourdhui)
-  const groupes: GroupeAlertes[] = [
+  const lots: Lot[] = [
     {
-      cle: 'export_a_faire',
-      titre: 'Sauvegarde de vos données',
       total: rappelExport ? 1 : 0,
       alertes: rappelExport
         ? [
@@ -571,11 +714,11 @@ function construireAlertes(
         : [],
     },
     ventes.donnees,
+    retractations.donnees,
+    checklists.donnees,
     ...mandats.donnees,
     {
-      cle: 'projet_sans_activite',
-      titre: `Projets sans activité depuis ${JOURS_SANS_ACTIVITE} jours`,
-      total: calmes.donnees[0]?.total ?? 0,
+      total: Number(calmes.donnees[0]?.total ?? 0),
       alertes: calmes.donnees.map((ligne) => ({
         genre: 'projet_sans_activite',
         cle: `projet-${ligne.projet_id}`,
@@ -589,19 +732,22 @@ function construireAlertes(
       })),
     },
     {
-      cle: 'contact_sans_action',
-      titre: 'Contacts sans prochaine action',
       total: sansAction.donnees.total ?? sansAction.donnees.lignes.length,
-      // Vendeurs et acquéreurs d'abord, les plus chauds en tête ; trois d'emblée.
-      alertes: ordreSansAction(sansAction.donnees.lignes)
-        .slice(0, SANS_ACTION_A_L_ACCUEIL)
-        .map((contact) => ({
-          genre: 'contact_sans_action',
-          cle: `contact-${contact.id}`,
-          contact,
-          jamaisContacte: jamaisContacte(contact.id),
-        })),
+      // Vendeurs et acquéreurs d'abord, les plus chauds en tête.
+      alertes: ordreSansAction(sansAction.donnees.lignes).map((contact) => ({
+        genre: 'contact_sans_action',
+        cle: `contact-${contact.id}`,
+        contact,
+        jamaisContacte: jamaisContacte(contact.id),
+      })),
     },
   ]
-  return { ok: true, donnees: groupes.filter((groupe) => groupe.total > 0) }
+  const totaux: Partial<Record<Alerte['genre'], number>> = {}
+  const alertes: Alerte[] = []
+  for (const lot of lots) {
+    alertes.push(...lot.alertes)
+    const genre = lot.alertes[0]?.genre
+    if (genre !== undefined) totaux[genre] = lot.total
+  }
+  return { ok: true, donnees: hierarchiser(alertes, totaux, masquees, aujourdhui) }
 }

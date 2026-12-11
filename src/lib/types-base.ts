@@ -142,6 +142,37 @@ export type Database = {
         }
         Relationships: []
       }
+      alertes_reportees: {
+        Row: {
+          cle: string
+          created_at: string
+          id: string
+          jusqu_au: string
+          motif: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cle: string
+          created_at?: string
+          id?: string
+          jusqu_au: string
+          motif?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          cle?: string
+          created_at?: string
+          id?: string
+          jusqu_au?: string
+          motif?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       appels_sans_accord: {
         Row: {
           archived_at: string | null
@@ -2292,6 +2323,18 @@ export type Database = {
           palier: number
           premier: boolean
           projet_vendeur_id: string
+          total: number
+        }[]
+      }
+      mandats_checklist_en_retard: {
+        Args: { p_aujourdhui?: string; p_limite?: number }
+        Returns: {
+          bien_id: string
+          contact_id: string
+          libelles: string[]
+          mandat_id: string
+          nombre: number
+          premiere_echeance: string
           total: number
         }[]
       }
