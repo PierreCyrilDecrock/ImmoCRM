@@ -44,6 +44,7 @@ import ModifierBien from './pages/ModifierBien'
 import ModifierContact from './pages/ModifierContact'
 import ModifierTheme from './pages/ModifierTheme'
 import MotDePasseOublie from './pages/MotDePasseOublie'
+import Objectifs from './pages/Objectifs'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
 import Pipelines from './pages/Pipelines'
 import Plus from './pages/Plus'
@@ -118,6 +119,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/taches" element={<Taches />} />
       <Route path="/plus" element={<Plus />} />
       <Route path="/plus/journal" element={<Journal />} />
+      <Route path="/plus/objectifs" element={<Objectifs />} />
       {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
       <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />
       <Route path="/plus/mandats/:id" element={<FicheMandat />} />

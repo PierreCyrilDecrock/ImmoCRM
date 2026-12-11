@@ -547,6 +547,21 @@ Le CRM **prépare les messages ; il n'envoie jamais rien** (migration `0030_mode
 
 Code : `src/features/messages/` (`modeles.ts` testé, `messages.ts`, `FenetreMessage.tsx`).
 
+### Objectifs
+
+Le calcul le plus utile du cadrage part de l'objectif annuel et remonte le pipeline (étape 3.1, migration `0035_objectifs`).
+
+| Élément | Rôle |
+| --- | --- |
+| Table `objectifs` | Une ligne par compte et par année (`annee`, contrainte unique `user_id, annee`), sans archivage : `honoraires_vises` et `honoraire_moyen` (euros), trois taux saisis en pour cent à une décimale (`taux_contacts_estimations`, `taux_estimations_mandats`, `taux_mandats_ventes`, entre 0,1 et 100), objectifs d'effort par semaine (`effort_appels`, `effort_portes`, `effort_contacts`, `effort_estimations` ; vide : pas d'objectif, ou, pour les contacts et les estimations, le chiffre du calcul). Enregistrée par `enregistrerUnique(…, ['user_id', 'annee'])` |
+| Fonction `objectifs_donnees_reelles()` | Droits du compte connecté ; ne renvoie que des nombres. Période : des douze derniers mois, ou depuis la première fiche contact si elle est plus récente, jusqu'à aujourd'hui. Compte les nouveaux contacts (archivés compris, hors fiches absorbées par une fusion), les estimations (activités « Estimation » du journal), les mandats signés (`date_signature`) et les ventes (offre acceptée dans la période, hors ventes annulées) |
+
+**Le calcul** (`src/features/objectifs/calcul.ts`, testé). Ventes = honoraires visés ÷ honoraire moyen ; mandats = ventes ÷ taux mandats → ventes ; estimations = mandats ÷ taux estimations → mandats ; nouveaux contacts = estimations ÷ taux contacts → estimations. Chaque nombre annuel est arrondi à l'unité supérieure et l'étage suivant part de ce nombre arrondi, comme on le ferait à la main. Par mois : ÷ 12 ; par semaine : ÷ 52 (affiché à une décimale). Exemple : 60 000 € ÷ 6 000 € = 10 ventes ; ÷ 50 % = 20 mandats ; ÷ 40 % = 50 estimations ; ÷ 10 % = 500 nouveaux contacts, soit 9,6 par semaine.
+
+**Taux réels.** Proposés dès que la première fiche contact a trois mois (`MOIS_MINIMUM`). Chaque taux réel vaut aval ÷ amont sur la période, à une décimale, plafonné à 100 % ; il manque si l'amont ou l'aval vaut zéro. L'écran montre les deux taux et l'écart en points ; un geste « Prendre » remplace le taux saisi, rien n'est enregistré sans la barre d'enregistrement. Ce sont des flux d'une même période, pas des cohortes : un mandat signé ce mois-ci peut venir d'une estimation de l'an dernier.
+
+**Écran.** Plus → Objectifs (`#/plus/objectifs`, `src/pages/Objectifs.tsx`). L'année en cours et la suivante sont proposées ; une année neuve reprend les taux et l'effort de l'année précédente, ou des taux de départ (10 %, 40 %, 50 %), montants vides. « Vider le projet de test » n'efface pas les objectifs (ce sont des réglages).
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).

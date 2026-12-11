@@ -17,7 +17,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Projet de test — remise à zéro et activité simulée (hors plan) | 1 sur 1 | terminée, à vérifier |
 | Version 2 — Les dossiers | 11 sur 11 | livrée (version 2.0.0, 11/12/2026) |
 | Interface — corrections de design n° 3 | 7 sur 7 | terminée (vérifiée à l'étape G.7, 11/12/2026) |
-| Version 3 — Le pilotage | 0 sur 8 | à faire |
+| Version 3 — Le pilotage | 1 sur 8 | en cours |
 | Version 4 — Le confort | 0 sur 7 | à faire |
 
 ## Phase 0 — Fondations
@@ -142,7 +142,7 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 
 | Étape | Intitulé | État | Date | Notes |
 | --- | --- | --- | --- | --- |
-| 3.1 | Objectifs | à faire | | |
+| 3.1 | Objectifs | terminée | 11/12/2026 | Table `objectifs` (une ligne par année) et fonction `objectifs_donnees_reelles` (migration 0035, appliquée sur le projet de test) ; écran Plus → Objectifs : l'objectif d'honoraires remonte le pipeline (ventes, mandats, estimations, nouveaux contacts par an, mois et semaine, arrondis au-dessus, calcul écrit pas à pas), effort hebdomadaire, taux réels des 12 derniers mois proposés après trois mois de données, à prendre un par un ou ensemble. |
 | 3.2 | Tableau de bord : effort | à faire | | |
 | 3.3 | Tableau de bord : transformation et revenu | à faire | | |
 | 3.4 | Sources, hygiène et revue du vendredi | à faire | | |
@@ -220,6 +220,9 @@ Détail du nouveau contact : « + », « Nouveau contact », prénom (le curseur
 Pour comparaison (estimation à partir des écrans existants, non chronométrée) : avant cette étape, le même contact complet demandait quatre écrans (création, modification pour la source et la température, journal pour la note, tâche pour la relance), soit environ 18 touchers.
 
 ## Points à garder en tête
+
+- Objectifs (étape 3.1) : par semaine = par an ÷ 52, sans tenir compte des congés. Si vous travaillez 46 semaines par an, l'effort réel par semaine travaillée est plus élevé d'environ 13 % : un champ « semaines travaillées » pourra s'ajouter si le besoin se confirme.
+- Objectifs : les taux réels comparent des flux d'une même période (12 derniers mois), pas des cohortes ; une vente compte dès l'offre acceptée (hors ventes annulées). Sur le projet de test, rechargé le 11/12/2026, ils ne seront proposés qu'à partir du 11/03/2027. L'honoraire moyen réel n'est pas encore proposé.
 
 - Recette V2 (11/12/2026) : la migration `0034_recette_v2` est appliquée sur les deux projets. Points à confirmer ([recette-v2.md](recette-v2.md), section 6) : seules les tâches créées par une règle s'annulent d'office ; l'avis de valeur à J+2 peut tomber un dimanche ; la base contrôle les délais de rétractation avec sa propre date. Critère du cadrage à suivre : aucune échéance manquée sur un trimestre.
 - Agenda (étape 2.9), choix à confirmer : le flux couvre les 30 derniers jours et l'avenir (2 000 rendez-vous au plus), rendez-vous faits compris, annulés exclus ; une tâche sans heure n'y figure pas. Le titre de la tâche part tel quel vers l'agenda (Google, Apple, Microsoft) : éviter d'y écrire une information confidentielle. Google Agenda relit un flux quelques fois par jour seulement. Le fichier d'un seul rendez-vous ne se met pas à jour : l'ajouter de nouveau s'il change (même identifiant, l'agenda remplace l'ancien dans la plupart des cas). Après une modification de `src/features/agenda/ics.ts`, recopier le fichier dans `supabase/functions/agenda/` et redéployer la fonction.
