@@ -8,9 +8,13 @@ import { contactEssai } from '../contacts/contact-essai'
 import { tacheEssai } from '../taches/tache-essai'
 import { ordreSansAction, SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
 import type { TacheAffichee } from '../taches/taches'
+import { projetAcquereurEssai } from '../acquereurs/projet-acquereur-essai'
+import { enTeteAlertes, ligneExport } from './alertes'
+import BlocJournee from './BlocJournee'
 import CompteursJournee from './CompteursJournee'
-import type { Alerte, Relance } from './lecture-journee'
+import type { Alerte, Nouveaute, Relance } from './lecture-journee'
 import LigneAlerte from './LigneAlerte'
+import LigneNouveaute from './LigneNouveaute'
 import LigneRelance from './LigneRelance'
 import LigneRendezVous from './LigneRendezVous'
 import { compteursJournee } from './maintenant'
@@ -156,17 +160,62 @@ function sansActionExemple(aujourdhui: string): Alerte[] {
     }))
 }
 
+/** Une demande de portail inventée, reçue il y a deux heures (ancienneté en rouge). */
+function demandeExemple(maintenant: Date): Nouveaute {
+  return {
+    projet: projetAcquereurEssai({
+      id: 'exemple-d1',
+      etape: 'demande',
+      portail: 'Portail fictif',
+      notes: 'Bonjour, ce bien est-il toujours disponible ?',
+    }),
+    recueLe: new Date(maintenant.getTime() - 2 * 3_600_000).toISOString(),
+    contact: contactEssai({
+      id: 'exemple-d1c',
+      prenom: 'Sacha',
+      nom: 'Inventé',
+      telephones: ['06 00 00 00 00'],
+      accord_appel: 'oui',
+    }),
+    bien: null,
+  }
+}
+
+/** Un projet de vente laissé 24 jours : une alerte urgente, avec Appeler et Reporter. */
+function projetUrgentExemple(aujourdhui: string): Alerte {
+  return {
+    genre: 'projet_sans_activite',
+    cle: 'exemple-p1',
+    projet: {
+      genre: 'vendeur',
+      projetId: 'exemple-p1',
+      etape: 'estimation',
+      calmeDepuis: ajouterJours(aujourdhui, -24),
+      contact: contactEssai({
+        id: 'exemple-p1c',
+        prenom: 'Noa',
+        nom: 'Exemple',
+        telephones: ['06 00 00 00 01'],
+        accord_appel: 'oui',
+      }),
+      bien: null,
+    },
+  }
+}
+
 /**
  * Vitrine de l'écran Aujourd'hui (page « Composants de l'interface ») : les compteurs de
- * l'en-tête, des relances en une ligne, à déplier ou glisser, l'agenda en frise (toucher une
- * ligne montre Itinéraire et la fiche) et les contacts sans prochaine action. Les gestes ne
- * font qu'un message.
+ * l'en-tête, une nouvelle demande, des relances en une ligne, à déplier ou glisser, l'agenda
+ * en frise (toucher une ligne montre Itinéraire et la fiche), le bloc Alertes et ses deux
+ * niveaux (gestes écrits sur ordinateur, ronds au téléphone), les contacts sans prochaine
+ * action et la ligne de l'export. Les gestes ne font qu'un message.
  */
 export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) {
   const { notifier } = useNotifications()
   const survol = useSurvolPossible()
   const [depliee, setDepliee] = useState<string | null>(null)
   const [rendezVousDeplie, setRendezVousDeplie] = useState<string | null>(null)
+  const [alertesRepliees, setAlertesRepliees] = useState(false)
   const exemple = (texte: string) => () => notifier('succes', `${texte} (exemple).`)
 
   return (
@@ -174,16 +223,21 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
       <div className="flex flex-col gap-1.5">
         <CompteursJournee
           compteurs={compteursJournee({
+            demandes: 2,
             rendezVous: 3,
             rappels: 4,
             rappelsEnRetard: true,
             taches: 1,
             tachesEnRetard: false,
+            alertesUrgentes: 2,
           })}
           onAller={(bloc) => notifier('succes', `Descendre au bloc « ${bloc} » (exemple).`)}
         />
         <p className="text-sm text-encre-douce">Fin du dernier rendez-vous vers 17 h 30.</p>
       </div>
+      <ul className="divide-y divide-bord rounded-2xl ring-1 ring-bord">
+        <LigneNouveaute nouveaute={demandeExemple(new Date())} maintenant={new Date()} />
+      </ul>
       <ul className="divide-y divide-bord rounded-2xl ring-1 ring-bord">
         {relancesExemple(aujourdhui).map((relance) => (
           <LigneRelance
@@ -220,6 +274,34 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
           </Fragment>
         ))}
       </ul>
+      <BlocJournee
+        cle="exemple-alertes"
+        titre="Alertes"
+        icone="alerte"
+        compteur={9}
+        compteurAlerte
+        compteurDetaille={enTeteAlertes({ nombreUrgentes: 2, nombreASurveiller: 7 })}
+        replie={alertesRepliees}
+        onBasculer={() => setAlertesRepliees((avant) => !avant)}
+        vide={{ titre: 'Aucune alerte.', texte: '' }}
+      >
+        <h3 className="text-xs font-bold tracking-wide text-danger uppercase">Urgentes</h3>
+        <h4 className="mt-2 text-sm font-semibold text-danger">
+          Projets sans activité depuis 15 jours (1)
+        </h4>
+        <ul className="divide-y divide-bord">
+          <LigneAlerte
+            alerte={projetUrgentExemple(aujourdhui)}
+            aujourdhui={aujourdhui}
+            urgente
+            onPlanifier={() => undefined}
+            onIssueMandat={() => undefined}
+            onReporter={exemple('Reporter')}
+            onAutreDate={exemple('Autre date')}
+          />
+        </ul>
+      </BlocJournee>
+      <p className="text-sm text-encre-douce">{ligneExport(3)} · Exporter</p>
       <section aria-label="Contacts sans prochaine action">
         <h3 className="text-sm font-semibold text-encre-douce">
           Contacts sans prochaine action (4)

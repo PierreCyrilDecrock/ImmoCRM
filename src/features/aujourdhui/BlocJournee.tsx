@@ -19,6 +19,12 @@ type Props = {
   compteurAlerte?: boolean
   /** Le compteur est un minimum (« 12+ ») : toutes les lignes n'ont pas été lues. */
   compteurPartiel?: boolean
+  /**
+   * À la place du nombre seul, des morceaux écrits sous le titre (étape G.4, bloc Alertes) :
+   * « 2 urgentes » en rouge, « 7 à surveiller » en gris. `compteur` dit toujours si le bloc
+   * est vide.
+   */
+  compteurDetaille?: readonly { texte: string; urgent: boolean }[]
   /** En tête du contenu (un filtre) : affiché même quand le compteur vaut 0. */
   filtre?: ReactNode
   replie: boolean
@@ -49,6 +55,7 @@ export default function BlocJournee({
   compteur,
   compteurAlerte = false,
   compteurPartiel = false,
+  compteurDetaille,
   filtre,
   replie,
   onBasculer,
@@ -84,8 +91,23 @@ export default function BlocJournee({
             {sousTitre !== undefined && (
               <span className="block text-sm text-encre-douce">{sousTitre}</span>
             )}
+            {compteur !== null && compteur > 0 && compteurDetaille !== undefined && (
+              // Sous le titre, pour tenir au téléphone : « 2 urgentes » « 7 à surveiller ».
+              <span className="mt-1 flex flex-wrap gap-1.5">
+                {compteurDetaille.map((morceau) => (
+                  <span
+                    key={morceau.texte}
+                    className={`rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums ${
+                      morceau.urgent ? 'bg-danger-doux text-danger' : 'bg-creux text-encre-douce'
+                    }`}
+                  >
+                    {morceau.texte}
+                  </span>
+                ))}
+              </span>
+            )}
           </span>
-          {compteur !== null && (
+          {compteur !== null && (compteurDetaille === undefined || compteur === 0) && (
             <span
               className={`min-w-8 rounded-full px-2.5 py-0.5 text-center text-sm font-bold tabular-nums ${couleurCompteur}`}
             >

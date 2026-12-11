@@ -18,10 +18,17 @@ import { CATEGORIES_TACHE, type Tache } from '../taches/taches'
  *     d'un jour passé, resté ouvert, y apparaît aussi : rien ne se perd.
  */
 
-/** Les cinq blocs, dans l'ordre où la journée se vit. */
-export type CleBloc = 'agenda' | 'relances' | 'taches' | 'alertes' | 'nouveautes'
+/** Les six blocs, dans l'ordre du téléphone (étape G.4 : les demandes devant). */
+export type CleBloc = 'demandes' | 'agenda' | 'relances' | 'taches' | 'alertes' | 'a_proposer'
 
-export const BLOCS: readonly CleBloc[] = ['agenda', 'relances', 'taches', 'alertes', 'nouveautes']
+export const BLOCS: readonly CleBloc[] = [
+  'demandes',
+  'agenda',
+  'relances',
+  'taches',
+  'alertes',
+  'a_proposer',
+]
 
 /** L'identifiant d'un bloc (`journee-agenda`…), pour y descendre depuis l'en-tête. */
 export function idDuBloc(cle: string): string {

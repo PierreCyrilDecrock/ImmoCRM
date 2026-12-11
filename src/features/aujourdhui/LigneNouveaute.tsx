@@ -12,7 +12,8 @@ type Props = { nouveaute: Nouveaute; maintenant: Date }
 /**
  * Une demande entrante pas encore qualifiée : qui, par quel canal, pour quel bien, et
  * depuis quand elle attend (en rouge au-delà d'une heure). Règle 1 (recette D.8) : un seul
- * geste visible, le rond Appeler ; toucher la ligne ouvre le projet d'achat pour le qualifier.
+ * geste visible, le rond Appeler (« Appeler » écrit sur ordinateur, étape G.4) ; toucher la
+ * ligne ouvre le projet d'achat pour le qualifier.
  */
 export default function LigneNouveaute({ nouveaute, maintenant }: Props) {
   const { projet, contact, bien, recueLe } = nouveaute
@@ -52,7 +53,7 @@ export default function LigneNouveaute({ nouveaute, maintenant }: Props) {
           <span className="sr-only">, ouvrir pour qualifier la demande</span>
         </span>
       </Link>
-      {contact !== null && <BoutonAppel contact={contact} rond />}
+      {contact !== null && <BoutonAppel contact={contact} rond nommeSurOrdinateur />}
     </li>
   )
 }

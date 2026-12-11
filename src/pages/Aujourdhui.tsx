@@ -1,18 +1,22 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EtatChargement from '../components/EtatChargement'
-import Message from '../components/Message'
 import Onglets from '../components/Onglets'
 import Page from '../components/Page'
 import {
   ALERTES_D_EMBLEE,
   alertesMontrees,
-  compterAlertesEnRetard,
+  enTeteAlertes,
+  ligneExport,
+  niveauxAlertes,
   retourAlerte,
   sansAlertes,
+  type NiveauAlerte,
 } from '../features/aujourdhui/alertes'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
 import BlocJournee from '../features/aujourdhui/BlocJournee'
+import CaseJournee from '../features/aujourdhui/CaseJournee'
+import ColonnesJournee from '../features/aujourdhui/ColonnesJournee'
 import CarteMaintenant from '../features/aujourdhui/CarteMaintenant'
 import CompteursJournee from '../features/aujourdhui/CompteursJournee'
 import {
@@ -20,10 +24,16 @@ import {
   cartesDeLAppareil,
   idDuBloc,
   memoriserReplis,
+  qualificationEnRetard,
   replisMemorises,
   type CleBloc,
 } from '../features/aujourdhui/journee'
-import { lireJournee, type Alerte, type Journee } from '../features/aujourdhui/lecture-journee'
+import {
+  lireJournee,
+  type Alerte,
+  type GroupeAlertes,
+  type Journee,
+} from '../features/aujourdhui/lecture-journee'
 import { masquerAlerte, publierAlertesEnRetard } from '../features/aujourdhui/reports-alertes'
 import LigneAlerte, { type IssueEcheance } from '../features/aujourdhui/LigneAlerte'
 import LigneNouveaute from '../features/aujourdhui/LigneNouveaute'
@@ -132,14 +142,20 @@ function VoirTout({
 /**
  * Écran « Aujourd'hui », page d'accueil : qui contacter aujourd'hui, et pourquoi. En tête, la
  * date, la salutation (l'anneau de progression à sa droite, dès le premier geste), puis la
- * journée en compteurs qu'on touche pour descendre au bloc (« 3 rendez-vous », « 4 à
- * rappeler », « 1 tâche ») et une ligne courte (la fin du dernier rendez-vous, l'avancement
- * dès le premier geste) ; puis la carte « Maintenant » (le rendez-vous en cours ou le
- * prochain) à côté des trois actions qui comptent ; enfin cinq blocs dans l'ordre où la
- * journée se vit : agenda, relances, autres tâches, alertes (regroupées, le groupe le plus
- * urgent d'abord ; chacune se traite ou se reporte en un geste), nouveautés. Chaque bloc a son
- * compteur et se replie. L'écran suit l'heure à la minute (temps restant, trait
- * « maintenant ») sans relire la base.
+ * journée en compteurs qu'on touche pour descendre au bloc (« 2 nouvelles demandes »,
+ * « 3 rendez-vous », « 4 à rappeler », « 1 tâche », « 2 alertes ») et une ligne courte (la
+ * fin du dernier rendez-vous, l'avancement dès le premier geste).
+ *
+ * Au téléphone et à la tablette, une colonne (étape G.4) : la carte « Maintenant » (le
+ * rendez-vous en cours ou le prochain), les trois actions qui comptent, les nouvelles
+ * demandes, l'agenda, les relances, les autres tâches, les alertes (urgentes, puis à
+ * surveiller ; chacune se traite ou se reporte en un geste) et les biens à proposer. À partir
+ * de 1200 px, deux colonnes : à gauche la journée qui se déroule (« Maintenant », agenda, « À
+ * rappeler »), à droite ce qui arrive et ce qui menace (trois actions, demandes, alertes,
+ * autres tâches, biens à proposer) ; le clavier suit l'ordre du téléphone. En pied de page,
+ * une ligne calme dit la date du dernier export. Chaque bloc a son compteur et se replie ;
+ * un bloc de demandes ou de biens à proposer vide ne s'affiche pas. L'écran suit l'heure à
+ * la minute (temps restant, trait « maintenant ») sans relire la base.
  */
 export default function Aujourdhui() {
   const maintenant = useMaintenant()
@@ -281,17 +297,19 @@ export default function Aujourdhui() {
   const nouveautes = journee?.nouveautes
   const rapprochements = journee?.rapprochements
   const aProposer = rapprochements?.ok ? rapprochements.donnees : null
-  const compteNouveautes =
-    nouveautes?.ok === true ? nouveautes.donnees.total + (aProposer?.total ?? 0) : null
-  const alertesEnRetard = alertes?.ok === true ? compterAlertesEnRetard(alertes.donnees) : null
+  // Un bloc de demandes ou de biens à proposer vide ne s'affiche pas ; en erreur, il le dit.
+  const avecDemandes = nouveautes !== undefined && (!nouveautes.ok || nouveautes.donnees.total > 0)
+  const avecAProposer =
+    rapprochements !== undefined &&
+    (!rapprochements.ok || rapprochements.donnees.groupes.length > 0)
+  // Les deux niveaux du bloc Alertes ; « urgentes » est aussi la pastille de la navigation.
+  const niveaux = alertes?.ok === true ? niveauxAlertes(alertes.donnees, aujourdhui) : null
+  const alertesUrgentes = niveaux?.nombreUrgentes ?? null
   // La pastille de l'entrée Aujourd'hui suit ce que montre l'écran.
   useEffect(() => {
-    if (alertesEnRetard !== null) publierAlertesEnRetard(alertesEnRetard)
-  }, [alertesEnRetard])
-  const totalAlertes =
-    alertes !== undefined && alertes.ok
-      ? alertes.donnees.reduce((somme, groupe) => somme + groupe.total, 0)
-      : null
+    if (alertesUrgentes !== null) publierAlertesEnRetard(alertesUrgentes)
+  }, [alertesUrgentes])
+  const totalAlertes = niveaux === null ? null : niveaux.nombreUrgentes + niveaux.nombreASurveiller
 
   // Tout ce qui suit se calcule sur les données déjà lues : aucune requête de plus.
   const lignesAgenda = agenda?.ok ? agenda.donnees.lignes : []
@@ -312,11 +330,13 @@ export default function Aujourdhui() {
   const compteurs =
     agenda?.ok && relances?.ok && taches?.ok
       ? compteursJournee({
+          demandes: nouveautes?.ok === true ? nouveautes.donnees.total : 0,
           rendezVous: agenda.donnees.total,
           rappels: relances.donnees.total,
           rappelsEnRetard: lignesRelances.some((relance) => relance.tache.echeance < aujourdhui),
           taches: taches.donnees.total,
           tachesEnRetard: lignesTaches.some((affichee) => affichee.tache.echeance < aujourdhui),
+          alertesUrgentes: alertesUrgentes ?? 0,
         })
       : null
   const ligneFin = agenda?.ok ? finDeJournee(fin, agenda.donnees.total, minutes) : null
@@ -362,12 +382,118 @@ export default function Aujourdhui() {
         ? { nombre: tachesMasquees, pour: nomDuRendezVous(choix.affichee.tache) }
         : undefined,
   })
+  /** Un groupe d'alertes d'un niveau : son titre, ses premières alertes, puis la suite. */
+  function rendreGroupe(groupe: GroupeAlertes, niveau: NiveauAlerte) {
+    const cleDepli = `${niveau}-${groupe.cle}`
+    const deplie = groupesDeplies.has(cleDepli)
+    const { montrees, reste } = alertesMontrees(groupe, deplie)
+    return (
+      <section key={cleDepli} aria-label={groupe.titre}>
+        <h4
+          className={`text-sm font-semibold ${niveau === 'urgente' ? 'text-danger' : 'text-encre-douce'}`}
+        >
+          {groupe.titre} ({groupe.total})
+        </h4>
+        <ul
+          className={`divide-y divide-bord ${groupe.cle === 'contact_sans_action' ? '-mx-2' : ''}`}
+        >
+          {montrees.map((alerte) => (
+            <LigneAlerte
+              key={alerte.cle}
+              alerte={alerte}
+              aujourdhui={aujourdhui}
+              urgente={niveau === 'urgente'}
+              onPlanifier={setAPlanifier}
+              onIssueMandat={(mandat, choisie) => setIssue({ mandat, issue: choisie })}
+              onReporter={(jour) => void remettre(alerte, jour)}
+              onAutreDate={() => setAlerteAReporter({ alerte, titre: groupe.titre })}
+            />
+          ))}
+        </ul>
+        {(reste > 0 || (deplie && groupe.alertes.length > ALERTES_D_EMBLEE + 1)) && (
+          <button
+            type="button"
+            aria-expanded={deplie}
+            onClick={() =>
+              setGroupesDeplies((avant) => {
+                const suivants = new Set(avant)
+                if (!suivants.delete(cleDepli)) suivants.add(cleDepli)
+                return suivants
+              })
+            }
+            className={`${CLASSES_LIEN} mt-1`}
+          >
+            {deplie
+              ? 'N’afficher que les premières'
+              : `Afficher ${reste === 1 ? 'l’autre' : `les ${reste} autres`}`}
+          </button>
+        )}
+        {groupe.cle === 'contact_sans_action' && groupe.total > groupe.alertes.length && (
+          // La suite, dans Contacts, sur l'onglet « Sans prochaine action ».
+          <Link
+            to="/contacts"
+            onClick={() => memoriserFiltres({ ...FILTRES_VIDES, sansAction: true })}
+            className={`${CLASSES_LIEN} mt-1`}
+          >
+            Voir les {groupe.total}
+            <span className="sr-only"> contacts sans prochaine action</span>
+          </Link>
+        )}
+        {(groupe.cle === 'mandat_echeance' ||
+          groupe.cle === 'vendeur_sans_nouvelles' ||
+          groupe.cle === 'checklist_retard') && (
+          <VoirTout
+            affiches={groupe.alertes.length}
+            total={groupe.total}
+            vers="/biens?vue=mandats"
+            libelle="Ouvrir les mandats"
+          />
+        )}
+        {(groupe.cle === 'echeance_vente' || groupe.cle === 'retractation') && (
+          <VoirTout
+            affiches={groupe.alertes.length}
+            total={groupe.total}
+            vers="/pipelines"
+            libelle="Ouvrir les ventes"
+          />
+        )}
+        {groupe.cle === 'projet_sans_activite' && (
+          <VoirTout
+            affiches={groupe.alertes.length}
+            total={groupe.total}
+            vers="/pipelines"
+            libelle="Ouvrir les pipelines"
+          />
+        )}
+      </section>
+    )
+  }
+
+  /**
+   * Un niveau du bloc Alertes (étape G.4) : « Urgentes » (en rouge), puis « À surveiller »
+   * (en gris), chacun avec ses groupes.
+   */
+  function rendreNiveau(niveau: NiveauAlerte, groupes: readonly GroupeAlertes[]) {
+    const titre = niveau === 'urgente' ? 'Urgentes' : 'À surveiller'
+    return (
+      <section aria-label={titre} className="flex flex-col gap-3">
+        <h3
+          className={`text-xs font-bold tracking-wide uppercase ${niveau === 'urgente' ? 'text-danger' : 'text-encre-douce'}`}
+        >
+          {titre}
+        </h3>
+        {groupes.map((groupe) => rendreGroupe(groupe, niveau))}
+      </section>
+    )
+  }
+
   const titre = salutation(journee?.nomAffiche ?? '')
 
   return (
     <Page
       titre={titre}
       titreOnglet="Aujourd'hui"
+      large
       surtitre={
         <p className="text-base font-medium text-encre-douce">
           {formaterJourEtSemaine(aujourdhui)}
@@ -413,350 +539,311 @@ export default function Aujourdhui() {
         </div>
       )}
 
-      <div
-        className={`grid gap-4 ${choix !== null ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start' : ''}`}
-      >
+      <ColonnesJournee>
         {choix !== null && (
-          <CarteMaintenant
-            choix={choix}
-            minutes={minutes}
-            aujourdhui={aujourdhui}
-            aPreparer={preparees}
-            cartes={cartes}
-            occupee={gestes.occupee}
-            onCocher={gestes.cocher}
-            onOuvrir={gestes.ouvrir}
-          />
+          <CaseJournee cote="gauche">
+            <CarteMaintenant
+              choix={choix}
+              minutes={minutes}
+              aujourdhui={aujourdhui}
+              aPreparer={preparees}
+              cartes={cartes}
+              occupee={gestes.occupee}
+              onCocher={gestes.cocher}
+              onOuvrir={gestes.ouvrir}
+            />
+          </CaseJournee>
         )}
-        <TroisActions key={aujourdhui} jour={aujourdhui} />
-      </div>
+        <CaseJournee cote="droite">
+          <TroisActions key={aujourdhui} jour={aujourdhui} />
+        </CaseJournee>
 
-      {journee === null ? (
-        <EtatChargement libelle="Lecture de la journée…" />
-      ) : (
-        <div className={`flex flex-col gap-4 ${lecture ? 'opacity-60' : ''}`} aria-busy={lecture}>
-          <BlocJournee
-            {...proprietesBloc('agenda')}
-            titre="Agenda du jour"
-            icone="horloge"
-            compteur={compteur(agenda)}
-            erreur={erreurDe(agenda)}
-            vide={{
-              titre: 'Aucun rendez-vous aujourd’hui.',
-              texte: 'Du temps libre pour prospecter ou rappeler vos contacts.',
-            }}
-          >
-            {agenda?.ok && (
-              // La frise déborde sur la marge du bloc : le titre gagne une trentaine de lettres.
-              <ul className="-mx-2 divide-y divide-bord">
-                {lignesAgenda.map((affichee, rang) => (
-                  <Fragment key={affichee.id}>
-                    {rang === placeTrait && <TraitMaintenant heure={heure} />}
-                    <LigneRendezVous
-                      affichee={affichee}
-                      cartes={cartes}
-                      occupee={gestes.occupee === affichee.id}
-                      onCocher={() => gestes.cocher(affichee)}
-                      onOuvrir={() => gestes.ouvrir(affichee)}
-                      survol={survol}
-                      depliee={affichee.id === rendezVousDeplie}
-                      onBasculer={() =>
-                        setRendezVousTouche(basculerRelance(rendezVousDeplie, affichee.id))
-                      }
-                      passe={etatRendezVous(affichee.tache, minutes) === 'passe'}
-                      ciDessus={affichee.id === ciDessus}
-                    />
-                  </Fragment>
-                ))}
-                {placeTrait === lignesAgenda.length && <TraitMaintenant heure={heure} />}
-              </ul>
-            )}
-          </BlocJournee>
+        {journee === null && (
+          <CaseJournee cote="gauche">
+            <EtatChargement libelle="Lecture de la journée…" />
+          </CaseJournee>
+        )}
 
-          <BlocJournee
-            {...proprietesBloc('relances')}
-            titre="À rappeler"
-            sousTitre="La plus urgente en premier"
-            icone="telephone"
-            compteur={compteRappels?.nombre ?? null}
-            compteurPartiel={compteRappels?.partiel === true}
-            compteurAlerte={rappelsAffiches.some((relance) => relance.tache.echeance < aujourdhui)}
-            erreur={erreurDe(relances)}
-            vide={videRappels(
-              relances?.ok === true && relances.donnees.total > 0 ? filtreRappels : 'tous',
-            )}
-            filtre={
-              relances?.ok === true && relances.donnees.total > 0 ? (
-                <Onglets
-                  libelle="Qui rappeler"
-                  options={FILTRES_RAPPELS}
-                  valeur={filtreRappels}
-                  onChange={choisirFiltreRappels}
-                />
-              ) : undefined
-            }
-            pied={
-              relances?.ok && (
-                <VoirTout
-                  affiches={relances.donnees.lignes.length}
-                  total={relances.donnees.total}
-                  vers="/taches?vue=en_retard"
-                  libelle="Voir les tâches en retard"
-                />
-              )
-            }
-          >
-            {relances?.ok && (
-              <ul className="-mx-4 divide-y divide-bord">
-                {relancesMontrees.map((relance) => (
-                  <LigneRelance
-                    key={relance.id}
-                    relance={relance}
-                    aujourdhui={aujourdhui}
-                    occupee={gestes.occupee === relance.id}
-                    survol={survol}
-                    depliee={relance.id === relanceDepliee}
-                    onBasculer={() =>
-                      setRelanceTouchee(basculerRelance(relanceDepliee, relance.id))
-                    }
-                    onConsigner={() => gestes.cocher(relance)}
-                    onReporter={() => gestes.reporter(relance)}
-                    onReporterA={(echeance) => gestes.reporterA(relance, echeance)}
-                    onOuvrir={() => gestes.ouvrir(relance)}
+        {avecDemandes && (
+          <CaseJournee cote="droite" attenue={lecture}>
+            <BlocJournee
+              {...proprietesBloc('demandes')}
+              titre="Nouvelles demandes"
+              sousTitre="À qualifier dans l’heure"
+              icone="nouveaute"
+              compteur={compteur(nouveautes)}
+              compteurAlerte={
+                nouveautes?.ok === true &&
+                nouveautes.donnees.lignes.some((nouveaute) =>
+                  qualificationEnRetard(nouveaute.recueLe, maintenant),
+                )
+              }
+              erreur={erreurDe(nouveautes)}
+              vide={{
+                titre: 'Aucune nouvelle demande.',
+                texte: 'Toutes les demandes entrantes sont qualifiées.',
+              }}
+              pied={
+                nouveautes?.ok && (
+                  <VoirTout
+                    affiches={nouveautes.donnees.lignes.length}
+                    total={nouveautes.donnees.total}
+                    vers="/pipelines"
+                    libelle="Ouvrir le pipeline acquéreur"
                   />
-                ))}
-              </ul>
-            )}
-            {/* Le bouton reste en place une fois la liste dépliée : le clavier ne se perd pas. */}
-            {(relancesRepliees > 0 ||
-              (toutesRelances && rappelsAffiches.length > RELANCES_D_EMBLEE)) && (
-              <button
-                type="button"
-                aria-expanded={toutesRelances}
-                onClick={() => setToutesRelances((toutes) => !toutes)}
-                className={`${CLASSES_LIEN} mt-1`}
-              >
-                {toutesRelances
-                  ? `N’afficher que les ${RELANCES_D_EMBLEE} premières`
-                  : `Afficher ${relancesRepliees === 1 ? 'l’autre' : `les ${relancesRepliees} autres`}`}
-              </button>
-            )}
-          </BlocJournee>
+                )
+              }
+            >
+              {nouveautes?.ok && (
+                <ul className="divide-y divide-bord">
+                  {nouveautes.donnees.lignes.map((nouveaute) => (
+                    <LigneNouveaute
+                      key={nouveaute.projet.id}
+                      nouveaute={nouveaute}
+                      maintenant={maintenant}
+                    />
+                  ))}
+                </ul>
+              )}
+            </BlocJournee>
+          </CaseJournee>
+        )}
 
-          <BlocJournee
-            {...proprietesBloc('taches')}
-            titre="Autres tâches"
-            icone="taches"
-            compteur={compteurTaches}
-            compteurAlerte={autresTaches.some((affichee) => affichee.tache.echeance < aujourdhui)}
-            erreur={erreurDe(taches)}
-            vide={videTaches}
-            pied={
-              compteurTaches !== null && (
-                <VoirTout
-                  affiches={autresTaches.length}
-                  total={compteurTaches}
-                  vers="/taches?vue=en_retard"
-                  libelle="Voir les tâches en retard"
-                />
-              )
-            }
-          >
-            {taches?.ok && (
-              <div className="flex flex-col gap-2">
-                {groupesTaches.map((groupe) => (
-                  <section key={groupe.cle} aria-label={groupe.titre}>
-                    <h3
-                      className={`text-sm font-semibold ${groupe.cle === 'en_retard' ? 'text-danger' : 'text-encre-douce'}`}
-                    >
-                      {groupe.titre} ({groupe.lignes.length})
-                    </h3>
-                    <ul className="-mx-4 divide-y divide-bord">
-                      {groupe.lignes.map((affichee) => (
-                        <LigneTache
-                          key={affichee.id}
-                          affichee={affichee}
-                          aujourdhui={aujourdhui}
-                          occupee={gestes.occupee === affichee.id}
-                          onCocher={() => gestes.cocher(affichee)}
-                          onReporter={() => gestes.reporter(affichee)}
-                          onOuvrir={() => gestes.ouvrir(affichee)}
-                          onRouvrir={() => gestes.rouvrir(affichee)}
-                          onReporterA={(echeance) => gestes.reporterA(affichee, echeance)}
-                          echeanceADroite={echeanceADroite(affichee.tache, aujourdhui)}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            )}
-          </BlocJournee>
+        {journee !== null && (
+          <CaseJournee cote="gauche" attenue={lecture}>
+            <BlocJournee
+              {...proprietesBloc('agenda')}
+              titre="Agenda du jour"
+              icone="horloge"
+              compteur={compteur(agenda)}
+              erreur={erreurDe(agenda)}
+              vide={{
+                titre: 'Aucun rendez-vous aujourd’hui.',
+                texte: 'Du temps libre pour prospecter ou rappeler vos contacts.',
+              }}
+            >
+              {agenda?.ok && (
+                // La frise déborde sur la marge du bloc : le titre gagne une trentaine de lettres.
+                <ul className="-mx-2 divide-y divide-bord">
+                  {lignesAgenda.map((affichee, rang) => (
+                    <Fragment key={affichee.id}>
+                      {rang === placeTrait && <TraitMaintenant heure={heure} />}
+                      <LigneRendezVous
+                        affichee={affichee}
+                        cartes={cartes}
+                        occupee={gestes.occupee === affichee.id}
+                        onCocher={() => gestes.cocher(affichee)}
+                        onOuvrir={() => gestes.ouvrir(affichee)}
+                        survol={survol}
+                        depliee={affichee.id === rendezVousDeplie}
+                        onBasculer={() =>
+                          setRendezVousTouche(basculerRelance(rendezVousDeplie, affichee.id))
+                        }
+                        passe={etatRendezVous(affichee.tache, minutes) === 'passe'}
+                        ciDessus={affichee.id === ciDessus}
+                      />
+                    </Fragment>
+                  ))}
+                  {placeTrait === lignesAgenda.length && <TraitMaintenant heure={heure} />}
+                </ul>
+              )}
+            </BlocJournee>
+          </CaseJournee>
+        )}
 
-          <BlocJournee
-            {...proprietesBloc('alertes')}
-            titre="Alertes"
-            sousTitre="La plus urgente en premier"
-            icone="alerte"
-            compteur={totalAlertes}
-            compteurAlerte
-            erreur={erreurDe(alertes)}
-            vide={{
-              titre: 'Aucune alerte.',
-              texte:
-                'Vos données sont exportées, aucun délai de rétractation ni aucune échéance de vente n’approche, aucun mandat n’arrive à échéance, chaque mise en vente est à jour, chaque vendeur a des nouvelles, chaque projet avance et chaque contact a sa prochaine action.',
-            }}
-          >
-            {alertes?.ok && (
-              <div className="flex flex-col gap-3">
-                {alertes.donnees.map((groupe) => {
-                  const { montrees, reste } = alertesMontrees(
-                    groupe,
-                    groupesDeplies.has(groupe.cle),
-                  )
-                  return (
+        {journee !== null && (
+          <CaseJournee cote="gauche" attenue={lecture}>
+            <BlocJournee
+              {...proprietesBloc('relances')}
+              titre="À rappeler"
+              sousTitre="La plus urgente en premier"
+              icone="telephone"
+              compteur={compteRappels?.nombre ?? null}
+              compteurPartiel={compteRappels?.partiel === true}
+              compteurAlerte={rappelsAffiches.some(
+                (relance) => relance.tache.echeance < aujourdhui,
+              )}
+              erreur={erreurDe(relances)}
+              vide={videRappels(
+                relances?.ok === true && relances.donnees.total > 0 ? filtreRappels : 'tous',
+              )}
+              filtre={
+                relances?.ok === true && relances.donnees.total > 0 ? (
+                  <Onglets
+                    libelle="Qui rappeler"
+                    options={FILTRES_RAPPELS}
+                    valeur={filtreRappels}
+                    onChange={choisirFiltreRappels}
+                  />
+                ) : undefined
+              }
+              pied={
+                relances?.ok && (
+                  <VoirTout
+                    affiches={relances.donnees.lignes.length}
+                    total={relances.donnees.total}
+                    vers="/taches?vue=en_retard"
+                    libelle="Voir les tâches en retard"
+                  />
+                )
+              }
+            >
+              {relances?.ok && (
+                <ul className="-mx-4 divide-y divide-bord">
+                  {relancesMontrees.map((relance) => (
+                    <LigneRelance
+                      key={relance.id}
+                      relance={relance}
+                      aujourdhui={aujourdhui}
+                      occupee={gestes.occupee === relance.id}
+                      survol={survol}
+                      depliee={relance.id === relanceDepliee}
+                      onBasculer={() =>
+                        setRelanceTouchee(basculerRelance(relanceDepliee, relance.id))
+                      }
+                      onConsigner={() => gestes.cocher(relance)}
+                      onReporter={() => gestes.reporter(relance)}
+                      onReporterA={(echeance) => gestes.reporterA(relance, echeance)}
+                      onOuvrir={() => gestes.ouvrir(relance)}
+                    />
+                  ))}
+                </ul>
+              )}
+              {/* Le bouton reste en place une fois la liste dépliée : le clavier ne se perd pas. */}
+              {(relancesRepliees > 0 ||
+                (toutesRelances && rappelsAffiches.length > RELANCES_D_EMBLEE)) && (
+                <button
+                  type="button"
+                  aria-expanded={toutesRelances}
+                  onClick={() => setToutesRelances((toutes) => !toutes)}
+                  className={`${CLASSES_LIEN} mt-1`}
+                >
+                  {toutesRelances
+                    ? `N’afficher que les ${RELANCES_D_EMBLEE} premières`
+                    : `Afficher ${relancesRepliees === 1 ? 'l’autre' : `les ${relancesRepliees} autres`}`}
+                </button>
+              )}
+            </BlocJournee>
+          </CaseJournee>
+        )}
+
+        {journee !== null && (
+          // Sur ordinateur, sous les alertes (`rang`) ; au téléphone, avant elles.
+          <CaseJournee cote="droite" rang={2} attenue={lecture}>
+            <BlocJournee
+              {...proprietesBloc('taches')}
+              titre="Autres tâches"
+              icone="taches"
+              compteur={compteurTaches}
+              compteurAlerte={autresTaches.some((affichee) => affichee.tache.echeance < aujourdhui)}
+              erreur={erreurDe(taches)}
+              vide={videTaches}
+              pied={
+                compteurTaches !== null && (
+                  <VoirTout
+                    affiches={autresTaches.length}
+                    total={compteurTaches}
+                    vers="/taches?vue=en_retard"
+                    libelle="Voir les tâches en retard"
+                  />
+                )
+              }
+            >
+              {taches?.ok && (
+                <div className="flex flex-col gap-2">
+                  {groupesTaches.map((groupe) => (
                     <section key={groupe.cle} aria-label={groupe.titre}>
                       <h3
-                        className={`text-sm font-semibold ${groupe.enRetard > 0 ? 'text-danger' : 'text-encre-douce'}`}
+                        className={`text-sm font-semibold ${groupe.cle === 'en_retard' ? 'text-danger' : 'text-encre-douce'}`}
                       >
-                        {groupe.titre} ({groupe.total})
+                        {groupe.titre} ({groupe.lignes.length})
                       </h3>
-                      <ul
-                        className={`divide-y divide-bord ${groupe.cle === 'contact_sans_action' ? '-mx-2' : ''}`}
-                      >
-                        {montrees.map((alerte) => (
-                          <LigneAlerte
-                            key={alerte.cle}
-                            alerte={alerte}
+                      <ul className="-mx-4 divide-y divide-bord">
+                        {groupe.lignes.map((affichee) => (
+                          <LigneTache
+                            key={affichee.id}
+                            affichee={affichee}
                             aujourdhui={aujourdhui}
-                            onPlanifier={setAPlanifier}
-                            onIssueMandat={(mandat, choisie) =>
-                              setIssue({ mandat, issue: choisie })
-                            }
-                            onReporter={(jour) => void remettre(alerte, jour)}
-                            onAutreDate={() => setAlerteAReporter({ alerte, titre: groupe.titre })}
+                            occupee={gestes.occupee === affichee.id}
+                            onCocher={() => gestes.cocher(affichee)}
+                            onReporter={() => gestes.reporter(affichee)}
+                            onOuvrir={() => gestes.ouvrir(affichee)}
+                            onRouvrir={() => gestes.rouvrir(affichee)}
+                            onReporterA={(echeance) => gestes.reporterA(affichee, echeance)}
+                            echeanceADroite={echeanceADroite(affichee.tache, aujourdhui)}
                           />
                         ))}
                       </ul>
-                      {(reste > 0 ||
-                        (groupesDeplies.has(groupe.cle) &&
-                          groupe.alertes.length > ALERTES_D_EMBLEE + 1)) && (
-                        <button
-                          type="button"
-                          aria-expanded={groupesDeplies.has(groupe.cle)}
-                          onClick={() =>
-                            setGroupesDeplies((avant) => {
-                              const suivants = new Set(avant)
-                              if (!suivants.delete(groupe.cle)) suivants.add(groupe.cle)
-                              return suivants
-                            })
-                          }
-                          className={`${CLASSES_LIEN} mt-1`}
-                        >
-                          {groupesDeplies.has(groupe.cle)
-                            ? 'N’afficher que les premières'
-                            : `Afficher ${reste === 1 ? 'l’autre' : `les ${reste} autres`}`}
-                        </button>
-                      )}
-                      {groupe.cle === 'contact_sans_action' &&
-                        groupe.total > groupe.alertes.length && (
-                          // La suite, dans Contacts, sur l'onglet « Sans prochaine action ».
-                          <Link
-                            to="/contacts"
-                            onClick={() => memoriserFiltres({ ...FILTRES_VIDES, sansAction: true })}
-                            className={`${CLASSES_LIEN} mt-1`}
-                          >
-                            Voir les {groupe.total}
-                            <span className="sr-only"> contacts sans prochaine action</span>
-                          </Link>
-                        )}
-                      {(groupe.cle === 'mandat_echeance' ||
-                        groupe.cle === 'vendeur_sans_nouvelles' ||
-                        groupe.cle === 'checklist_retard') && (
-                        <VoirTout
-                          affiches={groupe.alertes.length}
-                          total={groupe.total}
-                          vers="/biens?vue=mandats"
-                          libelle="Ouvrir les mandats"
-                        />
-                      )}
-                      {(groupe.cle === 'echeance_vente' || groupe.cle === 'retractation') && (
-                        <VoirTout
-                          affiches={groupe.alertes.length}
-                          total={groupe.total}
-                          vers="/pipelines"
-                          libelle="Ouvrir les ventes"
-                        />
-                      )}
-                      {groupe.cle === 'projet_sans_activite' && (
-                        <VoirTout
-                          affiches={groupe.alertes.length}
-                          total={groupe.total}
-                          vers="/pipelines"
-                          libelle="Ouvrir les pipelines"
-                        />
-                      )}
                     </section>
-                  )
-                })}
-              </div>
-            )}
-          </BlocJournee>
+                  ))}
+                </div>
+              )}
+            </BlocJournee>
+          </CaseJournee>
+        )}
 
-          <BlocJournee
-            {...proprietesBloc('nouveautes')}
-            titre="Nouveautés"
-            icone="nouveaute"
-            compteur={compteNouveautes}
-            compteurAlerte={
-              nouveautes?.ok === true &&
-              nouveautes.donnees.lignes.some(
-                (nouveaute) =>
-                  maintenant.getTime() - new Date(nouveaute.recueLe).getTime() > 3_600_000,
-              )
-            }
-            erreur={erreurDe(nouveautes)}
-            vide={{
-              titre: 'Aucune nouveauté.',
-              texte:
-                'Toutes les demandes entrantes sont qualifiées, et aucun bien n’attend d’être proposé.',
-            }}
-            pied={
-              nouveautes?.ok && (
-                <VoirTout
-                  affiches={nouveautes.donnees.lignes.length}
-                  total={nouveautes.donnees.total}
-                  vers="/pipelines"
-                  libelle="Ouvrir le pipeline acquéreur"
+        {journee !== null && (
+          <CaseJournee cote="droite" rang={1} attenue={lecture}>
+            <BlocJournee
+              {...proprietesBloc('alertes')}
+              titre="Alertes"
+              icone="alerte"
+              compteur={totalAlertes}
+              compteurAlerte={alertesUrgentes !== null && alertesUrgentes > 0}
+              compteurDetaille={niveaux === null ? undefined : enTeteAlertes(niveaux)}
+              erreur={erreurDe(alertes)}
+              vide={{
+                titre: 'Aucune alerte.',
+                texte:
+                  'Aucun délai de rétractation ni aucune échéance de vente n’approche, aucun mandat n’arrive à échéance, chaque mise en vente est à jour, chaque vendeur a des nouvelles, chaque projet avance et chaque contact a sa prochaine action.',
+              }}
+            >
+              {niveaux !== null && (
+                <div className="flex flex-col gap-4">
+                  {niveaux.urgentes.length > 0 && rendreNiveau('urgente', niveaux.urgentes)}
+                  {niveaux.aSurveiller.length > 0 &&
+                    rendreNiveau('a_surveiller', niveaux.aSurveiller)}
+                </div>
+              )}
+            </BlocJournee>
+          </CaseJournee>
+        )}
+
+        {avecAProposer && (
+          <CaseJournee cote="droite" rang={2} attenue={lecture}>
+            <BlocJournee
+              {...proprietesBloc('a_proposer')}
+              titre="Biens à proposer"
+              sousTitre="Entrés en mandat ou baissés de prix"
+              icone="biens"
+              compteur={rapprochements?.ok === true ? rapprochements.donnees.total : null}
+              erreur={erreurDe(rapprochements)}
+              vide={{
+                titre: 'Aucun bien à proposer.',
+                texte: 'Aucun bien n’attend d’être proposé à un acquéreur.',
+              }}
+            >
+              {aProposer !== null && (
+                <BiensAProposer
+                  groupes={aProposer.groupes}
+                  total={aProposer.total}
+                  onChangement={relire}
                 />
-              )
-            }
-          >
-            {nouveautes?.ok && nouveautes.donnees.lignes.length > 0 && (
-              <ul className="divide-y divide-bord">
-                {nouveautes.donnees.lignes.map((nouveaute) => (
-                  <LigneNouveaute
-                    key={nouveaute.projet.id}
-                    nouveaute={nouveaute}
-                    maintenant={maintenant}
-                  />
-                ))}
-              </ul>
-            )}
-            {rapprochements !== undefined && !rapprochements.ok && (
-              <Message genre="erreur">
-                Les biens à proposer n'ont pas pu être lus. {rapprochements.erreur.message}
-              </Message>
-            )}
-            {aProposer !== null && aProposer.groupes.length > 0 && (
-              <BiensAProposer
-                groupes={aProposer.groupes}
-                total={aProposer.total}
-                onChangement={relire}
-              />
-            )}
-          </BlocJournee>
-        </div>
+              )}
+            </BlocJournee>
+          </CaseJournee>
+        )}
+      </ColonnesJournee>
+
+      {journee?.dernierExport != null && (
+        // Une ligne calme : la sauvegarde n'est une alerte qu'après 7 jours sans export.
+        <p className="text-sm text-encre-douce">
+          {ligneExport(journee.dernierExport.jours)} ·{' '}
+          <Link to="/plus/reglages" className={CLASSES_LIEN}>
+            Exporter
+            <span className="sr-only"> vos données (Réglages)</span>
+          </Link>
+        </p>
       )}
 
       {gestes.fenetres}

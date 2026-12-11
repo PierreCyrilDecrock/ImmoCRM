@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ajouterJours, instantDeParis } from '../../lib/dates'
+import { ajouterJours, dateDuJour, instantDeParis } from '../../lib/dates'
 import {
   appeler,
   compter,
@@ -16,8 +16,8 @@ import { ordreSansAction } from '../contacts/jamais-contactes'
 import { finRetractation, type Mandat } from '../mandats/regles-mandat'
 import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
 import { revueSansActionActive } from '../automatisations/moteur'
-import { lireReglagesEtSauvegardes, type DatesSauvegarde } from '../reglages/reglages'
-import { exportARappeler, joursDepuisExport } from '../sauvegarde/rappel-export'
+import { lireReglagesEtSauvegardes } from '../reglages/reglages'
+import { joursDepuisExport } from '../sauvegarde/rappel-export'
 import { fichesDe, lireFiches, type AvecLiens, type FichesLues } from '../liens/fiches-liees'
 import {
   grouperParBien,
@@ -26,12 +26,13 @@ import {
 } from '../rapprochement/rapprochement'
 import type { Tache, TacheAffichee } from '../taches/taches'
 import { JOURS_ECHEANCE_PROCHE } from '../transactions/echeancier'
-import { hierarchiser, type CleGroupe } from './alertes'
+import { exportDansAlertes, hierarchiser, type CleGroupe } from './alertes'
 import {
   assembler,
   conditionsAgenda,
   conditionsRelances,
   conditionsTaches,
+  joursDepuis,
   JOURS_SANS_ACTIVITE,
   LIMITES,
   type ContenuBloc,
@@ -180,6 +181,12 @@ export type Journee = {
   nomAffiche: string
   /** Le nombre de tâches faites aujourd'hui, pour l'anneau de progression. */
   faitesDuJour: Resultat<number>
+  /**
+   * Le dernier export, pour la ligne calme du pied de page (étape G.4) : `jours` depuis le
+   * dernier export, `null` s'il n'y en a jamais eu. `null` en entier : les réglages n'ont pas
+   * pu être lus, la ligne est omise.
+   */
+  dernierExport: { jours: number | null } | null
 }
 
 /** Jours avant la fin de la rétractation du vendeur à partir desquels l'alerte paraît. */
@@ -314,6 +321,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     retardsChecklists,
     retractations,
     masquees,
+    premiereFiche,
   ] = await Promise.all([
     lireTaches(client, conditionsAgenda(aujourdhui), LIMITES.agenda),
     lireTaches(client, conditionsRelances('en_retard', aujourdhui), LIMITES.relances),
@@ -399,9 +407,27 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       debut: 0,
       taille: LIMITES.alertesReportees,
     }),
+    // La première fiche créée : depuis quand la base sert (rappel d'export, étape G.4).
+    listerPage(client, 'contacts', {
+      archives: 'avec',
+      tri: [{ colonne: 'created_at' }, { colonne: 'id' }],
+      debut: 0,
+      taille: 1,
+    }),
   ])
   const sauvegardes = reglages.ok ? reglages.donnees.sauvegardes : null
   const nomAffiche = reglages.ok ? reglages.donnees.reglages.nom_affiche : ''
+  const dernierExport =
+    sauvegardes === null
+      ? null
+      : { jours: joursDepuisExport(sauvegardes.dernier_export_le, aujourdhui) }
+  const debut = premiereFiche.ok ? premiereFiche.donnees.lignes[0]?.created_at : undefined
+  const instantDebut = debut === undefined ? Number.NaN : new Date(debut).getTime()
+  const joursDUtilisation = Number.isNaN(instantDebut)
+    ? null
+    : joursDepuis(dateDuJour(new Date(instantDebut)), aujourdhui)
+  const rappelExport =
+    dernierExport !== null && exportDansAlertes(dernierExport.jours, joursDUtilisation)
 
   const blocAgenda = reunir([agenda], LIMITES.agenda)
   const blocRelances = reunir([relancesEnRetard, relancesDuJour], LIMITES.relances)
@@ -478,6 +504,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       rapprochements: fiches,
       nomAffiche,
       faitesDuJour,
+      dernierExport,
     }
   }
   const lues = fiches.donnees
@@ -533,7 +560,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       new Set(masquees.ok ? masquees.donnees.lignes.map((ligne) => ligne.cle) : []),
       lues,
       // Si les réglages n'ont pas pu être lus, le rappel est simplement omis.
-      sauvegardes,
+      rappelExport ? { jours: dernierExport.jours } : null,
       aujourdhui,
     ),
     nouveautes: demandes.ok
@@ -563,6 +590,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       : rapprochements,
     nomAffiche,
     faitesDuJour,
+    dernierExport,
   }
 }
 
@@ -689,7 +717,8 @@ function construireAlertes(
   retractations: Resultat<Lot>,
   masquees: ReadonlySet<string>,
   fiches: FichesLues,
-  sauvegardes: DatesSauvegarde | null,
+  /** Le rappel d'export, s'il doit paraître (`exportDansAlertes`) ; `null` sinon. */
+  rappelExport: { jours: number | null } | null,
   aujourdhui: string,
 ): Resultat<GroupeAlertes[]> {
   if (!sansAction.ok) return sansAction
@@ -698,20 +727,13 @@ function construireAlertes(
   if (!ventes.ok) return ventes
   if (!checklists.ok) return checklists
   if (!retractations.ok) return retractations
-  const rappelExport =
-    sauvegardes !== null && exportARappeler(sauvegardes.dernier_export_le, aujourdhui)
   const lots: Lot[] = [
     {
-      total: rappelExport ? 1 : 0,
-      alertes: rappelExport
-        ? [
-            {
-              genre: 'export_a_faire',
-              cle: 'export',
-              jours: joursDepuisExport(sauvegardes.dernier_export_le, aujourdhui),
-            },
-          ]
-        : [],
+      total: rappelExport !== null ? 1 : 0,
+      alertes:
+        rappelExport !== null
+          ? [{ genre: 'export_a_faire', cle: 'export', jours: rappelExport.jours }]
+          : [],
     },
     ventes.donnees,
     retractations.donnees,

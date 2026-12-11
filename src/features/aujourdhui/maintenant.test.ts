@@ -413,6 +413,38 @@ describe('compteurs de l’en-tête (étape F.2)', () => {
     expect(compteurs.map((c) => c.alerte)).toEqual([false, true, false])
   })
 
+  it('met les nouvelles demandes en premier, en bleu, et les alertes urgentes en dernier', () => {
+    const compteurs = compteursJournee({
+      demandes: 2,
+      rendezVous: 3,
+      rappels: 0,
+      rappelsEnRetard: false,
+      taches: 1,
+      tachesEnRetard: false,
+      alertesUrgentes: 2,
+    })
+    expect(compteurs.map((c) => `${c.nombre} ${c.libelle}`)).toEqual([
+      '2 nouvelles demandes',
+      '3 rendez-vous',
+      '1 tâche',
+      '2 alertes',
+    ])
+    expect(compteurs.map((c) => c.bloc)).toEqual(['demandes', 'agenda', 'taches', 'alertes'])
+    expect(compteurs[0]?.accent).toBe(true)
+    expect(compteurs[3]?.alerte).toBe(true)
+    expect(
+      compteursJournee({
+        demandes: 1,
+        rendezVous: 0,
+        rappels: 0,
+        rappelsEnRetard: false,
+        taches: 0,
+        tachesEnRetard: false,
+        alertesUrgentes: 1,
+      }).map((c) => `${c.nombre} ${c.libelle}`),
+    ).toEqual(['1 nouvelle demande', '1 alerte'])
+  })
+
   it('n’affiche pas un compteur à zéro', () => {
     const compteurs = compteursJournee({
       rendezVous: 0,

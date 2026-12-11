@@ -1,4 +1,5 @@
 import { ajouterJours, ecartJours } from '../../lib/dates'
+import { ancienneteExport } from '../sauvegarde/rappel-export'
 import { SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
 import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
 import { JOURS_ENTRE_EXPORTS } from '../sauvegarde/rappel-export'
@@ -118,6 +119,23 @@ export function alerteEnRetard(alerte: Alerte, aujourdhui: string): boolean {
 }
 
 /**
+ * Les deux niveaux du bloc Alertes (étape G.4, proposition 7 de la revue n° 3) : « urgente »,
+ * une alerte dont l'échéance est dépassée ; « à surveiller », toutes les autres. La sauvegarde
+ * n'est jamais urgente : c'est un rappel calme, qui ne revient qu'à surveiller.
+ */
+export type NiveauAlerte = 'urgente' | 'a_surveiller'
+
+export function niveauAlerte(alerte: Alerte, aujourdhui: string): NiveauAlerte {
+  if (alerte.genre === 'export_a_faire') return 'a_surveiller'
+  return alerteEnRetard(alerte, aujourdhui) ? 'urgente' : 'a_surveiller'
+}
+
+/** Une alerte urgente : le même calcul pour la pastille de l'entrée Aujourd'hui et le bloc. */
+export function alerteUrgente(alerte: Alerte, aujourdhui: string): boolean {
+  return niveauAlerte(alerte, aujourdhui) === 'urgente'
+}
+
+/**
  * Range les alertes lues en groupes hiérarchisés : retire celles qui sont traitées ou
  * reportées (`masquees` : leurs clés), range chaque groupe de la plus urgente à la moins
  * urgente, puis les groupes par leur alerte la plus urgente. `totaux` : le nombre total
@@ -175,7 +193,7 @@ export function hierarchiser(
       titre: TITRES_GROUPES[cle],
       alertes: rangees,
       total: lu.total,
-      enRetard: lu.alertes.filter((alerte) => alerteEnRetard(alerte, aujourdhui)).length,
+      enRetard: lu.alertes.filter((alerte) => alerteUrgente(alerte, aujourdhui)).length,
       plusUrgente: Math.min(
         URGENCE_SANS_ECHEANCE,
         ...lu.alertes.map((alerte) => urgence(alerte, aujourdhui)),
@@ -194,9 +212,102 @@ export function hierarchiser(
     }))
 }
 
-/** Le nombre d'alertes en retard, pour la pastille de l'entrée Aujourd'hui. */
-export function compterAlertesEnRetard(groupes: readonly GroupeAlertes[]): number {
+/**
+ * Le nombre d'alertes urgentes : la pastille de l'entrée Aujourd'hui et le nombre « urgentes »
+ * de l'en-tête du bloc Alertes (un seul calcul, pour qu'ils soient toujours égaux).
+ */
+export function compterAlertesUrgentes(groupes: readonly GroupeAlertes[]): number {
   return groupes.reduce((somme, groupe) => somme + groupe.enRetard, 0)
+}
+
+/** Le bloc Alertes en deux niveaux : les groupes urgents, puis les groupes à surveiller. */
+export type NiveauxAlertes = {
+  urgentes: GroupeAlertes[]
+  aSurveiller: GroupeAlertes[]
+  /** Égal à `compterAlertesUrgentes` : la pastille de la navigation. */
+  nombreUrgentes: number
+  nombreASurveiller: number
+}
+
+/**
+ * Partage les groupes hiérarchisés en deux niveaux (étape G.4) : chaque groupe donne sa part
+ * urgente (ses alertes dont l'échéance est dépassée) et sa part à surveiller (les autres, et
+ * celles qui n'ont pas été lues, au-delà de la limite de lecture). Un groupe peut donc paraître
+ * dans les deux niveaux ; une part vide ne paraît pas. L'ordre des groupes est gardé.
+ */
+export function niveauxAlertes(
+  groupes: readonly GroupeAlertes[],
+  aujourdhui: string,
+): NiveauxAlertes {
+  const urgentes: GroupeAlertes[] = []
+  const aSurveiller: GroupeAlertes[] = []
+  for (const groupe of groupes) {
+    const presse = groupe.alertes.filter((alerte) => alerteUrgente(alerte, aujourdhui))
+    if (presse.length > 0) {
+      urgentes.push({ ...groupe, alertes: presse, total: presse.length, enRetard: presse.length })
+    }
+    const reste = groupe.total - presse.length
+    if (reste > 0) {
+      aSurveiller.push({
+        ...groupe,
+        alertes: groupe.alertes.filter((alerte) => !alerteUrgente(alerte, aujourdhui)),
+        total: reste,
+        enRetard: 0,
+      })
+    }
+  }
+  const somme = (liste: readonly GroupeAlertes[]) =>
+    liste.reduce((total, groupe) => total + groupe.total, 0)
+  return {
+    urgentes,
+    aSurveiller,
+    nombreUrgentes: somme(urgentes),
+    nombreASurveiller: somme(aSurveiller),
+  }
+}
+
+/** L'en-tête du bloc Alertes : « 2 urgentes » (en rouge) et « 7 à surveiller » (en gris). */
+export function enTeteAlertes(
+  niveaux: Pick<NiveauxAlertes, 'nombreUrgentes' | 'nombreASurveiller'>,
+): {
+  texte: string
+  urgent: boolean
+}[] {
+  const morceaux: { texte: string; urgent: boolean }[] = []
+  if (niveaux.nombreUrgentes > 0) {
+    morceaux.push({
+      texte: `${niveaux.nombreUrgentes} ${niveaux.nombreUrgentes > 1 ? 'urgentes' : 'urgente'}`,
+      urgent: true,
+    })
+  }
+  if (niveaux.nombreASurveiller > 0) {
+    morceaux.push({ texte: `${niveaux.nombreASurveiller} à surveiller`, urgent: false })
+  }
+  return morceaux
+}
+
+/**
+ * La sauvegarde dans les alertes (étape G.4) : elle n'y revient, « à surveiller », qu'après
+ * 7 jours sans export ; sans aucun export, une fois la base utilisée depuis 7 jours (compté
+ * depuis la première fiche créée). `joursDepuisExport` et `joursDUtilisation` : `null` s'il
+ * n'y a jamais eu d'export, ou encore aucune fiche.
+ */
+export function exportDansAlertes(
+  joursDepuisExport: number | null,
+  joursDUtilisation: number | null,
+): boolean {
+  if (joursDepuisExport !== null) return joursDepuisExport >= JOURS_ENTRE_EXPORTS
+  return joursDUtilisation !== null && joursDUtilisation >= JOURS_ENTRE_EXPORTS
+}
+
+/**
+ * La ligne calme du pied de l'écran Aujourd'hui : « Dernier export de vos données : il y a
+ * 3 jours », « … : aujourd'hui » ; sans export, « Aucun export de vos données pour l'instant ».
+ */
+export function ligneExport(joursDepuisExport: number | null): string {
+  return joursDepuisExport === null
+    ? 'Aucun export de vos données pour l’instant'
+    : `Dernier export de vos données : ${ancienneteExport(joursDepuisExport)}`
 }
 
 /** Les alertes montrées d'emblée dans un groupe, et le nombre de celles qui se déplient. */
@@ -272,20 +383,21 @@ export function sansAlertes(
         alertes: groupe.alertes.filter((alerte) => !masquees.has(alerte.cle)),
         total,
         enRetard:
-          groupe.enRetard - retirees.filter((alerte) => alerteEnRetard(alerte, aujourdhui)).length,
+          groupe.enRetard - retirees.filter((alerte) => alerteUrgente(alerte, aujourdhui)).length,
       },
     ]
   })
 }
 
 /**
- * La seconde pastille, sur l'entrée Aujourd'hui : les alertes dont l'échéance est dépassée.
- * Celle des Tâches ne compte que les tâches, pour ne pas contredire l'écran Tâches.
+ * La seconde pastille, sur l'entrée Aujourd'hui : les alertes urgentes (`alerteUrgente`), le
+ * même nombre que « urgentes » dans l'en-tête du bloc Alertes. Celle des Tâches ne compte que
+ * les tâches, pour ne pas contredire l'écran Tâches.
  */
 export function pastilleAlertes(nombre: number | null): { texte: string; annonce: string } | null {
   if (nombre === null || nombre <= 0) return null
   return {
     texte: nombre > MAX_PASTILLE ? `${MAX_PASTILLE}+` : String(nombre),
-    annonce: nombre === 1 ? '1 alerte en retard' : `${nombre} alertes en retard`,
+    annonce: nombre === 1 ? '1 alerte urgente' : `${nombre} alertes urgentes`,
   }
 }

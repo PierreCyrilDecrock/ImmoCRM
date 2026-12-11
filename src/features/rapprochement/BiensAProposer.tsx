@@ -22,8 +22,9 @@ type Props = {
 }
 
 /**
- * Bloc Nouveautés de l'écran Aujourd'hui, seconde partie (étape 2.7) : chaque bien entré en
- * mandat ou baissé de prix ces derniers jours, et les acquéreurs dont la recherche correspond.
+ * Bloc « Biens à proposer » de l'écran Aujourd'hui (étape 2.7 ; bloc à part, en bas, depuis
+ * l'étape G.4) : chaque bien entré en mandat ou baissé de prix ces derniers jours, et les
+ * acquéreurs dont la recherche correspond.
  * Un seul geste par ligne, « Proposer » : le bien entre dans la sélection de l'acquéreur et la
  * tâche de contact est créée pour aujourd'hui ; la ligne disparaît.
  */
@@ -52,13 +53,7 @@ export default function BiensAProposer({ groupes, total, onChangement }: Props) 
   }
 
   return (
-    <section aria-labelledby="biens-a-proposer" className="flex flex-col gap-1">
-      <h3
-        id="biens-a-proposer"
-        className="px-2 pt-2 text-sm font-semibold tracking-wide text-encre-douce uppercase"
-      >
-        Biens à proposer
-      </h3>
+    <div className="flex flex-col gap-1">
       {groupes.map((groupe) => (
         <div key={groupe.bienId} className="flex flex-col">
           <div className="flex items-start gap-3 px-2 py-2">
@@ -120,6 +115,6 @@ export default function BiensAProposer({ groupes, total, onChangement }: Props) 
           voir toutes.
         </p>
       )}
-    </section>
+    </div>
   )
 }
