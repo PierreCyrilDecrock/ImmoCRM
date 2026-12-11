@@ -69,7 +69,7 @@ function EtapesVides<E extends string>({
       <div className="-mx-4">
         <div
           ref={rangee}
-          className="flex gap-1 overflow-x-auto px-4"
+          className="relative flex gap-1 overflow-x-auto px-4"
           style={masque === undefined ? undefined : { maskImage: masque, WebkitMaskImage: masque }}
         >
           {colonnes.map(({ etape, libelle }) => {
@@ -230,7 +230,7 @@ export default function TableauPipeline<E extends string, P>({
       {/* Tablette et ordinateur : une colonne par étape. */}
       <div
         ref={tableau}
-        className={`hidden gap-3 overflow-x-auto pb-2 md:flex ${glisse !== null ? 'cursor-grabbing select-none' : ''}`}
+        className={`relative hidden gap-3 overflow-x-auto pb-2 md:flex ${glisse !== null ? 'cursor-grabbing select-none' : ''}`}
       >
         {colonnes.map(({ etape, libelle, critere, total, projets }) => {
           const cible = glisse !== null && survol === etape && etapeDe(glisse.projet) !== etape

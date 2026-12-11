@@ -169,6 +169,50 @@ export function tuileJoursRestants(
   return { nom: 'Restent', valeur: `${jours} j`, ton: jours <= 30 ? 'alerte' : 'normal' }
 }
 
+// ---------------------------------------------------------------------------
+// Le mandat vu depuis le bien et dans la liste (revue de design n° 3, propositions 5 et 8)
+// ---------------------------------------------------------------------------
+
+/** Un repère court, jamais coupé : son texte, ce qui est lu en entier, et sa couleur. */
+export type RepereMandat = { texte: string; annonce: string; ton: 'neutre' | 'alerte' | 'danger' }
+
+/** Le mandat est signalé en ambre quand il lui reste ce nombre de jours ou moins. */
+export const JOURS_FIN_PROCHE = 30
+
+/**
+ * Les jours restants, en pastille : « Restent 47 j » (gris), « Restent 12 j » (ambre à
+ * 30 jours ou moins), « Reste 1 j », « Dernier jour », « Échu depuis 3 j » (rouge) ;
+ * « Fin à noter » sans date. Le texte lu est la phrase entière (« Finit dans 47 jours »).
+ */
+export function pastilleJoursRestants(
+  mandat: Pick<Mandat, 'date_fin'>,
+  aujourdhui: string,
+): RepereMandat {
+  const annonce = phraseJoursRestants(mandat.date_fin, aujourdhui)
+  const jours = joursRestants(mandat.date_fin, aujourdhui)
+  if (jours === null) return { texte: 'Fin à noter', annonce, ton: 'neutre' }
+  if (jours < 0) return { texte: `Échu depuis ${-jours} j`, annonce, ton: 'danger' }
+  const ton = jours <= JOURS_FIN_PROCHE ? 'alerte' : 'neutre'
+  if (jours === 0) return { texte: 'Dernier jour', annonce, ton }
+  return { texte: jours === 1 ? 'Reste 1 j' : `Restent ${jours} j`, annonce, ton }
+}
+
+/**
+ * La ligne de la carte « Mandat » d'un bien : « N° SIMUL-011 · fin le 27 janv. » ;
+ * « Numéro à noter · fin à noter » quand l'un ou l'autre manque.
+ */
+export function ligneNumeroEtFin(
+  mandat: Pick<Mandat, 'numero' | 'date_fin'>,
+  aujourdhui: string,
+): string {
+  const numero = mandat.numero.trim()
+  const fin =
+    mandat.date_fin === null
+      ? 'fin à noter'
+      : `${mandat.date_fin < aujourdhui ? 'fini le' : 'fin le'} ${formaterDateCourte(mandat.date_fin, aujourdhui)}`
+  return `${numero === '' ? 'Numéro à noter' : `N° ${numero}`} · ${fin}`
+}
+
 export function estTypeMandat(valeur: string | null): valeur is TypeMandat {
   return TYPES_MANDAT.some((option) => option.valeur === valeur)
 }

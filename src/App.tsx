@@ -32,7 +32,6 @@ import FicheTransaction from './pages/FicheTransaction'
 import FicheProjetVendeur from './pages/FicheProjetVendeur'
 import FicheProjetAcquereur from './pages/FicheProjetAcquereur'
 import Journal from './pages/Journal'
-import Mandats from './pages/Mandats'
 import FusionContacts from './pages/FusionContacts'
 import ModifierBien from './pages/ModifierBien'
 import ModifierContact from './pages/ModifierContact'
@@ -126,7 +125,8 @@ function Pages() {
           <Route path="/taches" element={<Taches />} />
           <Route path="/plus" element={<Plus />} />
           <Route path="/plus/journal" element={<Journal />} />
-          <Route path="/plus/mandats" element={<Mandats />} />
+          {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
+          <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />
           <Route path="/plus/mandats/:id" element={<FicheMandat />} />
           <Route path="/plus/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
           <Route path="/plus/reglages" element={<Reglages />} />

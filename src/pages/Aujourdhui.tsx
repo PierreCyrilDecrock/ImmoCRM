@@ -676,7 +676,7 @@ export default function Aujourdhui() {
                         <VoirTout
                           affiches={groupe.alertes.length}
                           total={groupe.total}
-                          vers="/plus/mandats"
+                          vers="/biens?vue=mandats"
                           libelle="Ouvrir les mandats"
                         />
                       )}

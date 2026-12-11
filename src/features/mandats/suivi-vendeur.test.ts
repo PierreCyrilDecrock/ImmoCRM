@@ -5,6 +5,8 @@ import {
   debutPeriode,
   etatCompteRendu,
   evolutionProposee,
+  gesteCompteRendu,
+  gestesMandat,
   lienCourrielAvecTexte,
   lienSmsAvecTexte,
   palierEcheance,
@@ -16,6 +18,7 @@ import {
   retourVisite,
   texteCompteRendu,
   titreCompteRenduDu,
+  tonCompteRendu,
   tuileCompteRendu,
   visitesDepuis,
   type VisiteFaite,
@@ -306,5 +309,74 @@ describe('état du prochain compte rendu', () => {
     expect(
       resumePeriode({ depuis: '2026-11-26', visites: 0, visitesPrevues: 2, demandes: 3 }),
     ).toBe('Depuis le 26 novembre 2026 · aucune visite · 2 visites prévues · 3 demandes')
+  })
+})
+
+describe('ce qui demande un geste sur un mandat (proposition 8)', () => {
+  const AUJOURDHUI = '2026-12-11'
+  const mandat = {
+    hors_etablissement: false,
+    demande_expresse: false,
+    date_signature: '2026-10-27',
+    etat: 'actif',
+    archived_at: null,
+  }
+  const suivi = {
+    mandat,
+    compteRendu: { genre: 'a_venir', jours: 4 } as const,
+    miseEnVente: { faites: 6, total: 6 },
+    etapeVente: null,
+  }
+  const textes = (s: Parameters<typeof gestesMandat>[0]) =>
+    gestesMandat(s, AUJOURDHUI).map((geste) => geste.texte)
+
+  it('colore l’état du compte rendu', () => {
+    expect(tonCompteRendu({ genre: 'du' })).toBe('alerte')
+    expect(tonCompteRendu({ genre: 'en_retard', jours: 3 })).toBe('danger')
+    expect(tonCompteRendu({ genre: 'a_venir', jours: 4 })).toBe('neutre')
+    expect(tonCompteRendu({ genre: 'aucun' })).toBe('neutre')
+  })
+
+  it('signale le compte rendu seulement quand il est à faire', () => {
+    expect(gesteCompteRendu({ genre: 'du' })).toEqual({
+      texte: 'Compte rendu auj.',
+      annonce: 'Compte rendu au vendeur à envoyer aujourd’hui',
+      ton: 'alerte',
+    })
+    expect(gesteCompteRendu({ genre: 'en_retard', jours: 3 })).toEqual({
+      texte: 'Compte rendu, 3 j de retard',
+      annonce: 'Compte rendu au vendeur en retard de 3 jours',
+      ton: 'danger',
+    })
+    expect(gesteCompteRendu({ genre: 'a_venir', jours: 1 })).toBeNull()
+    expect(gesteCompteRendu({ genre: 'aucun' })).toBeNull()
+  })
+
+  it('ne dit rien quand tout suit son cours', () => {
+    expect(textes(suivi)).toEqual([])
+    expect(textes({ ...suivi, miseEnVente: null })).toEqual([])
+    expect(textes({ ...suivi, miseEnVente: { faites: 0, total: 0 } })).toEqual([])
+  })
+
+  it('met le compte rendu dû d’abord, puis la mise en vente pas finie', () => {
+    expect(
+      textes({ ...suivi, compteRendu: { genre: 'du' }, miseEnVente: { faites: 0, total: 6 } }),
+    ).toEqual(['Compte rendu auj.', 'Mise en vente 0/6'])
+  })
+
+  it('dit la vente en cours à la place de la mise en vente', () => {
+    const enVente = { ...suivi, miseEnVente: { faites: 2, total: 6 } }
+    expect(textes({ ...enVente, etapeVente: 'compromis' })).toEqual(['Sous compromis'])
+    expect(textes({ ...enVente, etapeVente: 'financement' })).toEqual(['Sous compromis'])
+    expect(textes({ ...enVente, etapeVente: 'acte' })).toEqual(['Sous compromis'])
+    expect(textes({ ...enVente, etapeVente: 'offre_acceptee' })).toEqual(['Offre acceptée'])
+  })
+
+  it('signale la diffusion bloquée pendant la rétractation du vendeur', () => {
+    const horsEtablissement = { ...mandat, hors_etablissement: true, date_signature: '2026-12-08' }
+    expect(textes({ ...suivi, mandat: horsEtablissement })).toEqual(['Diffusion bloquée'])
+    expect(textes({ ...suivi, mandat: { ...horsEtablissement, demande_expresse: true } })).toEqual(
+      [],
+    )
   })
 })

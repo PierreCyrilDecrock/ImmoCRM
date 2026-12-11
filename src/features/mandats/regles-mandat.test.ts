@@ -13,6 +13,7 @@ import {
   finRetractation,
   joursFeries,
   joursRestants,
+  ligneNumeroEtFin,
   manquesPourVisites,
   montantHonoraires,
   phraseFinMandat,
@@ -25,6 +26,7 @@ import {
   resumeHonoraires,
   retractationEnCours,
   natureMandat,
+  pastilleJoursRestants,
   sousTitreMandat,
   surtitreMandat,
   titreFicheMandat,
@@ -510,5 +512,51 @@ describe('en-tête de la fiche mandat', () => {
       valeur: '—',
       ton: 'normal',
     })
+  })
+})
+
+describe('le mandat vu depuis le bien et la liste (propositions 5 et 8)', () => {
+  const AUJOURDHUI = '2026-12-11'
+
+  it('donne les jours restants en pastille, couleur selon l’échéance', () => {
+    expect(pastilleJoursRestants({ date_fin: '2027-01-27' }, AUJOURDHUI)).toEqual({
+      texte: 'Restent 47 j',
+      annonce: 'Finit dans 47 jours',
+      ton: 'neutre',
+    })
+    expect(pastilleJoursRestants({ date_fin: '2027-01-10' }, AUJOURDHUI)).toEqual({
+      texte: 'Restent 30 j',
+      annonce: 'Finit dans 30 jours',
+      ton: 'alerte',
+    })
+    expect(pastilleJoursRestants({ date_fin: '2027-01-11' }, AUJOURDHUI).ton).toBe('neutre')
+    expect(pastilleJoursRestants({ date_fin: '2026-12-12' }, AUJOURDHUI).texte).toBe('Reste 1 j')
+    expect(pastilleJoursRestants({ date_fin: '2026-12-11' }, AUJOURDHUI)).toEqual({
+      texte: 'Dernier jour',
+      annonce: 'Finit aujourd’hui',
+      ton: 'alerte',
+    })
+    expect(pastilleJoursRestants({ date_fin: '2026-12-08' }, AUJOURDHUI)).toEqual({
+      texte: 'Échu depuis 3 j',
+      annonce: 'Échu depuis 3 jours',
+      ton: 'danger',
+    })
+    expect(pastilleJoursRestants({ date_fin: null }, AUJOURDHUI)).toEqual({
+      texte: 'Fin à noter',
+      annonce: 'Date de fin non renseignée',
+      ton: 'neutre',
+    })
+  })
+
+  it('dit le numéro et la fin sur une ligne', () => {
+    expect(ligneNumeroEtFin({ numero: 'SIMUL-011', date_fin: '2027-01-27' }, AUJOURDHUI)).toBe(
+      'N° SIMUL-011 · fin le 27 janv.',
+    )
+    expect(ligneNumeroEtFin({ numero: ' ', date_fin: null }, AUJOURDHUI)).toBe(
+      'Numéro à noter · fin à noter',
+    )
+    expect(ligneNumeroEtFin({ numero: '12', date_fin: '2026-12-08' }, AUJOURDHUI)).toBe(
+      'N° 12 · fini le 8 déc.',
+    )
   })
 })

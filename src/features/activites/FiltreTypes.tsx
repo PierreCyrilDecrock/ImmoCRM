@@ -35,11 +35,13 @@ export default function FiltreTypes({ pastilles, valeur, onChange, bord = 'carte
       <span id={id} className="shrink-0 text-sm font-medium text-encre">
         Afficher
       </span>
-      {/* Jusqu'au bord de la carte : le fondu s'y pose, la dernière pastille garde sa marge. */}
+      {/* Jusqu'au bord de la carte : le fondu s'y pose, la dernière pastille garde sa marge.
+          `relative` : le texte lu de chaque pastille (`sr-only`, placé en absolu) reste dans la
+          rangée qui défile ; sans repère, il débordait de la page, qui défilait alors de côté. */}
       <div className={`min-w-0 flex-1 ${BORDS[bord].dehors}`}>
         <div
           ref={rangee}
-          className={`flex gap-2 overflow-x-auto ${BORDS[bord].dedans}`}
+          className={`relative flex gap-2 overflow-x-auto ${BORDS[bord].dedans}`}
           style={masque === undefined ? undefined : { maskImage: masque, WebkitMaskImage: masque }}
         >
           {pastilles.map((pastille) => {

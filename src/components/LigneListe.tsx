@@ -25,8 +25,12 @@ type Props = {
    * bien). Il ne se coupe jamais : c'est le détail qui cède la place.
    */
   finDetail?: ReactNode
-  /** Troisième ligne, en gris (la commune d'un bien). */
-  sousDetail?: string
+  /**
+   * Troisième ligne, en gris (la commune d'un bien), coupée par « … » si elle dépasse ; ou un
+   * contenu mis en forme (ce qui demande un geste sur un mandat, chaque repère dans sa
+   * couleur), qui passe à la ligne au lieu d'être coupé.
+   */
+  sousDetail?: ReactNode
   /** Dessin affiché à gauche. */
   icone?: NomIcone
   /** Élément affiché à gauche à la place du dessin (les initiales d'un contact). */
@@ -123,7 +127,11 @@ export default function LigneListe({
             </span>
           ))}
         {sousDetail !== undefined && (
-          <span className="block truncate text-sm text-encre-douce">{sousDetail}</span>
+          <span
+            className={`block text-sm text-encre-douce ${typeof sousDetail === 'string' ? 'truncate' : ''}`}
+          >
+            {sousDetail}
+          </span>
         )}
       </span>
       {fin !== undefined && <span className="shrink-0 text-sm text-encre-douce">{fin}</span>}

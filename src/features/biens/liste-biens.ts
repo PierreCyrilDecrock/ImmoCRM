@@ -62,3 +62,19 @@ export function ligneBien(bien: Bien): LigneBien {
     commune: commune === '' ? null : commune,
   }
 }
+
+/** Les deux vues de la page Biens (revue de design n° 3, proposition 8). */
+export type VueBiens = 'biens' | 'mandats'
+
+/**
+ * La vue demandée par l'adresse (`#/biens?vue=mandats`) ; « Biens » sans paramètre ou pour
+ * une valeur inconnue.
+ */
+export function vueBiensLue(valeur: string | null): VueBiens {
+  return valeur === 'mandats' ? 'mandats' : 'biens'
+}
+
+/** L'adresse d'une vue de la page Biens. */
+export function cheminVueBiens(vue: VueBiens): string {
+  return vue === 'mandats' ? '/biens?vue=mandats' : '/biens'
+}

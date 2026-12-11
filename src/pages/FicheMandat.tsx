@@ -103,7 +103,7 @@ const TON_TUILE: Record<TuileMandat['ton'], string> = {
   danger: 'text-danger',
 }
 
-const RETOUR = { vers: '/plus/mandats', libelle: 'Mandats' }
+const RETOUR = { vers: '/biens?vue=mandats', libelle: 'Mandats' }
 
 /**
  * Fiche d'un mandat (étape 2.1) : son état, le contrat (type, numéro, dates, prix,
