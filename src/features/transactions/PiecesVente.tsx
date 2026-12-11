@@ -102,7 +102,7 @@ export default function PiecesVente({
                   disabled={!modifiable || enCours === piece.id}
                   onChange={(evenement) => void basculer(piece, evenement.target.checked)}
                 />
-                <span className="sr-only">{piece.libelle} reçue</span>
+                <span className="sr-only">Pièce reçue : {piece.libelle}</span>
               </label>
               <button
                 type="button"

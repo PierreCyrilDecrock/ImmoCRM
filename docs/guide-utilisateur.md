@@ -67,9 +67,28 @@ Raccourcis : **/** ou **⌘K** (Ctrl K) pour chercher, **N** pour créer, **1 à
 2. **Tâches → À faire**, rubrique **En retard** : faire, reporter ou annuler. La rubrique doit disparaître : la pastille rouge de l'entrée Tâches disparaît avec elle.
 3. **Contacts → Sans prochaine action** : planifier une relance pour chacun, ou confirmer qu'il n'y en aura pas. Le compteur doit tendre vers zéro.
 4. **La semaine suivante** : bloquer les créneaux de prospection comme des rendez-vous (« + » → Nouvelle tâche, catégorie Prospection, avec une heure).
-5. **Plus → Réglages → « Exporter toutes mes données »**, et ranger le fichier hors de l'appareil.
+5. **Plus → Mandats** : pour chaque mandat en cours, les jours restants, la mise en vente (« 5 sur 6 ») et le prochain compte rendu au vendeur. Un mandat qui finit dans le mois se renouvelle ou se renégocie par un avenant.
+6. **Pipelines → Transactions** : pour chaque vente, la prochaine échéance (rétractation, prêt, acte) et les pièces qui manquent. Une échéance ne doit jamais passer sans avoir été tenue ou déplacée.
+7. **Plus → Réglages → « Exporter toutes mes données »**, et ranger le fichier hors de l'appareil.
 
 Les objectifs et le tableau de bord de la revue arriveront avec la version 3.
+
+## Un dossier, du premier contact à l'acte
+
+Le CRM suit le dossier et crée les tâches ; il ne rédige ni n'envoie rien. Chaque étape se fait depuis la fiche du projet, du mandat ou de la vente, avec le bouton **« Passer à … »** : il dit ce qui manque pour avancer.
+
+1. **Premier contact vendeur.** « + » → Nouveau contact (source, température, prochaine action). Sur sa fiche, notez l'**accord pour être appelé**, puis onglet Projets → **Nouveau projet vendeur** (le bien se crée au passage).
+2. **Découverte, estimation.** Motif et délai, puis un rendez-vous de catégorie **Estimation**. Cocher l'estimation faite crée seul **l'envoi de l'avis de valeur à J+2** et **le rappel du vendeur à J+7**. Notez la fourchette et la date de remise de l'avis sur le projet.
+3. **Mandat signé.** « Passer à Mandat signé » : type, numéro au registre, dates, prix, honoraires, signé ou non au domicile du vendeur. Le bien passe « En mandat » ; la **checklist de mise en vente** (diagnostics, photos, annonce, panneau, diffusion) et le **compte rendu au vendeur tous les 15 jours** se créent ; les tâches de suivi d'estimation restantes s'annulent. Signé à domicile : la diffusion est **bloquée 14 jours** (bandeau orange), sauf demande expresse écrite du vendeur.
+4. **Mise en vente.** Fiche du mandat (Plus → Mandats) : cochez chaque ligne faite. « Annonce rédigée » est refusée tant que manquent le DPE, le GES, les honoraires ou la mention de votre statut (Réglages) : la fenêtre dit quoi compléter.
+5. **Demande acquéreur.** « + » → Nouvelle demande entrante, puis budget, secteurs, surface et financement. Le bien en mandat qui correspond apparaît dans **Nouveautés → Biens à proposer** ; **Proposer** l'ajoute à la sélection et crée l'appel du jour.
+6. **Visite.** Depuis le projet d'achat, « Planifier pour ce projet », catégorie **Visite**, avec le bien (le mandat doit être actif, numéroté et daté). Cocher la visite ouvre le compte rendu (intérêt, points positifs et négatifs, suite) ; le **rappel de l'acquéreur à J+1** se crée.
+7. **Offre.** Projet d'achat, onglet Biens proposés → « Nouvelle offre » : montant et conditions. Puis **Accepter**, **Contre-proposition** ou **Refuser**. Accepter ouvre la vente (honoraires calculés d'après le mandat) : le bien passe « Sous offre » et le suivi de visite s'arrête.
+8. **Compromis.** Sur la vente, « Passer à Compromis » : l'**échéancier** se crée (fin de la rétractation de l'acquéreur, dépôt du prêt, obtention du prêt, acte), une tâche par échéance. Les alertes d'Aujourd'hui préviennent 7 jours avant. Le financement ne peut commencer qu'après la rétractation ; dès le compromis, la fin du mandat n'est plus signalée.
+9. **Financement, acte.** Notez l'accord de prêt, puis l'acte signé : le mandat et le bien passent « Vendus », et la **veille client** démarre pour le vendeur comme pour l'acquéreur : demande d'avis à J+7, de recommandation à J+30, nouvelles à 6 mois et à la date anniversaire (avec le modèle de message adapté).
+10. **Honoraires.** « Passer à Honoraires encaissés » : la vente rejoint les ventes « Vendues ».
+
+En cours de route : cochez les **pièces du dossier** (identité, titre de propriété, diagnostics…) et la **vigilance sur l'origine des fonds** sur la fiche de la vente. Si la vente échoue, « Annuler la vente » remet le bien en mandat et rouvre le projet d'achat.
 
 ## Agenda du téléphone
 
@@ -90,7 +109,7 @@ ImmoCRM envoie vos rendez-vous (les tâches qui ont une heure) vers l'agenda du 
 
 ## Bon à savoir
 
-- **Les automatisations** (Plus → Réglages → Automatisations) : après une estimation, une visite ou la signature d'un acte, les tâches qui suivent se créent seules (un éclair les signale). Chaque règle s'active, se coupe et ses délais se règlent. Rien n'est jamais envoyé sans vous.
+- **Les automatisations** (Plus → Réglages → Automatisations) : après une estimation, une visite ou la signature d'un acte, les tâches qui suivent se créent seules (un éclair les signale). Celles qui n'ont plus d'objet s'annulent d'elles-mêmes : le suivi d'une estimation quand le mandat est signé, celui d'une visite quand l'offre est acceptée, la mise en vente quand le mandat se termine. Chaque règle s'active, se coupe et ses délais se règlent. Rien n'est jamais envoyé sans vous.
 - **Les modèles de messages** (Plus → Réglages → Modèles de messages) : depuis une tâche (« Écrire le message », le bon modèle est choisi d'office) ou la fiche d'un contact (onglet Activité, « Écrire un message »), le texte se remplit avec le prénom, l'adresse du bien, la date et l'heure du rendez-vous. Relisez, corrigez, touchez « Ouvrir dans Messages », envoyez depuis le téléphone, puis revenez toucher « Consigner » : le message entre au journal. Les messages de prospection ne sont jamais proposés à une personne qui a refusé le démarchage.
 - **La fiche d'un contact** : ce qu'il faut pour l'appeler reste sous les yeux.
   - Sur ordinateur, à gauche : le nom et les rôles, la température (**Froid, Tiède, Chaud**, d'un clic, avec « Annuler »), **Appeler**, SMS, Courriel, **Itinéraire**, la prochaine action (« C'est fait », reports), **« À savoir »** (étiquettes et notes), les coordonnées avec « Copier », l'origine et l'accord pour être appelé (une ligne verte, ou l'avertissement). Le détail du consentement se déplie sous cette ligne. En bas, **Modifier** et le menu **« … »** : fusionner, exporter ses données, archiver, supprimer définitivement. À droite, les onglets **Activité** (« Consigner un échange », les trois tâches qui suivent la prochaine action, l'historique par jour), **Projets** (vente et achat), **Tâches**, **Biens** (ceux dont le contact est propriétaire) ; les touches **1 à 4** passent de l'un à l'autre. Une tablette tenue en largeur affiche la fiche de la même façon.

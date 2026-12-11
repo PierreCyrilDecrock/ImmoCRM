@@ -232,9 +232,42 @@ export function chronologieDossier(
       echeanceId: echeance.id,
     })
   }
-  // Ce qui est fait d'abord à date égale, puis le retard, puis ce qui vient.
+  // Ce qui est fait d'abord à date égale, puis le retard, puis ce qui vient ; à égalité,
+  // l'ordre du dossier (l'acte avant les honoraires signés le même jour).
   const ordre = { fait: 0, en_retard: 1, a_venir: 2 }
-  return moments.sort((a, b) => a.date.localeCompare(b.date) || ordre[a.etat] - ordre[b.etat])
+  const rangs = new Map(moments.map((moment) => [moment.cle, rangDansLeDossier(moment, actives)]))
+  return moments.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      ordre[a.etat] - ordre[b.etat] ||
+      (rangs.get(a.cle) ?? 0) - (rangs.get(b.cle) ?? 0),
+  )
+}
+
+/** Rang d'un moment dans le déroulé d'une vente, pour départager deux moments du même jour. */
+const RANGS_DOSSIER: Record<string, number> = {
+  offre: 0,
+  compromis: 1,
+  retractation: 2,
+  depot_pret: 3,
+  condition_suspensive: 4,
+  obtention_pret: 5,
+  pret: 5,
+  vigilance: 6,
+  acte: 7,
+  honoraires: 8,
+  annulation: 9,
+}
+
+function rangDansLeDossier(
+  moment: MomentDossier,
+  echeances: readonly Pick<EcheanceVente, 'id' | 'nature'>[],
+): number {
+  const nature =
+    moment.echeanceId === null
+      ? moment.cle
+      : echeances.find((echeance) => echeance.id === moment.echeanceId)?.nature
+  return nature === undefined ? 4 : (RANGS_DOSSIER[nature] ?? 4)
 }
 
 // ---------------------------------------------------------------------------

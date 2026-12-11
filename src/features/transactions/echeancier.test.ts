@@ -263,6 +263,40 @@ describe('chronologieDossier', () => {
     ])
   })
 
+  it('le même jour, suit l’ordre du dossier : l’acte avant les honoraires', () => {
+    const moments = chronologieDossier(
+      {
+        ...vente,
+        etat: 'vendue',
+        accord_pret_le: '2026-12-09',
+        acte_le: '2026-12-10',
+        honoraires_encaisses_le: '2026-12-10',
+      },
+      [
+        echeance({
+          id: 'a',
+          nature: 'acte',
+          libelle: 'Signature de l’acte',
+          echeance_le: '2027-03-01',
+          faite_le: '2026-12-10',
+        }),
+        echeance({
+          id: 'r',
+          nature: 'retractation',
+          libelle: 'Fin de rétractation',
+          echeance_le: '2026-12-11',
+          faite_le: '2026-12-10',
+        }),
+      ],
+      AUJOURDHUI,
+    )
+    expect(moments.filter((m) => m.date === '2026-12-10').map((m) => m.libelle)).toEqual([
+      'Fin de rétractation',
+      'Signature de l’acte',
+      'Honoraires encaissés',
+    ])
+  })
+
   it('une vente annulée n’attend plus rien', () => {
     const moments = chronologieDossier(
       { ...vente, etat: 'annulee', annulee_le: '2026-12-09' },

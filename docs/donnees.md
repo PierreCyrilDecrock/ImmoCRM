@@ -451,6 +451,21 @@ Migration `0033_alertes_du_jour`.
 
 **Volume** : `supabase/tests/dossiers-fictifs-volume.sql` (projet de test seulement, après `contacts-fictifs-volume.sql`) ajoute 200 mandats et 50 ventes fictifs, et des étapes de mise en vente en retard.
 
+### Recette de la version 2 (étape 2.11)
+
+Migration `0034_recette_v2`, sans table ni colonne nouvelle : quatre écarts relevés en déroulant un dossier complet.
+
+| Élément | Contenu |
+| --- | --- |
+| Fonction `mandats_a_echeance` | Écarte les mandats dont une vente en cours a son compromis signé (l'échéancier de la vente prend le relais). Avec une offre acceptée seulement, l'alerte reste |
+| Fonction `mandats_checklist_en_retard` | Écarte les mandats dont une vente est en cours ; l'alerte revient si la vente est annulée |
+| Déclencheur `mandats_annuler_suivi_estimation` | À la création d'un mandat actif, annule les tâches à faire de la règle `estimation_realisee` de son projet de vente |
+| Déclencheur `transactions_annuler_suivi_visite` | À l'ouverture d'une vente (offre acceptée), annule les tâches à faire de la règle `visite_terminee` de son projet d'achat |
+
+Les deux déclencheurs tournent aux droits du compte connecté et ne touchent que ses tâches. Ces annulations ne sont écrites que dans la base : le moteur d'automatisations de l'application (`src/features/automatisations`) ne crée que des tâches.
+
+**Test du dossier complet** : `supabase/tests/dossier-complet.sql` (projet de test seulement) rejoue en tant que compte connecté un dossier du premier contact vendeur aux honoraires et vérifie à chaque pas les tâches créées, les tâches annulées et les alertes (23 vérifications) ; tout est annulé à la fin.
+
 ### Modèles de checklist et mise en vente
 
 Le CRM **ne rédige ni ne diffuse l'annonce** : il suit la mise en vente et vérifie les mentions obligatoires (migration `0024_checklists_mise_en_vente`). Les mentions et délais sont **à faire valider par un juriste**.

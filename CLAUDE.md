@@ -19,6 +19,7 @@ Documents de référence :
 - [docs/guide-utilisateur.md](docs/guide-utilisateur.md) — les trois rituels (matin, après chaque échange, vendredi), en une page.
 - [docs/recette-v1.md](docs/recette-v1.md) — la recette de la version 1 : ce qui est fait, les vérifications, le scénario d'une journée type.
 - [docs/recette-interface-v3.md](docs/recette-interface-v3.md) — la recette de l'interface version 3 (étape D.8) : les phases D, E et F vérifiées, les douze règles, les mesures et les écarts corrigés.
+- [docs/recette-v2.md](docs/recette-v2.md) — la recette de la version 2 : mandats, ventes, automatisations, le dossier complet déroulé, la sécurité et le scénario manuel.
 
 ## Les trois règles du dépôt public
 
