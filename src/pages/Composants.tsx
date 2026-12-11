@@ -6,7 +6,9 @@ import Carte from '../components/Carte'
 import ChampChoix from '../components/ChampChoix'
 import ChampEtiquettes from '../components/ChampEtiquettes'
 import ChampSaisie from '../components/ChampSaisie'
+import BarreEnregistrement from '../components/BarreEnregistrement'
 import ChampTexteLong from '../components/ChampTexteLong'
+import Interrupteur from '../components/Interrupteur'
 import ChoixIllustre from '../components/ChoixIllustre'
 import ChoixMultiple from '../components/ChoixMultiple'
 import ChoixSegmente from '../components/ChoixSegmente'
@@ -61,6 +63,8 @@ export default function Composants() {
   const [temperature, setTemperature] = useState<'froid' | 'tiede' | 'chaud'>('tiede')
   const aujourdhui = dateDuJour()
   const [echeance, setEcheance] = useState(aujourdhui)
+  const [interrupteur, setInterrupteur] = useState(true)
+  const [barreEnregistrement, setBarreEnregistrement] = useState(false)
 
   /** Report d'exemple : enregistré aussitôt, avec « Annuler » dans la confirmation. */
   function reporterExemple(date: string) {
@@ -111,6 +115,57 @@ export default function Composants() {
             <ChampTexteLong libelle="Note" placeholder="Compte rendu de l'échange…" />
           </div>
         </form>
+      </Carte>
+
+      <Carte titre="Interrupteur, champ qui grandit, barre d’enregistrement">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="flex items-center gap-2 text-base text-encre">
+              <Interrupteur
+                libelle="Activer l’exemple"
+                actif={interrupteur}
+                onChange={setInterrupteur}
+              />
+              {interrupteur ? 'Allumé' : 'Éteint'}
+            </span>
+            <span className="flex items-center gap-2 text-base text-encre-douce">
+              <Interrupteur
+                libelle="Exemple indisponible"
+                actif={false}
+                onChange={() => {}}
+                disabled
+              />
+              Indisponible
+            </span>
+          </div>
+          <ChampTexteLong
+            libelle="Champ qui grandit avec le texte"
+            hauteurAuto
+            rows={2}
+            defaultValue={'Écrivez plusieurs lignes :\nle champ s’allonge, la page défile.'}
+          />
+          <div>
+            <Bouton
+              variante="secondaire"
+              onClick={() => setBarreEnregistrement(!barreEnregistrement)}
+            >
+              {barreEnregistrement
+                ? 'Cacher la barre d’enregistrement'
+                : 'Montrer la barre d’enregistrement'}
+            </Bouton>
+          </div>
+          {barreEnregistrement && (
+            <BarreEnregistrement
+              texte="1 réglage modifié"
+              envoi={false}
+              onAnnuler={() => setBarreEnregistrement(false)}
+              onEnregistrer={() => {
+                setBarreEnregistrement(false)
+                notifier('succes', 'Réglages enregistrés (exemple).')
+              }}
+            />
+          )}
+        </div>
       </Carte>
 
       <section className="flex flex-col gap-3">

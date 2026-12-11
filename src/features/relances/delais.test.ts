@@ -4,6 +4,7 @@ import {
   CHOIX_DELAIS,
   DELAIS_PAR_DEFAUT,
   memesDelais,
+  nombreDelaisModifies,
   delaisLisibles,
   libelleDelai,
   lireDelai,
@@ -143,5 +144,14 @@ describe('memesDelais', () => {
   it('compare chaque température', () => {
     expect(memesDelais(DELAIS_PAR_DEFAUT, { ...DELAIS_PAR_DEFAUT })).toBe(true)
     expect(memesDelais(DELAIS_PAR_DEFAUT, { ...DELAIS_PAR_DEFAUT, froid: '2m' })).toBe(false)
+  })
+})
+
+describe('nombreDelaisModifies', () => {
+  it('compte les températures dont le délai a changé', () => {
+    expect(nombreDelaisModifies(DELAIS_PAR_DEFAUT, DELAIS_PAR_DEFAUT)).toBe(0)
+    expect(
+      nombreDelaisModifies({ ...DELAIS_PAR_DEFAUT, chaud: '2s', froid: '2m' }, DELAIS_PAR_DEFAUT),
+    ).toBe(2)
   })
 })

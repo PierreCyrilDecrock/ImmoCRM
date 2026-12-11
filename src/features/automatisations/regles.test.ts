@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   AUTOMATISATIONS_PAR_DEFAUT,
+  ecartAuConseil,
   IDS_REGLES,
   libelleDuree,
+  libelleDureeCourt,
+  nombreReglagesModifies,
+  phraseBarreReglages,
+  phrasePerteReglages,
+  phraseRegle,
+  regle,
+  regleModifiee,
   lireAutomatisations,
   memesAutomatisations,
   nomRegle,
@@ -170,5 +178,75 @@ describe('règle « Rapprochement acquéreurs-biens » (étape 2.7)', () => {
       avec('rapprochement', { delais: { marge: 40, jours: 14 } }),
     )
     expect(erreurs.rapprochement?.marge).toBe('Un nombre entier de 0 à 30 %.')
+  })
+})
+
+describe('une règle par ligne (étape G.5)', () => {
+  it('dit chaque règle en une phrase courte « quand → alors »', () => {
+    for (const r of REGLES) {
+      const phrase = phraseRegle(r)
+      expect(phrase).toContain(' → ')
+      expect(phrase).not.toMatch(/[{}]/)
+      // Une ligne de téléphone : deux lignes au plus sous le nom.
+      expect(phrase.length).toBeLessThanOrEqual(60)
+    }
+    expect(phraseRegle(regle('relance_suivante'))).toBe(
+      'Tâche d’un contact cochée → relance suivante proposée',
+    )
+  })
+
+  it('cite la valeur réglée d’un délai, ou la conseillée si elle est illisible', () => {
+    const compteRendu = regle('compte_rendu_vendeur')
+    expect(phraseRegle(compteRendu)).toBe('Mandat actif → compte rendu au vendeur tous les 15 j')
+    expect(phraseRegle(compteRendu, { active: true, delais: { frequence: 10 } })).toBe(
+      'Mandat actif → compte rendu au vendeur tous les 10 j',
+    )
+    expect(phraseRegle(compteRendu, { active: true, delais: { frequence: Number.NaN } })).toBe(
+      'Mandat actif → compte rendu au vendeur tous les 15 j',
+    )
+    expect(phraseRegle(regle('alertes_mandat'))).toBe('Fin de mandat à 30 j puis 15 j → alerte')
+  })
+
+  it('écrit un délai court', () => {
+    expect(libelleDureeCourt(15, 'jours')).toBe('15 j')
+    expect(libelleDureeCourt(0, 'jours')).toBe('le jour même')
+    expect(libelleDureeCourt(6, 'mois')).toBe('6 mois')
+    expect(libelleDureeCourt(5, 'pourcent')).toBe('5 %')
+  })
+
+  it('ne dit rien sous un délai conseillé, « Modifié · conseillé … » sinon', () => {
+    const frequence = regle('compte_rendu_vendeur').delais[0]
+    if (frequence === undefined) throw new Error('délai manquant')
+    expect(ecartAuConseil(frequence, '15')).toBeNull()
+    expect(ecartAuConseil(frequence, ' 15 ')).toBeNull()
+    expect(ecartAuConseil(frequence, 15)).toBeNull()
+    expect(ecartAuConseil(frequence, '10')).toBe('Modifié · conseillé 15 j')
+    // Une saisie illisible : l'erreur du champ le dira, pas l'écart.
+    expect(ecartAuConseil(frequence, '')).toBeNull()
+    expect(ecartAuConseil(frequence, '1,5')).toBeNull()
+  })
+
+  it('marque « Modifié » la ligne d’une règle dont un délai s’écarte du conseil', () => {
+    const r = regle('estimation_realisee')
+    expect(regleModifiee(r, { avis_valeur: '2', rappel_vendeur: '7' })).toBe(false)
+    expect(regleModifiee(r, { avis_valeur: '3', rappel_vendeur: '7' })).toBe(true)
+    expect(regleModifiee(regle('revue_sans_action'), {})).toBe(false)
+  })
+
+  it('compte les réglages changés depuis l’enregistrement', () => {
+    expect(nombreReglagesModifies(AUTOMATISATIONS_PAR_DEFAUT, AUTOMATISATIONS_PAR_DEFAUT)).toBe(0)
+    const changes = avec('compte_rendu_vendeur', { delais: { frequence: 10 } })
+    expect(nombreReglagesModifies(changes, AUTOMATISATIONS_PAR_DEFAUT)).toBe(1)
+    const deux = structuredClone(changes)
+    deux.acte_signe.active = false
+    expect(nombreReglagesModifies(deux, AUTOMATISATIONS_PAR_DEFAUT)).toBe(2)
+  })
+
+  it('écrit la barre d’enregistrement, et rien quand rien n’a changé', () => {
+    expect(phraseBarreReglages(0)).toBeNull()
+    expect(phraseBarreReglages(1)).toBe('1 réglage modifié')
+    expect(phraseBarreReglages(3)).toBe('3 réglages modifiés')
+    expect(phrasePerteReglages(1)).toBe('Le réglage modifié sera perdu.')
+    expect(phrasePerteReglages(3)).toBe('Les 3 réglages modifiés seront perdus.')
   })
 })

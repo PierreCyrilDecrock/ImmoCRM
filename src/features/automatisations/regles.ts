@@ -44,6 +44,11 @@ export type Regle = {
   /** Ce qui est créé, en une phrase. */
   action: string
   effet: EffetRegle
+  /**
+   * La règle en une ligne (étape G.5) : le déclencheur et ce qu'il produit, en quelques mots.
+   * `{cle}` est remplacé par la valeur réglée du délai de cette clé (« tous les {frequence} »).
+   */
+  resume: { quand: string; alors: string }
   delais: readonly DefinitionDelai[]
   /** Ce qui ne se règle pas ici, et pourquoi. */
   remarque?: string
@@ -67,6 +72,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'La prochaine relance est proposée à la date que donne la température du contact ; vous la validez ou la changez.',
     effet: 'proposition',
+    resume: { quand: 'Tâche d’un contact cochée', alors: 'relance suivante proposée' },
     delais: [],
     remarque: 'Les délais par température se règlent dans « Rythme des relances », ci-dessous.',
   },
@@ -77,6 +83,7 @@ export const REGLES: readonly Regle[] = [
       'Une tâche d’estimation est cochée, ou une estimation du jour est notée au journal.',
     action: 'Deux tâches : envoyer l’avis de valeur, puis rappeler le vendeur.',
     effet: 'taches',
+    resume: { quand: 'Estimation faite', alors: 'avis de valeur, puis rappel du vendeur' },
     delais: [
       jours('avis_valeur', 'Envoi de l’avis de valeur', 2, 0, 30),
       jours('rappel_vendeur', 'Rappel du vendeur', 7, 0, 60),
@@ -89,6 +96,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'Deux tâches : recueillir le compte rendu à chaud (le compte rendu saisi la clôt), puis rappeler l’acquéreur.',
     effet: 'taches',
+    resume: { quand: 'Visite faite', alors: 'compte rendu, puis rappel de l’acquéreur' },
     delais: [
       jours('compte_rendu', 'Compte rendu à chaud', 0, 0, 7),
       jours('rappel_acquereur', 'Rappel de l’acquéreur', 1, 0, 30),
@@ -101,6 +109,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'Une tâche par ligne datée de la checklist : diagnostics, photos, annonce, panneau, diffusion.',
     effet: 'taches',
+    resume: { quand: 'Mandat signé', alors: 'tâches de mise en vente' },
     delais: [],
     remarque: 'Les lignes et leurs délais se règlent dans le modèle « Mise en vente » (Réglages).',
   },
@@ -111,6 +120,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'Les acquéreurs dont la recherche correspond sont listés dans le bloc Nouveautés de l’écran Aujourd’hui ; « Proposer » ajoute le bien à leur sélection et crée la tâche de contact.',
     effet: 'liste',
+    resume: { quand: 'Bien en mandat ou baisse de prix', alors: 'acquéreurs à proposer' },
     delais: [
       {
         cle: 'marge',
@@ -132,6 +142,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'Une tâche « Compte rendu au vendeur » à intervalle régulier, avec le texte préparé à l’ouverture.',
     effet: 'taches',
+    resume: { quand: 'Mandat actif', alors: 'compte rendu au vendeur tous les {frequence}' },
     delais: [jours('frequence', 'Fréquence', 15, 7, 60)],
   },
   {
@@ -141,6 +152,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'Une alerte sur l’écran Aujourd’hui, à deux paliers : renouveler, renégocier le prix ou clôturer.',
     effet: 'alertes',
+    resume: { quand: 'Fin de mandat à {premiere} puis {seconde}', alors: 'alerte' },
     delais: [
       jours('premiere', 'Première alerte, jours avant la fin', 30, 2, 120),
       jours('seconde', 'Seconde alerte, jours avant la fin', 15, 1, 60),
@@ -153,6 +165,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'L’échéancier du dossier et une tâche par échéance : rétractation, dépôt du prêt, accord de prêt, acte.',
     effet: 'taches',
+    resume: { quand: 'Compromis signé', alors: 'une tâche par échéance' },
     delais: [
       jours('depot_pret', 'Dépôt de la demande de prêt', 10, 1, 60),
       jours('obtention_pret', 'Obtention du prêt', 45, 30, 120),
@@ -168,6 +181,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'Pour le vendeur et l’acquéreur : demande d’avis client, demande de recommandation, nouvelles, appel à la date anniversaire. Ils passent en veille client.',
     effet: 'taches',
+    resume: { quand: 'Acte signé', alors: 'avis, recommandation, nouvelles' },
     delais: [
       jours('avis_client', 'Demande d’avis client', 7, 0, 60),
       jours('recommandation', 'Demande de recommandation', 30, 0, 120),
@@ -189,6 +203,7 @@ export const REGLES: readonly Regle[] = [
     action:
       'Il est signalé sur l’écran Aujourd’hui et listé dans Contacts, onglet « Sans prochaine action », pour la revue du vendredi.',
     effet: 'liste',
+    resume: { quand: 'Contact sans tâche à faire', alors: 'revue du vendredi' },
     delais: [],
   },
 ]
@@ -333,4 +348,94 @@ export function libelleDuree(nombre: number, unite: DefinitionDelai['unite']): s
   if (unite === 'mois') return `${nombre} mois`
   if (nombre === 0) return 'le jour même'
   return nombre === 1 ? '1 jour' : `${nombre} jours`
+}
+
+/** « 15 j », « le jour même », « 6 mois », « 5 % » : un délai dit court, pour une ligne. */
+export function libelleDureeCourt(nombre: number, unite: DefinitionDelai['unite']): string {
+  if (unite === 'pourcent') return `${nombre} %`
+  if (unite === 'mois') return `${nombre} mois`
+  return nombre === 0 ? 'le jour même' : `${nombre} j`
+}
+
+/**
+ * La règle en une phrase courte, « quand → alors » (étape G.5) : « Mandat actif → compte rendu
+ * au vendeur tous les 15 j ». Un délai cité prend sa valeur réglée, ou la valeur conseillée si
+ * elle n'est pas lisible.
+ */
+export function phraseRegle(r: Regle, reglage?: ReglageRegle): string {
+  const remplir = (texte: string) =>
+    texte.replace(/\{(\w+)\}/g, (entier, cle: string) => {
+      const definition = r.delais.find((d) => d.cle === cle)
+      if (definition === undefined) return entier
+      const valeur = reglage?.delais[cle]
+      const retenue = delaiAccepte(definition, valeur) ? valeur : definition.defaut
+      return libelleDureeCourt(retenue, definition.unite)
+    })
+  return `${remplir(r.resume.quand)} → ${remplir(r.resume.alors)}`
+}
+
+/** Une saisie de délai lue en nombre entier ; `null` si elle n'en est pas un. */
+function entierSaisi(saisie: string | number): number | null {
+  const texte = String(saisie).trim()
+  if (texte === '') return null
+  const nombre = Number(texte)
+  return Number.isInteger(nombre) ? nombre : null
+}
+
+/**
+ * Ce qui s'écrit sous un délai (étape G.5) : rien quand il vaut la valeur conseillée (ou qu'il
+ * n'est pas lisible : l'erreur le dira), sinon « Modifié · conseillé 15 j ».
+ */
+export function ecartAuConseil(
+  definition: DefinitionDelai,
+  saisie: string | number,
+): string | null {
+  const nombre = entierSaisi(saisie)
+  if (nombre === null || nombre === definition.defaut) return null
+  return `Modifié · conseillé ${libelleDureeCourt(definition.defaut, definition.unite)}`
+}
+
+/** Vrai si un délai de la règle s'écarte de la valeur conseillée : la ligne repliée le dit. */
+export function regleModifiee(
+  r: Regle,
+  saisies: Readonly<Record<string, string | number>>,
+): boolean {
+  return r.delais.some((d) => {
+    const saisie = saisies[d.cle]
+    return saisie !== undefined && ecartAuConseil(d, saisie) !== null
+  })
+}
+
+/**
+ * Le nombre de réglages qui diffèrent entre deux états (un interrupteur ou un délai compte
+ * pour un) : ce que la barre d'enregistrement annonce.
+ */
+export function nombreReglagesModifies(
+  courants: ReglagesAutomatisations,
+  enregistres: ReglagesAutomatisations,
+): number {
+  let nombre = 0
+  for (const r of REGLES) {
+    if (courants[r.id].active !== enregistres[r.id].active) nombre += 1
+    for (const d of r.delais) {
+      if (!Object.is(courants[r.id].delais[d.cle], enregistres[r.id].delais[d.cle])) nombre += 1
+    }
+  }
+  return nombre
+}
+
+/**
+ * Le texte de la barre d'enregistrement collée en bas : « 1 réglage modifié », « 3 réglages
+ * modifiés » ; `null` quand rien n'a changé (la barre ne s'affiche pas).
+ */
+export function phraseBarreReglages(nombre: number): string | null {
+  if (nombre <= 0) return null
+  return nombre === 1 ? '1 réglage modifié' : `${nombre} réglages modifiés`
+}
+
+/** Ce que la question « Quitter sans enregistrer ? » dit de la perte. */
+export function phrasePerteReglages(nombre: number): string {
+  return nombre <= 1
+    ? 'Le réglage modifié sera perdu.'
+    : `Les ${nombre} réglages modifiés seront perdus.`
 }

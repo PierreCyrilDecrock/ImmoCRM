@@ -29,6 +29,13 @@ export function memesDelais(a: DelaisRelance, b: DelaisRelance): boolean {
   return (Object.keys(a) as Temperature[]).every((temperature) => a[temperature] === b[temperature])
 }
 
+/** Le nombre de températures dont le délai diffère d'un réglage à l'autre (barre d'enregistrement). */
+export function nombreDelaisModifies(a: DelaisRelance, b: DelaisRelance): number {
+  return (Object.keys(a) as Temperature[]).filter(
+    (temperature) => a[temperature] !== b[temperature],
+  ).length
+}
+
 /** Délai retenu pour un contact sans température : celui d'un contact tiède. */
 export const TEMPERATURE_PAR_DEFAUT: Temperature = 'tiede'
 

@@ -2,7 +2,14 @@ import BandeauHorsLigne from './components/BandeauHorsLigne'
 import EtatEnregistrement from './components/EtatEnregistrement'
 import FournisseurNotifications from './components/FournisseurNotifications'
 import MiseEnPage from './components/MiseEnPage'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useState } from 'react'
+import {
+  createHashRouter,
+  createRoutesFromElements,
+  Navigate,
+  Route,
+  RouterProvider,
+} from 'react-router-dom'
 import FournisseurApparence from './features/apparence/FournisseurApparence'
 import FournisseurSession from './features/connexion/FournisseurSession'
 import { useSession } from './features/connexion/session-contexte'
@@ -82,6 +89,68 @@ function Coquille() {
 }
 
 /**
+ * Les adresses sans session : la connexion, et le mot de passe oublié. Toute autre adresse
+ * montre la connexion ; l'adresse demandée est gardée pour après.
+ */
+const ROUTES_ANONYMES = createRoutesFromElements(
+  <>
+    <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+    <Route path="*" element={<Connexion />} />
+  </>,
+)
+
+/** Les adresses de l'application, une fois connecté. */
+const ROUTES_CONNECTE = createRoutesFromElements(
+  <>
+    <Route element={<Coquille />}>
+      <Route path="/" element={<Aujourdhui />} />
+      <Route path="/contacts" element={<Contacts />} />
+      <Route path="/contacts/:id" element={<FicheContact />} />
+      <Route path="/contacts/:id/modifier" element={<ModifierContact />} />
+      <Route path="/contacts/:id/fusionner/:autreId" element={<FusionContacts />} />
+      <Route path="/biens" element={<Biens />} />
+      <Route path="/biens/:id" element={<FicheBien />} />
+      <Route path="/biens/:id/modifier" element={<ModifierBien />} />
+      <Route path="/pipelines" element={<Pipelines />} />
+      <Route path="/pipelines/vendeurs/:id" element={<FicheProjetVendeur />} />
+      <Route path="/pipelines/acquereurs/:id" element={<FicheProjetAcquereur />} />
+      <Route path="/pipelines/transactions/:id" element={<FicheTransaction />} />
+      <Route path="/taches" element={<Taches />} />
+      <Route path="/plus" element={<Plus />} />
+      <Route path="/plus/journal" element={<Journal />} />
+      {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
+      <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />
+      <Route path="/plus/mandats/:id" element={<FicheMandat />} />
+      <Route path="/plus/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
+      <Route path="/plus/reglages" element={<Reglages />} />
+      <Route path="/plus/reglages/automatisations" element={<Automatisations />} />
+      <Route path="/plus/reglages/modeles" element={<ModelesMessages />} />
+      <Route path="/plus/apparence" element={<Apparence />} />
+      <Route path="/plus/apparence/themes/nouveau" element={<ModifierTheme />} />
+      <Route path="/plus/apparence/themes/:id" element={<ModifierTheme />} />
+      <Route path="/plus/composants" element={<Composants />} />
+    </Route>
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </>,
+)
+
+/**
+ * Routage par ancre (#/...), créé une fois par état de la session : il lit l'adresse au moment
+ * où il naît. Un routeur « de données » (`createHashRouter`) plutôt que `HashRouter`, pour
+ * qu'une page puisse retenir un départ (`useBlocker`) : quitter Automatisations avec une
+ * modification non enregistrée demande confirmation (étape G.5).
+ */
+function RoutageAnonyme() {
+  const [routeur] = useState(() => createHashRouter(ROUTES_ANONYMES))
+  return <RouterProvider router={routeur} />
+}
+
+function RoutageConnecte() {
+  const [routeur] = useState(() => createHashRouter(ROUTES_CONNECTE))
+  return <RouterProvider router={routeur} />
+}
+
+/**
  * Choisit ce qui s'affiche selon la session. Sans session, seuls les écrans de connexion
  * existent : aucune page de l'application n'est même chargée dans la navigation.
  */
@@ -92,55 +161,11 @@ function Pages() {
   // encore avoir besoin de lire l'adresse (lien reçu par courriel).
   if (chargement) return <Chargement />
 
-  if (session === null) {
-    return (
-      <HashRouter>
-        <Routes>
-          <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
-          {/* Toute autre adresse montre la connexion ; l'adresse demandée est gardée pour après. */}
-          <Route path="*" element={<Connexion />} />
-        </Routes>
-      </HashRouter>
-    )
-  }
+  if (session === null) return <RoutageAnonyme />
 
   if (recuperation) return <NouveauMotDePasse />
 
-  return (
-    <HashRouter>
-      <Routes>
-        <Route element={<Coquille />}>
-          <Route path="/" element={<Aujourdhui />} />
-          <Route path="/contacts" element={<Contacts />} />
-          <Route path="/contacts/:id" element={<FicheContact />} />
-          <Route path="/contacts/:id/modifier" element={<ModifierContact />} />
-          <Route path="/contacts/:id/fusionner/:autreId" element={<FusionContacts />} />
-          <Route path="/biens" element={<Biens />} />
-          <Route path="/biens/:id" element={<FicheBien />} />
-          <Route path="/biens/:id/modifier" element={<ModifierBien />} />
-          <Route path="/pipelines" element={<Pipelines />} />
-          <Route path="/pipelines/vendeurs/:id" element={<FicheProjetVendeur />} />
-          <Route path="/pipelines/acquereurs/:id" element={<FicheProjetAcquereur />} />
-          <Route path="/pipelines/transactions/:id" element={<FicheTransaction />} />
-          <Route path="/taches" element={<Taches />} />
-          <Route path="/plus" element={<Plus />} />
-          <Route path="/plus/journal" element={<Journal />} />
-          {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
-          <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />
-          <Route path="/plus/mandats/:id" element={<FicheMandat />} />
-          <Route path="/plus/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
-          <Route path="/plus/reglages" element={<Reglages />} />
-          <Route path="/plus/reglages/automatisations" element={<Automatisations />} />
-          <Route path="/plus/reglages/modeles" element={<ModelesMessages />} />
-          <Route path="/plus/apparence" element={<Apparence />} />
-          <Route path="/plus/apparence/themes/nouveau" element={<ModifierTheme />} />
-          <Route path="/plus/apparence/themes/:id" element={<ModifierTheme />} />
-          <Route path="/plus/composants" element={<Composants />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </HashRouter>
-  )
+  return <RoutageConnecte />
 }
 
 /**

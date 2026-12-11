@@ -211,3 +211,66 @@ export async function consignerCompteRendu(
     ? { ok: false, erreur: { genre: 'inconnue', message: 'L’envoi n’a pas été consigné.' } }
     : { ok: true, donnees: compteRendu }
 }
+
+// ---------------------------------------------------------------------------
+// Barre d'envoi au téléphone (étape G.5)
+// ---------------------------------------------------------------------------
+
+/**
+ * Où en est l'envoi : `preparation` (le texte se relit), `ouvert` (Messages ou Mail ouvert, ou
+ * le texte copié : l'application va passer la main), `parti` (l'application n'est plus à
+ * l'écran), `question` (de retour : « Message envoyé ? »).
+ */
+export type EtapeEnvoi = 'preparation' | 'ouvert' | 'parti' | 'question'
+
+export type EvenementEnvoi =
+  'ouvrir' | 'copier' | 'page_cachee' | 'page_visible' | 'pas_encore' | 'canal' | 'texte'
+
+/**
+ * L'étape suivante. La question ne vient qu'au retour dans l'application après l'avoir
+ * quittée (Messages, Mail, ou l'application où l'on colle le texte) ; « Pas encore », un autre
+ * canal ou un texte retouché ramènent à la préparation.
+ */
+export function suiteEnvoi(etape: EtapeEnvoi, evenement: EvenementEnvoi): EtapeEnvoi {
+  switch (evenement) {
+    case 'ouvrir':
+    case 'copier':
+      return etape === 'question' ? etape : 'ouvert'
+    case 'page_cachee':
+      return etape === 'ouvert' ? 'parti' : etape
+    case 'page_visible':
+      return etape === 'parti' ? 'question' : etape
+    case 'pas_encore':
+    case 'canal':
+    case 'texte':
+      return 'preparation'
+  }
+}
+
+/** Le bouton qui ouvre l'application d'envoi : « Ouvrir dans Messages », « Ouvrir dans Mail ». */
+export function libelleOuvrir(canal: CanalCompteRendu): string | null {
+  if (canal === 'sms') return 'Ouvrir dans Messages'
+  if (canal === 'courriel') return 'Ouvrir dans Mail'
+  return null
+}
+
+/** Ce que montre la barre du bas, au téléphone. */
+export type BarreCompteRendu =
+  | {
+      mode: 'preparation'
+      /** Le libellé du bouton d'ouverture ; `null` sans lien possible (canal Autre, numéro absent). */
+      ouvrir: string | null
+      /** Le seul geste en bleu (règle 2) : ouvrir quand c'est possible, sinon copier. */
+      principal: 'ouvrir' | 'copier'
+    }
+  | { mode: 'question' }
+
+export function barreCompteRendu(
+  etape: EtapeEnvoi,
+  canal: CanalCompteRendu,
+  lienPossible: boolean,
+): BarreCompteRendu {
+  if (etape === 'question') return { mode: 'question' }
+  const ouvrir = lienPossible ? libelleOuvrir(canal) : null
+  return { mode: 'preparation', ouvrir, principal: ouvrir === null ? 'copier' : 'ouvrir' }
+}
