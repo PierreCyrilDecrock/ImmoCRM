@@ -20,8 +20,10 @@ type Props = {
   /**
    * L'ancienneté dans l'étape, collée à son nom (« Découverte · 12 j ») : `court` s'affiche,
    * `texte` (« Depuis 12 jours ») est lu par les lecteurs d'écran ; `alerte` : elle traîne.
+   * `datee` : `court` est un repère daté (« signé le 8 déc. », fiche de la vente), que le
+   * résumé du téléphone ne précède pas de « depuis ».
    */
-  anciennete?: { court: string; texte: string; alerte: boolean }
+  anciennete?: { court: string; texte: string; alerte: boolean; datee?: boolean }
   /**
    * Fiche du projet : ce qu'il faut pour passer à l'étape suivante, en liste, chaque critère
    * acquis (coche verte) ou manquant (rond vide), sous le titre « Pour passer à Estimation ».
@@ -36,6 +38,12 @@ type Props = {
    * (dernière étape, projet clos). `principal` : l'action de l'écran (fiche du projet), en bleu.
    */
   suivante?: { libelle: string; onPasser: () => void; desactive?: boolean; principal?: boolean }
+  /**
+   * À la place du bouton, tant qu'une date doit être atteinte (règle 14) : un état gris qui ne
+   * se touche pas et dit quand le geste sera possible (« Financement possible le 19 déc. »),
+   * avec sa raison dessous.
+   */
+  attente?: { libelle: string; explication: string }
   /**
    * Fiche du projet : chaque étape devient un bouton (44 px de haut) qui y fait passer,
    * en avant comme en arrière. Absent : la barre se lit seulement.
@@ -85,6 +93,7 @@ export default function BarreEtapes({
   critere,
   manque,
   suivante,
+  attente,
   choix,
   onRenseigner,
 }: Props) {
@@ -131,7 +140,7 @@ export default function BarreEtapes({
                   // Le point reste collé à l'ancienneté : jamais seul en fin de ligne.
                   <span className={`whitespace-nowrap ${anciennete.alerte ? 'text-alerte' : ''}`}>
                     {'\u00a0· '}
-                    {depuisEtape(anciennete.court)}
+                    {anciennete.datee === true ? anciennete.court : depuisEtape(anciennete.court)}
                   </span>
                 )}
               </span>
@@ -171,12 +180,17 @@ export default function BarreEtapes({
                 {etape.libelle}
                 {enCours && anciennete !== undefined && (
                   // « Découverte · 12 j » ; au téléphone, l'ancienneté passe sous le nom.
+                  // Un repère daté (« signé le 8 déc. ») va toujours sous le nom : la colonne
+                  // s'élargit pour lui au lieu de déborder sur l'étape suivante.
                   <span
-                    className={`whitespace-nowrap max-md:block ${
+                    className={`whitespace-nowrap ${anciennete.datee === true ? 'block' : 'max-md:block'} ${
                       anciennete.alerte ? 'text-alerte' : 'font-normal text-encre-douce'
                     }`}
                   >
-                    <span aria-hidden="true" className="max-md:hidden">
+                    <span
+                      aria-hidden="true"
+                      className={anciennete.datee === true ? 'hidden' : 'max-md:hidden'}
+                    >
                       {' · '}
                     </span>
                     <span aria-hidden="true">{anciennete.court}</span>
@@ -280,7 +294,17 @@ export default function BarreEtapes({
           )}
         </p>
       )}
-      {suivante !== undefined && (
+      {attente !== undefined && (
+        <div className="flex flex-col gap-1.5">
+          {/* Pas un bouton : le geste n'est pas encore possible (règle 14). */}
+          <p className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-creux px-4 text-base font-semibold text-encre-douce ring-1 ring-bord ring-inset">
+            <Icone nom="horloge" className="size-5 shrink-0" />
+            {attente.libelle}
+          </p>
+          <p className="text-sm text-encre-douce">{attente.explication}</p>
+        </div>
+      )}
+      {suivante !== undefined && attente === undefined && (
         <div className="self-start">
           <Bouton
             variante={suivante.principal === true ? 'principal' : 'secondaire'}
@@ -367,7 +391,8 @@ function ListeEtapes({
                     }`}
                   >
                     Étape en cours
-                    {anciennete !== undefined && ` · ${depuisEtape(anciennete.court)}`}
+                    {anciennete !== undefined &&
+                      ` · ${anciennete.datee === true ? anciennete.court : depuisEtape(anciennete.court)}`}
                   </span>
                 )}
                 {etape.critere !== undefined && etape.critere !== '' && (

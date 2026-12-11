@@ -1,91 +1,112 @@
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
-import Etiquette from '../../components/Etiquette'
-import { formaterDate } from '../../lib/dates'
-import {
-  GENRE_STATUT,
-  phraseStatutEcheance,
-  statutEcheance,
-  trierEcheances,
-  type EcheanceVente,
-} from './echeancier'
+import { formaterDateCourte, formaterJourCourt } from '../../lib/dates'
+import PastilleRepere from '../mandats/PastilleRepere'
+import type { MomentDossier } from './echeancier'
 
 type Props = {
-  echeances: readonly EcheanceVente[]
+  /** L'échéancier du dossier, de part et d'autre d'aujourd'hui (`echeancierDossier`). */
+  passe: readonly MomentDossier[]
+  aVenir: readonly MomentDossier[]
   aujourdhui: string
-  /** La vente est en cours : les échéances se modifient et s'ajoutent. */
+  /** La vente est en cours : le trait « Aujourd’hui », les échéances se modifient et s'ajoutent. */
   modifiable: boolean
   /** Le compromis est signé : l'échéancier existe (ou devrait exister). */
   compromisSigne: boolean
-  onOuvrir: (echeance: EcheanceVente) => void
+  /** La vente a un échéancier généré par la base : ses délais sont des propositions. */
+  delaisProposes: boolean
+  onOuvrir: (echeanceId: string) => void
   onAjouter: () => void
 }
 
+const ROND: Record<MomentDossier['etat'], string> = {
+  fait: 'bg-succes',
+  en_retard: 'bg-surface ring-2 ring-danger ring-inset',
+  a_venir: 'bg-surface ring-2 ring-bord-fort ring-inset',
+}
+
 /**
- * L'échéancier du dossier (étape 2.4), généré par la base à la signature du compromis : fin
- * du délai de rétractation de l'acquéreur, dépôt de la demande de prêt, obtention du prêt,
- * autres conditions suspensives (saisie libre), date prévue de l'acte. Chaque ligne dit sa
- * date et son état (fait, proche, en retard) ; la toucher ouvre l'échéance. Chaque échéance a
- * sa tâche, qui suit.
+ * L'échéancier de la vente (étape G.3, revue n° 3, proposition 3) : la chronologie du dossier
+ * et ses échéances réunies en un seul bloc, seul endroit de la fiche où s'écrivent ses dates
+ * (règle 4). Les étapes faites (rond vert et date), le trait « Aujourd’hui », puis les
+ * échéances à venir avec leur délai en pastille (ambre à 15 jours ou moins, gris au-delà,
+ * rouge dépassée). Toucher une échéance l'ouvre ; « Ajouter une condition suspensive » en bas.
  */
 export default function EcheancierVente({
-  echeances,
+  passe,
+  aVenir,
   aujourdhui,
   modifiable,
   compromisSigne,
+  delaisProposes,
   onOuvrir,
   onAjouter,
 }: Props) {
-  const triees = trierEcheances(echeances)
+  const ligne = (moment: MomentDossier) => {
+    const date =
+      moment.etat === 'fait'
+        ? formaterDateCourte(moment.date, aujourdhui)
+        : formaterJourCourt(moment.date, aujourdhui)
+    const contenu = (
+      <>
+        <span
+          aria-hidden="true"
+          className={`mt-1.5 size-3 shrink-0 rounded-full ${ROND[moment.etat]}`}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base break-words text-encre">
+            {moment.libelle}
+            {moment.etat === 'fait' && <span className="sr-only">, fait</span>}
+          </span>
+          <span className="block text-sm text-encre-douce">{date}</span>
+          {moment.note !== '' && (
+            <span className="block text-sm break-words text-encre-douce">{moment.note}</span>
+          )}
+        </span>
+        {moment.delai !== null && (
+          <span className="mt-0.5 shrink-0">
+            <PastilleRepere repere={moment.delai} />
+          </span>
+        )}
+      </>
+    )
+    const echeanceId = moment.echeanceId
+    return (
+      <li key={moment.cle}>
+        {modifiable && echeanceId !== null ? (
+          <button
+            type="button"
+            onClick={() => onOuvrir(echeanceId)}
+            className="flex min-h-11 w-full items-start gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {contenu}
+          </button>
+        ) : (
+          <div className="flex min-h-11 items-start gap-3 px-2 py-1.5">{contenu}</div>
+        )}
+      </li>
+    )
+  }
+
   return (
     <Carte titre="Échéancier">
-      {triees.length === 0 ? (
-        <p className="text-sm text-encre-douce">
-          {compromisSigne
-            ? 'Aucune échéance.'
-            : 'L’échéancier se crée à la signature du compromis : rétractation, prêt, acte.'}
+      <ol className="-mx-2 flex flex-col">
+        {passe.map(ligne)}
+        {modifiable && (
+          <li className="px-2">
+            <p className="my-1 flex items-center gap-2 text-xs font-semibold text-accent">
+              <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+              Aujourd’hui
+              <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+            </p>
+          </li>
+        )}
+        {aVenir.map(ligne)}
+      </ol>
+      {modifiable && !compromisSigne && (
+        <p className="mt-2 text-sm text-encre-douce">
+          L’échéancier se complète à la signature du compromis : rétractation, prêt, acte.
         </p>
-      ) : (
-        <ul className="-mx-2 divide-y divide-bord">
-          {triees.map((echeance) => {
-            const statut = statutEcheance(echeance, aujourdhui)
-            const contenu = (
-              <>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-base break-words text-encre">{echeance.libelle}</span>
-                  <span className="block text-sm text-encre-douce">
-                    {statut === 'faite'
-                      ? `Échéance du ${formaterDate(echeance.echeance_le)}`
-                      : formaterDate(echeance.echeance_le)}
-                  </span>
-                  {echeance.note !== '' && (
-                    <span className="block text-sm break-words text-encre-douce">
-                      {echeance.note}
-                    </span>
-                  )}
-                </span>
-                <Etiquette genre={GENRE_STATUT[statut]}>
-                  {phraseStatutEcheance(echeance, aujourdhui)}
-                </Etiquette>
-              </>
-            )
-            return (
-              <li key={echeance.id}>
-                {modifiable ? (
-                  <button
-                    type="button"
-                    onClick={() => onOuvrir(echeance)}
-                    className="flex min-h-14 w-full items-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    {contenu}
-                  </button>
-                ) : (
-                  <div className="flex min-h-14 items-start gap-3 px-2 py-2">{contenu}</div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
       )}
       {modifiable && compromisSigne && (
         <div className="mt-3">
@@ -94,7 +115,7 @@ export default function EcheancierVente({
           </Bouton>
         </div>
       )}
-      {triees.length > 0 && (
+      {delaisProposes && (
         <p className="mt-3 text-xs text-encre-douce">
           Délais proposés d’après les usages, à vérifier sur le compromis signé.
         </p>

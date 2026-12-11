@@ -436,7 +436,7 @@ Le CRM **suit les délais et les pièces du dossier ; il ne rédige rien** (migr
 
 **Écrans.** Fiche d'une transaction : **Chronologie du dossier** (frise verticale, trait « Aujourd'hui »), **Échéancier** (chaque ligne avec son état ; la toucher ouvre l'échéance : libellé, date, « Fait » et sa date, note, « Retirer de l'échéancier » ; « Ajouter une condition suspensive »), **Pièces du dossier** (reçues sur attendues ; en tête, la vigilance sur l'origine des fonds et les pièces d'identité qui manquent ; cocher une pièce la note reçue aujourd'hui ; toucher son nom ouvre la pièce ; « Ajouter une pièce »). La prochaine échéance de la frise vient de l'échéancier. La fenêtre « Passer à Compromis » montre l'échéancier qui sera créé. Bloc Alertes d'Aujourd'hui : « Échéances des ventes », la ligne mène à la vente, Appeler (l'acquéreur) à côté. Les deux tables figurent dans l'export complet.
 
-Code : `src/features/transactions/echeancier.ts`, `dossier.ts`, `ChronologieVente.tsx`, `EcheancierVente.tsx`, `PiecesVente.tsx`.
+Code : `src/features/transactions/echeancier.ts`, `dossier.ts`, `EcheancierVente.tsx` (chronologie et échéances réunies, étape G.3), `PiecesVente.tsx`.
 
 ### Écran « Aujourd'hui » complet (étape 2.10)
 

@@ -1,5 +1,12 @@
 import type { GenreEtiquette } from '../../components/Etiquette'
-import { ajouterJours, ecartJours, estDateValide, formaterDate } from '../../lib/dates'
+import {
+  ajouterJours,
+  ecartJours,
+  estDateValide,
+  formaterDate,
+  formaterDateCourte,
+  formaterJourMois,
+} from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
 import { formaterPrix } from '../../lib/nombres'
 import { estJourNonOuvre } from '../mandats/regles-mandat'
@@ -451,6 +458,32 @@ export function resumeParties(
   return `${vendeur ?? '?'} → ${achat}`
 }
 
+/**
+ * Les parties sous le titre de la fiche de la vente (règle 13) : « Camille Exemple, vendeur →
+ * Noa Fictif, acquéreur » ; « Noa Fictif et Lou Essai, acquéreurs » à deux. Une partie
+ * introuvable (fiche supprimée) est dite « inconnu ».
+ */
+export function lignePartiesVente(
+  vendeur: string | null,
+  acquereur: string | null,
+  coAcquereur: string | null,
+): string {
+  const vente = vendeur === null ? 'Vendeur inconnu' : `${vendeur}, vendeur`
+  const achat =
+    acquereur === null
+      ? 'acquéreur inconnu'
+      : coAcquereur === null
+        ? `${acquereur}, acquéreur`
+        : `${acquereur} et ${coAcquereur}, acquéreurs`
+  return `${vente} → ${achat}`
+}
+
+/** Le lien vers un projet, nommé par sa personne : « Projet de vente de Camille Exemple ». */
+export function titreLienProjet(genre: 'vente' | 'achat', nom: string | null): string {
+  const projet = genre === 'vente' ? 'Projet de vente' : 'Projet d’achat'
+  return nom === null ? projet : `${projet} de ${nom}`
+}
+
 /** Les transactions d'une colonne, les plus anciennes dans l'étape d'abord. */
 export function grouperParEtapeTransaction<
   P extends { transaction: Pick<Transaction, 'etape' | 'etape_le' | 'created_at'> },
@@ -523,13 +556,97 @@ export function blocagePassage(
   if (rangEtape(cible) >= rangEtape('financement') && transaction.compromis_le === null) {
     return 'Passez d’abord au compromis : le financement suit la fin du délai de rétractation de l’acquéreur.'
   }
-  if (rangEtape(cible) >= rangEtape('financement')) {
-    const fin = finRetractationAcquereur(transaction)
-    if (fin !== null && aujourdhui <= fin) {
-      return `Le délai de rétractation de l’acquéreur court jusqu’au ${formaterDate(fin)} inclus : le financement vient ensuite.`
-    }
+  if (passagePossibleLe(transaction, cible, aujourdhui) !== null) {
+    const fin = finRetractationAcquereur(transaction) ?? ''
+    return `Le délai de rétractation de l’acquéreur court jusqu’au ${formaterDate(fin)} inclus : le financement vient ensuite.`
   }
   return null
+}
+
+/**
+ * Le premier jour où la transaction pourra passer à `cible`, quand une date doit encore être
+ * atteinte : le lendemain de la fin du délai de rétractation de l'acquéreur, pour aller au
+ * financement ou au-delà depuis l'offre ou le compromis (même règle que la base, migration
+ * 0022 ; le dernier jour du délai est prorogé au premier jour ouvrable, jours fériés compris,
+ * comme l'échéancier). `null` si aucune date n'est à attendre : le passage est possible, ou il
+ * ne demande qu'une information (la fenêtre de passage la demande).
+ */
+export function passagePossibleLe(
+  transaction: Pick<Transaction, 'etape' | 'compromis_le' | 'notification_le'>,
+  cible: EtapeTransaction,
+  aujourdhui: string,
+): string | null {
+  if (rangEtape(cible) < rangEtape('financement')) return null
+  if (rangEtape(transaction.etape) >= rangEtape('financement')) return null
+  const fin = finRetractationAcquereur(transaction)
+  if (fin === null || aujourdhui > fin) return null
+  return ajouterJours(fin, 1)
+}
+
+/** Le bouton « Passer à … » quand une date doit encore être atteinte (règle 14). */
+export type AttentePassage = {
+  /** Premier jour où le passage sera possible. */
+  possibleLe: string
+  /** Ce que dit le bouton gris : « Financement possible le 19 déc. ». */
+  libelle: string
+  /** La raison, dessous : « L’acquéreur peut se rétracter jusqu’au 18 décembre inclus. » */
+  explication: string
+}
+
+/**
+ * Ce que le bouton « Passer à `cible` » dit tant que la base refuserait le passage faute de
+ * date atteinte ; `null` quand le geste est possible (ou ne manque que d'une information).
+ */
+export function attentePassage(
+  transaction: Pick<Transaction, 'etape' | 'compromis_le' | 'notification_le'>,
+  cible: EtapeTransaction,
+  aujourdhui: string,
+): AttentePassage | null {
+  const possibleLe = passagePossibleLe(transaction, cible, aujourdhui)
+  const fin = finRetractationAcquereur(transaction)
+  if (possibleLe === null || fin === null) return null
+  return {
+    possibleLe,
+    libelle: `${libelleEtapeTransaction(cible)} possible le ${formaterDateCourte(possibleLe, aujourdhui)}`,
+    // Le jour et le mois restent sur la même ligne (« 18 décembre »).
+    explication: `L’acquéreur peut se rétracter jusqu’au ${formaterJourMois(fin, aujourdhui).replace(' ', '\u00a0')} inclus.`,
+  }
+}
+
+/**
+ * Le repère de l'étape en cours dans la frise : la date de l'étape franchie plutôt que
+ * l'ancienneté depuis la saisie (« Compromis · signé le 8 déc. »). `court` s'écrit à côté
+ * du nom de l'étape, `texte` est lu par les lecteurs d'écran (« Signé le 8 décembre 2026 »).
+ * Sans date propre à l'étape, la date d'entrée dans l'étape (« depuis le 19 déc. »).
+ */
+export function repereEtapeFrise(
+  transaction: Pick<
+    Transaction,
+    'etape' | 'etape_le' | 'offre_acceptee_le' | 'compromis_le' | 'accord_pret_le' | 'acte_le'
+  >,
+  aujourdhui: string,
+): { court: string; texte: string } {
+  const repere = (quoi: string, date: string) => ({
+    court: `${quoi} le ${formaterDateCourte(date, aujourdhui)}`,
+    texte: `${quoi.charAt(0).toLocaleUpperCase('fr')}${quoi.slice(1)} le ${formaterDate(date)}`,
+  })
+  switch (transaction.etape) {
+    case 'offre_acceptee':
+      return repere('acceptée', transaction.offre_acceptee_le)
+    case 'compromis':
+      if (transaction.compromis_le !== null) return repere('signé', transaction.compromis_le)
+      break
+    case 'financement':
+      if (transaction.accord_pret_le !== null) return repere('accord', transaction.accord_pret_le)
+      break
+    case 'acte':
+      if (transaction.acte_le !== null) return repere('signé', transaction.acte_le)
+      break
+    case 'honoraires':
+      if (transaction.acte_le !== null) return repere('acte signé', transaction.acte_le)
+      break
+  }
+  return repere('depuis', transaction.etape_le)
 }
 
 export type BrouillonPassage = {
