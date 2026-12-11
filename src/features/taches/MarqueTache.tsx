@@ -137,7 +137,7 @@ export default function MarqueTache({ marque, className = '' }: Props) {
           else ouvrir()
         }}
         {...survolable}
-        className={`relative z-10 inline-flex max-w-full min-w-0 items-center gap-1 rounded-md align-bottom whitespace-nowrap underline decoration-bord-fort decoration-dotted underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${className}`}
+        className={`relative z-10 inline-flex before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']  max-w-full min-w-0 items-center gap-1 rounded-md align-bottom whitespace-nowrap underline decoration-bord-fort decoration-dotted underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${className}`}
       >
         <Icone
           nom={marque.genre === 'automatique' ? 'automatique' : 'repeter'}

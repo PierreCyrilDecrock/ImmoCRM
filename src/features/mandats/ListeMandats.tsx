@@ -105,6 +105,7 @@ export default function ListeMandats() {
         detailSurDeuxLignes
         sousDetail={gestes.length === 0 ? undefined : <GestesMandat gestes={gestes} />}
         vers={`/plus/mandats/${affiche.id}`}
+        titreFiche={titreFicheMandat(bien)}
       />
     )
   }
@@ -162,6 +163,7 @@ export default function ListeMandats() {
               detail={detailMandat(affiche)}
               sousDetail={phraseFinMandat(affiche.mandat, aujourdhui)}
               vers={`/plus/mandats/${affiche.id}`}
+              titreFiche={titreFicheMandat(affiche.bien)}
             />
           ))}
         </Liste>

@@ -2,12 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PageLignes, Resultat } from './donnees'
 import { useValeurDifferee } from './differer'
 
-/** Lit une page : `cle` décrit la recherche en cours, `debut` le rang de la première ligne. */
+/**
+ * Lit une page : `cle` décrit la recherche en cours, `debut` le rang de la première ligne.
+ * `taille` : plus d'une page d'un coup (aller à une lettre de l'index des contacts) ; sans
+ * elle, la taille habituelle de la liste.
+ */
 export type LecteurPage<L> = (
   cle: string,
   debut: number,
   compter: boolean,
+  taille?: number,
 ) => Promise<Resultat<PageLignes<L>>>
+
+/** Le plus de lignes qu'une lecture demande d'un coup (la base n'en rend pas davantage). */
+export const LECTURE_MAX = 1000
+
+/**
+ * Combien de lignes lire, d'un coup, pour que la ligne de rang `rang` soit lue quand `lues`
+ * le sont déjà : des pages entières, au moins une, au plus `LECTURE_MAX`.
+ */
+export function tailleJusqua(rang: number, lues: number, taillePage: number): number {
+  const manquantes = Math.max(1, rang + 1 - lues)
+  const pages = Math.ceil(manquantes / taillePage)
+  return Math.min(LECTURE_MAX, Math.max(1, pages) * taillePage)
+}
 
 type Chargement<L> = {
   /** Recherche, filtres et archives auxquels ces lignes répondent. */
@@ -35,6 +53,8 @@ export type ListePaginee<L> = {
   suiteEnCours: boolean
   erreurSuite: string | null
   chargerSuite: () => void
+  /** Lit d'un coup jusqu'à la ligne de rang `rang` (une lecture ; à relancer au-delà de 1 000). */
+  chargerJusqua: (rang: number) => void
 }
 
 /**
@@ -74,28 +94,37 @@ export function useListePaginee<L extends { id: string }>(
   const aJour = etat !== null && etat.cle === cle
   const resteALire = aJour && etat.erreur === null && !etat.complet
 
-  const chargerSuite = useCallback(() => {
-    if (etat === null || etat.cle !== cle || etat.complet || lecture.current) return
-    lecture.current = true
-    setSuiteEnCours(true)
-    void lire(cle, etat.lignes.length, false).then((resultat) => {
-      lecture.current = false
-      setSuiteEnCours(false)
-      setEtat((actuel) => {
-        // Entre-temps, la recherche a changé : cette suite ne sert plus.
-        if (actuel === null || actuel.cle !== cle) return actuel
-        if (!resultat.ok) return { ...actuel, erreurSuite: resultat.erreur.message }
-        const connus = new Set(actuel.lignes.map((ligne) => ligne.id))
-        const nouvelles = resultat.donnees.lignes.filter((ligne) => !connus.has(ligne.id))
-        return {
-          ...actuel,
-          lignes: [...actuel.lignes, ...nouvelles],
-          complet: resultat.donnees.lignes.length < taillePage,
-          erreurSuite: null,
-        }
+  const lireSuite = useCallback(
+    (taille: number) => {
+      if (etat === null || etat.cle !== cle || etat.complet || lecture.current) return
+      lecture.current = true
+      setSuiteEnCours(true)
+      void lire(cle, etat.lignes.length, false, taille).then((resultat) => {
+        lecture.current = false
+        setSuiteEnCours(false)
+        setEtat((actuel) => {
+          // Entre-temps, la recherche a changé : cette suite ne sert plus.
+          if (actuel === null || actuel.cle !== cle) return actuel
+          if (!resultat.ok) return { ...actuel, erreurSuite: resultat.erreur.message }
+          const connus = new Set(actuel.lignes.map((ligne) => ligne.id))
+          const nouvelles = resultat.donnees.lignes.filter((ligne) => !connus.has(ligne.id))
+          return {
+            ...actuel,
+            lignes: [...actuel.lignes, ...nouvelles],
+            complet: resultat.donnees.lignes.length < taille,
+            erreurSuite: null,
+          }
+        })
       })
-    })
-  }, [etat, cle, lire, taillePage])
+    },
+    [etat, cle, lire],
+  )
+
+  const chargerSuite = useCallback(() => lireSuite(taillePage), [lireSuite, taillePage])
+  const chargerJusqua = useCallback(
+    (rang: number) => lireSuite(tailleJusqua(rang, etat?.lignes.length ?? 0, taillePage)),
+    [lireSuite, etat, taillePage],
+  )
 
   return {
     chargement: etat === null,
@@ -108,5 +137,6 @@ export function useListePaginee<L extends { id: string }>(
     suiteEnCours,
     erreurSuite: etat?.erreurSuite ?? null,
     chargerSuite,
+    chargerJusqua,
   }
 }

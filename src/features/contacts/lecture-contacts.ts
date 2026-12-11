@@ -1,0 +1,118 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Filtre } from '../../lib/donnees'
+import { useListePaginee, type LecteurPage, type ListePaginee } from '../../lib/liste-paginee'
+import { exigerSupabase } from '../../lib/supabase'
+import { chercherContacts, TAILLE_PAGE_CONTACTS, type Contact } from './contacts'
+import { conditionsContacts, type FiltresContacts } from './filtres'
+import { lireJamaisContactes, MAX_PAR_LECTURE } from './jamais-contactes'
+import { aVerifierJamaisContacte } from './ligne-contact'
+import { indexDesLettres, indexDesLignes, LETTRES, type EntreeIndex } from './liste-contacts'
+
+export type ListeContacts = Omit<ListePaginee<Contact>, 'lignes'> & { contacts: Contact[] }
+
+/**
+ * Lit une page de 50 contacts à partir du rang `debut`, pour la recherche décrite par `cle`
+ * (celle de `useListeContacts`). Sert aussi à la fiche pour trouver le contact suivant.
+ */
+export const lirePageContacts: LecteurPage<Contact> = (cle, debut, compter, taille) => {
+  const [conditions, archives] = JSON.parse(cle) as [Filtre<'contacts'>[], boolean]
+  return chercherContacts(exigerSupabase(), { conditions, archives, debut, compter, taille })
+}
+
+/**
+ * Liste des contacts à défilement progressif : 50 fiches à la fois, cherchées, filtrées
+ * et triées par la base. Change de recherche ou de filtre : la liste repart du début.
+ */
+export function useListeContacts(filtres: FiltresContacts, archives: boolean): ListeContacts {
+  const { lignes, ...liste } = useListePaginee(
+    JSON.stringify([conditionsContacts(filtres), archives]),
+    lirePageContacts,
+    TAILLE_PAGE_CONTACTS,
+  )
+  return { ...liste, contacts: lignes }
+}
+
+/**
+ * L'index des lettres de la liste alphabétique (téléphone et tablette ; `actif`). Liste toute
+ * lue : les lettres viennent des lignes, sans lecture. Sinon, une lecture comptée par lettre
+ * (« combien de noms à partir de M ? »), une fois par recherche : on sait ainsi quelles
+ * lettres existent et à quel rang commence chacune, avant d'avoir lu ses noms. `null` tant
+ * que la réponse manque, ou si une lecture échoue (les lettres de la liste restent).
+ */
+export function useIndexLettres(options: {
+  actif: boolean
+  archives: boolean
+  total: number | null
+  /** La liste est toute lue. */
+  complete: boolean
+  contacts: readonly Contact[]
+}): EntreeIndex[] | null {
+  const { actif, archives, total, complete, contacts } = options
+  const [lu, setLu] = useState<{ cle: string; entrees: EntreeIndex[] | null } | null>(null)
+  const cle = JSON.stringify([archives, total])
+  const lire = actif && !complete && total !== null
+
+  useEffect(() => {
+    if (!lire || total === null) return
+    let actuel = true
+    const client = exigerSupabase()
+    void Promise.all(
+      LETTRES.map((lettre) =>
+        chercherContacts(client, {
+          conditions: [{ colonne: 'nom_tri', genre: 'min', valeur: lettre.toLowerCase() }],
+          archives,
+          taille: 1,
+          compter: true,
+        }),
+      ),
+    ).then((resultats) => {
+      if (!actuel) return
+      const rangs = new Map<string, number>()
+      for (const [rang, resultat] of resultats.entries()) {
+        const lettre = LETTRES[rang]
+        if (!resultat.ok || resultat.donnees.total === null || lettre === undefined) {
+          setLu({ cle, entrees: null })
+          return
+        }
+        rangs.set(lettre, total - resultat.donnees.total)
+      }
+      setLu({ cle, entrees: indexDesLettres(total, rangs) })
+    })
+    return () => {
+      actuel = false
+    }
+  }, [lire, cle, archives, total])
+
+  if (!actif) return null
+  if (complete) return indexDesLignes(contacts)
+  return lu !== null && lu.cle === cle ? lu.entrees : null
+}
+
+/**
+ * Liste des contacts : savoir lesquels n'ont jamais été joints. Seules les fiches dont la
+ * date du dernier échange ne dépasse pas celle de la collecte sont vérifiées
+ * (`aVerifierJamaisContacte`) ; les autres l'ont forcément été. Une lecture au plus par page
+ * de la liste, chaque fiche n'étant demandée qu'une fois. Une lecture en échec ne dit rien
+ * (la fiche reste sans réponse) : la ligne n'affiche alors pas le dernier échange.
+ */
+export function useJamaisContactes(contacts: readonly Contact[]): ReadonlyMap<string, boolean> {
+  const [connus, setConnus] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  // Fiches déjà demandées (réponse reçue, en attente ou en échec) : jamais deux fois.
+  const demandees = useRef(new Set<string>())
+  const aVerifier = contacts
+    .filter((contact) => aVerifierJamaisContacte(contact))
+    .map((contact) => contact.id)
+    .join(',')
+
+  useEffect(() => {
+    const ids = aVerifier.split(',').filter((id) => id !== '' && !demandees.current.has(id))
+    if (ids.length === 0) return
+    for (const id of ids.slice(0, MAX_PAR_LECTURE)) demandees.current.add(id)
+    // Pas d'abandon si la liste s'allonge entre-temps : la réponse vaut toujours.
+    void lireJamaisContactes(exigerSupabase(), ids).then((resultat) => {
+      if (resultat.ok) setConnus((avant) => new Map([...avant, ...resultat.donnees]))
+    })
+  }, [aVerifier])
+
+  return connus
+}

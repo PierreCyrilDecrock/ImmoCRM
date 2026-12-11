@@ -37,6 +37,7 @@ export default function LigneBien({ bien, vignette, ordinateur, vers, etat }: Pr
         fin={<PastilleStatut statut={bien.statut} />}
         vers={vers}
         etat={etat}
+        titreFiche={bien.adresse}
       />
     )
   }
@@ -59,6 +60,7 @@ export default function LigneBien({ bien, vignette, ordinateur, vers, etat }: Pr
       chevronDesTablette
       vers={vers}
       etat={etat}
+      titreFiche={bien.adresse}
     />
   )
 }

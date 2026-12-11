@@ -1,7 +1,7 @@
 import LigneListe from '../../components/LigneListe'
 import type { EtatParcours } from '../../lib/parcours'
 import { initialesDe } from '../saisie/recents'
-import { nomComplet, nomDeListe, type Contact } from './contacts'
+import { nomAvecCivilite, nomComplet, nomDeListe, type Contact } from './contacts'
 import InitialesRole from './InitialesRole'
 import { ligneGriseContact, repereContact, rolesDuContact, teinteRole } from './ligne-contact'
 import PuceTemperature from './PuceTemperature'
@@ -74,6 +74,7 @@ export default function LigneContact({
       titreSurDeuxLignes
       chevronDesTablette
       etat={etat}
+      titreFiche={nomAvecCivilite(contact)}
     />
   )
 }

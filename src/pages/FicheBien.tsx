@@ -73,6 +73,7 @@ import {
   useOngletFiche,
   useParcoursFiche,
   useRaccourcisFiche,
+  useTitreChargement,
 } from '../lib/fiche'
 import { formaterNombre, formaterPrix, formaterSurface } from '../lib/nombres'
 import AcquereursCorrespondants from '../features/rapprochement/AcquereursCorrespondants'
@@ -123,6 +124,8 @@ function diagnostic(
  */
 export default function FicheBien() {
   const { id = '' } = useParams()
+  // Pendant la lecture : le titre de la ligne touchée, sinon « Bien ».
+  const titreChargement = useTitreChargement('Bien')
   const taille = useTailleEcran()
   const ordinateur = taille === 'ordinateur'
   const { notifier } = useNotifications()
@@ -211,9 +214,9 @@ export default function FicheBien() {
 
   if (etat.phase !== 'pret') {
     return (
-      <Page fiche titre="Bien" retour={RETOUR}>
+      <Page fiche titre={titreChargement} retour={RETOUR}>
         {etat.phase === 'chargement' ? (
-          <EtatChargement />
+          <EtatChargement silhouettes="fiche" />
         ) : (
           <Message genre="erreur">La fiche n'a pas pu être ouverte. {etat.message}</Message>
         )}

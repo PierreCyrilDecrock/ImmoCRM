@@ -53,6 +53,8 @@ import { dateDuJour, formaterDate } from '../lib/dates'
 import { etatsEtapes } from '../lib/etapes'
 import { formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
+import { CLASSES_LIEN } from '../features/contacts/coordonnees'
+import { useTitreChargement } from '../lib/fiche'
 
 type Etat =
   | { phase: 'chargement' }
@@ -82,6 +84,8 @@ const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
  */
 export default function FicheTransaction() {
   const { id = '' } = useParams()
+  // Pendant la lecture : le titre de la ligne touchée, sinon « Transaction ».
+  const titreChargement = useTitreChargement('Transaction')
   const aujourdhui = dateDuJour()
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [version, setVersion] = useState(0)
@@ -111,8 +115,8 @@ export default function FicheTransaction() {
 
   if (etat.phase === 'chargement') {
     return (
-      <Page fiche titre="Transaction" retour={RETOUR}>
-        <EtatChargement />
+      <Page fiche titre={titreChargement} retour={RETOUR}>
+        <EtatChargement silhouettes="fiche-tuiles" />
       </Page>
     )
   }
@@ -360,10 +364,8 @@ export default function FicheTransaction() {
                 {enCours ? 'À choisir (« Modifier »)' : 'Non renseigné'}
               </span>
             ) : (
-              <a
-                className="text-accent underline-offset-2 hover:underline"
-                href={`#/contacts/${notaire.id}`}
-              >
+              // Zone de 44 px de haut autour du nom (recette G.7).
+              <a className={CLASSES_LIEN} href={`#/contacts/${notaire.id}`}>
                 {nomComplet(notaire)}
               </a>
             )}

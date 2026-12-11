@@ -4,6 +4,7 @@ import { useNotifications } from '../components/notifications-contexte'
 import { estUnChamp } from './clavier'
 import { depuisLeMoment, formaterDate } from './dates'
 import type { LecteurPage } from './liste-paginee'
+import { titreTransmis } from './navigation'
 import {
   cleDeLEtat,
   libellePosition,
@@ -110,6 +111,15 @@ export function useOngletFiche<V extends string>(onglets: readonly V[]): [V, (su
     )
   }
   return [onglet, choisir]
+}
+
+/**
+ * Le titre d'une fiche pendant sa lecture : celui de la ligne touchée (passé avec la
+ * navigation, `etatAvecTitre`), sinon le titre générique (« Mandat », « Contact »).
+ */
+export function useTitreChargement(generique: string): string {
+  const location = useLocation()
+  return titreTransmis(location.state) ?? generique
 }
 
 /** Ce que la page passe à `NavigationFiche`, ou `null` sans parcours. */

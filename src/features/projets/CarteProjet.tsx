@@ -1,5 +1,6 @@
 import type { PointerEvent } from 'react'
 import CartePipeline from '../../components/CartePipeline'
+import { nomComplet } from '../contacts/contacts'
 import { repereContact } from '../contacts/ligne-contact'
 import PuceTemperature from '../contacts/PuceTemperature'
 import { formaterJourCourt } from '../../lib/dates'
@@ -58,6 +59,8 @@ export default function CarteProjet({ affiche, aujourdhui, onSaisir, estompee = 
       estompee={estompee}
       // La colonne de l'étape : la fiche passe au projet voisin de cette colonne.
       etat={{ parcours: projet.etape }}
+      // Le titre de la fiche : le bien, sinon le vendeur (`enTeteProjetVendeur`).
+      titreFiche={bien?.adresse ?? (contact === null ? undefined : nomComplet(contact))}
     />
   )
 }

@@ -64,7 +64,7 @@ export default function BiensAProposer({ groupes, total, onChangement }: Props) 
               ) : (
                 <Link
                   to={`/biens/${groupe.bienId}`}
-                  className="text-base font-semibold break-words text-encre underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="relative text-base font-semibold break-words text-encre underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {adresseBien(groupe.bien)}
                 </Link>

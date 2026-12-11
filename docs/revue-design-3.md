@@ -34,11 +34,11 @@ Elles prolongent les règles 1 à 8 de la [première revue](revue-design.md#les-
 | --- | --- | --- | --- | --- |
 | 1 | Fiche mandat au téléphone : le titre tient sur une ligne | Fiche mandat | D'abord | G.1 |
 | 2 | Le compte rendu dû aujourd'hui se voit sur le mandat | Fiche mandat | D'abord | G.1 |
-| 3 | Vente : chaque échéance écrite une fois, un bouton qui dit quand | Fiche de la vente | D'abord | G.3 |
+| 3 | Vente : chaque échéance écrite une fois, un bouton qui dit quand (adapté) | Fiche de la vente | D'abord | G.3 |
 | 4 | Aujourd'hui : les nouvelles demandes ne sont plus au cinquième écran | Aujourd'hui | D'abord | G.4 |
 | 5 | Le mandat apparaît sur la fiche du bien | Fiche Bien | D'abord | G.2 |
 | 6 | Aujourd'hui sur ordinateur : deux colonnes, rien sous le pli | Aujourd'hui, ordinateur | Important | G.4 |
-| 7 | Alertes : l'urgent d'abord, la sauvegarde à part | Aujourd'hui | Important | G.4 |
+| 7 | Alertes : l'urgent d'abord, la sauvegarde à part (adapté) | Aujourd'hui | Important | G.4 |
 | 8 | Mandats : sortis de « Plus », délais lisibles en entier | Biens, Mandats | Important | G.2 |
 | 9 | Automatisations : une règle par ligne, les réglages à la demande | Réglages | Important | G.5 |
 | 10 | La température n'est plus rouge | Contacts, fiches | Important | G.6 |
@@ -46,8 +46,16 @@ Elles prolongent les règles 1 à 8 de la [première revue](revue-design.md#les-
 | 12 | Les symboles ⚡ et ↻ ont leur mot | Tâches, fiches, Aujourd'hui | Important | G.6 |
 | 13 | Checklist de mise en vente : la case ronde des tâches | Fiche mandat | Finition | G.1 |
 | 14 | Compte rendu au vendeur au téléphone : le texte entier, un geste à la fois | Compte rendu au vendeur | Finition | G.5 |
-| 15 | Contacts : des repères de A à Z | Contacts | Finition | G.7 |
+| 15 | Contacts : des repères de A à Z (adapté) | Contacts | Finition | G.7 |
 | 16 | Chargement : des silhouettes plutôt qu'un rond qui tourne | Toutes les fiches | Finition | G.7 |
+
+## État à la fin de la phase G
+
+Les 16 propositions sont faites (étapes G.1 à G.7) et vérifiées ensemble le 11 décembre 2026 ([recette-design-3.md](recette-design-3.md)). Treize le sont telles que décrites ci-dessous ; trois ont été **adaptées** en chemin :
+
+- **3 — Adapté.** La date à partir de laquelle le financement est possible proroge un délai de rétractation qui finit un week-end ou un jour férié, comme l'échéancier ; le déclencheur de la base, lui, ne le proroge pas.
+- **7 — Adapté.** Les gestes des alertes gardent leurs ronds avec un nom lu au téléphone **et à la tablette** ; ils ne s'écrivent en entier que sur ordinateur.
+- **15 — Adapté.** Les lettres de l'index se partagent la hauteur (44 px au plus chacune) : avec beaucoup de lettres, chacune fait moins de 44 px de haut, mais la colonne entière, de 44 px de large, répond au doigt et au glisser. Les lettres pas encore lues sont connues par une petite requête comptée par lettre (aucune quand la liste est toute lue). Les lettres s'affichent aussi pour les contacts archivés, dans l'ordre alphabétique ; pas dans la vue « Sans prochaine action », qui est un filtre.
 
 ### 1. Fiche mandat au téléphone : le titre tient sur une ligne
 
@@ -137,7 +145,7 @@ Elles prolongent les règles 1 à 8 de la [première revue](revue-design.md#les-
 
 - **Constat.** La liste est rangée par nom de famille, mais rien ne le montre : ni lettre, ni index. Avec 48 contacts il faut trois écrans de défilement ; avec quelques centaines, la recherche devient le seul chemin.
 - **Décision.** Quand la liste est dans l'ordre alphabétique, une lettre au-dessus de chaque groupe (la première lettre du nom, sans accent ; « É » rangé sous « E »), collée en haut pendant le défilement. Au téléphone et à la tablette, sur le bord droit, l'index des lettres présentes, à toucher ou à glisser du pouce. Avec un autre tri ou un filtre, pas de lettres. La lecture par pages actuelle est conservée : toucher une lettre pas encore lue charge la suite jusqu'à elle.
-- **Où.** `Contacts.tsx`, `liste-contacts.ts` (groupes par lettre ; testé), `Liste.tsx` ou `LigneListe.tsx`, `liste-paginee.ts`.
+- **Où.** `Contacts.tsx`, `liste-contacts.ts` (groupes par lettre ; testé), `Liste.tsx` ou `LigneListe.tsx`, `liste-paginee.ts`. Fait : `IndexLettres.tsx`, lecture dans `lecture-contacts.ts` (les crochets de l'ancien `liste-contacts.ts`, devenu pur).
 
 ### 16. Chargement : des silhouettes plutôt qu'un rond qui tourne
 
