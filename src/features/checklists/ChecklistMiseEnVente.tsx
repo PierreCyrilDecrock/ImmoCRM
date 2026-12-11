@@ -4,19 +4,21 @@ import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
 import EtatChargement from '../../components/EtatChargement'
 import FenetreModale from '../../components/FenetreModale'
-import Icone from '../../components/Icone'
 import LienBouton from '../../components/LienBouton'
 import { useNotifications } from '../../components/notifications-contexte'
 import { exigerSupabase } from '../../lib/supabase'
 import type { Bien } from '../biens/biens'
 import type { Mandat } from '../mandats/regles-mandat'
-import { lireReglages } from '../reglages/reglages'
+import { LIEN_MENTION_AGENT, lireReglages } from '../reglages/reglages'
 import { lireChecklistMandat, modifierLigneChecklist } from './checklists'
 import FenetreLigneChecklist from './FenetreLigneChecklist'
+import LigneChecklistMandat from './LigneChecklistMandat'
 import {
   avancementChecklist,
   blocageLigne,
-  etatLigne,
+  delaiLigne,
+  mentionManquante,
+  ordonnerLignes,
   phraseAvancement,
   phraseLigne,
   rangSuivant,
@@ -43,8 +45,9 @@ type Blocage = { ligne: LigneChecklist; message: string }
 /**
  * Checklist de mise en vente d'un mandat (étape 2.5), créée par la base à la signature
  * d'après le modèle de Réglages : diagnostics commandés puis reçus, photos, annonce rédigée,
- * panneau posé, diffusion lancée. Cocher une ligne la note faite aujourd'hui ; une ligne datée
- * a sa tâche. Deux contrôles, vérifiés aussi par la base : l'annonce ne se coche qu'avec ses
+ * panneau posé, diffusion lancée. Les lignes à faire sont rangées par échéance, avec leur délai
+ * relatif ; chacune a la case ronde des tâches (revue de design n° 3, proposition 13). Cocher
+ * une ligne la note faite aujourd'hui ; une ligne datée a sa tâche, close avec elle. Deux contrôles, vérifiés aussi par la base : l'annonce ne se coche qu'avec ses
  * mentions obligatoires (la liste de ce qui manque s'affiche), la diffusion pas pendant le
  * délai de rétractation d'un mandat signé hors établissement.
  */
@@ -135,54 +138,23 @@ export default function ChecklistMiseEnVente({
         <p className="text-sm text-encre-douce">Aucune ligne dans la checklist.</p>
       ) : (
         <ul className="-mx-2 divide-y divide-bord">
-          {lignes.map((ligne) => {
-            const etatDeLigne = etatLigne(ligne, aujourdhui)
-            const date = phraseLigne(ligne, aujourdhui)
+          {ordonnerLignes(lignes).map((ligne) => {
             const raison = modifiable ? blocageLigne(ligne, contexte) : null
             return (
-              <li key={ligne.id} className="flex items-start gap-1 px-2">
-                <label className="flex size-11 shrink-0 items-center justify-center">
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-accent"
-                    checked={ligne.faite_le !== null}
-                    disabled={!modifiable || enCours === ligne.id}
-                    onChange={(evenement) => void basculer(ligne, evenement.target.checked)}
-                  />
-                  <span className="sr-only">{ligne.libelle} fait</span>
-                </label>
-                <button
-                  type="button"
-                  disabled={!modifiable}
-                  onClick={() => setFenetre({ ligne })}
-                  className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 py-1.5 text-left enabled:hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <span
-                    className={`block text-base break-words ${ligne.faite_le === null ? 'text-encre' : 'text-encre-douce'}`}
-                  >
-                    {ligne.libelle}
-                  </span>
-                  {date !== null && (
-                    <span
-                      className={`block text-sm ${etatDeLigne === 'en_retard' ? 'text-alerte' : 'text-encre-douce'}`}
-                    >
-                      {date}
-                    </span>
-                  )}
-                  {ligne.detail !== '' && ligne.faite_le === null && (
-                    <span className="block text-sm text-encre-douce">{ligne.detail}</span>
-                  )}
-                  {raison !== null && (
-                    <span className="mt-0.5 flex items-start gap-1 text-sm text-alerte">
-                      <Icone nom="alerte" className="mt-0.5 size-4 shrink-0" />
-                      <span>{raison}</span>
-                    </span>
-                  )}
-                  {ligne.note !== '' && (
-                    <span className="block text-sm break-words text-encre-douce">{ligne.note}</span>
-                  )}
-                </button>
-              </li>
+              <LigneChecklistMandat
+                key={ligne.id}
+                ligne={ligne}
+                delai={delaiLigne(ligne, aujourdhui)}
+                phraseFaite={ligne.faite_le === null ? null : phraseLigne(ligne, aujourdhui)}
+                raison={raison}
+                ajouterMention={
+                  raison !== null && ligne.controle === 'annonce' && mentionManquante(mention)
+                }
+                modifiable={modifiable}
+                occupee={enCours === ligne.id}
+                onBasculer={() => void basculer(ligne, ligne.faite_le === null)}
+                onOuvrir={() => setFenetre({ ligne })}
+              />
             )
           })}
         </ul>
@@ -243,8 +215,11 @@ export default function ChecklistMiseEnVente({
                 >
                   Modifier le mandat
                 </Bouton>
-                <LienBouton icone="reglages" vers="/plus/reglages">
-                  Réglages
+                <LienBouton
+                  icone="reglages"
+                  vers={mentionManquante(mention) ? LIEN_MENTION_AGENT : '/plus/reglages'}
+                >
+                  {mentionManquante(mention) ? 'Ajouter la mention' : 'Réglages'}
                 </LienBouton>
               </div>
             </>

@@ -13,6 +13,7 @@ import {
   formaterDate,
   formaterDuree,
   formaterHeure,
+  formaterDateCourte,
   formaterJourCourt,
   phraseProchaineAction,
   formaterJourSemaine,
@@ -291,5 +292,21 @@ describe('phraseProchaineAction', () => {
     expect(phraseProchaineAction('2027-05-04', '2026-11-25')).toBe(
       'Prochaine action : mar. 4 mai 2027.',
     )
+  })
+})
+
+describe('formaterDateCourte', () => {
+  it('écrit le jour et le mois abrégé, sans l’année quand la date est proche', () => {
+    expect(formaterDateCourte('2027-01-27', '2026-12-11')).toBe('27 janv.')
+    expect(formaterDateCourte('2026-12-03', '2026-12-11')).toBe('3 déc.')
+  })
+
+  it('ajoute l’année pour une date lointaine', () => {
+    expect(formaterDateCourte('2027-12-20', '2026-12-11')).toBe('20 déc. 2027')
+    expect(formaterDateCourte('2026-01-27', '2026-12-11')).toBe('27 janv. 2026')
+  })
+
+  it('renvoie une chaîne vide pour une date illisible', () => {
+    expect(formaterDateCourte('', '2026-12-11')).toBe('')
   })
 })

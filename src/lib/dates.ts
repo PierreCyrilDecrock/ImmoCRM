@@ -144,6 +144,32 @@ export function phraseProchaineAction(echeance: string, aujourdhui: string = dat
   return `Prochaine action : ${jour}${jour.endsWith('.') ? '' : '.'}`
 }
 
+const DATE_COURTE = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+const DATE_COURTE_ANNEE = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/**
+ * Une date sans le jour de la semaine, le mois abrégé : « 27 janv. », dans un sous-titre.
+ * L'année n'est écrite que si la date est à plus de six mois en arrière ou à plus de onze mois
+ * en avant (« 27 janv. » lu le 11 décembre ne peut être que le mois prochain). Vide si
+ * illisible.
+ */
+export function formaterDateCourte(date: string, aujourdhui: string = dateDuJour()): string {
+  if (!estDateValide(date)) return ''
+  const ecart = ecartJours(aujourdhui, date)
+  const proche = ecart >= -183 && ecart <= 334
+  return (proche ? DATE_COURTE : DATE_COURTE_ANNEE).format(new Date(versInstant(date)))
+}
+
 const JOUR_SEMAINE = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',

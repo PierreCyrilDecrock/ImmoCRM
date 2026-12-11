@@ -5,6 +5,7 @@ import { lireChecklistMandat } from './checklists'
 import {
   avancementChecklist,
   etatLigne,
+  ordonnerLignes,
   phraseAvancement,
   phraseLigne,
   type LigneChecklist,
@@ -43,7 +44,8 @@ export default function AvancementMiseEnVente({ mandatId, aujourdhui, cle }: Pro
   }
   const avancement = avancementChecklist(lignes)
   if (avancement.total === 0) return null
-  const prochaine = lignes.find((ligne) => ligne.faite_le === null)
+  // La prochaine : la ligne à faire dont l'échéance est la plus proche (même ordre que la fiche).
+  const prochaine = ordonnerLignes(lignes).find((ligne) => ligne.faite_le === null)
   const date = prochaine === undefined ? null : phraseLigne(prochaine, aujourdhui)
 
   return (

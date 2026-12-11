@@ -5,10 +5,12 @@ import {
   ecartJours,
   estDateValide,
   formaterDate,
+  formaterDateCourte,
   jourDeSemaine,
 } from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
 import { formaterDecimal, lireNombre } from '../../lib/nombres'
+import { communeBien, type Bien } from '../biens/biens'
 import { lireMontant } from '../projets/pipeline-vendeur'
 
 /**
@@ -83,6 +85,88 @@ export const libelleNatureAvenant = (nature: string) => libelleDe(NATURES_AVENAN
 export function titreMandat(mandat: Pick<Mandat, 'type' | 'numero'>): string {
   const type = libelleTypeMandat(mandat.type) ?? 'Mandat'
   return mandat.numero.trim() === '' ? `${type}, numéro à noter` : `${type} n° ${mandat.numero}`
+}
+
+// ---------------------------------------------------------------------------
+// En-tête de la fiche (revue de design n° 3, proposition 1 ; règle 13)
+// ---------------------------------------------------------------------------
+
+/**
+ * Le titre de la fiche d'un mandat : le bien, par son adresse (la voie seule, sinon la
+ * commune). Un titre se lit en mots ; le numéro au registre vient dessous.
+ */
+export function titreFicheMandat(
+  bien: Pick<Bien, 'adresse' | 'code_postal' | 'ville'> | null,
+): string {
+  if (bien === null) return 'Bien introuvable'
+  const adresse = bien.adresse.trim()
+  if (adresse !== '') return adresse
+  const commune = communeBien(bien)
+  return commune === '' ? 'Adresse à compléter' : commune
+}
+
+/** « Mandat exclusif », « Mandat semi-exclusif », « Mandat simple ». */
+export function natureMandat(type: string | null): string {
+  const libelle = libelleTypeMandat(type)
+  return libelle === '' ? 'Mandat' : `Mandat ${libelle.toLowerCase()}`
+}
+
+/**
+ * La ligne au-dessus du titre, à côté de la pastille d'état : « Mandat exclusif · fin le
+ * 27 janv. » pour un mandat en cours ; « Mandat exclusif · clos le 3 déc. » pour un mandat
+ * terminé (la pastille dit comment).
+ */
+export function surtitreMandat(
+  mandat: Pick<Mandat, 'type' | 'etat' | 'etat_le' | 'date_fin' | 'archived_at'>,
+  aujourdhui: string,
+): string {
+  const nature = natureMandat(mandat.type)
+  if (mandat.etat !== 'actif') {
+    return mandat.etat_le === null
+      ? nature
+      : `${nature} · clos le ${formaterDateCourte(mandat.etat_le, aujourdhui)}`
+  }
+  if (mandat.date_fin === null) return `${nature} · fin à noter`
+  const fin = formaterDateCourte(mandat.date_fin, aujourdhui)
+  return mandat.date_fin < aujourdhui ? `${nature} · fini le ${fin}` : `${nature} · fin le ${fin}`
+}
+
+/**
+ * La ligne grise sous le titre : « N° SIMUL-011 · Noa Brouillon · 315 000 € ». Sans numéro :
+ * « Numéro à noter ». Le vendeur est omis s'il n'est pas connu.
+ */
+export function sousTitreMandat(
+  mandat: Pick<Mandat, 'numero' | 'prix_vente'>,
+  vendeur: string | null,
+  formaterPrix: (montant: number) => string,
+): string {
+  const numero = mandat.numero.trim()
+  return [
+    numero === '' ? 'Numéro à noter' : `N° ${numero}`,
+    vendeur === null || vendeur.trim() === '' ? null : vendeur.trim(),
+    formaterPrix(mandat.prix_vente),
+  ]
+    .filter((morceau): morceau is string => morceau !== null)
+    .join(' · ')
+}
+
+/** Une tuile chiffrée de la fiche : un libellé court, jamais coupé, et sa valeur. */
+export type TuileMandat = { nom: string; valeur: string; ton: 'normal' | 'alerte' | 'danger' }
+
+/**
+ * La tuile du temps restant : « Restent 47 j » (ambre à 30 jours ou moins), « Restent 0 j »
+ * le dernier jour, « Échu depuis 3 j » (rouge) ; « Fin — » sans date ; pour un mandat
+ * terminé, « Fin — ».
+ */
+export function tuileJoursRestants(
+  mandat: Pick<Mandat, 'etat' | 'archived_at' | 'date_fin'>,
+  aujourdhui: string,
+): TuileMandat {
+  const enCours = mandat.etat === 'actif' && mandat.archived_at === null
+  const jours = joursRestants(mandat.date_fin, aujourdhui)
+  if (!enCours || jours === null) return { nom: 'Fin', valeur: '—', ton: 'normal' }
+  if (jours < 0) return { nom: 'Échu depuis', valeur: `${-jours} j`, ton: 'danger' }
+  return { nom: 'Restent', valeur: `${jours} j`, ton: jours <= 30 ? 'alerte' : 'normal' }
 }
 
 export function estTypeMandat(valeur: string | null): valeur is TypeMandat {

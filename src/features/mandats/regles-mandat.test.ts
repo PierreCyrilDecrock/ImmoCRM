@@ -24,9 +24,15 @@ import {
   resumeAvenant,
   resumeHonoraires,
   retractationEnCours,
+  natureMandat,
+  sousTitreMandat,
+  surtitreMandat,
+  titreFicheMandat,
   titreMandat,
+  tuileJoursRestants,
   type BrouillonMandat,
 } from './regles-mandat'
+import { mandatEssai } from './mandat-essai'
 
 /** Le prix avec des espaces ordinaires (Intl met des espaces fines insécables). */
 const formaterPrix = (euros: number) => formaterPrixBrut(euros).replace(/\s/g, ' ')
@@ -423,5 +429,86 @@ describe('phraseFinMandat', () => {
     expect(
       phraseFinMandat({ etat: 'actif', etat_le: null, date_fin: '2026-12-01' }, '2026-12-10'),
     ).toBe('Échu')
+  })
+})
+
+describe('en-tête de la fiche mandat', () => {
+  const AUJOURDHUI = '2026-12-11'
+  const prix = formaterPrix
+
+  it('titre par l’adresse du bien, la commune à défaut', () => {
+    const bien = { adresse: '80 avenue du Test', code_postal: '00000', ville: 'Villefictive' }
+    expect(titreFicheMandat(bien)).toBe('80 avenue du Test')
+    expect(titreFicheMandat({ ...bien, adresse: '  ' })).toBe('00000 Villefictive')
+    expect(titreFicheMandat({ adresse: '', code_postal: '', ville: '' })).toBe(
+      'Adresse à compléter',
+    )
+    expect(titreFicheMandat(null)).toBe('Bien introuvable')
+  })
+
+  it('nomme la nature du mandat', () => {
+    expect(natureMandat('exclusif')).toBe('Mandat exclusif')
+    expect(natureMandat('semi_exclusif')).toBe('Mandat semi-exclusif')
+    expect(natureMandat('simple')).toBe('Mandat simple')
+  })
+
+  it('dit la fin d’un mandat en cours au-dessus du titre', () => {
+    expect(surtitreMandat(mandatEssai({ date_fin: '2027-01-27' }), AUJOURDHUI)).toBe(
+      'Mandat exclusif · fin le 27 janv.',
+    )
+    expect(surtitreMandat(mandatEssai({ date_fin: null }), AUJOURDHUI)).toBe(
+      'Mandat exclusif · fin à noter',
+    )
+    expect(surtitreMandat(mandatEssai({ date_fin: '2026-12-08' }), AUJOURDHUI)).toBe(
+      'Mandat exclusif · fini le 8 déc.',
+    )
+  })
+
+  it('dit la clôture d’un mandat terminé', () => {
+    expect(
+      surtitreMandat(
+        mandatEssai({ type: 'simple', etat: 'vendu', etat_le: '2026-12-03' }),
+        AUJOURDHUI,
+      ),
+    ).toBe('Mandat simple · clos le 3 déc.')
+    expect(surtitreMandat(mandatEssai({ etat: 'expire', etat_le: null }), AUJOURDHUI)).toBe(
+      'Mandat exclusif',
+    )
+  })
+
+  it('met le numéro, le vendeur et le prix sous le titre', () => {
+    const mandat = mandatEssai({ numero: 'SIMUL-011-A269', prix_vente: 315000 })
+    expect(sousTitreMandat(mandat, 'Noa Brouillon', prix)).toBe(
+      'N° SIMUL-011-A269 · Noa Brouillon · 315 000 €',
+    )
+    expect(sousTitreMandat({ ...mandat, numero: ' ' }, null, prix)).toBe(
+      'Numéro à noter · 315 000 €',
+    )
+  })
+
+  it('donne la tuile du temps restant, en libellé court', () => {
+    expect(tuileJoursRestants(mandatEssai({ date_fin: '2027-01-27' }), AUJOURDHUI)).toEqual({
+      nom: 'Restent',
+      valeur: '47 j',
+      ton: 'normal',
+    })
+    expect(tuileJoursRestants(mandatEssai({ date_fin: '2027-01-10' }), AUJOURDHUI).ton).toBe(
+      'alerte',
+    )
+    expect(tuileJoursRestants(mandatEssai({ date_fin: '2026-12-11' }), AUJOURDHUI)).toEqual({
+      nom: 'Restent',
+      valeur: '0 j',
+      ton: 'alerte',
+    })
+    expect(tuileJoursRestants(mandatEssai({ date_fin: '2026-12-08' }), AUJOURDHUI)).toEqual({
+      nom: 'Échu depuis',
+      valeur: '3 j',
+      ton: 'danger',
+    })
+    expect(tuileJoursRestants(mandatEssai({ etat: 'vendu' }), AUJOURDHUI)).toEqual({
+      nom: 'Fin',
+      valeur: '—',
+      ton: 'normal',
+    })
   })
 })
