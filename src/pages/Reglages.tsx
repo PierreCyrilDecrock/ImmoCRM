@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
 import ChampSaisie from '../components/ChampSaisie'
@@ -17,6 +18,7 @@ import {
   type NiveauEspace,
 } from '../features/biens/photos'
 import {
+  CHAMP_MENTION_AGENT,
   enregistrerReglages,
   lireDatesSauvegarde,
   lireReglages,
@@ -224,9 +226,11 @@ function CarteSauvegarde() {
 
 /**
  * Préférences : le nom affiché et la mention du statut d'agent commercial, obligatoire dans
- * les annonces (sans elle, aucune annonce ne peut être dite « prête »).
+ * les annonces (sans elle, aucune annonce ne peut être dite « prête »). Avec `versMention`
+ * (« L'ajouter », depuis la checklist d'un mandat), le curseur se place dans la mention et la
+ * page défile jusqu'à elle.
  */
-function CartePreferences() {
+function CartePreferences({ versMention }: { versMention: boolean }) {
   const { notifier } = useNotifications()
   const [chargement, setChargement] = useState(true)
   const [erreurLecture, setErreurLecture] = useState<string | null>(null)
@@ -309,6 +313,7 @@ function CartePreferences() {
             aide="Obligatoire dans vos annonces : par exemple « Agent commercial immobilier indépendant, immatriculé au RSAC de … sous le n° …, mandataire du réseau … ». Sans elle, aucune annonce ne peut être dite prête."
             erreur={erreurMention ?? undefined}
             rows={3}
+            autoFocus={versMention}
             value={mention}
             onChange={(evenement) => setMention(evenement.target.value)}
             maxLength={LONGUEUR_MAX_MENTION_AGENT}
@@ -582,6 +587,8 @@ function CarteDonneesFictives() {
  * modèles de checklist, stockage, contrôle de sécurité.
  */
 export default function Reglages() {
+  const [parametres] = useSearchParams()
+  const versMention = parametres.get('champ') === CHAMP_MENTION_AGENT
   return (
     <Page titre="Réglages" retour={{ vers: '/plus', libelle: 'Plus' }}>
       <CarteProjet />
@@ -603,7 +610,7 @@ export default function Reglages() {
       </Liste>
       <CarteSauvegarde />
       <CarteAgenda />
-      <CartePreferences />
+      <CartePreferences versMention={versMention} />
       <CarteModelesChecklists />
       <CarteStockage />
       <CarteSecurite />

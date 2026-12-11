@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import {
   canalPropose,
+  compteRenduAFaire,
   debutPeriode,
+  etatCompteRendu,
   evolutionProposee,
   lienCourrielAvecTexte,
   lienSmsAvecTexte,
   palierEcheance,
   phraseEcheance,
   phraseSansNouvelles,
+  quandCompteRendu,
   resumeCompteRendu,
+  resumePeriode,
   retourVisite,
   texteCompteRendu,
+  titreCompteRenduDu,
+  tuileCompteRendu,
   visitesDepuis,
   type VisiteFaite,
 } from './suivi-vendeur'
@@ -245,5 +251,60 @@ describe('resumeCompteRendu', () => {
     expect(resumeCompteRendu({ nb_visites: 0, canal: 'courriel' })).toBe(
       '0 visite · envoyé par courriel',
     )
+  })
+})
+
+describe('état du prochain compte rendu', () => {
+  const AUJOURDHUI = '2026-12-11'
+
+  it('distingue à venir, dû et en retard', () => {
+    expect(etatCompteRendu(null, AUJOURDHUI)).toEqual({ genre: 'aucun' })
+    expect(etatCompteRendu('2026-12-15', AUJOURDHUI)).toEqual({ genre: 'a_venir', jours: 4 })
+    expect(etatCompteRendu('2026-12-11', AUJOURDHUI)).toEqual({ genre: 'du' })
+    expect(etatCompteRendu('2026-12-08', AUJOURDHUI)).toEqual({ genre: 'en_retard', jours: 3 })
+  })
+
+  it('n’est à faire que dû ou en retard', () => {
+    expect(compteRenduAFaire({ genre: 'du' })).toBe(true)
+    expect(compteRenduAFaire({ genre: 'en_retard', jours: 1 })).toBe(true)
+    expect(compteRenduAFaire({ genre: 'a_venir', jours: 1 })).toBe(false)
+    expect(compteRenduAFaire({ genre: 'aucun' })).toBe(false)
+  })
+
+  it('dit quand, en mots', () => {
+    expect(quandCompteRendu({ genre: 'du' })).toBe('Aujourd’hui')
+    expect(quandCompteRendu({ genre: 'a_venir', jours: 1 })).toBe('Demain')
+    expect(quandCompteRendu({ genre: 'a_venir', jours: 4 })).toBe('Dans 4 jours')
+    expect(quandCompteRendu({ genre: 'en_retard', jours: 3 })).toBe('En retard de 3 j')
+    expect(quandCompteRendu({ genre: 'aucun' })).toBe('')
+  })
+
+  it('titre la carte selon l’urgence', () => {
+    expect(titreCompteRenduDu({ genre: 'du' })).toBe('à envoyer aujourd’hui')
+    expect(titreCompteRenduDu({ genre: 'en_retard', jours: 3 })).toBe('en retard de 3 j')
+  })
+
+  it('passe la tuile en ambre quand le compte rendu est à faire', () => {
+    expect(tuileCompteRendu(0, { genre: 'du' })).toEqual({
+      nom: 'Compte rendu',
+      valeur: '0 · dû',
+      ton: 'alerte',
+    })
+    expect(tuileCompteRendu(2, { genre: 'en_retard', jours: 3 }).valeur).toBe('2 · dû')
+    expect(tuileCompteRendu(2, { genre: 'a_venir', jours: 4 })).toEqual({
+      nom: 'Compte rendu',
+      valeur: '2',
+      ton: 'normal',
+    })
+    expect(tuileCompteRendu(null, { genre: 'aucun' }).valeur).toBe('—')
+  })
+
+  it('résume ce que le texte reprendra', () => {
+    expect(
+      resumePeriode({ depuis: '2026-11-26', visites: 1, visitesPrevues: 0, demandes: 0 }),
+    ).toBe('Depuis le 26 novembre 2026 · 1 visite · aucune demande')
+    expect(
+      resumePeriode({ depuis: '2026-11-26', visites: 0, visitesPrevues: 2, demandes: 3 }),
+    ).toBe('Depuis le 26 novembre 2026 · aucune visite · 2 visites prévues · 3 demandes')
   })
 })

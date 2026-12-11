@@ -71,6 +71,90 @@ export function phraseSansNouvelles(
 }
 
 // ---------------------------------------------------------------------------
+// État du prochain compte rendu (revue de design n° 3, proposition 2 ; règle 15)
+// ---------------------------------------------------------------------------
+
+/**
+ * Où en est le prochain compte rendu : pas de tâche (`aucun`), à venir, dû aujourd'hui, ou en
+ * retard (`jours` : le retard, en jours). Dû ou en retard, la fiche du mandat le montre en
+ * tête, avec le geste pour le préparer.
+ */
+export type EtatCompteRendu =
+  | { genre: 'aucun' }
+  | { genre: 'a_venir'; jours: number }
+  | { genre: 'du' }
+  | { genre: 'en_retard'; jours: number }
+
+export function etatCompteRendu(echeance: string | null, aujourdhui: string): EtatCompteRendu {
+  if (echeance === null) return { genre: 'aucun' }
+  const jours = ecartJours(aujourdhui, echeance)
+  if (jours > 0) return { genre: 'a_venir', jours }
+  if (jours === 0) return { genre: 'du' }
+  return { genre: 'en_retard', jours: -jours }
+}
+
+/** Le compte rendu est à faire maintenant : dû aujourd'hui ou en retard. */
+export function compteRenduAFaire(etat: EtatCompteRendu): boolean {
+  return etat.genre === 'du' || etat.genre === 'en_retard'
+}
+
+/**
+ * Quand, en mots : « Aujourd’hui », « Demain », « Dans 4 jours », « En retard de 3 j » ;
+ * vide sans compte rendu prévu.
+ */
+export function quandCompteRendu(etat: EtatCompteRendu): string {
+  switch (etat.genre) {
+    case 'aucun':
+      return ''
+    case 'du':
+      return 'Aujourd’hui'
+    case 'a_venir':
+      return etat.jours === 1 ? 'Demain' : `Dans ${etat.jours} jours`
+    case 'en_retard':
+      return `En retard de ${etat.jours} j`
+  }
+}
+
+/** Le titre de la carte : « … à envoyer aujourd’hui » ou « … en retard de 3 j ». */
+export function titreCompteRenduDu(etat: EtatCompteRendu): string {
+  return etat.genre === 'en_retard' ? `en retard de ${etat.jours} j` : 'à envoyer aujourd’hui'
+}
+
+/**
+ * La tuile « Compte rendu » de la fiche : le nombre de comptes rendus envoyés ; « 0 · dû » en
+ * ambre quand le suivant est à faire (dû ou en retard).
+ */
+export function tuileCompteRendu(
+  envoyes: number | null,
+  etat: EtatCompteRendu,
+): { nom: string; valeur: string; ton: 'normal' | 'alerte' } {
+  const nombre = envoyes === null ? '—' : String(envoyes)
+  return compteRenduAFaire(etat)
+    ? { nom: 'Compte rendu', valeur: `${nombre} · dû`, ton: 'alerte' }
+    : { nom: 'Compte rendu', valeur: nombre, ton: 'normal' }
+}
+
+/**
+ * Ce que le texte reprendra, en une ligne : « Depuis le 26 novembre · 1 visite · aucune
+ * demande », et les visites prévues s'il y en a.
+ */
+export function resumePeriode(p: {
+  depuis: string
+  visites: number
+  visitesPrevues: number
+  demandes: number
+}): string {
+  return [
+    `Depuis le ${formaterDate(p.depuis)}`,
+    p.visites === 0 ? 'aucune visite' : accorder(p.visites, 'visite'),
+    p.visitesPrevues === 0 ? null : accorder(p.visitesPrevues, 'visite prévue', 'visites prévues'),
+    p.demandes === 0 ? 'aucune demande' : accorder(p.demandes, 'demande'),
+  ]
+    .filter((morceau): morceau is string => morceau !== null)
+    .join(' · ')
+}
+
+// ---------------------------------------------------------------------------
 // Préparation du compte rendu
 // ---------------------------------------------------------------------------
 

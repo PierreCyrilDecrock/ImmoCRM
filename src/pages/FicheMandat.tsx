@@ -15,13 +15,16 @@ import Page from '../components/Page'
 import ChecklistMiseEnVente from '../features/checklists/ChecklistMiseEnVente'
 import { nomComplet } from '../features/contacts/contacts'
 import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
+import CarteCompteRenduDu from '../features/mandats/CarteCompteRenduDu'
 import FenetreAvenant from '../features/mandats/FenetreAvenant'
 import FenetreClotureMandat from '../features/mandats/FenetreClotureMandat'
 import FenetreMandat from '../features/mandats/FenetreMandat'
 import {
   compterVisitesDuMandat,
+  lireBilanPeriode,
   listerComptesRendus,
   tacheCompteRendu,
+  type BilanPeriode,
 } from '../features/mandats/comptes-rendus'
 import { lireMandatAffiche, listerAvenants, type MandatAffiche } from '../features/mandats/mandats'
 import {
@@ -33,16 +36,27 @@ import {
   phraseJoursRestants,
   resumeAvenant,
   resumeHonoraires,
-  titreMandat,
+  sousTitreMandat,
+  surtitreMandat,
+  titreFicheMandat,
+  tuileJoursRestants,
   type Avenant,
   type NatureAvenant,
+  type TuileMandat,
 } from '../features/mandats/regles-mandat'
 import {
+  compteRenduAFaire,
+  etatCompteRendu,
   JOURS_ENTRE_COMPTES_RENDUS,
+  quandCompteRendu,
   resumeCompteRendu,
+  resumePeriode,
+  tuileCompteRendu,
   type CompteRendu,
 } from '../features/mandats/suivi-vendeur'
 import { libelleEtape } from '../features/projets/pipeline-vendeur'
+import { useActionsTache } from '../features/taches/actions-tache'
+import ReportTache from '../features/taches/ReportTache'
 import type { Tache } from '../features/taches/taches'
 import {
   libelleEtapeTransaction,
@@ -50,7 +64,7 @@ import {
   type Transaction,
 } from '../features/transactions/regles-transaction'
 import { listerTransactionsLiees } from '../features/transactions/transactions'
-import { dateDuJour, ecartJours, formaterDate } from '../lib/dates'
+import { dateDuJour, formaterDate, formaterJourCourt } from '../lib/dates'
 import { listeEnFrancais } from '../lib/etapes'
 import { accorder, formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
@@ -69,11 +83,25 @@ type Etat =
         visites: number
         comptesRendus: CompteRendu[]
         prochain: Tache | null
+        /**
+         * Ce que reprendra le compte rendu, lu seulement quand il est dû ou en retard (la carte
+         * ambre le dit) ; `null` sinon, ou s'il n'a pas pu être lu.
+         */
+        bilan: BilanPeriode | null
       } | null
     }
 
 type Fenetre =
-  { genre: 'modifier' } | { genre: 'avenant'; nature: NatureAvenant } | { genre: 'cloture' }
+  | { genre: 'modifier' }
+  | { genre: 'avenant'; nature: NatureAvenant }
+  | { genre: 'cloture' }
+  | { genre: 'reporter'; tache: Tache }
+
+const TON_TUILE: Record<TuileMandat['ton'], string> = {
+  normal: 'text-encre',
+  alerte: 'text-alerte',
+  danger: 'text-danger',
+}
 
 const RETOUR = { vers: '/plus/mandats', libelle: 'Mandats' }
 
@@ -82,6 +110,11 @@ const RETOUR = { vers: '/plus/mandats', libelle: 'Mandats' }
  * honoraires, rétractation), le bien, le vendeur et le projet, et ses avenants. Un mandat en
  * cours se modifie (sauf son prix), reçoit des avenants (prix, prolongation) et se clôture
  * (vendu, expiré, résilié) ; le bien suit. En tête, la checklist de mise en vente (étape 2.5).
+ *
+ * Revue de design n° 3 (étape G.1) : le titre est l'adresse du bien (règle 13), le type, la fin,
+ * le numéro, le vendeur et le prix l'encadrent ; au téléphone, les boutons passent sous le
+ * titre. Un compte rendu au vendeur dû ou en retard monte en carte ambre sous l'en-tête
+ * (règle 15) : le bouton « Compte rendu » de l'en-tête redevient blanc (règle 2).
  */
 export default function FicheMandat() {
   const { id = '' } = useParams()
@@ -90,6 +123,7 @@ export default function FicheMandat() {
   const [version, setVersion] = useState(0)
   const [fenetre, setFenetre] = useState<Fenetre | null>(null)
   const toutRelire = () => setVersion((v) => v + 1)
+  const actions = useActionsTache(toutRelire)
 
   useEffect(() => {
     let actif = true
@@ -105,6 +139,20 @@ export default function FicheMandat() {
         tacheCompteRendu(client, id),
         listerTransactionsLiees(client, { mandatId: id }),
       ])
+      // Compte rendu dû ou en retard : la carte ambre dit ce que le texte reprendra.
+      const aFaire =
+        comptesRendus.ok &&
+        prochain.ok &&
+        compteRenduAFaire(etatCompteRendu(prochain.donnees?.echeance ?? null, aujourdhui))
+      const bilan =
+        aFaire && comptesRendus.ok
+          ? await lireBilanPeriode(
+              client,
+              lu.donnees.mandat,
+              comptesRendus.donnees[0] ?? null,
+              aujourdhui,
+            )
+          : null
       return {
         phase: 'pret',
         affiche: lu.donnees,
@@ -116,6 +164,7 @@ export default function FicheMandat() {
                 visites: visites.donnees,
                 comptesRendus: comptesRendus.donnees,
                 prochain: prochain.donnees,
+                bilan: bilan !== null && bilan.ok ? bilan.donnees : null,
               }
             : null,
       }
@@ -126,7 +175,7 @@ export default function FicheMandat() {
     return () => {
       actif = false
     }
-  }, [id, version])
+  }, [id, version, aujourdhui])
 
   if (etat.phase === 'chargement') {
     return (
@@ -149,7 +198,15 @@ export default function FicheMandat() {
   const pastille = etatAffiche(mandat, aujourdhui)
   const manques = enCours ? manquesPourVisites(mandat) : []
   const honoraires = resumeHonoraires(mandat, formaterPrix)
-  const titre = bien === null ? 'Mandat' : `Mandat — ${bien.adresse}`
+  const titre = titreFicheMandat(bien)
+  const vendeur = contact === null ? null : nomComplet(contact)
+  const lienCompteRendu = `/plus/mandats/${mandat.id}/compte-rendu`
+  // Le prochain compte rendu : à venir, dû aujourd'hui ou en retard (mandat en cours seulement).
+  const etatCr = etatCompteRendu(
+    enCours && suivi !== null ? (suivi.prochain?.echeance ?? null) : null,
+    aujourdhui,
+  )
+  const crAFaire = compteRenduAFaire(etatCr)
 
   const modifier = enCours && (
     <Bouton variante="secondaire" onClick={() => setFenetre({ genre: 'modifier' })}>
@@ -181,29 +238,36 @@ export default function FicheMandat() {
   )
 
   const enTete = (
-    <div className="flex items-start gap-2">
+    <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
           <Etiquette genre={pastille.genre}>{pastille.libelle}</Etiquette>
-          <span>{bien?.adresse ?? 'Bien introuvable'}</span>
+          <span>{surtitreMandat(mandat, aujourdhui)}</span>
         </p>
-        <h1 className="text-titre-fiche leading-tight font-bold tracking-tight break-words text-encre md:text-titre">
-          {titreMandat(mandat)}
+        <h1
+          title={titre}
+          className="line-clamp-2 text-titre-fiche leading-tight font-bold tracking-tight break-words text-encre md:text-titre"
+        >
+          {titre}
         </h1>
+        <p className="text-sm break-words text-encre-douce">
+          {sousTitreMandat(mandat, vendeur, formaterPrix)}
+        </p>
       </div>
-      <div className="flex shrink-0 gap-2">
-        {enCours && (
+      {enCours && (
+        <div className="flex shrink-0 flex-wrap gap-2">
           <LienBouton
             icone="sms"
-            variante="principal"
-            vers={`/plus/mandats/${mandat.id}/compte-rendu`}
+            // Un seul bleu par écran (règle 2) : la carte « Compte rendu dû » porte le sien.
+            variante={crAFaire ? 'secondaire' : 'principal'}
+            vers={lienCompteRendu}
           >
             Compte rendu
           </LienBouton>
-        )}
-        {modifier}
-        {menu}
-      </div>
+          {modifier}
+          {menu}
+        </div>
+      )}
     </div>
   )
 
@@ -318,31 +382,25 @@ export default function FicheMandat() {
     </Liste>
   )
 
-  const jours = mandat.date_fin === null ? null : ecartJours(aujourdhui, mandat.date_fin)
+  const tuiles: TuileMandat[] = [
+    tuileJoursRestants(mandat, aujourdhui),
+    { nom: 'Visites', valeur: suivi === null ? '—' : String(suivi.visites), ton: 'normal' },
+    tuileCompteRendu(suivi === null ? null : suivi.comptesRendus.length, etatCr),
+  ]
   const chiffres = (
     <dl className="grid grid-cols-3 gap-2">
-      {[
-        {
-          nom: enCours ? 'Jours restants' : 'Fin',
-          valeur: enCours ? (jours === null ? '—' : String(Math.max(jours, 0))) : '—',
-          alerte: enCours && jours !== null && jours <= 30,
-        },
-        { nom: 'Visites', valeur: suivi === null ? '—' : String(suivi.visites), alerte: false },
-        {
-          nom: 'Comptes rendus',
-          valeur: suivi === null ? '—' : String(suivi.comptesRendus.length),
-          alerte: false,
-        },
-      ].map((chiffre) => (
+      {tuiles.map((tuile) => (
         <div
-          key={chiffre.nom}
-          className="rounded-lg bg-surface p-3 shadow-xs ring-1 ring-bord ring-inset"
+          key={tuile.nom}
+          className={`min-w-0 rounded-lg p-2.5 shadow-xs ring-1 ring-inset sm:p-3 ${
+            tuile.ton === 'alerte' ? 'bg-alerte-doux ring-alerte/20' : 'bg-surface ring-bord'
+          }`}
         >
-          <dt className="text-sm text-encre-douce">{chiffre.nom}</dt>
+          <dt className="text-sm whitespace-nowrap text-encre-douce">{tuile.nom}</dt>
           <dd
-            className={`text-2xl font-bold tabular-nums ${chiffre.alerte ? 'text-alerte' : 'text-encre'}`}
+            className={`text-2xl font-bold whitespace-nowrap tabular-nums ${TON_TUILE[tuile.ton]}`}
           >
-            {chiffre.valeur}
+            {tuile.valeur}
           </dd>
         </div>
       ))}
@@ -357,11 +415,28 @@ export default function FicheMandat() {
         <>
           {enCours && (
             <p className="mb-2 text-sm text-encre-douce">
-              {suivi.prochain === null
-                ? `Un compte rendu tous les ${JOURS_ENTRE_COMPTES_RENDUS} jours.`
-                : `Prochain compte rendu : ${formaterDate(suivi.prochain.echeance)}${
-                    suivi.prochain.echeance < aujourdhui ? ' (en retard)' : ''
-                  }.`}
+              {suivi.prochain === null ? (
+                `Un compte rendu tous les ${JOURS_ENTRE_COMPTES_RENDUS} jours.`
+              ) : (
+                <>
+                  Prochain compte rendu :{' '}
+                  <span
+                    className={`font-semibold ${
+                      etatCr.genre === 'en_retard'
+                        ? 'text-danger'
+                        : etatCr.genre === 'du'
+                          ? 'text-alerte'
+                          : 'text-encre'
+                    }`}
+                  >
+                    {quandCompteRendu(etatCr)}
+                  </span>
+                  {/* « Aujourd’hui » et « Demain » se suffisent ; au-delà, la date. */}
+                  {(etatCr.genre === 'en_retard' ||
+                    (etatCr.genre === 'a_venir' && etatCr.jours > 1)) &&
+                    ` · ${formaterJourCourt(suivi.prochain.echeance, aujourdhui)}`}
+                </>
+              )}
             </p>
           )}
           {suivi.comptesRendus.length === 0 ? (
@@ -433,6 +508,26 @@ export default function FicheMandat() {
 
   return (
     <Page fiche titre={titre} retour={RETOUR} enTete={enTete}>
+      {crAFaire && suivi !== null && suivi.prochain !== null && (
+        <CarteCompteRenduDu
+          etat={etatCr}
+          resume={
+            suivi.bilan === null
+              ? null
+              : resumePeriode({
+                  depuis: suivi.bilan.periode.jour,
+                  visites: suivi.bilan.visites.length,
+                  visitesPrevues: suivi.bilan.visitesPrevues,
+                  demandes: suivi.bilan.demandes,
+                })
+          }
+          vers={lienCompteRendu}
+          occupee={actions.occupee === suivi.prochain.id}
+          onReporter={() => {
+            if (suivi.prochain !== null) setFenetre({ genre: 'reporter', tache: suivi.prochain })
+          }}
+        />
+      )}
       {mandat.archived_at !== null && (
         <Message genre="info">
           Ce mandat est archivé depuis le {formaterDate(mandat.archived_at)}.
@@ -484,6 +579,19 @@ export default function FicheMandat() {
           onFait={() => {
             setFenetre(null)
             toutRelire()
+          }}
+        />
+      )}
+      {fenetre?.genre === 'reporter' && (
+        <ReportTache
+          tache={fenetre.tache}
+          aujourdhui={aujourdhui}
+          envoi={actions.occupee === fenetre.tache.id}
+          onFermer={() => setFenetre(null)}
+          onReporter={(echeance) => {
+            const tache = fenetre.tache
+            setFenetre(null)
+            void actions.reporter(tache, echeance, aujourdhui)
           }}
         />
       )}

@@ -16,7 +16,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Interface — page Apparence (hors plan) | 1 sur 1 | terminée, à vérifier |
 | Projet de test — remise à zéro et activité simulée (hors plan) | 1 sur 1 | terminée, à vérifier |
 | Version 2 — Les dossiers | 11 sur 11 | livrée (version 2.0.0, 11/12/2026) |
-| Interface — corrections de design n° 3 | 0 sur 7 | à faire (avant la version 3) |
+| Interface — corrections de design n° 3 | 1 sur 7 | en cours (avant la version 3) |
 | Version 3 — Le pilotage | 0 sur 8 | à faire |
 | Version 4 — Le confort | 0 sur 7 | à faire |
 
@@ -130,7 +130,7 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 
 | Étape | Intitulé | État | Date | Notes |
 | --- | --- | --- | --- | --- |
-| G.1 | Fiche mandat : un titre en mots, l'échéance devant | à faire | | Propositions 1, 2 et 13 |
+| G.1 | Fiche mandat : un titre en mots, l'échéance devant | terminée | 11/12/2026 | Propositions 1, 2 et 13. En-tête titré par l'adresse du bien (deux lignes au plus), « Mandat exclusif · fin le 27 janv. » au-dessus, « N° … · vendeur · prix » dessous, boutons sous le titre au téléphone ; tuiles « Restent 47 j », « Visites », « Compte rendu ». Compte rendu dû ou en retard : carte ambre sous l'en-tête (période, visites, demandes ; « Préparer le compte rendu », « Reporter »), tuile ambre, bouton d'en-tête blanc ; le bloc du bas dit « Aujourd'hui », « Demain », « Dans 4 jours », « En retard de 3 j ». Checklist de mise en vente : case ronde des tâches, lignes par échéance, délai relatif (ambre sous 7 j, rouge dépassé), « L'ajouter » ouvre Réglages sur la mention d'agent commercial. Fonctions pures testées (`regles-mandat.ts`, `suivi-vendeur.ts`, `regles-checklist.ts`, `formaterDateCourte`). Vérifié au navigateur (390 et 1440 px, clair et sombre) sur une base locale avec l'activité simulée. Aucune migration. |
 | G.2 | Biens : le mandat suit le bien | à faire | | Propositions 5 et 8 |
 | G.3 | Vente : un échéancier, un bouton qui dit quand | à faire | | Proposition 3 |
 | G.4 | Aujourd'hui : les demandes devant, l'urgent à part | à faire | | Propositions 4, 6 et 7 |

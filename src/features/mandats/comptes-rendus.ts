@@ -107,10 +107,41 @@ export async function lireDonneesCompteRendu(
   if (!lu.ok) return lu
   if (!comptesRendus.ok) return comptesRendus
   if (!tache.ok) return tache
-  const { mandat } = lu.donnees
   const dernier = comptesRendus.donnees[0] ?? null
-  const periode = debutPeriode(mandat, dernier)
+  const bilan = await lireBilanPeriode(client, lu.donnees.mandat, dernier, aujourdhui)
+  if (!bilan.ok) return bilan
 
+  return {
+    ok: true,
+    donnees: {
+      affiche: lu.donnees,
+      dernier,
+      ...bilan.donnees,
+      signature: reglages.ok ? reglages.donnees.reglages.nom_affiche : '',
+      tache: tache.donnees,
+    },
+  }
+}
+
+/** Ce que reprendra le prochain compte rendu : la période, ses visites et ses demandes. */
+export type BilanPeriode = Pick<
+  DonneesCompteRendu,
+  'periode' | 'visites' | 'visitesPrevues' | 'demandes'
+>
+
+/**
+ * Lit le bilan de la période du prochain compte rendu : les visites faites sur le bien depuis
+ * `dernier` (ou le début du mandat), avec leurs retours ; les visites prévues ; les demandes
+ * reçues sur ce bien. Sert à la page du compte rendu et à la carte « Compte rendu dû » de la
+ * fiche du mandat.
+ */
+export async function lireBilanPeriode(
+  client: SupabaseClient,
+  mandat: Pick<Mandat, 'bien_id' | 'date_debut' | 'date_signature'>,
+  dernier: Pick<CompteRendu, 'envoye_le'> | null,
+  aujourdhui: string,
+): Promise<Resultat<BilanPeriode>> {
+  const periode = debutPeriode(mandat, dernier)
   const [visites, prevues, demandes] = await Promise.all([
     listerPage(client, 'activites', {
       filtres: [
@@ -142,18 +173,13 @@ export async function lireDonneesCompteRendu(
   if (!visites.ok) return visites
   if (!prevues.ok) return prevues
   if (!demandes.ok) return demandes
-
   return {
     ok: true,
     donnees: {
-      affiche: lu.donnees,
       periode,
-      dernier,
       visites: visitesDepuis(visites.donnees.lignes, periode.instant),
       visitesPrevues: prevues.donnees,
       demandes: demandes.donnees,
-      signature: reglages.ok ? reglages.donnees.reglages.nom_affiche : '',
-      tache: tache.donnees,
     },
   }
 }

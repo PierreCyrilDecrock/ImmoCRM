@@ -1,4 +1,4 @@
-import { ajouterJours, estDateValide, formaterDate } from '../../lib/dates'
+import { ajouterJours, ecartJours, estDateValide, formaterDate } from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
 import { listeEnFrancais } from '../../lib/etapes'
 import { lireNombre } from '../../lib/nombres'
@@ -204,6 +204,54 @@ export function phraseLigne(
     default:
       return null
   }
+}
+
+/** Sous ce nombre de jours, l'échéance d'une ligne à faire est proche : son délai est ambre. */
+export const JOURS_ECHEANCE_PROCHE = 7
+
+/**
+ * L'ordre d'affichage de la checklist (revue de design n° 3, proposition 13) : d'abord les
+ * lignes à faire, par échéance (la plus proche en tête ; sans date à la fin), puis les lignes
+ * faites ; à égalité, l'ordre du modèle (`rang`).
+ */
+export function ordonnerLignes<L extends Pick<LigneChecklist, 'faite_le' | 'echeance_le' | 'rang'>>(
+  lignes: readonly L[],
+): L[] {
+  const cle = (ligne: L) => (ligne.faite_le !== null ? 2 : ligne.echeance_le === null ? 1 : 0)
+  return [...lignes].sort((a, b) => {
+    const groupe = cle(a) - cle(b)
+    if (groupe !== 0) return groupe
+    if (cle(a) === 0 && a.echeance_le !== b.echeance_le) {
+      return (a.echeance_le ?? '').localeCompare(b.echeance_le ?? '')
+    }
+    return a.rang - b.rang
+  })
+}
+
+/** Le délai d'une ligne à faire, en mots, et sa couleur. */
+export type DelaiLigne = { texte: string; ton: 'normal' | 'alerte' | 'danger' }
+
+/**
+ * Le délai relatif, à droite d'une ligne à faire : « dans 3 j », « demain », « aujourd’hui »
+ * (ambre sous `JOURS_ECHEANCE_PROCHE` jours), « 2 j de retard » (rouge). `null` pour une
+ * ligne faite ou sans date.
+ */
+export function delaiLigne(
+  ligne: Pick<LigneChecklist, 'faite_le' | 'echeance_le'>,
+  aujourdhui: string,
+): DelaiLigne | null {
+  if (ligne.faite_le !== null || ligne.echeance_le === null) return null
+  const jours = ecartJours(aujourdhui, ligne.echeance_le)
+  if (jours < 0) return { texte: `${-jours} j de retard`, ton: 'danger' }
+  const ton = jours < JOURS_ECHEANCE_PROCHE ? 'alerte' : 'normal'
+  if (jours === 0) return { texte: 'aujourd’hui', ton }
+  if (jours === 1) return { texte: 'demain', ton }
+  return { texte: `dans ${jours} j`, ton }
+}
+
+/** Il manque la mention du statut d'agent commercial : « L'ajouter » mène aux Réglages. */
+export function mentionManquante(mention: string): boolean {
+  return mention.trim() === ''
 }
 
 /** Le rang d'une ligne ajoutée : après la dernière. */

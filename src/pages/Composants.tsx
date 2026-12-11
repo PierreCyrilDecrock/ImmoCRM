@@ -38,6 +38,7 @@ import { libelleJour } from '../features/taches/echeances'
 import CarteSansTache from '../features/taches/CarteSansTache'
 import ExemplesTaches from '../features/taches/ExemplesTaches'
 import ExemplesListes from '../features/projets/ExemplesListes'
+import ExemplesMandat from '../features/mandats/ExemplesMandat'
 import ReportsRapides from '../features/taches/ReportsRapides'
 import { ajouterJours, dateDuJour } from '../lib/dates'
 import { etatsEtapes } from '../lib/etapes'
@@ -519,6 +520,10 @@ export default function Composants() {
             }}
           />
         </div>
+      </Carte>
+
+      <Carte titre="Fiche Mandat">
+        <ExemplesMandat aujourdhui={aujourdhui} />
       </Carte>
 
       <Carte titre="Historique et journal">

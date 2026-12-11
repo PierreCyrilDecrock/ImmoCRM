@@ -5,11 +5,14 @@ import {
   blocageLigne,
   brouillonLigne,
   brouillonLigneModele,
+  delaiLigne,
   deplacerLigne,
   diffusionPossibleLe,
   etatLigne,
   libelleDelai,
   manquesAnnonce,
+  mentionManquante,
+  ordonnerLignes,
   phraseAnnonceIncomplete,
   phraseAvancement,
   phraseLigne,
@@ -289,5 +292,76 @@ describe('saisie d’une ligne de modèle', () => {
     expect(libelleDelai(0)).toBe('Le jour de la signature')
     expect(libelleDelai(1)).toBe('1 jour après la signature')
     expect(libelleDelai(15)).toBe('15 jours après la signature')
+  })
+})
+
+describe('ordre et délais de la checklist', () => {
+  const AUJOURDHUI = '2026-12-11'
+  const ligne = (
+    libelle: string,
+    rang: number,
+    echeance_le: string | null,
+    faite_le: string | null = null,
+  ) => ({ libelle, rang, echeance_le, faite_le })
+
+  it('range les lignes à faire par échéance, puis sans date, puis les faites', () => {
+    const lignes = [
+      ligne('Diagnostics commandés', 0, '2026-12-14'),
+      ligne('Diagnostics reçus', 1, '2026-12-28'),
+      ligne('Photos', 2, '2026-12-18', '2026-12-10'),
+      ligne('Annonce rédigée', 3, '2026-12-21'),
+      ligne('Panneau posé', 4, null),
+      ligne('Diffusion lancée', 5, '2026-12-18'),
+      ligne('Visite virtuelle', 6, '2026-12-14'),
+    ]
+    expect(ordonnerLignes(lignes).map((l) => l.libelle)).toEqual([
+      'Diagnostics commandés',
+      'Visite virtuelle',
+      'Diffusion lancée',
+      'Annonce rédigée',
+      'Diagnostics reçus',
+      'Panneau posé',
+      'Photos',
+    ])
+  })
+
+  it('ne modifie pas la liste reçue', () => {
+    const lignes = [ligne('B', 1, '2026-12-20'), ligne('A', 0, '2026-12-12')]
+    ordonnerLignes(lignes)
+    expect(lignes[0]?.libelle).toBe('B')
+  })
+
+  it('dit le délai relatif d’une ligne à faire', () => {
+    expect(delaiLigne(ligne('x', 0, '2026-12-25'), AUJOURDHUI)).toEqual({
+      texte: 'dans 14 j',
+      ton: 'normal',
+    })
+    expect(delaiLigne(ligne('x', 0, '2026-12-18'), AUJOURDHUI)).toEqual({
+      texte: 'dans 7 j',
+      ton: 'normal',
+    })
+    expect(delaiLigne(ligne('x', 0, '2026-12-14'), AUJOURDHUI)).toEqual({
+      texte: 'dans 3 j',
+      ton: 'alerte',
+    })
+    expect(delaiLigne(ligne('x', 0, '2026-12-12'), AUJOURDHUI)?.texte).toBe('demain')
+    expect(delaiLigne(ligne('x', 0, '2026-12-11'), AUJOURDHUI)).toEqual({
+      texte: 'aujourd’hui',
+      ton: 'alerte',
+    })
+    expect(delaiLigne(ligne('x', 0, '2026-12-09'), AUJOURDHUI)).toEqual({
+      texte: '2 j de retard',
+      ton: 'danger',
+    })
+  })
+
+  it('ne donne pas de délai à une ligne faite ou sans date', () => {
+    expect(delaiLigne(ligne('x', 0, '2026-12-09', '2026-12-08'), AUJOURDHUI)).toBeNull()
+    expect(delaiLigne(ligne('x', 0, null), AUJOURDHUI)).toBeNull()
+  })
+
+  it('repère la mention d’agent commercial manquante', () => {
+    expect(mentionManquante('  ')).toBe(true)
+    expect(mentionManquante(MENTION)).toBe(false)
   })
 })
