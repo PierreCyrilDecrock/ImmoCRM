@@ -26,11 +26,20 @@ import {
 } from '../features/tableau-de-bord/pilotage'
 import { calculerRevenu } from '../features/tableau-de-bord/revenu'
 import { calculerTransformation } from '../features/tableau-de-bord/transformation'
+import { lireHygiene, type Hygiene } from '../features/tableau-de-bord/hygiene'
+import { lireSources, type DonneesSources } from '../features/tableau-de-bord/sources'
+import VoletHygiene from '../features/tableau-de-bord/VoletHygiene'
 import VoletRevenu from '../features/tableau-de-bord/VoletRevenu'
+import VoletSources from '../features/tableau-de-bord/VoletSources'
+import LienBouton from '../components/LienBouton'
 import VoletTransformation from '../features/tableau-de-bord/VoletTransformation'
 import { CLASSES_LIEN } from '../features/contacts/coordonnees'
 import { dateDuJour, formaterDateCourte, numeroSemaine } from '../lib/dates'
 import { exigerSupabase } from '../lib/supabase'
+
+/** Une lecture secondaire (Sources, Hygiène) : elle peut échouer sans masquer le reste. */
+type LectureVolet<D> =
+  { phase: 'chargement' } | { phase: 'erreur'; message: string } | { phase: 'pret'; donnees: D }
 
 type Lecture =
   | { phase: 'chargement' }
@@ -53,12 +62,16 @@ type Lecture =
  * à partir du journal et des fiches (fonction `effort_hebdomadaire`) : rien à saisir de plus.
  * Deuxième et troisième volets (étape 3.3) : la Transformation, sur une période choisie (gardée
  * dans l'adresse), et le Revenu. Chaque chiffre mène à la liste des dossiers qui le composent.
+ * Quatrième et cinquième volets (étape 3.4) : les Sources, sur la même période, et l'Hygiène.
+ * En tête, l'entrée de la revue du vendredi.
  */
 export default function TableauDeBord() {
   const aujourdhui = dateDuJour()
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
   const [parametres, setParametres] = useSearchParams()
   const clePeriode = lirePeriode(parametres.get('periode'))
+  const [sources, setSources] = useState<LectureVolet<DonneesSources>>({ phase: 'chargement' })
+  const [hygiene, setHygiene] = useState<LectureVolet<Hygiene>>({ phase: 'chargement' })
 
   function changerPeriode(cle: ClePeriode) {
     setParametres({ periode: cle }, { replace: true })
@@ -93,6 +106,40 @@ export default function TableauDeBord() {
     }
   }, [aujourdhui])
 
+  useEffect(() => {
+    let actif = true
+    void lireHygiene(exigerSupabase(), aujourdhui).then((resultat) => {
+      if (!actif) return
+      setHygiene(
+        resultat.ok
+          ? { phase: 'pret', donnees: resultat.donnees }
+          : { phase: 'erreur', message: resultat.erreur.message },
+      )
+    })
+    return () => {
+      actif = false
+    }
+  }, [aujourdhui])
+
+  // Les sources se relisent à chaque changement de période (quatre petites lectures).
+  const bornesSources = bornesPeriode(clePeriode, aujourdhui)
+  useEffect(() => {
+    let actif = true
+    void lireSources(exigerSupabase(), bornesSources, aujourdhui).then((resultat) => {
+      if (!actif) return
+      setSources(
+        resultat.ok
+          ? { phase: 'pret', donnees: resultat.donnees }
+          : { phase: 'erreur', message: resultat.erreur.message },
+      )
+    })
+    return () => {
+      actif = false
+    }
+    // La période se résume à ses bornes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bornesSources.debut, bornesSources.fin, aujourdhui])
+
   const courante = lecture.phase === 'pret' ? semaineCourante(lecture.semaines) : null
   const periode = bornesPeriode(clePeriode, aujourdhui)
   const dossiers = lecture.phase === 'pret' ? lecture.dossiers : null
@@ -116,6 +163,19 @@ export default function TableauDeBord() {
         <EtatChargement />
       ) : (
         <>
+          <div className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-accent-fort">Revue du vendredi</h2>
+              <p className="text-sm text-accent-fort">
+                Vingt minutes, en cinq étapes : chiffres, pipelines, retards, hygiène, plan de
+                prospection.
+              </p>
+            </div>
+            <LienBouton icone="calendrier" vers="/plus/revue" variante="principal">
+              Commencer la revue
+            </LienBouton>
+          </div>
+
           <section aria-labelledby="effort-titre" className="flex flex-col gap-4">
             <div>
               <h2 id="effort-titre" className="text-xl font-semibold tracking-tight text-encre">
@@ -180,6 +240,20 @@ export default function TableauDeBord() {
           )}
           {revenu !== null && (
             <VoletRevenu revenu={revenu} periode={clePeriode} aujourdhui={aujourdhui} />
+          )}
+          {sources.phase === 'erreur' ? (
+            <Message genre="erreur">Le volet Sources n'a pas pu être lu. {sources.message}</Message>
+          ) : sources.phase === 'pret' ? (
+            <VoletSources donnees={sources.donnees} periode={periode} aujourdhui={aujourdhui} />
+          ) : (
+            <EtatChargement />
+          )}
+          {hygiene.phase === 'erreur' ? (
+            <Message genre="erreur">Le volet Hygiène n'a pas pu être lu. {hygiene.message}</Message>
+          ) : hygiene.phase === 'pret' ? (
+            <VoletHygiene compteurs={hygiene.donnees.compteurs} />
+          ) : (
+            <EtatChargement />
           )}
         </>
       )}

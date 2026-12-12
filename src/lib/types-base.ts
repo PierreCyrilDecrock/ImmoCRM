@@ -1512,6 +1512,46 @@ export type Database = {
         }
         Relationships: []
       }
+      revues: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          creneaux: number
+          id: string
+          note: string
+          plan_prospection: string
+          semaine: string
+          terminee_le: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          creneaux?: number
+          id?: string
+          note?: string
+          plan_prospection?: string
+          semaine: string
+          terminee_le?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          creneaux?: number
+          id?: string
+          note?: string
+          plan_prospection?: string
+          semaine?: string
+          terminee_le?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       taches: {
         Row: {
           archived_at: string | null
@@ -1537,6 +1577,7 @@ export type Database = {
           recurrence: string | null
           recurrence_ancre: string | null
           recurrence_rang: number
+          revue_semaine: boolean
           titre: string
           transaction_echeance_id: string | null
           updated_at: string
@@ -1567,6 +1608,7 @@ export type Database = {
           recurrence?: string | null
           recurrence_ancre?: string | null
           recurrence_rang?: number
+          revue_semaine?: boolean
           titre: string
           transaction_echeance_id?: string | null
           updated_at?: string
@@ -1596,6 +1638,7 @@ export type Database = {
           recurrence?: string | null
           recurrence_ancre?: string | null
           recurrence_rang?: number
+          revue_semaine?: boolean
           titre?: string
           transaction_echeance_id?: string | null
           updated_at?: string
@@ -2073,6 +2116,7 @@ export type Database = {
           recurrence: string | null
           recurrence_ancre: string | null
           recurrence_rang: number
+          revue_semaine: boolean
           titre: string
           transaction_echeance_id: string | null
           updated_at: string
@@ -2116,6 +2160,7 @@ export type Database = {
           recurrence: string | null
           recurrence_ancre: string | null
           recurrence_rang: number
+          revue_semaine: boolean
           titre: string
           transaction_echeance_id: string | null
           updated_at: string
@@ -2193,6 +2238,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      demandes_entrantes_delais: {
+        Args: { p_debut: string; p_fin: string }
+        Returns: {
+          contact_id: string
+          personne: string
+          projet_acquereur_id: string
+          recue_le: string
+          repondu_le: string
+        }[]
       }
       dimanche_de_paques: { Args: { p_annee: number }; Returns: string }
       doublons_contact: {
@@ -2562,6 +2617,7 @@ export type Database = {
           recurrence: string | null
           recurrence_ancre: string | null
           recurrence_rang: number
+          revue_semaine: boolean
           titre: string
           transaction_echeance_id: string | null
           updated_at: string
@@ -2618,6 +2674,7 @@ export type Database = {
           recurrence: string | null
           recurrence_ancre: string | null
           recurrence_rang: number
+          revue_semaine: boolean
           titre: string
           transaction_echeance_id: string | null
           updated_at: string
@@ -2677,6 +2734,19 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      recommandations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contact_id: string
+          mandats: number
+          personne: string
+          prescripteur: string
+          prescripteur_id: string
+          recommande_le: string
+          remercie: boolean
+          ventes: number
+        }[]
       }
       regle_automatisation_connue: {
         Args: { p_regle: string }
@@ -2756,6 +2826,20 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      revue_dossiers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contact_id: string
+          derniere_activite: string
+          etape: string
+          etape_le: string
+          genre: string
+          id: string
+          personne: string
+          prochaine_action: string
+          titre: string
+        }[]
+      }
       sortir_projet_acquereur: {
         Args: {
           p_etat: string
@@ -2790,6 +2874,7 @@ export type Database = {
           recurrence: string | null
           recurrence_ancre: string | null
           recurrence_rang: number
+          revue_semaine: boolean
           titre: string
           transaction_echeance_id: string | null
           updated_at: string
@@ -2838,6 +2923,7 @@ export type Database = {
           recurrence: string | null
           recurrence_ancre: string | null
           recurrence_rang: number
+          revue_semaine: boolean
           titre: string
           transaction_echeance_id: string | null
           updated_at: string
@@ -2849,6 +2935,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      sources_prospection: {
+        Args: { p_debut: string; p_fin: string }
+        Returns: {
+          contacts: number
+          honoraires: number
+          mandats: number
+          source: string
+          ventes: number
+        }[]
       }
       supprimer_contact_definitivement: {
         Args: { p_id: string }
@@ -2866,6 +2962,17 @@ export type Database = {
           nature: string
           total: number
           transaction_id: string
+        }[]
+      }
+      vendeurs_sans_compte_rendu: {
+        Args: { p_jours?: number }
+        Returns: {
+          bien_id: string
+          contact_id: string
+          dernier_le: string
+          mandat_id: string
+          titre: string
+          vendeur: string
         }[]
       }
       vider_donnees_test: { Args: Record<PropertyKey, never>; Returns: number }
