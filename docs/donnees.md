@@ -579,6 +579,37 @@ Première question du tableau de bord : « est-ce que je travaille assez ? » (�
 
 **Écrans.** Plus → Tableau de bord (`#/plus/tableau-de-bord`, `src/pages/TableauDeBord.tsx`) : quatre tuiles de la semaine en cours avec leur jauge, un petit graphique en colonnes par indicateur sur douze semaines (ligne d'objectif en tirets, semaines atteintes et moyenne ; le tableau des chiffres en dessous), la répartition du temps sur la semaine ou les douze semaines. En tête de l'écran Aujourd'hui, une ligne compacte « Semaine 3/50 appels 1/30 portes… » (`EffortCompact`) mène au tableau de bord.
 
+### Tableau de bord : transformation et revenu
+
+Deuxième et troisième questions du tableau de bord : « est-ce que je transforme bien, combien vais-je encaisser ? » (étape 3.3, migration `0037_tableau_de_bord_transformation_revenu`). Rien n'est saisi en plus.
+
+| Élément | Rôle |
+| --- | --- |
+| Fonction `pilotage_dossiers(p_visites_depuis default null)` | Droits du compte connecté ; fiches archivées écartées. Une ligne allégée par dossier (colonne `genre`) : `projet_vendeur` (création, jour de l'estimation ou de l'avis de valeur, état, motif de perte), `mandat` (signature, type, état, honoraires — calculés depuis le pourcentage s'ils ne sont pas saisis —, `vendu` : une vente non annulée existe), `vente` (offre acceptée, état, motif d'annulation, honoraires et part, acte prévu et signé, encaissement, compromis, signature du mandat), `offre` (jour, état, acquéreur), `visites` (activités « Visite » regroupées par bien et par jour, depuis `p_visites_depuis`, 13 mois par défaut). Chaque ligne porte l'adresse du bien et le nom du vendeur (ou de l'acquéreur), pour lister les dossiers sans autre lecture |
+
+**Calcul dans l'application** (`src/features/tableau-de-bord/transformation.ts` et `revenu.ts`, testés) : une seule lecture, puis tout se calcule dans le navigateur ; changer de période ne relit pas la base, et chaque chiffre peut lister ses dossiers.
+
+**Transformation, sur une période** (3, 6, 12 derniers mois ou année en cours ; gardée dans l'adresse, `?periode=12m`). Quatre étapes, chacune suivant une cohorte : les dossiers entrés dans l'étape pendant la période, puis ce qu'ils sont devenus.
+
+| Étape | Entrent | Gagnés | Perdus (motif) |
+| --- | --- | --- | --- |
+| Projets de vente → estimations | projets créés | estimés (ou mandat signé) | projet perdu avant estimation (motif de perte) |
+| Estimations → mandats | projets estimés | mandat signé | projet perdu (motif de perte) |
+| Mandats → ventes | mandats signés | vente non annulée, ou mandat « vendu » | mandat expiré ou résilié sans vente |
+| Ventes → actes | offres acceptées | acte signé | vente annulée (motif d'annulation) |
+
+Le taux = gagnés ÷ (gagnés + perdus) : les dossiers encore en cours n'ont pas dit leur dernier mot. **En dessous de cinq dossiers tranchés, pas de pourcentage** : l'écran écrit « 2 sur 3 » et « trop peu de dossiers tranchés ». L'étape où les dossiers se perdent est celle du taux le plus bas parmi celles qui en ont un. Aussi : part de mandats exclusifs (sur les mandats signés, cinq au moins), visites par offre (trois offres au moins), délai moyen de vente (de la signature du mandat à l'offre acceptée, trois ventes au moins).
+
+**Revenu** (ne dépend pas de la période). Le montant d'une vente est la part du mandataire quand elle est saisie, sinon les honoraires.
+
+- **Honoraires en attente d'acte** : ventes en cours, par date d'acte prévue ; dont compromis signé.
+- **Actes signés à encaisser** : ventes signées sans encaissement noté (tuile visible seulement s'il y en a).
+- **Encaissé sur l'année** : encaissements notés dans l'année civile, face à l'objectif d'honoraires de l'année.
+- **Portefeuille** : mandats actifs sans vente, honoraires du mandat ramenés à la part moyenne du mandataire (ventes où part et honoraires sont saisis), pondérés par le taux mandats → ventes : le taux réel des mandats signés ces 24 derniers mois s'il a cinq mandats tranchés, sinon celui des objectifs de l'année, sinon aucune pondération (dit à l'écran).
+- **Projection à 3 et 6 mois**, mois par mois : actes à encaisser aujourd'hui ; ventes en cours à l'acte prévu (sinon offre acceptée + délai offre → acte ; une date dépassée est ramenée à aujourd'hui) ; mandats du portefeuille pondérés, à (le plus tardif de signature + délai mandat → offre et aujourd'hui) + délai offre → acte. Délais : les moyennes mesurées s'il y a trois ventes au moins, sinon 90 jours.
+
+**Écrans.** Plus → Tableau de bord, sous le volet Effort : volet Transformation (choix de période, parcours en quatre étapes avec barre gagnés / perdus / en cours, étape signalée, trois motifs de perte les plus fréquents, trois tuiles) et volet Revenu (tuiles, carte « Trésorerie à venir » avec graphique mensuel signé / potentiel et tableau des chiffres). Chaque chiffre mène à `#/plus/tableau-de-bord/<indicateur>?periode=…` (`src/pages/DossiersIndicateur.tsx`) : le chiffre redit en une phrase, puis les dossiers par groupe (perdus, en cours, gagnés ; ou par motif, par type…), chacun ouvrant sa fiche.
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).

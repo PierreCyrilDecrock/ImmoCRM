@@ -1,0 +1,395 @@
+import { formaterDateCourte } from '../../lib/dates'
+import { accorder, formaterPrix } from '../../lib/nombres'
+import { libelleTypeMandat } from '../mandats/regles-mandat'
+import type { Objectif } from '../objectifs/objectifs'
+import {
+  bornesPeriode,
+  lienDossier,
+  montantVente,
+  titreDossier,
+  type ClePeriode,
+  type Dossier,
+} from './pilotage'
+import { calculerRevenu, HORIZONS, type Encaissement, type Revenu } from './revenu'
+import {
+  calculerTransformation,
+  ETAPES,
+  formaterDelai,
+  type CleEtape,
+  type DossierEtape,
+  type Transformation,
+} from './transformation'
+
+/**
+ * Chaque chiffre des volets Transformation et Revenu mène à la liste des dossiers qui le
+ * composent (étape 3.3). Ici, la liste d'un indicateur, prête à afficher : un titre, une phrase
+ * qui redit le chiffre, et des groupes de lignes qui ouvrent chacune sa fiche. Fonctions pures.
+ */
+
+export type CleIndicateur =
+  | `etape-${CleEtape}`
+  | 'motifs'
+  | 'exclusifs'
+  | 'visites'
+  | 'delai'
+  | 'attente-acte'
+  | 'a-encaisser'
+  | 'encaisse'
+  | 'portefeuille'
+  | `projection-${(typeof HORIZONS)[number]}`
+
+export type LigneIndicateur = {
+  cle: string
+  titre: string
+  detail: string
+  /** Montant ou durée, à droite de la ligne. */
+  fin: string | null
+  vers: string | null
+}
+
+export type GroupeIndicateur = { titre: string; lignes: LigneIndicateur[] }
+
+export type ListeIndicateur = {
+  titre: string
+  /** Le chiffre redit en une phrase. */
+  resume: string
+  /** Ce que comprend l'indicateur. */
+  explication: string
+  /** Vrai si la liste dépend de la période choisie (le choix est alors montré). */
+  selonPeriode: boolean
+  groupes: GroupeIndicateur[]
+}
+
+const CLES_FIXES: readonly CleIndicateur[] = [
+  'motifs',
+  'exclusifs',
+  'visites',
+  'delai',
+  'attente-acte',
+  'a-encaisser',
+  'encaisse',
+  'portefeuille',
+  ...HORIZONS.map((mois): CleIndicateur => `projection-${mois}`),
+  ...ETAPES.map(({ cle }): CleIndicateur => `etape-${cle}`),
+]
+
+/** Lit la clé d'un indicateur écrite dans l'adresse ; `null` si elle est inconnue. */
+export function lireCleIndicateur(texte: string | undefined): CleIndicateur | null {
+  return CLES_FIXES.find((cle) => cle === texte) ?? null
+}
+
+/** L'adresse de la liste d'un indicateur, avec la période si elle compte. */
+export function lienIndicateur(cle: CleIndicateur, periode: ClePeriode): string {
+  return `/plus/tableau-de-bord/${cle}?periode=${periode}`
+}
+
+/** Une ligne de liste pour un dossier. */
+function ligne(
+  dossier: Dossier,
+  detail: string,
+  fin: string | null,
+  suffixe = '',
+): LigneIndicateur {
+  return {
+    cle: `${dossier.genre}-${dossier.id ?? dossier.bienId ?? ''}-${dossier.le}${suffixe}`,
+    titre: titreDossier(dossier),
+    detail,
+    fin,
+    vers: lienDossier(dossier),
+  }
+}
+
+/** « Camille Fictif · » devant un détail, si la personne est connue. */
+function avecPersonne(dossier: Dossier, texte: string): string {
+  return dossier.personne === null ? texte : `${dossier.personne} · ${texte}`
+}
+
+function montant(valeur: number | null): string | null {
+  return valeur === null ? 'à préciser' : formaterPrix(valeur)
+}
+
+function detailEtape(cle: CleEtape, { dossier, issue, motif }: DossierEtape, aujourdhui: string) {
+  const jour = (date: string | null) => (date === null ? '' : formaterDateCourte(date, aujourdhui))
+  const entree =
+    cle === 'projets_estimations'
+      ? `ouvert le ${jour(dossier.le)}`
+      : cle === 'estimations_mandats'
+        ? `estimé le ${jour(dossier.estimeLe)}`
+        : cle === 'mandats_ventes'
+          ? `${(libelleTypeMandat(dossier.type) ?? 'mandat').toLocaleLowerCase('fr')}, signé le ${jour(dossier.le)}`
+          : `offre acceptée le ${jour(dossier.le)}`
+  const suite = issue === 'perdu' ? (motif ?? 'perdu') : null
+  return avecPersonne(dossier, suite === null ? entree : `${entree} · ${suite}`)
+}
+
+function listeEtape(
+  cle: CleEtape,
+  transformation: Transformation,
+  aujourdhui: string,
+): ListeIndicateur {
+  const etape = transformation.etapes.find((e) => e.cle === cle)
+  if (etape === undefined)
+    return { titre: '', resume: '', explication: '', selonPeriode: true, groupes: [] }
+  const groupe = (titre: string, issue: DossierEtape['issue']) => ({
+    titre,
+    lignes: etape.dossiers
+      .filter((d) => d.issue === issue)
+      .map((d) => ligne(d.dossier, detailEtape(cle, d, aujourdhui), null)),
+  })
+  return {
+    titre: etape.libelle,
+    resume: `${etape.entree.charAt(0).toLocaleUpperCase('fr')}${etape.entree.slice(1)} sur la période : ${etape.dossiers.length}. Gagnés : ${etape.gagnes} (${etape.sortie}) · perdus : ${etape.perdus} · en cours : ${etape.enCours}.`,
+    explication:
+      'Le taux se calcule sur les dossiers tranchés (gagnés ou perdus) ; ceux qui sont encore en cours ne comptent pas encore.',
+    selonPeriode: true,
+    groupes: [groupe('Perdus', 'perdu'), groupe('En cours', 'en_cours'), groupe('Gagnés', 'gagne')],
+  }
+}
+
+function listeEncaissements(encaissements: Encaissement[], aujourdhui: string): GroupeIndicateur[] {
+  const lignes = (certitude: Encaissement['certitude']) =>
+    encaissements
+      .filter((e) => e.certitude === certitude)
+      .map((e) =>
+        ligne(
+          e.dossier,
+          avecPersonne(
+            e.dossier,
+            `${e.dateEstimee ? 'vers le' : 'le'} ${formaterDateCourte(e.le, aujourdhui)}${
+              e.le === aujourdhui && e.dossier.genre === 'vente' && e.dossier.etat === 'vendue'
+                ? ' (acte signé, à encaisser)'
+                : ''
+            }`,
+          ),
+          formaterPrix(e.montant),
+        ),
+      )
+  return [
+    { titre: 'Signé : ventes en cours et actes à encaisser', lignes: lignes('signe') },
+    { titre: 'Potentiel : mandats, pondérés', lignes: lignes('potentiel') },
+  ]
+}
+
+/** La liste des dossiers qui composent un indicateur. */
+export function listeIndicateur(
+  cle: CleIndicateur,
+  dossiers: readonly Dossier[],
+  clePeriode: ClePeriode,
+  aujourdhui: string,
+  objectif: Objectif | null,
+): ListeIndicateur {
+  const periode = bornesPeriode(clePeriode, aujourdhui)
+  const transformation = calculerTransformation(dossiers, periode)
+  const revenu: Revenu = calculerRevenu(dossiers, aujourdhui, objectif)
+  const jour = (date: string) => formaterDateCourte(date, aujourdhui)
+
+  if (cle.startsWith('etape-')) {
+    const etape = ETAPES.find((e) => `etape-${e.cle}` === cle)
+    if (etape !== undefined) return listeEtape(etape.cle, transformation, aujourdhui)
+  }
+
+  switch (cle) {
+    case 'motifs': {
+      const perdus = transformation.etapes.flatMap((e) =>
+        e.dossiers.filter((d) => d.issue === 'perdu').map((d) => ({ etape: e, d })),
+      )
+      return {
+        titre: 'Motifs de perte',
+        resume: `${accorder(perdus.length, 'dossier perdu', 'dossiers perdus')} sur ${periode.libelle}.`,
+        explication: 'Les dossiers perdus à chaque étape, rangés par motif.',
+        selonPeriode: true,
+        groupes: transformation.motifs.map(({ motif, nombre }) => ({
+          titre: `${motif} (${nombre})`,
+          lignes: perdus
+            .filter(({ d }) => d.motif === motif)
+            .map(({ etape, d }) =>
+              ligne(d.dossier, avecPersonne(d.dossier, etape.libelle), null, etape.cle),
+            ),
+        })),
+      }
+    }
+    case 'exclusifs': {
+      const { mandats, exclusifs, semiExclusifs, simples } = transformation.exclusifs
+      const groupe = (titre: string, filtre: (m: Dossier) => boolean) => ({
+        titre,
+        lignes: mandats
+          .filter(filtre)
+          .map((m) => ligne(m, avecPersonne(m, `signé le ${jour(m.le)}`), null)),
+      })
+      return {
+        titre: 'Mandats exclusifs',
+        resume: `${exclusifs} exclusifs sur ${accorder(mandats.length, 'mandat signé', 'mandats signés')}${
+          semiExclusifs > 0 ? `, ${semiExclusifs} semi-exclusifs` : ''
+        }, ${simples} simples.`,
+        explication: 'Les mandats signés sur la période, par type.',
+        selonPeriode: true,
+        groupes: [
+          groupe('Exclusifs', (m) => m.type === 'exclusif'),
+          groupe('Semi-exclusifs', (m) => m.type === 'semi_exclusif'),
+          groupe('Simples', (m) => m.type !== 'exclusif' && m.type !== 'semi_exclusif'),
+        ],
+      }
+    }
+    case 'visites': {
+      const { visites, offres, biens } = transformation.visites
+      return {
+        titre: 'Visites par offre',
+        resume: `${accorder(visites, 'visite')} et ${accorder(offres, 'offre')} sur ${periode.libelle}.`,
+        explication:
+          'Les visites viennent du journal (activités « Visite » liées à un bien) ; les offres, des offres enregistrées sur les biens.',
+        selonPeriode: true,
+        groupes: [
+          {
+            titre: 'Biens',
+            lignes: biens.map((bien) => ({
+              cle: bien.bienId,
+              titre: titreDossier(bien),
+              detail: `${accorder(bien.visites, 'visite')} · ${accorder(bien.offres, 'offre')}`,
+              fin: null,
+              vers: `/biens/${bien.bienId}`,
+            })),
+          },
+        ],
+      }
+    }
+    case 'delai': {
+      const { ventes, moyenne } = transformation.delai
+      return {
+        titre: 'Délai de vente',
+        resume:
+          moyenne === null
+            ? `${accorder(ventes.length, 'vente')} sur ${periode.libelle} : trop peu pour une moyenne.`
+            : `${formaterDelai(moyenne)} en moyenne, sur ${accorder(ventes.length, 'vente')}.`,
+        explication: 'De la signature du mandat à l’offre acceptée, pour les ventes non annulées.',
+        selonPeriode: true,
+        groupes: [
+          {
+            titre: 'Ventes, de la plus rapide à la plus lente',
+            lignes: ventes.map(({ vente, jours }) =>
+              ligne(
+                vente,
+                avecPersonne(vente, `offre acceptée le ${jour(vente.le)}`),
+                formaterDelai(jours),
+              ),
+            ),
+          },
+        ],
+      }
+    }
+    case 'attente-acte': {
+      const { dossiers: ventes, total, sansMontant } = revenu.enAttente
+      return {
+        titre: 'Honoraires en attente d’acte',
+        resume: `${formaterPrix(total)} sur ${accorder(ventes.length, 'vente en cours', 'ventes en cours')}${
+          sansMontant > 0 ? `, dont ${sansMontant} sans montant` : ''
+        }.`,
+        explication:
+          'Les ventes dont l’offre est acceptée, ni signées chez le notaire ni annulées, par date d’acte prévue. Le montant est votre part quand elle est saisie, sinon les honoraires de la vente.',
+        selonPeriode: false,
+        groupes: [
+          {
+            titre: 'Ventes en cours',
+            lignes: ventes.map((v) =>
+              ligne(
+                v,
+                avecPersonne(
+                  v,
+                  `${v.prevuLe === null ? 'date d’acte à fixer' : `acte prévu le ${jour(v.prevuLe)}`}${
+                    v.compromisLe === null ? ' · compromis à signer' : ''
+                  }`,
+                ),
+                montant(montantVente(v)),
+              ),
+            ),
+          },
+        ],
+      }
+    }
+    case 'a-encaisser': {
+      const { dossiers: ventes, total } = revenu.aEncaisser
+      return {
+        titre: 'Actes signés, honoraires à encaisser',
+        resume: `${formaterPrix(total)} sur ${accorder(ventes.length, 'vente')}.`,
+        explication:
+          'Les ventes signées chez le notaire dont l’encaissement n’est pas encore noté.',
+        selonPeriode: false,
+        groupes: [
+          {
+            titre: 'Ventes signées',
+            lignes: ventes.map((v) =>
+              ligne(
+                v,
+                avecPersonne(v, v.finLe === null ? 'acte signé' : `acte signé le ${jour(v.finLe)}`),
+                montant(montantVente(v)),
+              ),
+            ),
+          },
+        ],
+      }
+    }
+    case 'encaisse': {
+      const { dossiers: ventes, total, annee } = revenu.encaisse
+      return {
+        titre: `Chiffre d’affaires ${annee}`,
+        resume: `${formaterPrix(total)} encaissés en ${annee}, sur ${accorder(ventes.length, 'vente')}.`,
+        explication: 'Les honoraires dont l’encaissement est noté cette année.',
+        selonPeriode: false,
+        groupes: [
+          {
+            titre: 'Encaissements',
+            lignes: ventes.map((v) =>
+              ligne(
+                v,
+                avecPersonne(v, `encaissé le ${jour(v.encaisseLe ?? v.le)}`),
+                montant(montantVente(v)),
+              ),
+            ),
+          },
+        ],
+      }
+    }
+    case 'portefeuille': {
+      const pf = revenu.portefeuille
+      return {
+        titre: 'Portefeuille de mandats',
+        resume: `${accorder(pf.dossiers.length, 'mandat actif', 'mandats actifs')} sans vente : ${formaterPrix(pf.brut)}${
+          pf.pondere === null ? '' : `, soit ${formaterPrix(pf.pondere)} une fois pondérés`
+        }.`,
+        explication:
+          'Les mandats en cours qui n’ont pas encore d’offre acceptée, avec les honoraires prévus au mandat.',
+        selonPeriode: false,
+        groupes: [
+          {
+            titre: 'Mandats actifs',
+            lignes: pf.dossiers.map((m) =>
+              ligne(
+                m,
+                avecPersonne(
+                  m,
+                  `${(libelleTypeMandat(m.type) ?? 'mandat').toLocaleLowerCase('fr')}, signé le ${jour(m.le)}`,
+                ),
+                montant(m.honoraires),
+              ),
+            ),
+          },
+        ],
+      }
+    }
+  }
+
+  // Projections à 3 et 6 mois.
+  const horizon = revenu.projection.horizons.find((h) => `projection-${h.mois}` === cle)
+  if (horizon === undefined) {
+    return { titre: '', resume: '', explication: '', selonPeriode: false, groupes: [] }
+  }
+  return {
+    titre: `Trésorerie à ${horizon.mois} mois`,
+    resume: `D’ici le ${jour(horizon.jusquAu)} : ${formaterPrix(horizon.signe)} signés${
+      horizon.potentiel > 0 ? ` et ${formaterPrix(horizon.potentiel)} potentiels` : ''
+    }.`,
+    explication:
+      'Les ventes en cours à la date d’acte prévue (ou estimée), les actes à encaisser, et les mandats du portefeuille pondérés par le taux mandats → ventes, à la date estimée de leur acte.',
+    selonPeriode: false,
+    groupes: listeEncaissements(horizon.encaissements, aujourdhui),
+  }
+}
