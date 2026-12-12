@@ -244,6 +244,13 @@ const TRACES = {
       <path d="M3.5 13v5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5h-5.5a3.5 3.5 0 0 1-7 0z" />
     </>
   ),
+  objectif: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1.5" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type NomIcone = keyof typeof TRACES

@@ -1048,6 +1048,58 @@ export type Database = {
         }
         Relationships: []
       }
+      objectifs: {
+        Row: {
+          annee: number
+          created_at: string
+          effort_appels: number | null
+          effort_contacts: number | null
+          effort_estimations: number | null
+          effort_portes: number | null
+          honoraire_moyen: number
+          honoraires_vises: number
+          id: string
+          taux_contacts_estimations: number
+          taux_estimations_mandats: number
+          taux_mandats_ventes: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          annee: number
+          created_at?: string
+          effort_appels?: number | null
+          effort_contacts?: number | null
+          effort_estimations?: number | null
+          effort_portes?: number | null
+          honoraire_moyen: number
+          honoraires_vises: number
+          id?: string
+          taux_contacts_estimations: number
+          taux_estimations_mandats: number
+          taux_mandats_ventes: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          annee?: number
+          created_at?: string
+          effort_appels?: number | null
+          effort_contacts?: number | null
+          effort_estimations?: number | null
+          effort_portes?: number | null
+          honoraire_moyen?: number
+          honoraires_vises?: number
+          id?: string
+          taux_contacts_estimations?: number
+          taux_estimations_mandats?: number
+          taux_mandats_ventes?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       offres: {
         Row: {
           archived_at: string | null
@@ -2395,6 +2447,18 @@ export type Database = {
         Returns: string
       }
       normaliser_recherche: { Args: { texte: string }; Returns: string }
+      objectifs_donnees_reelles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contacts: number
+          debut: string
+          estimations: number
+          fin: string
+          mandats: number
+          premiere_donnee: string
+          ventes: number
+        }[]
+      }
       ordonner_photos_bien: {
         Args: { p_bien_id: string; p_ids: string[] }
         Returns: undefined
