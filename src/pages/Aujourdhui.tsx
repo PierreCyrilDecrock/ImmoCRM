@@ -76,6 +76,7 @@ import {
 } from '../features/aujourdhui/ordre-journee'
 import TraitMaintenant from '../features/aujourdhui/TraitMaintenant'
 import TroisActions from '../features/aujourdhui/TroisActions'
+import EffortCompact from '../features/tableau-de-bord/EffortCompact'
 import type { Contact } from '../features/contacts/contacts'
 import FenetreAvenant from '../features/mandats/FenetreAvenant'
 import FenetreClotureMandat from '../features/mandats/FenetreClotureMandat'
@@ -532,6 +533,8 @@ export default function Aujourdhui() {
                 ])}
             </p>
           )}
+          {/* Le compteur d'effort de la semaine, très compact (étape 3.2). */}
+          <EffortCompact aujourdhui={aujourdhui} version={version} />
           {/* L'avancement, annoncé quand il change. */}
           <p className="sr-only" aria-live="polite">
             {avancement?.annonce ?? ''}

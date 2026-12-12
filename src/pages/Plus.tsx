@@ -9,7 +9,7 @@ import { useSession } from '../features/connexion/session-contexte'
 import { libelleVersion, VERSION } from '../lib/version'
 
 /**
- * Page « Plus » : le journal, les objectifs, les mandats, l'apparence, les réglages, le compte et la déconnexion. La page du
+ * Page « Plus » : le tableau de bord, le journal, les objectifs, les mandats, l'apparence, les réglages, le compte et la déconnexion. La page du
  * développeur, « Composants de l'interface », n'est pas dans ce menu : elle s'ouvre à son
  * adresse, `#/plus/composants`.
  */
@@ -27,6 +27,13 @@ export default function Plus() {
   return (
     <Page titre="Plus">
       <Liste>
+        <LigneListe
+          icone="tableauDeBord"
+          titre="Tableau de bord"
+          detailSurDeuxLignes
+          detail="Effort de la semaine face aux objectifs, 12 dernières semaines, temps passé"
+          vers="/plus/tableau-de-bord"
+        />
         <LigneListe
           icone="journal"
           titre="Journal"

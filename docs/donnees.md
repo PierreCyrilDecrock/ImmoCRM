@@ -562,6 +562,23 @@ Le calcul le plus utile du cadrage part de l'objectif annuel et remonte le pipel
 
 **Écran.** Plus → Objectifs (`#/plus/objectifs`, `src/pages/Objectifs.tsx`). L'année en cours et la suivante sont proposées ; une année neuve reprend les taux et l'effort de l'année précédente, ou des taux de départ (10 %, 40 %, 50 %), montants vides. « Vider le projet de test » n'efface pas les objectifs (ce sont des réglages).
 
+### Tableau de bord : effort
+
+Première question du tableau de bord : « est-ce que je travaille assez ? » (étape 3.2, migration `0036_tableau_de_bord_effort`). Rien n'est saisi en plus : tout vient du journal d'activité et des fiches contact.
+
+| Élément | Rôle |
+| --- | --- |
+| Fonction `effort_hebdomadaire(p_semaines default 12)` | Droits du compte connecté ; ne renvoie que des nombres. Une ligne par semaine (lundi au dimanche, jours de Paris), de la plus ancienne à la semaine en cours, **semaines vides comprises, à zéro** (série de semaines générée par la base, puis jointure). Colonnes : `appels` (appels de prospection), `portes` (activités « Porte-à-porte »), `contacts` (fiches créées dans la semaine, archivées comprises, hors fiches absorbées par une fusion, comme pour les objectifs), `estimations` (activités « Estimation »), minutes par type d'activité (`minutes_prospection`, `minutes_rendez_vous`, `minutes_visites`, `minutes_suivi`, `minutes_administratif`) et `sans_duree` (activités sans durée, notes exceptées). Entre 1 et 104 semaines |
+| Index `contacts_creation_idx` | `(user_id, created_at)` : compter vite les nouveaux contacts par semaine |
+
+**Appel de prospection.** Le journal n'a pas de case « prospection » : la base la déduit. Un appel (de même un SMS ou un courriel, pour le temps passé) est de prospection s'il n'est lié à aucun projet et que la personne n'avait, ce jour-là, aucun projet vendeur ni acquéreur créé (non archivé) et n'est pas notaire ; ou s'il n'est rattaché à aucune fiche. Une fois le projet ouvert, l'appeler devient du suivi : le compte d'une semaine passée ne change pas quand un prospect devient client. Tous les résultats comptent (joint, messagerie, pas de réponse) : c'est l'effort qu'on mesure.
+
+**Temps passé**, à partir des durées saisies : prospection (porte-à-porte, appels et messages de prospection), rendez-vous (rendez-vous et estimations), visites, suivi des clients (appels et messages qui ne sont pas de prospection), administratif (documents, notes, autres).
+
+**Objectif de la semaine** (`src/features/tableau-de-bord/effort.ts`, testé) : celui de l'année en cours dans `objectifs`. Appels et portes : le chiffre saisi, ou aucun ; nouveaux contacts et estimations : le chiffre saisi, sinon celui du calcul (arrondi au-dessus), comme sur l'écran Objectifs.
+
+**Écrans.** Plus → Tableau de bord (`#/plus/tableau-de-bord`, `src/pages/TableauDeBord.tsx`) : quatre tuiles de la semaine en cours avec leur jauge, un petit graphique en colonnes par indicateur sur douze semaines (ligne d'objectif en tirets, semaines atteintes et moyenne ; le tableau des chiffres en dessous), la répartition du temps sur la semaine ou les douze semaines. En tête de l'écran Aujourd'hui, une ligne compacte « Semaine 3/50 appels 1/30 portes… » (`EffortCompact`) mène au tableau de bord.
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).

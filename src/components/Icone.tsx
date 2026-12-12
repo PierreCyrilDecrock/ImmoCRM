@@ -251,6 +251,12 @@ const TRACES = {
       <circle cx="12" cy="12" r="1.5" />
     </>
   ),
+  tableauDeBord: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M7 16v-4M12 16V6M17 16v-7" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type NomIcone = keyof typeof TRACES

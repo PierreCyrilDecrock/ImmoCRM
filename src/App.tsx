@@ -51,6 +51,7 @@ import Plus from './pages/Plus'
 import Reglages from './pages/Reglages'
 import Automatisations from './pages/Automatisations'
 import ModelesMessages from './pages/ModelesMessages'
+import TableauDeBord from './pages/TableauDeBord'
 import Taches from './pages/Taches'
 
 /**
@@ -119,6 +120,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/taches" element={<Taches />} />
       <Route path="/plus" element={<Plus />} />
       <Route path="/plus/journal" element={<Journal />} />
+      <Route path="/plus/tableau-de-bord" element={<TableauDeBord />} />
       <Route path="/plus/objectifs" element={<Objectifs />} />
       {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
       <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />
