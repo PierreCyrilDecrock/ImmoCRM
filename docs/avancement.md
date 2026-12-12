@@ -142,7 +142,7 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 
 | Étape | Intitulé | État | Date | Notes |
 | --- | --- | --- | --- | --- |
-| 3.1 | Objectifs | terminée | 11/12/2026 | Table `objectifs` (une ligne par année) et fonction `objectifs_donnees_reelles` (migration 0035, appliquée sur le projet de test) ; écran Plus → Objectifs : l'objectif d'honoraires remonte le pipeline (ventes, mandats, estimations, nouveaux contacts par an, mois et semaine, arrondis au-dessus, calcul écrit pas à pas), effort hebdomadaire, taux réels des 12 derniers mois proposés après trois mois de données, à prendre un par un ou ensemble. |
+| 3.1 | Objectifs | terminée | 11/12/2026 | Table `objectifs` (une ligne par année) et fonction `objectifs_donnees_reelles` (migration 0035, appliquée sur le projet de test, puis sur le projet réel le 12/12/2026) ; écran Plus → Objectifs : l'objectif d'honoraires remonte le pipeline (ventes, mandats, estimations, nouveaux contacts par an, mois et semaine, arrondis au-dessus, calcul écrit pas à pas), effort hebdomadaire, taux réels des 12 derniers mois proposés après trois mois de données, à prendre un par un ou ensemble. |
 | 3.2 | Tableau de bord : effort | à faire | | |
 | 3.3 | Tableau de bord : transformation et revenu | à faire | | |
 | 3.4 | Sources, hygiène et revue du vendredi | à faire | | |
