@@ -2490,6 +2490,31 @@ export type Database = {
         }
         Returns: boolean
       }
+      pilotage_dossiers: {
+        Args: { p_visites_depuis?: string }
+        Returns: {
+          bien_id: string
+          compromis_le: string
+          encaisse_le: string
+          estime_le: string
+          etat: string
+          etat_le: string
+          fin_le: string
+          genre: string
+          honoraires: number
+          id: string
+          le: string
+          mandat_le: string
+          motif: string
+          nombre: number
+          part: number
+          personne: string
+          prevu_le: string
+          titre: string
+          type: string
+          vendu: boolean
+        }[]
+      }
       planifier_compte_rendu_vendeur: {
         Args: { p_echeance: string; p_mandat: string }
         Returns: undefined

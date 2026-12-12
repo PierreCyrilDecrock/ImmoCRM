@@ -166,6 +166,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   objectifs_donnees_reelles: { ecrit: false },
   ordonner_photos_bien: { ecrit: true },
   piece_concerne_vente: { ecrit: false },
+  pilotage_dossiers: { ecrit: false },
   planifier_compte_rendu_vendeur: { ecrit: true },
   planifier_tache_checklist: { ecrit: true },
   planifier_tache_echeance: { ecrit: true },

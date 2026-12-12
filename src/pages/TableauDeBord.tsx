@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import Carte from '../components/Carte'
 import EtatChargement from '../components/EtatChargement'
 import Message from '../components/Message'
 import Page from '../components/Page'
-import { lireObjectifs } from '../features/objectifs/objectifs'
+import { lireObjectifs, type Objectif } from '../features/objectifs/objectifs'
 import CompteurEffort from '../features/tableau-de-bord/CompteurEffort'
 import {
   finDeLaSemaine,
@@ -17,6 +17,17 @@ import {
 } from '../features/tableau-de-bord/effort'
 import HistoriqueEffort from '../features/tableau-de-bord/HistoriqueEffort'
 import RepartitionTemps from '../features/tableau-de-bord/RepartitionTemps'
+import {
+  bornesPeriode,
+  lireDossiers,
+  lirePeriode,
+  type ClePeriode,
+  type Dossier,
+} from '../features/tableau-de-bord/pilotage'
+import { calculerRevenu } from '../features/tableau-de-bord/revenu'
+import { calculerTransformation } from '../features/tableau-de-bord/transformation'
+import VoletRevenu from '../features/tableau-de-bord/VoletRevenu'
+import VoletTransformation from '../features/tableau-de-bord/VoletTransformation'
 import { CLASSES_LIEN } from '../features/contacts/coordonnees'
 import { dateDuJour, formaterDateCourte, numeroSemaine } from '../lib/dates'
 import { exigerSupabase } from '../lib/supabase'
@@ -28,8 +39,11 @@ type Lecture =
       phase: 'pret'
       semaines: SemaineEffort[]
       objectifs: ObjectifsEffort
-      /** Un objectif est enregistré pour l'année en cours. */
-      objectifFixe: boolean
+      /** L'objectif de l'année en cours, s'il est enregistré. */
+      objectif: Objectif | null
+      /** Les dossiers des volets Transformation et Revenu ; `null` s'ils n'ont pu être lus. */
+      dossiers: Dossier[] | null
+      erreurDossiers: string | null
     }
 
 /**
@@ -37,16 +51,27 @@ type Lecture =
  * travaille assez ? ». La semaine en cours face à l'objectif hebdomadaire, la régularité sur
  * douze semaines, et la répartition du temps par type d'activité. Tout est calculé par la base
  * à partir du journal et des fiches (fonction `effort_hebdomadaire`) : rien à saisir de plus.
- * Les volets Transformation et Revenu viendront à l'étape 3.3.
+ * Deuxième et troisième volets (étape 3.3) : la Transformation, sur une période choisie (gardée
+ * dans l'adresse), et le Revenu. Chaque chiffre mène à la liste des dossiers qui le composent.
  */
 export default function TableauDeBord() {
   const aujourdhui = dateDuJour()
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
+  const [parametres, setParametres] = useSearchParams()
+  const clePeriode = lirePeriode(parametres.get('periode'))
+
+  function changerPeriode(cle: ClePeriode) {
+    setParametres({ periode: cle }, { replace: true })
+  }
 
   useEffect(() => {
     let actif = true
     const client = exigerSupabase()
-    void Promise.all([lireEffort(client), lireObjectifs(client)]).then(([effort, objectifs]) => {
+    void Promise.all([
+      lireEffort(client),
+      lireObjectifs(client),
+      lireDossiers(client, aujourdhui),
+    ]).then(([effort, objectifs, dossiers]) => {
       if (!actif) return
       if (!effort.ok) {
         setLecture({ phase: 'erreur', message: effort.erreur.message })
@@ -58,7 +83,9 @@ export default function TableauDeBord() {
         phase: 'pret',
         semaines: effort.donnees,
         objectifs: objectifsEffort(objectif),
-        objectifFixe: objectif !== null,
+        objectif,
+        dossiers: dossiers.ok ? dossiers.donnees : null,
+        erreurDossiers: dossiers.ok ? null : dossiers.erreur.message,
       })
     })
     return () => {
@@ -67,6 +94,19 @@ export default function TableauDeBord() {
   }, [aujourdhui])
 
   const courante = lecture.phase === 'pret' ? semaineCourante(lecture.semaines) : null
+  const periode = bornesPeriode(clePeriode, aujourdhui)
+  const dossiers = lecture.phase === 'pret' ? lecture.dossiers : null
+  const objectif = lecture.phase === 'pret' ? lecture.objectif : null
+  const transformation = useMemo(
+    () => (dossiers === null ? null : calculerTransformation(dossiers, periode)),
+    // La période se résume à ses bornes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dossiers, periode.debut, periode.fin],
+  )
+  const revenu = useMemo(
+    () => (dossiers === null ? null : calculerRevenu(dossiers, aujourdhui, objectif)),
+    [dossiers, aujourdhui, objectif],
+  )
 
   return (
     <Page titre="Tableau de bord" retour={{ vers: '/plus', libelle: 'Plus' }}>
@@ -94,7 +134,7 @@ export default function TableauDeBord() {
                 </p>
               </div>
               <CompteurEffort semaine={courante} objectifs={lecture.objectifs} />
-              {!lecture.objectifFixe && (
+              {lecture.objectif === null && (
                 <p className="text-sm text-encre-douce">
                   Aucun objectif pour {aujourdhui.slice(0, 4)} : les nombres s'affichent sans
                   comparaison.{' '}
@@ -125,6 +165,22 @@ export default function TableauDeBord() {
               ouvert, l'appeler devient du suivi. Une semaine va du lundi au dimanche.
             </p>
           </section>
+
+          {lecture.erreurDossiers !== null && (
+            <Message genre="erreur">
+              Les volets Transformation et Revenu n'ont pas pu être lus. {lecture.erreurDossiers}
+            </Message>
+          )}
+          {transformation !== null && (
+            <VoletTransformation
+              transformation={transformation}
+              periode={periode}
+              onPeriode={changerPeriode}
+            />
+          )}
+          {revenu !== null && (
+            <VoletRevenu revenu={revenu} periode={clePeriode} aujourdhui={aujourdhui} />
+          )}
         </>
       )}
     </Page>
