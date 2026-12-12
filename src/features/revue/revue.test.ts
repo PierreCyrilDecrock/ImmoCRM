@@ -5,6 +5,7 @@ import {
   dossiersAReprendre,
   ETAPES_REVUE,
   libelleEtapeDossier,
+  libelleCreneauxRevue,
   lienDossier,
   lireBrouillonRevue,
   lireDossiersRevue,
@@ -12,6 +13,7 @@ import {
   minutesBloquees,
   nouveauCreneau,
   ordreRevue,
+  periodeRevue,
   prochainVendredi,
   semaineSuivante,
   tacheDeCreneau,
@@ -214,5 +216,34 @@ describe('brouillon de la revue', () => {
     expect(lu.creneaux.map((c) => c.cle)).toEqual(['x'])
     expect(lireBrouillonRevue(memoire, '2026-12-14')).toEqual(brouillonRevueVide('2026-12-14'))
     expect(lireBrouillonRevue('pas du json', '2026-12-07').etape).toBe('chiffres')
+  })
+})
+
+describe('revues passées', () => {
+  it('donne le numéro et la période de la semaine', () => {
+    expect(periodeRevue('2026-12-07', AUJOURDHUI)).toEqual({
+      titre: 'Semaine 50',
+      periode: '7 déc. – 13 déc.',
+    })
+  })
+
+  it('franchit le changement de mois', () => {
+    expect(periodeRevue('2026-11-30', AUJOURDHUI).periode).toBe('30 nov. – 6 déc.')
+  })
+
+  it('écrit l’année pour une semaine ancienne', () => {
+    const { titre, periode } = periodeRevue('2025-12-01', AUJOURDHUI)
+    expect(titre).toBe('Semaine 49')
+    expect(periode).toContain('2025')
+  })
+
+  it('ne casse pas sur une date illisible', () => {
+    expect(periodeRevue('', AUJOURDHUI)).toEqual({ titre: 'Semaine inconnue', periode: '' })
+  })
+
+  it('accorde les créneaux bloqués', () => {
+    expect(libelleCreneauxRevue(0)).toBe('Aucun créneau de prospection bloqué')
+    expect(libelleCreneauxRevue(1)).toBe('1 créneau de prospection bloqué')
+    expect(libelleCreneauxRevue(3)).toBe('3 créneaux de prospection bloqués')
   })
 })

@@ -72,6 +72,8 @@ Raccourcis : **/** ou **⌘K** (Ctrl K) pour chercher, **N** pour créer, **1 à
 4. **Hygiène** (2 min) : contacts sans prochaine action, tâches en retard, vendeurs sans compte rendu depuis 15 jours. Chaque compteur doit tendre vers zéro et ouvre sa liste.
 5. **Prospection** (3 min) : le plan de la semaine suivante en quelques mots, puis **Ajouter un créneau** (pige, porte-à-porte, boitage, appels, réseaux ; jour, heure, durée) et **Bloquer** : chaque créneau devient un rendez-vous « Prospection » dans les tâches et l'agenda du téléphone. Écrire la **note de la semaine**, puis **Terminer la revue** : elle est enregistrée avec sa date, et la revue revient vendredi prochain (case « Me rappeler la revue chaque vendredi » la première fois).
 
+Les revues terminées se relisent dans **Revues passées** (bouton en haut de la revue) : la semaine, le jour où elle a été faite, la note, le plan et les créneaux bloqués, la plus récente d'abord. L'étape 1 rappelle aussi la note de la revue précédente.
+
 Hors du parcours, à garder en tête :
 
 - **Biens → Mandats** : la fin la plus proche d'abord ; un mandat qui finit dans le mois se renouvelle ou se renégocie par un avenant.
