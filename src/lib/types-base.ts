@@ -2247,6 +2247,22 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      effort_hebdomadaire: {
+        Args: { p_semaines?: number }
+        Returns: {
+          appels: number
+          contacts: number
+          estimations: number
+          minutes_administratif: number
+          minutes_prospection: number
+          minutes_rendez_vous: number
+          minutes_suivi: number
+          minutes_visites: number
+          portes: number
+          sans_duree: number
+          semaine: string
+        }[]
+      }
       envoyer_compte_rendu_vendeur: {
         Args: {
           p_canal: string

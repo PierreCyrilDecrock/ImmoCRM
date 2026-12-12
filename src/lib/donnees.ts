@@ -139,6 +139,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   dernieres_activites: { ecrit: false },
   dimanche_de_paques: { ecrit: false },
   doublons_contact: { ecrit: false },
+  effort_hebdomadaire: { ecrit: false },
   envoyer_compte_rendu_vendeur: { ecrit: true },
   espace_photos: { ecrit: false },
   est_jour_non_ouvre: { ecrit: false },

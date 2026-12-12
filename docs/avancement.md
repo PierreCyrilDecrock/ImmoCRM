@@ -17,7 +17,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Projet de test — remise à zéro et activité simulée (hors plan) | 1 sur 1 | terminée, à vérifier |
 | Version 2 — Les dossiers | 11 sur 11 | livrée (version 2.0.0, 11/12/2026) |
 | Interface — corrections de design n° 3 | 7 sur 7 | terminée (vérifiée à l'étape G.7, 11/12/2026) |
-| Version 3 — Le pilotage | 1 sur 8 | en cours |
+| Version 3 — Le pilotage | 2 sur 8 | en cours |
 | Version 4 — Le confort | 0 sur 7 | à faire |
 
 ## Phase 0 — Fondations
@@ -142,8 +142,8 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 
 | Étape | Intitulé | État | Date | Notes |
 | --- | --- | --- | --- | --- |
-| 3.1 | Objectifs | terminée | 11/12/2026 | Table `objectifs` (une ligne par année) et fonction `objectifs_donnees_reelles` (migration 0035, appliquée sur le projet de test) ; écran Plus → Objectifs : l'objectif d'honoraires remonte le pipeline (ventes, mandats, estimations, nouveaux contacts par an, mois et semaine, arrondis au-dessus, calcul écrit pas à pas), effort hebdomadaire, taux réels des 12 derniers mois proposés après trois mois de données, à prendre un par un ou ensemble. |
-| 3.2 | Tableau de bord : effort | à faire | | |
+| 3.1 | Objectifs | terminée | 11/12/2026 | Table `objectifs` (une ligne par année) et fonction `objectifs_donnees_reelles` (migration 0035, appliquée sur le projet de test, puis sur le projet réel le 12/12/2026) ; écran Plus → Objectifs : l'objectif d'honoraires remonte le pipeline (ventes, mandats, estimations, nouveaux contacts par an, mois et semaine, arrondis au-dessus, calcul écrit pas à pas), effort hebdomadaire, taux réels des 12 derniers mois proposés après trois mois de données, à prendre un par un ou ensemble. |
+| 3.2 | Tableau de bord : effort | terminée | 12/12/2026 | Fonction `effort_hebdomadaire` (migration 0036, appliquée sur le projet de test ; 4 ms) : par semaine, semaines vides à zéro, appels de prospection (déduits : personne sans projet ce jour-là), portes, nouveaux contacts, estimations, minutes par type d'activité ; page Plus → Tableau de bord (semaine en cours face à l'objectif, 12 semaines en petits graphiques, répartition du temps) et ligne compacte en tête d'Aujourd'hui. |
 | 3.3 | Tableau de bord : transformation et revenu | à faire | | |
 | 3.4 | Sources, hygiène et revue du vendredi | à faire | | |
 | 3.5 | Zones de prospection | à faire | | |
@@ -221,6 +221,7 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 
 ## Points à garder en tête
 
+- Tableau de bord (étape 3.2) : un « appel de prospection » est déduit du journal (personne sans projet vendeur ni acquéreur ce jour-là, appel non consigné depuis un projet, pas un notaire). Un appel à un ancien client pour lui demander une recommandation compte donc comme du suivi. Si cette règle ne colle pas à votre pratique, une case « prospection » à la saisie pourra s'ajouter.
 - Objectifs (étape 3.1) : par semaine = par an ÷ 52, sans tenir compte des congés. Si vous travaillez 46 semaines par an, l'effort réel par semaine travaillée est plus élevé d'environ 13 % : un champ « semaines travaillées » pourra s'ajouter si le besoin se confirme.
 - Objectifs : les taux réels comparent des flux d'une même période (12 derniers mois), pas des cohortes ; une vente compte dès l'offre acceptée (hors ventes annulées). Sur le projet de test, rechargé le 11/12/2026, ils ne seront proposés qu'à partir du 11/03/2027. L'honoraire moyen réel n'est pas encore proposé.
 
