@@ -20,6 +20,8 @@ import type { TacheAffichee } from './taches'
  *
  * La tâche « Compte rendu au vendeur » d'un mandat (étape 2.2) s'ouvre, et se coche, sur la
  * préparation du compte rendu : c'est l'envoi consigné qui la clôt et prévoit la suivante.
+ * De même, la tâche « Revue de la semaine » (étape 3.4) ouvre le parcours de la revue du
+ * vendredi, qui la coche une fois terminée.
  */
 export function useGestesTache(options: {
   aujourdhui: string
@@ -60,8 +62,15 @@ export function useGestesTache(options: {
     return true
   }
 
+  /** Mène au parcours de la revue, pour la tâche « Revue de la semaine » ; sinon `false`. */
+  function versRevue(affichee: TacheAffichee): boolean {
+    if (!affichee.tache.revue_semaine || affichee.tache.etat !== 'a_faire') return false
+    navigate('/plus/revue')
+    return true
+  }
+
   function cocher(affichee: TacheAffichee) {
-    if (versCompteRendu(affichee)) return
+    if (versCompteRendu(affichee) || versRevue(affichee)) return
     if (affichee.contact !== null) setABoucler(affichee)
     else void actions.cocher(affichee.tache, aujourdhui)
   }
@@ -137,7 +146,7 @@ export function useGestesTache(options: {
     reporter: setAReporter,
     reporterA: (affichee, echeance) => void actions.reporter(affichee.tache, echeance, aujourdhui),
     ouvrir: (affichee) => {
-      if (!versCompteRendu(affichee)) setOuverte(affichee)
+      if (!versCompteRendu(affichee) && !versRevue(affichee)) setOuverte(affichee)
     },
     ecrire: (affichee) => {
       if (affichee.contact !== null) setAEcrire(affichee)

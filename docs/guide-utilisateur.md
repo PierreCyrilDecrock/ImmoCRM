@@ -64,15 +64,20 @@ Raccourcis : **/** ou **⌘K** (Ctrl K) pour chercher, **N** pour créer, **1 à
 
 ## Le vendredi — 20 minutes
 
-1. **Pipelines → Vendeurs, puis Acquéreurs.** Pour chaque projet : l'étape est-elle juste ? Une prochaine action est-elle prévue ? Faire avancer, mettre « À recontacter » (avec une date) ou « Perdu » (avec le motif). Rien ne se supprime. Sur ordinateur, ouvrir le premier projet d'une colonne, puis passer au suivant avec **J** (ou la flèche en haut à droite) : la revue se fait sans revenir au tableau.
-2. **Tâches → À faire**, rubrique **En retard** : faire, reporter ou annuler. La rubrique doit disparaître : la pastille rouge de l'entrée Tâches disparaît avec elle.
-3. **Contacts → Sans prochaine action** : planifier une relance pour chacun, ou confirmer qu'il n'y en aura pas. Le compteur doit tendre vers zéro.
-4. **La semaine suivante** : bloquer les créneaux de prospection comme des rendez-vous (« + » → Nouvelle tâche, catégorie Prospection, avec une heure).
-5. **Biens → Mandats** (les mandats sont maintenant dans Biens ; l'entrée « Mandats » de Plus y mène aussi) : pour chaque mandat en cours, la fin la plus proche d'abord, les jours restants en pastille à droite (orangée à 30 jours ou moins, rouge une fois échu) et, en dessous, seulement ce qui attend un geste : « Compte rendu auj. », « Mise en vente 0/6 », « Sous compromis ». La fiche d'un bien en mandat montre aussi sa carte **Mandat** (fin, jours restants, mise en vente, compte rendu au vendeur, « Ouvrir le mandat »). Sur la fiche d'un mandat, un compte rendu dû aujourd'hui ou en retard s'affiche en tête, dans une carte orangée : « Préparer le compte rendu », ou « Reporter ». Un mandat qui finit dans le mois se renouvelle ou se renégocie par un avenant.
-6. **Pipelines → Transactions** : pour chaque vente, la prochaine échéance (rétractation, prêt, acte) et les pièces qui manquent. Une échéance ne doit jamais passer sans avoir été tenue ou déplacée.
-7. **Plus → Réglages → « Exporter toutes mes données »**, et ranger le fichier hors de l'appareil.
+**Plus → Revue du vendredi** (ou la tâche « Revue de la semaine » du vendredi, qui ouvre directement le parcours). Cinq étapes, les boutons en haut et en bas pour avancer ; on peut ouvrir une fiche et revenir : la revue reprend où on l'a laissée.
 
-Les objectifs et le tableau de bord de la revue arriveront avec la version 3.
+1. **Chiffres** (3 min) : appels, portes, nouveaux contacts et estimations de la semaine face aux objectifs, et la note de la revue précédente.
+2. **Pipelines** (8 min) : vendeurs, acquéreurs, ventes, dossier par dossier. Ceux qui demandent un geste viennent d'abord (« Rien de prévu », « Action en retard », « Sans échange depuis 15 jours »). Sur chacun : **Prévoir une action** (une tâche liée au contact et au projet), ouvrir la fiche (avancer l'étape, mettre « À recontacter » ou « Perdu »), ou **Rien à faire**. La barre en haut compte les dossiers passés en revue.
+3. **Retards** (4 min) : chaque tâche en retard se fait, se reporte ou s'annule, comme dans la page Tâches ; **Tout reporter à lundi** repousse d'un geste celles qui restent.
+4. **Hygiène** (2 min) : contacts sans prochaine action, tâches en retard, vendeurs sans compte rendu depuis 15 jours. Chaque compteur doit tendre vers zéro et ouvre sa liste.
+5. **Prospection** (3 min) : le plan de la semaine suivante en quelques mots, puis **Ajouter un créneau** (pige, porte-à-porte, boitage, appels, réseaux ; jour, heure, durée) et **Bloquer** : chaque créneau devient un rendez-vous « Prospection » dans les tâches et l'agenda du téléphone. Écrire la **note de la semaine**, puis **Terminer la revue** : elle est enregistrée avec sa date, et la revue revient vendredi prochain (case « Me rappeler la revue chaque vendredi » la première fois).
+
+Hors du parcours, à garder en tête :
+
+- **Biens → Mandats** : la fin la plus proche d'abord ; un mandat qui finit dans le mois se renouvelle ou se renégocie par un avenant.
+- **Pipelines → Transactions** : pour chaque vente, la prochaine échéance (rétractation, prêt, acte) et les pièces qui manquent.
+- **Plus → Tableau de bord** : effort, transformation, revenu, **sources** (contacts, mandats et ventes par origine ; délai de réponse aux demandes entrantes ; meilleurs prescripteurs et remerciements à faire ; proches sans nouvelles depuis 90 jours) et **hygiène**.
+- **Plus → Réglages → « Exporter toutes mes données »**, et ranger le fichier hors de l'appareil.
 
 ## Un dossier, du premier contact à l'acte
 
