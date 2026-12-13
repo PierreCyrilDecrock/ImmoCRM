@@ -663,6 +663,23 @@ Boitage, porte-à-porte, appels et pige (étape 3.6, migration `0040_campagnes`)
 
 Le taux de retour d'un boitage (contacts ÷ exemplaires), l'ordre des numéros, le numéro suivant du même côté, les portes à revoir, les rappels proposés (2 jours sans réponse, 7 jours « à rappeler ») et l'ordre des annonces sont dans `src/features/campagnes/campagnes.ts` (testé). Pages : `#/plus/prospection/campagnes`, `#/plus/prospection/campagnes/:id` (bilan), `#/plus/prospection/campagnes/:id/terrain` (mode terrain), `#/plus/prospection/pige`, `#/plus/prospection/pige/:id`.
 
+### Carte du secteur
+
+Chaque bien connu sur une carte, coloré selon sa situation (étape 3.7, migration `0041_carte_secteur`).
+
+| Élément | Rôle |
+| --- | --- |
+| Colonnes `biens.latitude`, `longitude`, `position_source` | La position, enregistrée une fois. `position_source` dit d'où elle vient : `numero` (le numéro est reconnu), `rue` (le milieu de la rue), `commune` (le centre de la commune), `manuelle` (placée à la main). Les trois sont vides ou remplies ensemble ; latitude et longitude dans des bornes plausibles |
+| Déclencheur `biens_position_adresse` | Quand l'adresse, le code postal ou la ville d'un bien changent sans nouvelle position, la position est effacée : le bien redevient « à placer » plutôt que de rester au mauvais endroit |
+| Fonction `carte_biens()` | En une requête, tous les biens non archivés et placés, sous forme compacte (`[id, latitude, longitude, statut, type, zone, dernier échange]`), et le nombre de biens à placer. Le dernier échange est le plus récent du journal sur le bien, avec l'un de ses propriétaires, ou une porte frappée (hors « absent ») au même numéro de la même rue. Règles d'accès de l'appelant (`security invoker`), fermée aux visiteurs non connectés. Mesurée à environ 50 ms pour 5 000 biens |
+| Index `biens_a_placer_idx` | Les biens encore sans position, pour le bandeau « N biens ne sont pas encore sur la carte » |
+
+**Service d'adresses.** Positions et suggestions viennent de la Base Adresse Nationale, par le service de recherche de la Géoplateforme de l'IGN (`https://data.geopf.fr/geocodage/search`, qui remplace `api-adresse.data.gouv.fr`) : gratuit, sans clé, sous Licence Ouverte, limité à 50 requêtes par seconde et par adresse IP. L'application reste loin de cette limite : une suggestion 300 ms après la dernière frappe, une pause de 200 ms entre deux biens placés d'affilée (500 au plus par appui). **Seuls l'adresse, le code postal et la ville partent vers le service**, jamais un nom, un téléphone ni une note ; le texte est en plus nettoyé de tout ce qui ressemble à un courriel ou à un numéro de téléphone, et la requête part sans cookie ni page d'origine. Une réponse dont le score est sous 0,5 n'est pas retenue : le bien reste à placer, ou se place à la main.
+
+**Fond de carte.** Tuiles d'OpenStreetMap (`tile.openstreetmap.org`), avec la mention « © OpenStreetMap » exigée par leur règle d'usage, affichées par la bibliothèque libre Leaflet, chargée seulement à l'ouverture d'une carte. Les points sont dessinés sur une seule toile et regroupés en bulles (calcul maison, par grille) : 5 000 points restent fluides.
+
+Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du dernier échange : moins de 3 mois, 3 à 12 mois, plus d'un an, jamais), regroupement et résumé des bulles : `src/features/carte/carte.ts` ; lecture des réponses du service, nettoyage du texte envoyé et choix de la position : `adresses.ts` ; placement des biens : `positions.ts` (tous testés). Page : `#/plus/prospection/carte`. Dans la fiche d'un bien, onglet Détails, la carte « Position sur la carte » place le bien d'après l'adresse ou à la main (épingle à glisser).
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).
@@ -768,6 +785,8 @@ Déroulement (`src/lib/remise-a-zero.ts`) :
 **Exception aux règles d'accès.** `vider_donnees_test` est la seule fonction exécutée avec les droits de son propriétaire (`security definer`), pour lire la marque cachée. Elle ne touche que les lignes où `user_id = auth.uid()`, refuse sans session, n'est pas ouverte aux visiteurs non connectés et fixe son `search_path`. Les alertes de sécurité de Supabase la signalent (fonction exécutable par un compte connecté) ainsi que la table de la marque (règles d'accès activées sans aucune règle) : c'est voulu.
 
 Exception : l'essai de volume de l'étape 1.2 (30 000 contacts, pour mesurer les temps de réponse) est un script SQL, `supabase/tests/contacts-fictifs-volume.sql`, lancé par Claude Code sur le seul projet de test. Ses fiches portent l'étiquette « essai de volume » ; leurs téléphones viennent des tranches réservées aux fictions (06 39 98, 01 99 00, 02 61 91). Le script refuse de tourner sur une base qui contient plus de 20 fiches non fictives.
+
+L'essai de volume de la carte (étape 3.7) est un autre script, `supabase/tests/biens-fictifs-volume.sql`, lancé sur le seul projet de test, avec les mêmes garde-fous : 5 000 biens fictifs (200 voies inventées dans 5 villes inventées, code postal 00000, positions tirées autour d'un point du centre de la France) et environ 2 700 échanges fictifs. Leur description commence par « Bien fictif, créé pour l'essai de volume de la carte. » ; l'en-tête du script donne la commande pour les retirer. Les biens des boutons de la carte « Données fictives » reçoivent eux aussi une position inventée (`positionFictive`), pour que la carte ne soit pas vide.
 
 Cette protection est un garde-fou contre une fausse manœuvre, pas une barrière de sécurité : c'est un contrôle fait par le site. Elle évite de mélanger du faux aux vraies fiches.
 

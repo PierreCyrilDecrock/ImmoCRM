@@ -33,6 +33,27 @@ const VOIES = [
 export const VILLE_FICTIVE = 'Villefictive'
 export const CODE_POSTAL_FICTIF = '00000'
 
+/**
+ * Position fictive d'un bien sur la carte (étape 3.7) : autour d'un point fixe, le même que
+ * l'essai de volume de la carte (`supabase/tests/biens-fictifs-volume.sql`), sur environ
+ * 1,5 km. Les adresses fictives ne sont jamais envoyées au service d'adresses : leurs biens
+ * arrivent déjà placés (« manuelle »).
+ */
+export function positionFictive(rang: number): {
+  latitude: number
+  longitude: number
+  position_source: 'manuelle'
+} {
+  // Spirale régulière : des points distincts et reproductibles, sans hasard.
+  const angle = rang * 2.399963
+  const distance = 0.0015 * Math.sqrt(rang + 1)
+  return {
+    latitude: Math.round((46.8 + distance * Math.cos(angle)) * 1e6) / 1e6,
+    longitude: Math.round((1.7 + distance * 1.4 * Math.sin(angle)) * 1e6) / 1e6,
+    position_source: 'manuelle',
+  }
+}
+
 function choisir(liste: readonly string[], rang: number): string {
   return liste[rang % liste.length] ?? ''
 }
@@ -261,6 +282,7 @@ export function bienFictif(rang: number): Creation<'biens'> {
     code_postal: CODE_POSTAL_FICTIF,
     ville: VILLE_FICTIVE,
     description: 'Bien fictif, créé pour les essais.',
+    ...positionFictive(rang),
     type: 'appartement',
     ...MODELES_BIENS[rang % MODELES_BIENS.length],
   }

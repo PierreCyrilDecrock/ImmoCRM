@@ -1,0 +1,306 @@
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { useEffect, useRef } from 'react'
+import {
+  CATEGORIES_CARTE,
+  compterParCategorie,
+  libelleGroupe,
+  nombreCourt,
+  partsGroupe,
+  regrouper,
+  type PointCarte,
+  type PointEcran,
+} from './carte'
+import {
+  ajouterFondDeCarte,
+  retirerCarte,
+  couleursCarte,
+  VUE_FRANCE,
+  ZOOM_MAX,
+} from './fond-de-carte'
+
+/** Distance (pixels) sous laquelle deux points se regroupent en une bulle. */
+const RAYON_REGROUPEMENT = 48
+/** À partir de ce zoom (rue par rue), seuls les points qui se chevauchent se regroupent. */
+const ZOOM_DETAIL = 17
+const RAYON_DETAIL = 18
+/** Rayon d'un point, en pixels ; la zone à toucher est agrandie de `TOLERANCE_TACTILE`. */
+const RAYON_POINT = 8
+const TOLERANCE_TACTILE = 14
+const TOLERANCE_SOURIS = 4
+
+/** La vue gardée pendant la session : on retrouve la carte où on l'avait laissée. */
+const CLE_VUE = 'immocrm.carte-secteur.vue'
+
+function lireVue(): { centre: [number, number]; zoom: number } | null {
+  try {
+    const brut = window.sessionStorage.getItem(CLE_VUE)
+    if (brut === null) return null
+    const vue: unknown = JSON.parse(brut)
+    if (
+      Array.isArray(vue) &&
+      vue.length === 3 &&
+      vue.every((v) => typeof v === 'number' && Number.isFinite(v))
+    ) {
+      const [latitude, longitude, zoom] = vue as [number, number, number]
+      return { centre: [latitude, longitude], zoom }
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+function garderVue(carte: L.Map) {
+  try {
+    const centre = carte.getCenter()
+    window.sessionStorage.setItem(
+      CLE_VUE,
+      JSON.stringify([centre.lat, centre.lng, carte.getZoom()]),
+    )
+  } catch {
+    // Navigation privée ou stockage refusé : la carte repartira de la vue d'ensemble.
+  }
+}
+
+/** La bulle d'un groupe : un anneau aux couleurs de ses biens, le nombre au centre. */
+function iconeGroupe(points: readonly PointCarte[], couleurs: Map<string, string>): L.DivIcon {
+  const parts = partsGroupe(compterParCategorie(points))
+  const degrade = parts
+    .map((p) => {
+      const couleur = couleurs.get(p.variable) ?? 'gray'
+      return `${couleur} ${(p.debut * 360).toFixed(1)}deg ${(p.fin * 360).toFixed(1)}deg`
+    })
+    .join(', ')
+  const taille = points.length < 10 ? 40 : points.length < 100 ? 46 : points.length < 1000 ? 52 : 58
+  const html =
+    `<div class="carte-bulle" style="width:${taille}px;height:${taille}px;` +
+    `background:conic-gradient(${degrade})"><span>${nombreCourt(points.length)}</span></div>`
+  return L.divIcon({ html, className: '', iconSize: [taille, taille] })
+}
+
+type DonneesDessin = {
+  points: readonly PointCarte[]
+  selection: string | null
+  onChoisir: (ids: string[]) => void
+}
+
+/** Dessine les points et les bulles de la zone visible (et d'une marge autour). */
+function dessiner(carte: L.Map, calque: L.LayerGroup, rendu: L.Canvas, donnees: DonneesDessin) {
+  const { points: tous, selection: choisi, onChoisir: choisir } = donnees
+  const couleurs = couleursCarte()
+  const zoom = carte.getZoom()
+  const limites = carte.getBounds().pad(0.25)
+  const visibles: PointCarte[] = []
+  const ecran: PointEcran[] = []
+  for (const point of tous) {
+    if (!limites.contains([point.latitude, point.longitude])) continue
+    const pixel = carte.project([point.latitude, point.longitude], zoom)
+    ecran.push({ x: pixel.x, y: pixel.y, indice: visibles.length })
+    visibles.push(point)
+  }
+  const groupes = regrouper(ecran, zoom >= ZOOM_DETAIL ? RAYON_DETAIL : RAYON_REGROUPEMENT)
+
+  calque.clearLayers()
+  for (const groupe of groupes) {
+    const membres = groupe.indices
+      .map((i) => visibles[i])
+      .filter((p): p is PointCarte => p !== undefined)
+    const premier = membres[0]
+    if (premier === undefined) continue
+    if (membres.length === 1) {
+      const estChoisi = premier.id === choisi
+      const couleur =
+        couleurs.get(
+          CATEGORIES_CARTE.find((c) => c.valeur === premier.categorie)?.variable ?? '',
+        ) ?? 'gray'
+      L.circleMarker([premier.latitude, premier.longitude], {
+        renderer: rendu,
+        radius: estChoisi ? RAYON_POINT + 4 : RAYON_POINT,
+        color: couleurs.get('--carte-contour') ?? 'white',
+        weight: estChoisi ? 4 : 2,
+        fillColor: couleur,
+        fillOpacity: 1,
+        bubblingMouseEvents: false,
+      })
+        .on('click', () => choisir([premier.id]))
+        .addTo(calque)
+      continue
+    }
+    const centre = carte.unproject([groupe.x, groupe.y], zoom)
+    const marqueur = L.marker(centre, {
+      icon: iconeGroupe(membres, couleurs),
+      keyboard: true,
+      title: libelleGroupe(membres.length),
+      alt: libelleGroupe(membres.length),
+      riseOnHover: true,
+    })
+    marqueur.on('click', () => {
+      const etendue = L.latLngBounds(membres.map((p) => [p.latitude, p.longitude]))
+      const memeEndroit =
+        carte
+          .project(etendue.getNorthEast(), ZOOM_MAX)
+          .distanceTo(carte.project(etendue.getSouthWest(), ZOOM_MAX)) < RAYON_DETAIL
+      // Des biens au même endroit (un immeuble) ne se sépareront pas : on les liste.
+      if (memeEndroit || zoom >= ZOOM_MAX) choisir(membres.map((p) => p.id))
+      else carte.fitBounds(etendue, { padding: [48, 48], maxZoom: ZOOM_MAX })
+    })
+    marqueur.addTo(calque)
+  }
+}
+
+type Props = {
+  points: readonly PointCarte[]
+  /** Le bien dont le résumé est ouvert : son point est mis en avant. */
+  selection: string | null
+  /** Un point touché ; plusieurs quand des biens sont au même endroit (même immeuble). */
+  onChoisir: (ids: string[]) => void
+  /** Ma position (« Autour de moi ») : la carte s'y centre et la montre. */
+  maPosition: { latitude: number; longitude: number; precision: number; tour: number } | null
+  /** Vrai sur un écran tactile : la zone à toucher des points est agrandie. */
+  tactile: boolean
+}
+
+/**
+ * La carte du secteur, sur fond OpenStreetMap (Leaflet). Les points sont dessinés sur un
+ * seul calque (canvas) et regroupés à chaque déplacement : seuls ceux de la zone visible sont
+ * calculés, ce qui garde la carte fluide avec plusieurs milliers de biens. Toucher une bulle
+ * rapproche la vue ; toucher un point ouvre son résumé.
+ */
+export default function CarteSecteur({ points, selection, onChoisir, maPosition, tactile }: Props) {
+  const conteneur = useRef<HTMLDivElement>(null)
+  const carteRef = useRef<L.Map | null>(null)
+  const calqueRef = useRef<L.LayerGroup | null>(null)
+  const rendu = useRef<L.Canvas | null>(null)
+  const donnees = useRef<DonneesDessin>({ points, selection, onChoisir })
+  const premiereVueFaite = useRef(false)
+  const maPositionCalque = useRef<L.LayerGroup | null>(null)
+
+  // Les données du dernier affichage, lues par la carte à chaque déplacement.
+  useEffect(() => {
+    donnees.current = { points, selection, onChoisir }
+  })
+
+  // Création de la carte, une fois.
+  useEffect(() => {
+    const element = conteneur.current
+    if (element === null) return
+    const vue = lireVue()
+    const carte = L.map(element, {
+      zoomControl: false,
+      attributionControl: true,
+      maxZoom: ZOOM_MAX,
+      worldCopyJump: true,
+    })
+    ajouterFondDeCarte(carte)
+    if (vue !== null) {
+      carte.setView(vue.centre, vue.zoom)
+      premiereVueFaite.current = true
+    } else carte.setView(VUE_FRANCE.centre, VUE_FRANCE.zoom)
+
+    const toile = L.canvas({
+      padding: 0.3,
+      tolerance: TOLERANCE_TACTILE,
+    })
+    // Leaflet peut demander un dernier dessin juste après le retrait de la carte (changement
+    // de page) : le dessin est alors ignoré, au lieu d'une erreur.
+    const interne = toile as unknown as { _redraw: () => void; _ctx?: unknown }
+    const redessiner = interne._redraw.bind(toile)
+    interne._redraw = () => {
+      if (interne._ctx !== undefined) redessiner()
+    }
+    const calque = L.layerGroup().addTo(carte)
+    rendu.current = toile
+    calqueRef.current = calque
+    maPositionCalque.current = L.layerGroup().addTo(carte)
+    carteRef.current = carte
+
+    const auDeplacement = () => {
+      garderVue(carte)
+      dessiner(carte, calque, toile, donnees.current)
+    }
+    carte.on('moveend', auDeplacement)
+    // La carte prend la taille de son cadre quand celui-ci change (rotation du téléphone).
+    const observateur = new ResizeObserver(() => carte.invalidateSize({ pan: false }))
+    observateur.observe(element)
+    return () => {
+      observateur.disconnect()
+      carte.off('moveend', auDeplacement)
+      // Les points d'abord : sinon le calque de dessin, déjà retiré, serait redessiné une
+      // dernière fois (erreur de Leaflet quand la carte est retirée avec ses points).
+      calque.clearLayers()
+      retirerCarte(carte)
+      carteRef.current = null
+      calqueRef.current = null
+      maPositionCalque.current = null
+    }
+  }, [])
+
+  // Écran tactile : zone à toucher agrandie, et pas de boutons + et − (on pince). À la souris,
+  // les boutons de zoom. La carte n'est pas recréée si l'appareil change d'avis.
+  useEffect(() => {
+    const carte = carteRef.current
+    const toile = rendu.current
+    if (carte === null || toile === null) return
+    toile.options.tolerance = tactile ? TOLERANCE_TACTILE : TOLERANCE_SOURIS
+    if (tactile) return
+    const zoom = L.control.zoom({ zoomInTitle: 'Zoom avant', zoomOutTitle: 'Zoom arrière' })
+    zoom.addTo(carte)
+    return () => {
+      zoom.remove()
+    }
+  }, [tactile])
+
+  // Les points changent (filtres) ou la sélection : on redessine. Au premier chargement sans
+  // vue gardée, la carte cadre tous les biens.
+  useEffect(() => {
+    const carte = carteRef.current
+    const calque = calqueRef.current
+    const toile = rendu.current
+    if (carte === null || calque === null || toile === null) return
+    donnees.current = { points, selection, onChoisir }
+    if (!premiereVueFaite.current && points.length > 0) {
+      premiereVueFaite.current = true
+      const etendue = L.latLngBounds(points.map((p) => [p.latitude, p.longitude]))
+      carte.fitBounds(etendue, { padding: [32, 32], maxZoom: 16, animate: false })
+      return // `moveend` redessinera.
+    }
+    dessiner(carte, calque, toile, donnees.current)
+  }, [points, selection, onChoisir])
+
+  // « Autour de moi » : la carte se centre sur ma position et la montre.
+  useEffect(() => {
+    const carte = carteRef.current
+    const calque = maPositionCalque.current
+    if (carte === null || calque === null || maPosition === null) return
+    const couleurs = couleursCarte()
+    const ici = L.latLng(maPosition.latitude, maPosition.longitude)
+    calque.clearLayers()
+    L.circle(ici, {
+      radius: maPosition.precision,
+      color: couleurs.get('--carte-ma-position') ?? 'blue',
+      weight: 1,
+      fillOpacity: 0.08,
+      interactive: false,
+    }).addTo(calque)
+    L.marker(ici, {
+      icon: L.divIcon({
+        html: '<div class="carte-ma-position"></div>',
+        className: '',
+        iconSize: [18, 18],
+      }),
+      interactive: false,
+      keyboard: false,
+    }).addTo(calque)
+    carte.flyTo(ici, Math.max(carte.getZoom(), ZOOM_DETAIL), { duration: 0.6 })
+  }, [maPosition])
+
+  return (
+    <div
+      ref={conteneur}
+      className="carte-secteur size-full"
+      role="region"
+      aria-label="Carte du secteur : les biens connus, colorés selon leur situation"
+    />
+  )
+}

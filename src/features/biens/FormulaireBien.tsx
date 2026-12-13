@@ -3,6 +3,7 @@ import Carte from '../../components/Carte'
 import ChampChoix from '../../components/ChampChoix'
 import ChampSaisie from '../../components/ChampSaisie'
 import ChampTexteLong from '../../components/ChampTexteLong'
+import ChampAdresse from '../carte/ChampAdresse'
 import { dateDuJour } from '../../lib/dates'
 import {
   aUneCategorie,
@@ -34,7 +35,7 @@ type ChampTexte = {
   [C in keyof BrouillonBien]: string extends BrouillonBien[C] ? C : never
 }[keyof BrouillonBien]
 
-type ChampListe = Exclude<keyof BrouillonBien, ChampTexte>
+type ChampListe = Exclude<keyof BrouillonBien, ChampTexte | 'position'>
 
 const GRILLE = 'grid gap-4 md:grid-cols-2'
 
@@ -109,21 +110,54 @@ export default function FormulaireBien({ brouillon, erreurs, onChange, court = f
     )
   }
 
-  const champAdresse = saisie('adresse', 'Adresse (numéro et voie)', {
-    maxLength: LONGUEURS_MAX_BIEN.adresse,
-    placeholder: "12 rue de l'Exemple",
-  })
+  // L'adresse propose les adresses connues du service public (étape 3.7). En choisir une
+  // remplit aussi le code postal et la ville, et donne la position sur la carte ; retaper
+  // l'un des trois champs à la main oublie cette position.
+  const champAdresse = (
+    <ChampAdresse
+      libelle="Adresse (numéro et voie)"
+      valeur={brouillon.adresse}
+      codePostal={brouillon.code_postal}
+      ville={brouillon.ville}
+      onChange={(adresse) => onChange({ ...brouillon, adresse, position: null })}
+      onChoisir={(trouvee) =>
+        onChange({
+          ...brouillon,
+          adresse: trouvee.adresse.slice(0, LONGUEURS_MAX_BIEN.adresse),
+          code_postal: trouvee.codePostal.slice(0, LONGUEURS_MAX_BIEN.code_postal),
+          ville: trouvee.ville.slice(0, LONGUEURS_MAX_BIEN.ville),
+          position: trouvee.position,
+        })
+      }
+      erreur={erreurs.adresse}
+      maxLength={LONGUEURS_MAX_BIEN.adresse}
+      placeholder="Commencez à taper : 12 rue…"
+    />
+  )
   const champCodePostal = (
     <ChampSaisie
       libelle="Code postal"
       inputMode="numeric"
       autoComplete="off"
       value={brouillon.code_postal}
-      onChange={(evenement) => onChange({ ...brouillon, code_postal: evenement.target.value })}
+      onChange={(evenement) =>
+        onChange({ ...brouillon, code_postal: evenement.target.value, position: null })
+      }
       maxLength={LONGUEURS_MAX_BIEN.code_postal}
     />
   )
-  const champVille = saisie('ville', 'Ville', { maxLength: LONGUEURS_MAX_BIEN.ville })
+  const champVille = (
+    <ChampSaisie
+      libelle="Ville"
+      autoComplete="off"
+      value={brouillon.ville}
+      onChange={(evenement) =>
+        onChange({ ...brouillon, ville: evenement.target.value, position: null })
+      }
+      erreur={erreurs.ville}
+      maxLength={LONGUEURS_MAX_BIEN.ville}
+    />
+  )
   const champType = liste('type', 'Type de bien', TYPES_BIEN, 'Choisir…')
   // Un terrain n'a pas de type secondaire : le champ disparaît, la valeur est vidée à
   // l'enregistrement.

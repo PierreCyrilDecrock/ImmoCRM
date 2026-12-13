@@ -52,6 +52,7 @@ import Prospection from './pages/Prospection'
 import Zones from './pages/Zones'
 import FicheZone from './pages/FicheZone'
 import Campagnes from './pages/Campagnes'
+import CarteProspection from './pages/CarteProspection'
 import FicheCampagne from './pages/FicheCampagne'
 import Terrain from './pages/Terrain'
 import Pige from './pages/Pige'
@@ -148,6 +149,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/plus/prospection/campagnes/:id" element={<FicheCampagne />} />
       <Route path="/plus/prospection/campagnes/:id/terrain" element={<Terrain />} />
       <Route path="/plus/prospection/pige" element={<Pige />} />
+      <Route path="/plus/prospection/carte" element={<CarteProspection />} />
       <Route path="/plus/prospection/pige/:id" element={<FicheAnnonce />} />
       {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
       <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />

@@ -373,8 +373,11 @@ export type Database = {
           ges_date: string | null
           ges_valeur: number | null
           id: string
+          latitude: number | null
+          longitude: number | null
           lot: string
           pieces: number | null
+          position_source: string | null
           prix: number | null
           programme: string
           recherche: string
@@ -423,8 +426,11 @@ export type Database = {
           ges_date?: string | null
           ges_valeur?: number | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           lot?: string
           pieces?: number | null
+          position_source?: string | null
           prix?: number | null
           programme?: string
           recherche?: string
@@ -472,8 +478,11 @@ export type Database = {
           ges_date?: string | null
           ges_valeur?: number | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           lot?: string
           pieces?: number | null
+          position_source?: string | null
           prix?: number | null
           programme?: string
           recherche?: string
@@ -2410,6 +2419,7 @@ export type Database = {
           rendez_vous: number
         }[]
       }
+      carte_biens: { Args: Record<PropertyKey, never>; Returns: Json }
       cle_voie: { Args: { p_voie: string }; Returns: string }
       cloturer_tache: {
         Args: {

@@ -5,6 +5,7 @@ import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { exigerSupabase } from '../../lib/supabase'
+import { placerApresEnregistrement } from '../carte/positions'
 import AutreCreation from '../saisie/AutreCreation'
 import { brouillonBienVide, creerBien, preparerBien, type ErreursBien } from './biens'
 import FormulaireBien from './FormulaireBien'
@@ -32,12 +33,16 @@ export default function NouveauBien({
     if (!preparation.ok) return
     setEnvoi(true)
     setEchec(null)
-    const resultat = await creerBien(exigerSupabase(), preparation.valeurs)
-    setEnvoi(false)
+    const client = exigerSupabase()
+    const resultat = await creerBien(client, preparation.valeurs)
     if (!resultat.ok) {
+      setEnvoi(false)
       setEchec(`L'enregistrement a échoué. ${resultat.erreur.message}`)
       return
     }
+    // Adresse tapée sans choisir de suggestion : la position est cherchée maintenant.
+    await placerApresEnregistrement(client, resultat.donnees)
+    setEnvoi(false)
     notifier('succes', 'Bien enregistré')
     // On arrive sur le formulaire complet : c'est là que le reste se renseigne.
     void naviguer(`/biens/${resultat.donnees.id}`)

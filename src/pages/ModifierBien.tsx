@@ -14,6 +14,7 @@ import {
   type ErreursBien,
 } from '../features/biens/biens'
 import FormulaireBien from '../features/biens/FormulaireBien'
+import { placerApresEnregistrement } from '../features/carte/positions'
 import { brouillonModifie } from '../lib/brouillon'
 import { exigerSupabase } from '../lib/supabase'
 
@@ -62,12 +63,16 @@ export default function ModifierBien() {
     }
     setEnvoi(true)
     setEchec(null)
-    const resultat = await modifierBien(exigerSupabase(), id, preparation.valeurs)
-    setEnvoi(false)
+    const client = exigerSupabase()
+    const resultat = await modifierBien(client, id, preparation.valeurs)
     if (!resultat.ok) {
+      setEnvoi(false)
       setEchec(`L'enregistrement a échoué. ${resultat.erreur.message}`)
       return
     }
+    // Adresse changée à la main : la base a effacé l'ancienne position, on cherche la nouvelle.
+    await placerApresEnregistrement(client, resultat.donnees)
+    setEnvoi(false)
     notifier('succes', 'Bien enregistré')
     void naviguer(retour.vers)
   }
