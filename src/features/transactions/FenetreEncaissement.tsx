@@ -7,44 +7,61 @@ import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
 import {
-  erreurEncaissement,
+  brouillonEncaissement,
+  preparerEncaissement,
   resumeHonorairesTransaction,
+  type BrouillonEncaissement,
+  type ErreursEncaissement,
   type Transaction,
 } from './regles-transaction'
 import { encaisserHonoraires } from './transactions'
 
 type Props = { transaction: Transaction; onFermer: () => void; onFait: () => void }
 
-/** Les honoraires sont encaissés : la vente est conclue, la transaction quitte le pipeline. */
+/**
+ * Les honoraires sont encaissés : la date et le montant réellement reçu (étape 4.4). La vente
+ * est conclue et quitte le pipeline ; le montant compte dans le chiffre d'affaires encaissé du
+ * tableau de bord. Une vente déjà conclue s'ouvre ici pour corriger son encaissement.
+ */
 export default function FenetreEncaissement({ transaction, onFermer, onFait }: Props) {
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
-  const [date, setDate] = useState(aujourdhui)
-  const [erreur, setErreur] = useState<string | null>(null)
+  const correction = transaction.etat === 'vendue'
+  const [saisie, setSaisie] = useState<BrouillonEncaissement>(() =>
+    brouillonEncaissement(transaction, aujourdhui),
+  )
+  const [erreurs, setErreurs] = useState<ErreursEncaissement>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
-    const probleme = erreurEncaissement(transaction, date, aujourdhui)
-    setErreur(probleme)
-    if (probleme !== null) return
+    const preparation = preparerEncaissement(transaction, saisie, aujourdhui)
+    setErreurs(preparation.ok ? {} : preparation.erreurs)
+    if (!preparation.ok) return
     setEnvoi(true)
     setEchec(null)
-    const resultat = await encaisserHonoraires(exigerSupabase(), transaction.id, date)
+    const resultat = await encaisserHonoraires(
+      exigerSupabase(),
+      transaction.id,
+      preparation.valeurs,
+    )
     setEnvoi(false)
     if (!resultat.ok) {
       setEchec(`L'enregistrement a échoué. ${resultat.erreur.message}`)
       return
     }
-    notifier('succes', 'Honoraires encaissés : la vente est conclue')
+    notifier(
+      'succes',
+      correction ? 'Encaissement corrigé' : 'Honoraires encaissés : la vente est conclue',
+    )
     onFait()
   }
 
   return (
     <FenetreModale
       ouverte
-      titre="Honoraires encaissés"
+      titre={correction ? 'Corriger l’encaissement' : 'Honoraires encaissés'}
       onFermer={onFermer}
       pied={
         <>
@@ -66,13 +83,26 @@ export default function FenetreEncaissement({ transaction, onFermer, onFait }: P
         {echec !== null && <Message genre="erreur">{echec}</Message>}
         <p className="text-base text-encre">{resumeHonorairesTransaction(transaction)}</p>
         <ChampSaisie
+          libelle="Montant encaissé (€)"
+          inputMode="numeric"
+          autoComplete="off"
+          value={saisie.montant}
+          onChange={(evenement) => setSaisie({ ...saisie, montant: evenement.target.value })}
+          erreur={erreurs.montant}
+          aide="Ce que vous avez réellement reçu. Proposé : votre part prévue."
+        />
+        <ChampSaisie
           libelle="Encaissés le"
           type="date"
           max={aujourdhui}
-          value={date}
-          onChange={(evenement) => setDate(evenement.target.value)}
-          erreur={erreur ?? undefined}
-          aide="La vente passe dans « Vendues » ; elle ne change plus ensuite."
+          value={saisie.le}
+          onChange={(evenement) => setSaisie({ ...saisie, le: evenement.target.value })}
+          erreur={erreurs.le}
+          aide={
+            correction
+              ? undefined
+              : 'La vente passe dans « Vendues » ; elle ne change plus ensuite.'
+          }
         />
       </form>
     </FenetreModale>

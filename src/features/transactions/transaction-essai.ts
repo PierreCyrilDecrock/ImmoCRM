@@ -30,6 +30,8 @@ export function transactionEssai(valeurs: Partial<Transaction> = {}): Transactio
     acte_prevu_le: null,
     acte_le: null,
     honoraires_encaisses_le: null,
+    honoraires_encaissement_prevu_le: null,
+    honoraires_encaisses: null,
     etat: 'en_cours',
     annulee_le: null,
     motif_annulation: null,

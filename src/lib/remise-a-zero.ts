@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ESPACE_PHOTOS } from '../features/biens/photos'
+import { cheminsJustificatifs, ESPACE_JUSTIFICATIFS } from '../features/finances/depenses'
 import { appeler, listerPage } from './donnees'
 import type { Environnement } from './environnement'
 import { supprimerFichiers } from './stockage'
@@ -59,6 +60,19 @@ export async function viderDonneesTest(
       return {
         ok: false,
         message: `Les photos n'ont pas pu être retirées. ${retrait.erreur.message}`,
+      }
+    }
+  }
+  // Les photos des justificatifs de dépenses, de même.
+  const justificatifs = await cheminsJustificatifs(client)
+  if (!justificatifs.ok) return { ok: false, message: justificatifs.erreur.message }
+  for (let debut = 0; debut < justificatifs.donnees.length; debut += FICHIERS_PAR_REQUETE) {
+    const lot = justificatifs.donnees.slice(debut, debut + FICHIERS_PAR_REQUETE)
+    const retrait = await supprimerFichiers(client, ESPACE_JUSTIFICATIFS, lot)
+    if (!retrait.ok) {
+      return {
+        ok: false,
+        message: `Les justificatifs n'ont pas pu être retirés. ${retrait.erreur.message}`,
       }
     }
   }

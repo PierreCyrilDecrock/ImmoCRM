@@ -954,6 +954,49 @@ export type Database = {
           },
         ]
       }
+      depenses: {
+        Row: {
+          archived_at: string | null
+          categorie: string
+          created_at: string
+          depense_le: string
+          id: string
+          justificatif: string | null
+          justificatif_taille: number | null
+          montant: number
+          note: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          categorie: string
+          created_at?: string
+          depense_le?: string
+          id?: string
+          justificatif?: string | null
+          justificatif_taille?: number | null
+          montant: number
+          note?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          categorie?: string
+          created_at?: string
+          depense_le?: string
+          id?: string
+          justificatif?: string | null
+          justificatif_taille?: number | null
+          montant?: number
+          note?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mandats: {
         Row: {
           archived_at: string | null
@@ -1917,6 +1960,51 @@ export type Database = {
           },
         ]
       }
+      trajets: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          distance: number
+          id: string
+          motif: string
+          tache_id: string | null
+          trajet_le: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          distance: number
+          id?: string
+          motif: string
+          tache_id?: string | null
+          trajet_le?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          distance?: number
+          id?: string
+          motif?: string
+          tache_id?: string | null
+          trajet_le?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'trajets_tache_fk'
+            columns: ['user_id', 'tache_id']
+            isOneToOne: false
+            referencedRelation: 'taches'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       transactions: {
         Row: {
           accord_pret_le: string | null
@@ -1931,6 +2019,8 @@ export type Database = {
           etape: string
           etape_le: string
           etat: string
+          honoraires_encaissement_prevu_le: string | null
+          honoraires_encaisses: number | null
           honoraires_encaisses_le: string | null
           honoraires_part: number | null
           honoraires_prevus: number | null
@@ -1968,6 +2058,8 @@ export type Database = {
           etape?: string
           etape_le?: string
           etat?: string
+          honoraires_encaissement_prevu_le?: string | null
+          honoraires_encaisses?: number | null
           honoraires_encaisses_le?: string | null
           honoraires_part?: number | null
           honoraires_prevus?: number | null
@@ -2004,6 +2096,8 @@ export type Database = {
           etape?: string
           etape_le?: string
           etat?: string
+          honoraires_encaissement_prevu_le?: string | null
+          honoraires_encaisses?: number | null
           honoraires_encaisses_le?: string | null
           honoraires_part?: number | null
           honoraires_prevus?: number | null
@@ -2263,6 +2357,8 @@ export type Database = {
           etape: string
           etape_le: string
           etat: string
+          honoraires_encaissement_prevu_le: string | null
+          honoraires_encaisses: number | null
           honoraires_encaisses_le: string | null
           honoraires_part: number | null
           honoraires_prevus: number | null
@@ -2892,7 +2988,9 @@ export type Database = {
         Returns: {
           bien_id: string
           compromis_le: string
+          encaisse: number
           encaisse_le: string
+          encaissement_prevu_le: string
           estime_le: string
           etat: string
           etat_le: string

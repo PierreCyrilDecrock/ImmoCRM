@@ -80,6 +80,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   campagnes: 'campagnes de prospection',
   checklists_modeles: 'modèles de checklist',
   contacts: 'contacts',
+  depenses: 'dépenses',
   mandats: 'mandats',
   mandats_avenants: 'avenants des mandats',
   mandats_checklist: 'checklists de mise en vente',
@@ -96,6 +97,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   transactions: 'transactions',
   transactions_echeances: 'échéanciers des ventes',
   transactions_pieces: 'pièces des dossiers de vente',
+  trajets: 'trajets (kilomètres)',
   zones: 'zones de prospection',
 }
 

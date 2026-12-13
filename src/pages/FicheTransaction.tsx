@@ -42,6 +42,7 @@ import {
   lignePartiesVente,
   rangEtape,
   repereEtapeFrise,
+  resumeEncaissement,
   resumeHonorairesTransaction,
   titreLienProjet,
 } from '../features/transactions/regles-transaction'
@@ -200,6 +201,14 @@ export default function FicheTransaction() {
             ))}
         </p>
       </div>
+      {transaction.etat === 'vendue' && transaction.archived_at === null && (
+        <div className="flex shrink-0 gap-2">
+          <Bouton variante="secondaire" onClick={() => setFenetre({ genre: 'encaisser' })}>
+            <Icone nom="modifier" className="size-5 md:hidden" />
+            <span className="max-md:sr-only">Corriger l’encaissement</span>
+          </Bouton>
+        </div>
+      )}
       {enCours && (
         <div className="flex shrink-0 gap-2">
           <Bouton variante="secondaire" onClick={() => setFenetre({ genre: 'modifier' })}>
@@ -263,6 +272,7 @@ export default function FicheTransaction() {
       <dl className="divide-y divide-bord">
         <Information nom="Prix de vente">{formaterPrix(transaction.prix_vente)}</Information>
         <Information nom="Honoraires">{resumeHonorairesTransaction(transaction)}</Information>
+        <Information nom="Encaissement">{resumeEncaissement(transaction)}</Information>
         <Information nom="Financement">
           {transaction.sans_pret
             ? 'Sans prêt'

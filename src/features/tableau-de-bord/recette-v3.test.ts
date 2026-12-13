@@ -108,6 +108,8 @@ const vide = {
   mandat_le: null,
   vendu: null,
   nombre: null,
+  encaisse: null,
+  encaissement_prevu_le: null,
 }
 const LIGNES_PILOTAGE = [
   // Projets de vente, créés aujourd'hui (le jour où le jeu est saisi).

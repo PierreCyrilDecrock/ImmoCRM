@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { lienIndicateur, listeIndicateur } from './dossiers-indicateur'
 import { AUJOURDHUI, dossier, JEU, MANDATS, OBJECTIF_2026, PROJETS } from './jeu-pilotage-essai'
 import {
+  encaisseSurLAnnee,
   calculerRevenu,
   delaisMesures,
   encaissementsAttendus,
@@ -203,5 +204,30 @@ describe('listes des indicateurs', () => {
   it('sans dossier, les listes sont vides', () => {
     const liste = listeIndicateur('portefeuille', PROJETS.slice(0, 0), '12m', AUJOURDHUI, null)
     expect(liste.groupes.every((g) => g.lignes.length === 0)).toBe(true)
+  })
+})
+
+describe('montant réellement encaissé (étape 4.4)', () => {
+  it('compte ce qui est reçu dans le chiffre d’affaires, et place la vente à son encaissement prévu', () => {
+    const recue = dossier('vente', {
+      id: 'r1',
+      etat: 'vendue',
+      honoraires: 10000,
+      part: 6000,
+      finLe: '2026-06-01',
+      encaisseLe: '2026-06-15',
+      encaisse: 5500,
+    })
+    expect(encaisseSurLAnnee([recue], AUJOURDHUI, null).total).toBe(5500)
+    expect(encaisseSurLAnnee([{ ...recue, encaisse: null }], AUJOURDHUI, null).total).toBe(6000)
+    const attendue = dossier('vente', {
+      id: 'r2',
+      etat: 'en_cours',
+      part: 4000,
+      prevuLe: '2027-01-05',
+      encaissementPrevuLe: '2027-02-10',
+    })
+    const [encaissement] = encaissementsAttendus([attendue], AUJOURDHUI, null)
+    expect(encaissement?.le).toBe('2027-02-10')
   })
 })

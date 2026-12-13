@@ -35,10 +35,15 @@ const LIBELLES: Record<Creation, { libelle: string; detail: string; icone: NomIc
     detail: 'Un acquéreur appelle ou écrit',
     icone: 'nouveaute',
   },
+  depense: {
+    libelle: 'Nouvelle dépense',
+    detail: 'Montant, catégorie, photo du ticket',
+    icone: 'euro',
+  },
 }
 
 /**
- * Menu du bouton « + » (et du bouton « Créer » sur ordinateur) : les cinq créations, et les
+ * Menu du bouton « + » (et du bouton « Créer » sur ordinateur) : les six créations, et les
  * fiches consultées récemment. Sur téléphone, il monte du bas de l'écran, sous le pouce ;
  * sur tablette, il s'ouvre près du « + », en bas à droite ; sur ordinateur, près de
  * « Créer », en bas de la colonne de gauche, et chaque création montre sa touche de clavier.

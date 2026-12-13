@@ -150,6 +150,14 @@ export default function FenetreModifierTransaction({
             erreur={erreurs.actePrevuLe}
           />
         )}
+        <ChampSaisie
+          libelle="Honoraires encaissés prévus le"
+          type="date"
+          value={saisie.encaissementPrevuLe}
+          onChange={(evenement) => changer('encaissementPrevuLe', evenement.target.value)}
+          erreur={erreurs.encaissementPrevuLe}
+          aide="Vide : le jour de l’acte. Sert au suivi des commissions et à la trésorerie à venir."
+        />
         <ChampTexteLong
           libelle="Notes"
           rows={3}

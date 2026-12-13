@@ -15,6 +15,7 @@ const LIBELLES: Record<CreationPage, string> = {
   tache: 'Nouvelle tâche',
   bien: 'Nouveau bien',
   demande: 'Nouvelle demande entrante',
+  depense: 'Nouvelle dépense',
   projetVendeur: 'Nouveau projet vendeur',
 }
 
