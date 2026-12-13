@@ -632,6 +632,22 @@ Toutes les fonctions s'exécutent avec les droits du compte connecté (règles d
 
 **Revue du vendredi** (`src/features/revue/revue.ts`, testé ; page `#/plus/revue`, `src/pages/Revue.tsx`). Cinq étapes, vingt minutes : chiffres (effort de la semaine face aux objectifs, note de la revue précédente), pipelines (dossier par dossier, ceux qui demandent un geste d'abord : rien de prévu, action en retard, sans échange depuis 15 jours ; « Prévoir une action » crée une tâche liée au contact et au projet), retards (gestes de la page Tâches, « Tout reporter à lundi »), hygiène, plan de prospection (texte, puis créneaux de la semaine suivante : chacun devient une tâche de catégorie « Prospection » avec heure et durée, donc un rendez-vous de l'agenda ; jours de la semaine suivante seulement, sans chevauchement). La revue en cours (étape, dossiers vus, plan, note, créneaux non bloqués) est gardée dans le navigateur (`localStorage`), pour la semaine en cours seulement. « Terminer la revue » enregistre la ligne `revues`, coche la tâche « Revue de la semaine » de la semaine (la suivante revient vendredi prochain), ou, s'il n'y en a pas et que la case est cochée, la crée pour vendredi prochain.
 
+### Zones de prospection
+
+Secteurs, quartiers et rues (étape 3.5, migration `0039_zones`). Aucun chargement en masse : une rue naît avec le premier bien saisi à son adresse ; aucune fiche de personne ne naît d'une adresse (précaution RGPD), les contacts viennent au premier échange réel.
+
+| Élément | Rôle |
+| --- | --- |
+| Table `zones` | `nom` (160 caractères), `type` (`secteur`, `quartier`, `rue`), `parent_id` (la zone qui la contient, même compte), `commune`, `notes` (5 000), `cle` (voie et commune sans accent ni abréviation, calculée par la base). Une rue n'existe qu'une fois par commune (index unique partiel). Règles d'accès habituelles |
+| Déclencheur `zones_verifier` | Calcule `cle` ; garde l'arbre cohérent : un secteur n'est dans aucune zone, un quartier dans un secteur, une rue dans un quartier ou un secteur. Une zone qui contient des zones ou des biens ne change pas de type et ne se retire pas (message en français) |
+| Colonnes `biens.zone_id`, `adresse_numero`, `adresse_suffixe` | La rue du bien et son numéro (« 3 bis » : 3 et `bis`), tenus par la base : l'application ne les envoie pas (`ValeursBien` les exclut) |
+| Déclencheur `biens_rattacher_rue` | À la création d'un bien, et quand son adresse ou sa ville change : découpe l'adresse (`decouper_adresse`), retrouve la rue (`rue_de_l_adresse`, par `cle_voie` et la commune ; sans ville, la rue du même nom dans n'importe quelle commune) ou la crée, et y rattache le bien. Les biens déjà saisis ont été rattachés par la migration |
+| Fonctions `decouper_adresse(p_adresse)`, `cle_voie(p_voie)` | « 12 bis, rue des Lilas » → 12, `bis`, « Rue des Lilas » ; « 3-5 place X » → 3 ; « av. St-Exupéry » et « Avenue Saint Exupery » ont la même clé (types de voie abrégés écrits en entier, st et ste en saint et sainte) |
+| Fonction `zones_synthese()` | Pour chaque zone active, sous-zones comprises : biens actifs (en tout et par statut), contacts liés comptés une fois (propriétaires, vendeurs d'un projet sur un bien de la zone, personnes d'un échange noté sur un bien), dernière action (échange le plus récent sur un bien ou avec un propriétaire), mandats, ventes (non annulées) |
+| Fonction `zone_rue_biens(p_zone)` | Les biens actifs d'une rue, avec numéro et dernier échange (sur le bien ou avec un propriétaire, notes comprises) |
+
+L'ordre des numéros (1, 3, 3 bis, 3 ter, 3 A, 4… ; sans numéro à la fin), l'arbre (secteurs, quartiers seuls, rues seules ; quartiers avant rues, puis par nom) et les compteurs en mots sont dans `src/features/zones/zones.ts` (testé). Pages : `#/plus/prospection`, `#/plus/prospection/zones` (arbre), `#/plus/prospection/zones/:id` (fiche d'une zone). La fiche d'un bien montre sa rue en lien.
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).

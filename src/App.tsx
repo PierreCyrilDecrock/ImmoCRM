@@ -48,6 +48,9 @@ import Objectifs from './pages/Objectifs'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
 import Pipelines from './pages/Pipelines'
 import Plus from './pages/Plus'
+import Prospection from './pages/Prospection'
+import Zones from './pages/Zones'
+import FicheZone from './pages/FicheZone'
 import Reglages from './pages/Reglages'
 import Automatisations from './pages/Automatisations'
 import ModelesMessages from './pages/ModelesMessages'
@@ -133,6 +136,9 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/plus/revue" element={<Revue />} />
       <Route path="/plus/revue/passees" element={<RevuesPassees />} />
       <Route path="/plus/objectifs" element={<Objectifs />} />
+      <Route path="/plus/prospection" element={<Prospection />} />
+      <Route path="/plus/prospection/zones" element={<Zones />} />
+      <Route path="/plus/prospection/zones/:id" element={<FicheZone />} />
       {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
       <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />
       <Route path="/plus/mandats/:id" element={<FicheMandat />} />

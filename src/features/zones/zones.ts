@@ -1,0 +1,497 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { GenreEtiquette } from '../../components/Etiquette'
+import { depuisQuand, ecartJours } from '../../lib/dates'
+import {
+  appeler,
+  archiver,
+  creer,
+  lister,
+  modifier,
+  type Ligne,
+  type Resultat,
+} from '../../lib/donnees'
+import { accorder } from '../../lib/nombres'
+import type { Json } from '../../lib/types-base'
+import { libelleTypeActivite } from '../activites/activites'
+import { STATUTS_BIEN } from '../biens/biens'
+
+/**
+ * Les zones de prospection (étape 3.5) : secteurs, quartiers et rues, rangés en arbre. Une
+ * rue naît toute seule avec le premier bien saisi à son adresse (la base s'en charge) ; les
+ * quartiers et les secteurs se créent à la main, pour regrouper les rues. Aucune fiche de
+ * personne ne naît d'une adresse : seulement des biens, les contacts venant au premier échange.
+ * Les règles sont ici, en fonctions pures testées ; les écrans sont dans `src/pages`
+ * (`Zones.tsx`, `FicheZone.tsx`).
+ */
+
+export type Zone = Ligne<'zones'>
+
+export type TypeZone = 'secteur' | 'quartier' | 'rue'
+
+export const TYPES_ZONE: readonly { valeur: TypeZone; libelle: string; pluriel: string }[] = [
+  { valeur: 'secteur', libelle: 'Secteur', pluriel: 'Secteurs' },
+  { valeur: 'quartier', libelle: 'Quartier', pluriel: 'Quartiers' },
+  { valeur: 'rue', libelle: 'Rue', pluriel: 'Rues' },
+]
+
+/** Rang d'un type dans l'arbre : le secteur en haut, la rue en bas. */
+const RANG_TYPE: Record<TypeZone, number> = { secteur: 0, quartier: 1, rue: 2 }
+
+export const LONGUEURS_MAX_ZONE = { nom: 160, commune: 80, notes: 5000 } as const
+
+export function estTypeZone(valeur: string): valeur is TypeZone {
+  return valeur === 'secteur' || valeur === 'quartier' || valeur === 'rue'
+}
+
+export function libelleTypeZone(type: string): string {
+  return TYPES_ZONE.find((t) => t.valeur === type)?.libelle ?? type
+}
+
+// ---------------------------------------------------------------------------
+// Synthèse d'une zone (fonction zones_synthese de la migration 0039)
+// ---------------------------------------------------------------------------
+
+export type SyntheseZone = {
+  biens: number
+  /** Nombre de biens par statut (repere, en_veille…). */
+  parStatut: Readonly<Record<string, number>>
+  contacts: number
+  derniereActionLe: string | null
+  derniereActionType: string | null
+  mandats: number
+  ventes: number
+}
+
+export const SYNTHESE_VIDE: SyntheseZone = {
+  biens: 0,
+  parStatut: {},
+  contacts: 0,
+  derniereActionLe: null,
+  derniereActionType: null,
+  mandats: 0,
+  ventes: 0,
+}
+
+/** Lit le décompte par statut renvoyé par la base ; ce qui n'est pas un nombre est ignoré. */
+export function lireParStatut(valeur: Json): Record<string, number> {
+  const parStatut: Record<string, number> = {}
+  if (valeur === null || typeof valeur !== 'object' || Array.isArray(valeur)) return parStatut
+  for (const [statut, nombre] of Object.entries(valeur)) {
+    if (typeof nombre === 'number' && Number.isFinite(nombre) && nombre > 0) {
+      parStatut[statut] = nombre
+    }
+  }
+  return parStatut
+}
+
+export type LigneSynthese = {
+  zone_id: string
+  biens: number
+  par_statut: Json
+  contacts: number
+  derniere_action_le: string | null
+  derniere_action_type: string | null
+  mandats: number
+  ventes: number
+}
+
+/** Range les lignes de la base par zone. */
+export function rangerSyntheses(lignes: readonly LigneSynthese[]): Map<string, SyntheseZone> {
+  const parZone = new Map<string, SyntheseZone>()
+  for (const ligne of lignes) {
+    parZone.set(ligne.zone_id, {
+      biens: ligne.biens,
+      parStatut: lireParStatut(ligne.par_statut),
+      contacts: ligne.contacts,
+      derniereActionLe: ligne.derniere_action_le,
+      derniereActionType: ligne.derniere_action_type,
+      mandats: ligne.mandats,
+      ventes: ligne.ventes,
+    })
+  }
+  return parZone
+}
+
+/** Le nom d'un statut accordé au nombre : « 4 repérés », « 2 en veille », « 1 vendu ». */
+const ACCORDS_STATUT: Record<string, [string, string]> = {
+  repere: ['repéré', 'repérés'],
+  en_veille: ['en veille', 'en veille'],
+  en_estimation: ['en estimation', 'en estimation'],
+  en_mandat: ['en mandat', 'en mandat'],
+  sous_offre: ['sous offre', 'sous offre'],
+  vendu: ['vendu', 'vendus'],
+  retire: ['retiré', 'retirés'],
+}
+
+export type CompteStatut = { statut: string; texte: string; genre: GenreEtiquette }
+
+/**
+ * Les biens d'une zone par statut, dans l'ordre des statuts (repéré d'abord, vendu et retiré
+ * à la fin), seulement ceux qui comptent au moins un bien. Un statut inconnu vient en dernier.
+ */
+export function comptesStatuts(parStatut: Readonly<Record<string, number>>): CompteStatut[] {
+  const connus = STATUTS_BIEN.map((s) => s.valeur as string)
+  const statuts = Object.keys(parStatut)
+    .filter((statut) => (parStatut[statut] ?? 0) > 0)
+    .sort((a, b) => {
+      const ra = connus.indexOf(a)
+      const rb = connus.indexOf(b)
+      return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb) || a.localeCompare(b)
+    })
+  return statuts.map((statut) => {
+    const nombre = parStatut[statut] ?? 0
+    const accord = ACCORDS_STATUT[statut] ?? [
+      statut.replaceAll('_', ' '),
+      statut.replaceAll('_', ' '),
+    ]
+    return {
+      statut,
+      texte: accorder(nombre, accord[0], accord[1]),
+      genre: STATUTS_BIEN.find((s) => s.valeur === statut)?.genre ?? 'neutre',
+    }
+  })
+}
+
+/** Les compteurs d'une zone en une ligne : « 7 biens · 5 contacts · 1 mandat · 0 vente ». */
+export function resumeCompteurs(synthese: SyntheseZone): string {
+  if (synthese.biens === 0 && synthese.contacts === 0) return 'Aucun bien connu'
+  return [
+    accorder(synthese.biens, 'bien'),
+    accorder(synthese.contacts, 'contact'),
+    accorder(synthese.mandats, 'mandat'),
+    accorder(synthese.ventes, 'vente'),
+  ].join(' · ')
+}
+
+/** « Appel, il y a 3 jours » ; `null` si rien n'a été noté dans la zone. */
+export function phraseDerniereAction(synthese: SyntheseZone, aujourdhui: string): string | null {
+  if (synthese.derniereActionLe === null) return null
+  const quand = depuisQuand(ecartJours(synthese.derniereActionLe, aujourdhui))
+  const type = synthese.derniereActionType
+  return type === null ? quand : `${libelleTypeActivite(type)}, ${quand}`
+}
+
+// ---------------------------------------------------------------------------
+// Arbre
+// ---------------------------------------------------------------------------
+
+export type NoeudZone = { zone: Zone; synthese: SyntheseZone; enfants: NoeudZone[] }
+
+function rangType(type: string): number {
+  return estTypeZone(type) ? RANG_TYPE[type] : 3
+}
+
+/** Ordre de deux zones sœurs : le type d'abord (quartiers avant rues), puis le nom. */
+export function comparerZones(a: Zone, b: Zone): number {
+  return (
+    rangType(a.type) - rangType(b.type) ||
+    a.nom.localeCompare(b.nom, 'fr', { numeric: true, sensitivity: 'base' }) ||
+    a.commune.localeCompare(b.commune, 'fr') ||
+    a.id.localeCompare(b.id)
+  )
+}
+
+/**
+ * Range les zones actives en arbre : les secteurs, puis les quartiers sans secteur, puis les
+ * rues qui ne sont dans aucune zone. Une zone dont la zone parente n'est pas dans la liste
+ * (retirée) remonte au premier niveau. Chaque zone reçoit sa synthèse (vide si la base n'en
+ * a pas donné).
+ */
+export function construireArbre(
+  zones: readonly Zone[],
+  syntheses: ReadonlyMap<string, SyntheseZone>,
+): NoeudZone[] {
+  const actives = zones.filter((zone) => zone.archived_at === null)
+  const noeuds = new Map<string, NoeudZone>()
+  for (const zone of actives) {
+    noeuds.set(zone.id, { zone, synthese: syntheses.get(zone.id) ?? SYNTHESE_VIDE, enfants: [] })
+  }
+  const racines: NoeudZone[] = []
+  for (const zone of [...actives].sort(comparerZones)) {
+    const noeud = noeuds.get(zone.id)
+    if (noeud === undefined) continue
+    const parent = zone.parent_id === null ? undefined : noeuds.get(zone.parent_id)
+    if (parent === undefined || parent === noeud) racines.push(noeud)
+    else parent.enfants.push(noeud)
+  }
+  return racines
+}
+
+/** Toutes les zones d'un arbre, en profondeur (pour compter ou chercher). */
+export function aplatirArbre(noeuds: readonly NoeudZone[]): NoeudZone[] {
+  return noeuds.flatMap((noeud) => [noeud, ...aplatirArbre(noeud.enfants)])
+}
+
+/** Garde les branches dont une zone contient le texte cherché (nom ou commune). */
+export function filtrerArbre(noeuds: readonly NoeudZone[], texte: string): NoeudZone[] {
+  const cherche = normaliser(texte)
+  if (cherche === '') return [...noeuds]
+  const garder = (noeud: NoeudZone): NoeudZone | null => {
+    if (normaliser(`${noeud.zone.nom} ${noeud.zone.commune}`).includes(cherche)) return noeud
+    const enfants = noeud.enfants.map(garder).filter((n): n is NoeudZone => n !== null)
+    return enfants.length === 0 ? null : { ...noeud, enfants }
+  }
+  return noeuds.map(garder).filter((n): n is NoeudZone => n !== null)
+}
+
+function normaliser(texte: string): string {
+  return texte
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[-'’.,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Le nom d'une zone précédé de son type, sauf s'il le dit déjà : « Secteur Centre », mais
+ * « Quartier de la Gare » et non « Quartier Quartier de la Gare ».
+ */
+export function nomAvecType(zone: Pick<Zone, 'nom' | 'type'>): string {
+  const type = libelleTypeZone(zone.type)
+  return normaliser(zone.nom).startsWith(normaliser(type)) ? zone.nom : `${type} ${zone.nom}`
+}
+
+/** Les zones qui contiennent une zone, de la plus haute à sa parente directe. */
+export function ancetresZone(zone: Zone, zones: readonly Zone[]): Zone[] {
+  const parId = new Map(zones.map((z) => [z.id, z]))
+  const chemin: Zone[] = []
+  const vues = new Set<string>([zone.id])
+  let courant = zone.parent_id === null ? undefined : parId.get(zone.parent_id)
+  while (courant !== undefined && !vues.has(courant.id)) {
+    chemin.unshift(courant)
+    vues.add(courant.id)
+    courant = courant.parent_id === null ? undefined : parId.get(courant.parent_id)
+  }
+  return chemin
+}
+
+/** Les sous-zones directes d'une zone, dans l'ordre de l'arbre. */
+export function enfantsZone(zoneId: string, zones: readonly Zone[]): Zone[] {
+  return zones.filter((z) => z.parent_id === zoneId && z.archived_at === null).sort(comparerZones)
+}
+
+/**
+ * Les zones où une zone de ce type peut se ranger : aucune pour un secteur, les secteurs pour
+ * un quartier, les quartiers et les secteurs pour une rue. Chacune avec son libellé
+ * (« Quartier Gare, dans Secteur Nord »), les secteurs d'abord.
+ */
+export function parentsPossibles(
+  type: TypeZone,
+  zones: readonly Zone[],
+): { valeur: string; libelle: string }[] {
+  const types: readonly string[] =
+    type === 'secteur' ? [] : type === 'quartier' ? ['secteur'] : ['secteur', 'quartier']
+  return zones
+    .filter((z) => z.archived_at === null && types.includes(z.type))
+    .sort(comparerZones)
+    .map((z) => {
+      const parent = z.parent_id === null ? undefined : zones.find((p) => p.id === z.parent_id)
+      const nom = nomAvecType(z)
+      return { valeur: z.id, libelle: parent === undefined ? nom : `${nom}, dans ${parent.nom}` }
+    })
+}
+
+/**
+ * Les zones que l'on peut regrouper dans une zone : les rues (et, pour un secteur, les
+ * quartiers) qui ne sont pas déjà dedans directement. Celles qui ne sont dans aucune zone
+ * d'abord, puis par nom ; chacune dit où elle est aujourd'hui.
+ */
+export function zonesARegrouper(
+  cible: Zone,
+  zones: readonly Zone[],
+): { zone: Zone; actuelle: string | null }[] {
+  const types: readonly string[] =
+    cible.type === 'secteur' ? ['quartier', 'rue'] : cible.type === 'quartier' ? ['rue'] : []
+  return zones
+    .filter(
+      (z) =>
+        z.archived_at === null &&
+        types.includes(z.type) &&
+        z.parent_id !== cible.id &&
+        z.id !== cible.id,
+    )
+    .map((zone) => {
+      const parent =
+        zone.parent_id === null ? undefined : zones.find((p) => p.id === zone.parent_id)
+      return { zone, actuelle: parent === undefined ? null : parent.nom }
+    })
+    .sort(
+      (a, b) =>
+        Number(a.actuelle !== null) - Number(b.actuelle !== null) || comparerZones(a.zone, b.zone),
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Les biens d'une rue (fonction zone_rue_biens de la migration 0039)
+// ---------------------------------------------------------------------------
+
+export type BienRue = {
+  bien_id: string
+  adresse: string
+  complement: string
+  etage: number | null
+  ville: string
+  type: string
+  statut: string
+  adresse_numero: number | null
+  adresse_suffixe: string
+  dernier_echange_le: string | null
+  dernier_echange_type: string | null
+  dernier_echange_texte: string | null
+}
+
+const RANG_SUFFIXE: Record<string, number> = { '': 0, bis: 1, ter: 2, quater: 3, quinquies: 4 }
+
+/** Rang d'un suffixe : sans suffixe, puis bis, ter, quater, quinquies, puis les lettres. */
+export function rangSuffixe(suffixe: string): number {
+  const propre = suffixe.trim().toLowerCase()
+  const rang = RANG_SUFFIXE[propre]
+  if (rang !== undefined) return rang
+  return /^[a-z]$/.test(propre) ? 10 + propre.charCodeAt(0) - 97 : 50
+}
+
+/**
+ * Les biens d'une rue dans l'ordre des numéros : 1, 3, 3 bis, 3 ter, 4, 12… ; au même numéro,
+ * par complément puis par étage ; les biens sans numéro à la fin.
+ */
+export function ordonnerBiensRue<B extends BienRue>(biens: readonly B[]): B[] {
+  return [...biens].sort(
+    (a, b) =>
+      (a.adresse_numero ?? Number.MAX_SAFE_INTEGER) -
+        (b.adresse_numero ?? Number.MAX_SAFE_INTEGER) ||
+      rangSuffixe(a.adresse_suffixe) - rangSuffixe(b.adresse_suffixe) ||
+      a.complement.localeCompare(b.complement, 'fr', { numeric: true }) ||
+      (a.etage ?? -99) - (b.etage ?? -99) ||
+      a.adresse.localeCompare(b.adresse, 'fr', { numeric: true }) ||
+      a.bien_id.localeCompare(b.bien_id),
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Saisie d'une zone
+// ---------------------------------------------------------------------------
+
+export type BrouillonZone = {
+  nom: string
+  type: TypeZone
+  parent_id: string
+  commune: string
+  notes: string
+}
+
+export type ValeursZone = {
+  nom: string
+  type: TypeZone
+  parent_id: string | null
+  commune: string
+  notes: string
+}
+
+export type ErreursZone = Partial<Record<'nom' | 'commune' | 'notes', string>>
+
+export function brouillonZoneVide(type: TypeZone = 'quartier'): BrouillonZone {
+  return { nom: '', type, parent_id: '', commune: '', notes: '' }
+}
+
+export function brouillonZoneDepuis(zone: Zone): BrouillonZone {
+  return {
+    nom: zone.nom,
+    type: estTypeZone(zone.type) ? zone.type : 'rue',
+    parent_id: zone.parent_id ?? '',
+    commune: zone.commune,
+    notes: zone.notes,
+  }
+}
+
+/** Vérifie la saisie : un nom, des longueurs raisonnables ; un secteur n'a pas de parent. */
+export function validerZone(
+  brouillon: BrouillonZone,
+): { ok: true; valeurs: ValeursZone } | { ok: false; erreurs: ErreursZone } {
+  const erreurs: ErreursZone = {}
+  const nom = brouillon.nom.trim().replace(/\s+/g, ' ')
+  const commune = brouillon.commune.trim().replace(/\s+/g, ' ')
+  const notes = brouillon.notes.trim()
+  if (nom === '') erreurs.nom = 'Donnez un nom à la zone.'
+  else if (nom.length > LONGUEURS_MAX_ZONE.nom)
+    erreurs.nom = `${LONGUEURS_MAX_ZONE.nom} caractères au plus.`
+  if (commune.length > LONGUEURS_MAX_ZONE.commune)
+    erreurs.commune = `${LONGUEURS_MAX_ZONE.commune} caractères au plus.`
+  if (notes.length > LONGUEURS_MAX_ZONE.notes)
+    erreurs.notes = `${LONGUEURS_MAX_ZONE.notes} caractères au plus.`
+  if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }
+  return {
+    ok: true,
+    valeurs: {
+      nom,
+      type: brouillon.type,
+      parent_id:
+        brouillon.type === 'secteur' || brouillon.parent_id === '' ? null : brouillon.parent_id,
+      commune,
+      notes,
+    },
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lecture et écriture
+// ---------------------------------------------------------------------------
+
+/** Au plus autant de zones lues d'un coup : une ville entière tient largement dedans. */
+export const ZONES_MAX = 5000
+
+export function lireZones(client: SupabaseClient): Promise<Resultat<Zone[]>> {
+  return lister(client, 'zones', { tri: { colonne: 'nom', croissant: true }, limite: ZONES_MAX })
+}
+
+export async function lireSyntheses(
+  client: SupabaseClient,
+): Promise<Resultat<Map<string, SyntheseZone>>> {
+  const resultat = await appeler(client, 'zones_synthese')
+  if (!resultat.ok) return resultat
+  return { ok: true, donnees: rangerSyntheses(resultat.donnees) }
+}
+
+export async function lireBiensRue(
+  client: SupabaseClient,
+  zoneId: string,
+): Promise<Resultat<BienRue[]>> {
+  const resultat = await appeler(client, 'zone_rue_biens', { p_zone: zoneId })
+  if (!resultat.ok) return resultat
+  return { ok: true, donnees: ordonnerBiensRue(resultat.donnees) }
+}
+
+export function creerZone(client: SupabaseClient, valeurs: ValeursZone): Promise<Resultat<Zone>> {
+  return creer(client, 'zones', valeurs)
+}
+
+export function modifierZone(
+  client: SupabaseClient,
+  id: string,
+  valeurs: Partial<ValeursZone>,
+): Promise<Resultat<Zone>> {
+  return modifier(client, 'zones', id, valeurs)
+}
+
+export function retirerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {
+  return archiver(client, 'zones', id)
+}
+
+/**
+ * Range plusieurs zones dans une zone (ou les en sort, avec `null`), l'une après l'autre.
+ * S'arrête à la première erreur ; le nombre de zones déjà rangées est rendu avec elle.
+ */
+export async function rangerZones(
+  client: SupabaseClient,
+  ids: readonly string[],
+  parentId: string | null,
+): Promise<{ ranges: number; erreur: string | null }> {
+  let ranges = 0
+  for (const id of ids) {
+    const resultat = await modifier(client, 'zones', id, { parent_id: parentId })
+    if (!resultat.ok) return { ranges, erreur: resultat.erreur.message }
+    ranges += 1
+  }
+  return { ranges, erreur: null }
+}

@@ -47,6 +47,9 @@ export function bienEssai(valeurs: Partial<Bien> = {}): Bien {
     constructible: null,
     viabilise: null,
     recherche: '',
+    zone_id: null,
+    adresse_numero: 12,
+    adresse_suffixe: '',
     ...valeurs,
   }
 }

@@ -221,6 +221,8 @@ export type Database = {
       biens: {
         Row: {
           adresse: string
+          adresse_numero: number | null
+          adresse_suffixe: string
           annee_construction: number | null
           archived_at: string | null
           categorie: string | null
@@ -264,10 +266,13 @@ export type Database = {
           viager_occupation: string | null
           viager_rente: number | null
           ville: string
+          zone_id: string | null
         }
         ComputedFields: never
         Insert: {
           adresse: string
+          adresse_numero?: number | null
+          adresse_suffixe?: string
           annee_construction?: number | null
           archived_at?: string | null
           categorie?: string | null
@@ -311,9 +316,12 @@ export type Database = {
           viager_occupation?: string | null
           viager_rente?: number | null
           ville?: string
+          zone_id?: string | null
         }
         Update: {
           adresse?: string
+          adresse_numero?: number | null
+          adresse_suffixe?: string
           annee_construction?: number | null
           archived_at?: string | null
           categorie?: string | null
@@ -357,8 +365,17 @@ export type Database = {
           viager_occupation?: string | null
           viager_rente?: number | null
           ville?: string
+          zone_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'biens_zone_fk'
+            columns: ['user_id', 'zone_id']
+            isOneToOne: false
+            referencedRelation: 'zones'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
       }
       biens_photos: {
         Row: {
@@ -1963,6 +1980,57 @@ export type Database = {
           },
         ]
       }
+      zones: {
+        Row: {
+          archived_at: string | null
+          cle: string
+          commune: string
+          created_at: string
+          id: string
+          nom: string
+          notes: string
+          parent_id: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          cle?: string
+          commune?: string
+          created_at?: string
+          id?: string
+          nom: string
+          notes?: string
+          parent_id?: string | null
+          type: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          cle?: string
+          commune?: string
+          created_at?: string
+          id?: string
+          nom?: string
+          notes?: string
+          parent_id?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'zones_parent_fk'
+            columns: ['user_id', 'parent_id']
+            isOneToOne: false
+            referencedRelation: 'zones'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2129,6 +2197,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      cle_voie: { Args: { p_voie: string }; Returns: string }
       cloturer_tache: {
         Args: {
           p_etat: string
@@ -2209,6 +2278,24 @@ export type Database = {
         }
         Returns: undefined
       }
+      decouper_adresse: {
+        Args: { p_adresse: string }
+        Returns: {
+          numero: number
+          suffixe: string
+          voie: string
+        }[]
+      }
+      demandes_entrantes_delais: {
+        Args: { p_debut: string; p_fin: string }
+        Returns: {
+          contact_id: string
+          personne: string
+          projet_acquereur_id: string
+          recue_le: string
+          repondu_le: string
+        }[]
+      }
       dernieres_activites: {
         Args: { p_contacts: string[] }
         Returns: {
@@ -2238,16 +2325,6 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
-      }
-      demandes_entrantes_delais: {
-        Args: { p_debut: string; p_fin: string }
-        Returns: {
-          contact_id: string
-          personne: string
-          projet_acquereur_id: string
-          recue_le: string
-          repondu_le: string
-        }[]
       }
       dimanche_de_paques: { Args: { p_annee: number }; Returns: string }
       doublons_contact: {
@@ -2716,6 +2793,19 @@ export type Database = {
           total: number
         }[]
       }
+      recommandations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contact_id: string
+          mandats: number
+          personne: string
+          prescripteur: string
+          prescripteur_id: string
+          recommande_le: string
+          remercie: boolean
+          ventes: number
+        }[]
+      }
       regenerer_jeton_agenda: {
         Args: { p_adresse_site: string }
         Returns: {
@@ -2734,19 +2824,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      recommandations: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          contact_id: string
-          mandats: number
-          personne: string
-          prescripteur: string
-          prescripteur_id: string
-          recommande_le: string
-          remercie: boolean
-          ventes: number
-        }[]
       }
       regle_automatisation_connue: {
         Args: { p_regle: string }
@@ -2774,6 +2851,24 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      revue_dossiers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contact_id: string
+          derniere_activite: string
+          etape: string
+          etape_le: string
+          genre: string
+          id: string
+          personne: string
+          prochaine_action: string
+          titre: string
+        }[]
+      }
+      rue_de_l_adresse: {
+        Args: { p_user: string; p_ville: string; p_voie: string }
+        Returns: string
       }
       signer_mandat: {
         Args: {
@@ -2825,20 +2920,6 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
-      }
-      revue_dossiers: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          contact_id: string
-          derniere_activite: string
-          etape: string
-          etape_le: string
-          genre: string
-          id: string
-          personne: string
-          prochaine_action: string
-          titre: string
-        }[]
       }
       sortir_projet_acquereur: {
         Args: {
@@ -2976,6 +3057,36 @@ export type Database = {
         }[]
       }
       vider_donnees_test: { Args: Record<PropertyKey, never>; Returns: number }
+      zone_rue_biens: {
+        Args: { p_zone: string }
+        Returns: {
+          adresse: string
+          adresse_numero: number
+          adresse_suffixe: string
+          bien_id: string
+          complement: string
+          dernier_echange_le: string
+          dernier_echange_texte: string
+          dernier_echange_type: string
+          etage: number
+          statut: string
+          type: string
+          ville: string
+        }[]
+      }
+      zones_synthese: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          biens: number
+          contacts: number
+          derniere_action_le: string
+          derniere_action_type: string
+          mandats: number
+          par_statut: Json
+          ventes: number
+          zone_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
