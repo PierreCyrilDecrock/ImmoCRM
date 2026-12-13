@@ -50,6 +50,7 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   campagnes: { archivable: true },
   checklists_modeles: { archivable: true },
   contacts: { archivable: true },
+  depenses: { archivable: true },
   mandats: { archivable: true },
   mandats_avenants: { archivable: true },
   mandats_checklist: { archivable: true },
@@ -66,6 +67,7 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   transactions: { archivable: true },
   transactions_echeances: { archivable: true },
   transactions_pieces: { archivable: true },
+  trajets: { archivable: true },
   zones: { archivable: true },
 }
 

@@ -257,6 +257,19 @@ const TRACES = {
       <path d="M7 16v-4M12 16V6M17 16v-7" />
     </>
   ),
+  euro: (
+    <>
+      <path d="M17.5 6.5A7 7 0 1 0 17.5 17.5" />
+      <path d="M4.5 10.5h9M4.5 13.5h9" />
+    </>
+  ),
+  trajet: (
+    <>
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="6" r="2" />
+      <path d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type NomIcone = keyof typeof TRACES

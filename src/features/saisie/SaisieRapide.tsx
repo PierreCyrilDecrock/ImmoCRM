@@ -5,6 +5,7 @@ import { useRecherchePage } from '../../components/recherche-page'
 import Icone from '../../components/Icone'
 import { dateDuJour } from '../../lib/dates'
 import DemandeEntrante from '../acquereurs/DemandeEntrante'
+import FenetreDepense from '../finances/FenetreDepense'
 import NouveauBien from '../biens/NouveauBien'
 import NouveauProjetVendeur from '../projets/NouveauProjetVendeur'
 import FormulaireTache from '../taches/FormulaireTache'
@@ -170,6 +171,9 @@ export default function SaisieRapide({ rafraichir }: Props) {
       )}
       {quoi === 'bien' && <NouveauBien onFermer={fermer} onAutreChose={autreChose} />}
       {quoi === 'demande' && <DemandeEntrante onFermer={fermer} onAutreChose={autreChose} />}
+      {quoi === 'depense' && (
+        <FenetreDepense onFermer={fermer} onFait={rafraichir} onAutreChose={autreChose} />
+      )}
       {quoi === 'projetVendeur' && (
         <NouveauProjetVendeur onFermer={fermer} onAutreChose={autreChose} />
       )}

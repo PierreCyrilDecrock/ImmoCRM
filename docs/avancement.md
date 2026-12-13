@@ -18,7 +18,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Version 2 — Les dossiers | 11 sur 11 | livrée (version 2.0.0, 11/12/2026) |
 | Interface — corrections de design n° 3 | 7 sur 7 | terminée (vérifiée à l'étape G.7, 11/12/2026) |
 | Version 3 — Le pilotage | 8 sur 8 | livrée (version 3.0.0, 13/12/2026) |
-| Version 4 — Le confort | 0 sur 7 (4.1, 4.2 et 4.3 annulées) | à faire |
+| Version 4 — Le confort | 1 sur 7 (4.1, 4.2 et 4.3 annulées) | en cours |
 
 ## Phase 0 — Fondations
 
@@ -158,7 +158,7 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 | 4.1 | Notes vocales transcrites | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : rien n'est construit. On dicte toujours avec le micro du clavier du téléphone. |
 | 4.2 | Résumé d'une fiche avant un appel | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : une première version (pull request n° 88) a été retirée sans fusion, et sa table supprimée du projet de test. Rien n'a été appliqué sur le projet réel. |
 | 4.3 | Envois groupés ciblés | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : rien n'est construit. |
-| 4.4 | Commissions et frais | à faire | | |
+| 4.4 | Commissions et frais | terminée | 13/12/2026 | Migration `0043_commissions_frais` appliquée sur le projet de test (encaissement prévu et montant réellement reçu sur chaque vente ; tables `depenses` et `trajets` ; espace privé `justificatifs` ; `pilotage_dossiers` recréée) : sécurité lecture et écriture OK sur les 32 tables et les 2 espaces, aucune alerte nouvelle. Page Plus → Commissions et frais (synthèse encaissé moins frais par mois et sur l'année, commissions prévu / encaissé / écart, frais, trajets, export tableur CSV), « + » → Nouvelle dépense avec photo du ticket compressée, montant encaissé dans « Honoraires encaissés » (alimente le tableau de bord). Mention « une aide, pas une comptabilité ». Parcouru au navigateur (faux serveur, données fictives) : dépense avec photo en 5 gestes, export relu. Projet réel : migration à appliquer après votre accord. |
 | 4.5 | Obligations personnelles | à faire | | |
 | 4.6 | Rappels et hygiène des données | à faire | | |
 | 4.7 | Recette finale et migration d'hébergement | à faire | | |

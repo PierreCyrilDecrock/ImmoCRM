@@ -18,6 +18,7 @@ import type {
   Transaction,
   ValeursAcceptation,
   ValeursAnnulation,
+  ValeursEncaissement,
   ValeursOffre,
   ValeursPassage,
   ValeursReponse,
@@ -452,13 +453,17 @@ export function changerEtapeTransaction(
   return modifier(client, 'transactions', id, valeurs)
 }
 
-/** Les honoraires sont encaissés : la transaction est vendue. */
+/**
+ * Les honoraires sont encaissés, avec leur date et le montant réellement reçu : la
+ * transaction est vendue. Sert aussi à corriger un encaissement déjà noté (l'état ne change
+ * pas : il reste « vendue »).
+ */
 export function encaisserHonoraires(
   client: SupabaseClient,
   id: string,
-  le: string,
+  valeurs: ValeursEncaissement,
 ): Promise<Resultat<Transaction>> {
-  return modifier(client, 'transactions', id, { etat: 'vendue', honoraires_encaisses_le: le })
+  return modifier(client, 'transactions', id, valeurs)
 }
 
 /** Annule la vente : le bien revient en mandat et le projet acquéreur rouvre (par la base). */

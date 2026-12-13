@@ -4,6 +4,7 @@ import {
   attentePassage,
   blocagePassage,
   brouillonTransaction,
+  brouillonEncaissement,
   erreurEncaissement,
   finRetractationAcquereur,
   grouperParEtapeTransaction,
@@ -16,7 +17,9 @@ import {
   phraseIssue,
   preparerAcceptation,
   preparerAnnulation,
+  preparerEncaissement,
   preparerModification,
+  resumeEncaissement,
   preparerOffre,
   preparerPassage,
   preparerReponse,
@@ -517,6 +520,69 @@ describe('issue de la transaction', () => {
     expect(erreurEncaissement({ acte_le: '2026-12-09' }, AUJOURDHUI, AUJOURDHUI)).toBeNull()
   })
 
+  it('propose la part du mandataire comme montant encaissé, et la relit', () => {
+    const vente = transaction({ acte_le: '2026-12-09' })
+    const brouillon = brouillonEncaissement(vente, AUJOURDHUI)
+    expect(brouillon).toEqual({ le: AUJOURDHUI, montant: '7000' })
+    expect(preparerEncaissement(vente, { ...brouillon, montant: '6 800 €' }, AUJOURDHUI)).toEqual({
+      ok: true,
+      valeurs: { etat: 'vendue', honoraires_encaisses_le: AUJOURDHUI, honoraires_encaisses: 6800 },
+    })
+    expect(
+      brouillonEncaissement(
+        transaction({ honoraires_part: null, honoraires_encaisses: 11500 }),
+        AUJOURDHUI,
+      ).montant,
+    ).toBe('11500')
+    expect(brouillonEncaissement(transaction({ honoraires_part: null }), AUJOURDHUI).montant).toBe(
+      '12000',
+    )
+  })
+
+  it('refuse un encaissement sans montant ou avant l’acte', () => {
+    const refus = preparerEncaissement(
+      { acte_le: '2026-12-09' },
+      { le: '2026-12-08', montant: '' },
+      AUJOURDHUI,
+    )
+    expect(refus.ok).toBe(false)
+    if (!refus.ok) expect(Object.keys(refus.erreurs).sort()).toEqual(['le', 'montant'])
+  })
+
+  it('résume l’encaissement : prévu, puis reçu avec son écart', () => {
+    expect(resumeEncaissement(transaction({ acte_prevu_le: '2027-02-01' }))).toBe(
+      'Prévu le 1 février 2027',
+    )
+    expect(
+      resumeEncaissement(
+        transaction({
+          acte_prevu_le: '2027-02-01',
+          honoraires_encaissement_prevu_le: '2027-02-10',
+        }),
+      ),
+    ).toBe('Prévu le 10 février 2027')
+    const vendue = transaction({
+      etat: 'vendue',
+      acte_le: '2026-12-01',
+      honoraires_encaisses_le: '2026-12-09',
+    })
+    expect(resumeEncaissement(vendue)).toBe('7\u202f000 € encaissés le 9 décembre 2026')
+    expect(resumeEncaissement({ ...vendue, honoraires_encaisses: 6500 })).toBe(
+      '6\u202f500 € encaissés le 9 décembre 2026 (prévu 7\u202f000 €, écart −500 €)',
+    )
+  })
+
+  it('refuse un encaissement prévu avant l’acte prévu', () => {
+    const brouillon = brouillonTransaction(transaction({ acte_prevu_le: '2027-02-01' }), {
+      vendeur: null,
+      acquereur: null,
+    })
+    const refus = preparerModification({ ...brouillon, encaissementPrevuLe: '2027-01-15' })
+    expect(refus.ok).toBe(false)
+    const accord = preparerModification({ ...brouillon, encaissementPrevuLe: '2027-02-15' })
+    expect(accord.ok && accord.valeurs.honoraires_encaissement_prevu_le).toBe('2027-02-15')
+  })
+
   it('s’annule avec un motif, avant l’acte', () => {
     const t = transaction({ etape: 'financement', compromis_le: '2026-11-01' })
     expect(
@@ -628,6 +694,7 @@ describe('preparerModification', () => {
         compromis_prevu_le: null,
         pret_limite_le: null,
         acte_prevu_le: '2027-02-01',
+        honoraires_encaissement_prevu_le: null,
         notes: '',
       },
     })

@@ -50,6 +50,10 @@ export type Dossier = {
   vendu: boolean
   /** Visites : nombre de visites ce jour-là. */
   nombre: number
+  /** Vente : montant réellement encaissé par le mandataire (vide : non saisi). */
+  encaisse: number | null
+  /** Vente : jour prévu pour l'encaissement des honoraires (vide : celui de l'acte). */
+  encaissementPrevuLe: string | null
 }
 
 const GENRES: readonly GenreDossier[] = ['projet_vendeur', 'mandat', 'vente', 'offre', 'visites']
@@ -81,6 +85,8 @@ type LigneTypee = {
   mandat_le: string
   vendu: boolean
   nombre: number
+  encaisse: number
+  encaissement_prevu_le: string
 }
 
 /** Met une ligne de la base en forme ; `null` si elle est illisible (genre inconnu, sans date). */
@@ -107,6 +113,8 @@ export function lireDossier(ligne: LigneBrute): Dossier | null {
     mandatLe: ligne.mandat_le,
     vendu: ligne.vendu === true,
     nombre: ligne.nombre ?? 0,
+    encaisse: ligne.encaisse,
+    encaissementPrevuLe: ligne.encaissement_prevu_le,
   }
 }
 
@@ -229,4 +237,14 @@ export function titreDossier(dossier: Pick<Dossier, 'titre'>): string {
 /** Le montant qui revient au mandataire sur une vente : sa part, sinon les honoraires. */
 export function montantVente(vente: Pick<Dossier, 'part' | 'honoraires'>): number | null {
   return vente.part ?? vente.honoraires
+}
+
+/**
+ * Le montant encaissé sur une vente dont l'encaissement est noté : le montant réellement
+ * encaissé quand il est saisi (étape 4.4), sinon le montant prévu (`montantVente`).
+ */
+export function montantEncaisse(
+  vente: Pick<Dossier, 'part' | 'honoraires' | 'encaisse'>,
+): number | null {
+  return vente.encaisse ?? montantVente(vente)
 }

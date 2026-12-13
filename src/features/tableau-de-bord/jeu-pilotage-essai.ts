@@ -33,6 +33,8 @@ export function dossier(genre: Dossier['genre'], valeurs: Partial<Dossier>): Dos
     mandatLe: null,
     vendu: false,
     nombre: 0,
+    encaisse: null,
+    encaissementPrevuLe: null,
     ...valeurs,
   }
 }

@@ -30,6 +30,7 @@ describe('raccourciDe', () => {
     expect(raccourciDe(appui('t'))).toEqual({ genre: 'creer', creation: 'tache' })
     expect(raccourciDe(appui('b'))).toEqual({ genre: 'creer', creation: 'bien' })
     expect(raccourciDe(appui('D'))).toEqual({ genre: 'creer', creation: 'demande' })
+    expect(raccourciDe(appui('F'))).toEqual({ genre: 'creer', creation: 'depense' })
   })
 
   it('laisse les touches écrire dans un champ', () => {

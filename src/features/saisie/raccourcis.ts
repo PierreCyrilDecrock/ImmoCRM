@@ -3,11 +3,11 @@
  * sans Ctrl ni Alt, quand on n'est pas en train d'écrire dans un champ :
  *   - « / » (ou Ctrl+K, ⌘K sur Mac) : aller au champ de recherche ;
  *   - « N » : ouvrir le menu de création ;
- *   - « C », « A », « T », « B », « D » : créer directement un contact, une activité
- *     (compte rendu), une tâche, un bien, une demande entrante.
+ *   - « C », « A », « T », « B », « D », « F » : créer directement un contact, une activité
+ *     (compte rendu), une tâche, un bien, une demande entrante, une dépense (frais).
  */
 
-export type Creation = 'contact' | 'activite' | 'tache' | 'bien' | 'demande'
+export type Creation = 'contact' | 'activite' | 'tache' | 'bien' | 'demande' | 'depense'
 
 export type Raccourci =
   { genre: 'recherche' } | { genre: 'menu' } | { genre: 'creer'; creation: Creation }
@@ -19,6 +19,7 @@ export const CREATIONS: readonly { creation: Creation; touche: string }[] = [
   { creation: 'tache', touche: 'T' },
   { creation: 'bien', touche: 'B' },
   { creation: 'demande', touche: 'D' },
+  { creation: 'depense', touche: 'F' },
 ]
 
 /** Ce qu'on lit d'un appui de touche (un `KeyboardEvent` du navigateur convient). */

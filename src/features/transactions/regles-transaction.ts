@@ -445,6 +445,41 @@ export function resumeHonorairesTransaction(
 }
 
 /**
+ * L'encaissement des honoraires en une ligne : « 7 000 € encaissés le 12/12/2026 (prévu
+ * 7 500 €, écart −500 €) », ou « Prévu le 15/02/2027 » tant que rien n'est encaissé.
+ */
+export function resumeEncaissement(
+  transaction: Pick<
+    Transaction,
+    | 'etat'
+    | 'honoraires_prevus'
+    | 'honoraires_part'
+    | 'honoraires_encaisses'
+    | 'honoraires_encaisses_le'
+    | 'honoraires_encaissement_prevu_le'
+    | 'acte_prevu_le'
+    | 'acte_le'
+  >,
+): string {
+  const attendu = montantAttendu(transaction)
+  if (transaction.honoraires_encaisses_le !== null) {
+    const recu = transaction.honoraires_encaisses ?? attendu
+    const le = formaterDate(transaction.honoraires_encaisses_le)
+    if (recu === null) return `Encaissés le ${le}`
+    const ecart = attendu === null ? 0 : recu - attendu
+    const detail =
+      ecart === 0 || attendu === null
+        ? ''
+        : ` (prévu ${formaterPrix(attendu)}, écart ${ecart > 0 ? '+' : '−'}${formaterPrix(Math.abs(ecart))})`
+    return `${formaterPrix(recu)} encaissés le ${le}${detail}`
+  }
+  if (transaction.etat === 'annulee') return 'Rien à encaisser (vente annulée)'
+  const prevu =
+    transaction.honoraires_encaissement_prevu_le ?? transaction.acte_le ?? transaction.acte_prevu_le
+  return prevu === null ? 'Date à préciser' : `Prévu le ${formaterDate(prevu)}`
+}
+
+/**
  * Les parties d'une vente en une ligne : « Vendeur → Acquéreur » (« et Co-acquéreur »). Une
  * partie inconnue (fiche supprimée, projet sans contact) est dite « ? ».
  */
@@ -775,6 +810,59 @@ export function erreurEncaissement(
   return null
 }
 
+/** Le montant attendu à l'encaissement : la part du mandataire, sinon les honoraires. */
+export function montantAttendu(
+  transaction: Pick<Transaction, 'honoraires_prevus' | 'honoraires_part'>,
+): number | null {
+  return transaction.honoraires_part ?? transaction.honoraires_prevus
+}
+
+export type BrouillonEncaissement = { le: string; montant: string }
+export type ErreursEncaissement = Partial<Record<keyof BrouillonEncaissement, string>>
+export type ValeursEncaissement = {
+  etat: 'vendue'
+  honoraires_encaisses_le: string
+  honoraires_encaisses: number
+}
+
+/** Le formulaire d'encaissement : la date (aujourd'hui, ou celle déjà notée) et le montant. */
+export function brouillonEncaissement(
+  transaction: Pick<
+    Transaction,
+    'honoraires_prevus' | 'honoraires_part' | 'honoraires_encaisses' | 'honoraires_encaisses_le'
+  >,
+  aujourdhui: string,
+): BrouillonEncaissement {
+  const montant = transaction.honoraires_encaisses ?? montantAttendu(transaction)
+  return {
+    le: transaction.honoraires_encaisses_le ?? aujourdhui,
+    montant: montant === null ? '' : String(montant),
+  }
+}
+
+/**
+ * Vérifie l'encaissement des honoraires : la date (voir `erreurEncaissement`) et le montant
+ * réellement encaissé, obligatoire (il alimente le chiffre d'affaires du tableau de bord).
+ * Sert aussi à corriger un encaissement déjà noté.
+ */
+export function preparerEncaissement(
+  transaction: Pick<Transaction, 'acte_le'>,
+  saisie: BrouillonEncaissement,
+  aujourdhui: string,
+): { ok: true; valeurs: ValeursEncaissement } | { ok: false; erreurs: ErreursEncaissement } {
+  const erreurs: ErreursEncaissement = {}
+  const date = erreurEncaissement(transaction, saisie.le, aujourdhui)
+  if (date !== null) erreurs.le = date
+  const montant = lireMontant(saisie.montant)
+  if (montant === null) erreurs.montant = 'Indiquez le montant encaissé.'
+  else if (montant === 'invalide') erreurs.montant = 'Montant illisible.'
+  if (Object.keys(erreurs).length > 0 || typeof montant !== 'number') return { ok: false, erreurs }
+  return {
+    ok: true,
+    valeurs: { etat: 'vendue', honoraires_encaisses_le: saisie.le, honoraires_encaisses: montant },
+  }
+}
+
 export type BrouillonAnnulation = { motif: MotifAnnulation | ''; detail: string; le: string }
 export type ErreursAnnulation = Partial<Record<keyof BrouillonAnnulation, string>>
 export type ValeursAnnulation = {
@@ -848,6 +936,7 @@ export type BrouillonTransaction = {
   compromisPrevuLe: string
   pretLimiteLe: string
   actePrevuLe: string
+  encaissementPrevuLe: string
   notes: string
 }
 
@@ -862,6 +951,7 @@ export type ValeursModification = {
   compromis_prevu_le: string | null
   pret_limite_le: string | null
   acte_prevu_le: string | null
+  honoraires_encaissement_prevu_le: string | null
   notes: string
 }
 
@@ -889,6 +979,7 @@ export function brouillonTransaction(
     compromisPrevuLe: transaction.compromis_prevu_le ?? '',
     pretLimiteLe: transaction.pret_limite_le ?? '',
     actePrevuLe: transaction.acte_prevu_le ?? '',
+    encaissementPrevuLe: transaction.honoraires_encaissement_prevu_le ?? '',
     notes: transaction.notes,
   }
 }
@@ -918,7 +1009,10 @@ export function preparerModification(
     erreurs.notaireAcquereur =
       'Chaque partie a son notaire : choisissez-en un autre, ou retirez-le.'
   }
-  const date = (texte: string, cle: 'compromisPrevuLe' | 'pretLimiteLe' | 'actePrevuLe') => {
+  const date = (
+    texte: string,
+    cle: 'compromisPrevuLe' | 'pretLimiteLe' | 'actePrevuLe' | 'encaissementPrevuLe',
+  ) => {
     const valeur = texte.trim()
     if (valeur === '') return null
     if (!estDateValide(valeur)) {
@@ -930,6 +1024,10 @@ export function preparerModification(
   const compromisPrevuLe = date(saisie.compromisPrevuLe, 'compromisPrevuLe')
   const pretLimiteLe = date(saisie.pretLimiteLe, 'pretLimiteLe')
   const actePrevuLe = date(saisie.actePrevuLe, 'actePrevuLe')
+  const encaissementPrevuLe = date(saisie.encaissementPrevuLe, 'encaissementPrevuLe')
+  if (encaissementPrevuLe !== null && actePrevuLe !== null && encaissementPrevuLe < actePrevuLe) {
+    erreurs.encaissementPrevuLe = 'Les honoraires s’encaissent après l’acte.'
+  }
   const notes = saisie.notes.trim()
   if (notes.length > LONGUEURS_MAX_TRANSACTION.notes) {
     erreurs.notes = `${LONGUEURS_MAX_TRANSACTION.notes} caractères au plus.`
@@ -946,6 +1044,7 @@ export function preparerModification(
       compromis_prevu_le: compromisPrevuLe,
       pret_limite_le: pretLimiteLe,
       acte_prevu_le: actePrevuLe,
+      honoraires_encaissement_prevu_le: encaissementPrevuLe,
       notes,
     },
   }

@@ -682,6 +682,24 @@ Chaque bien connu sur une carte, coloré selon sa situation (étape 3.7, migrati
 
 Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du dernier échange : moins de 3 mois, 3 à 12 mois, plus d'un an, jamais), regroupement et résumé des bulles : `src/features/carte/carte.ts` ; lecture des réponses du service, nettoyage du texte envoyé et choix de la position : `adresses.ts` ; placement des biens : `positions.ts` (tous testés). Page : `#/plus/prospection/carte`. Dans la fiche d'un bien, onglet Détails, la carte « Position sur la carte » place le bien d'après l'adresse ou à la main (épingle à glisser).
 
+### Commissions et frais
+
+Étape 4.4, migration `0043_commissions_frais`. **Une aide, pas une comptabilité** : la facturation reste hors du CRM ; on constate ce qui est encaissé et dépensé.
+
+| Élément | Rôle |
+| --- | --- |
+| Colonnes de `transactions` | `honoraires_encaissement_prevu_le` (vide : le jour de l'acte, prévu ou signé ; jamais avant l'acte prévu, vérifié par l'application) et `honoraires_encaisses` (montant réellement reçu, en euros ; seulement avec `honoraires_encaisses_le`). Un encaissement déjà noté se corrige (date et montant) : le déclencheur `transactions_verifier` ne fige que l'état, l'étape et l'acte |
+| Table `depenses` | `depense_le`, `categorie` (`publicite`, `diagnostics` — diagnostics offerts —, `abonnements`, `deplacements`, `formation`, `autres`), `montant` **en centimes** (1 à 100 000 000), `note` (500 caractères), `justificatif` (emplacement de la photo, dans le dossier du compte et de la dépense) et `justificatif_taille`. Retirer une dépense l'archive |
+| Espace de stockage `justificatifs` | **Privé**, JPEG de 500 Ko au plus. Emplacement `<compte>/<dépense>/<nom>.jpg` ; envoi seulement pour une dépense qui existe ; lecture et suppression dans le dossier du compte ; pas de modification. La photo est compressée dans l'appareil (`compresserPhoto`, 1 600 px, moins de 300 Ko) ; affichée par adresse signée de 15 minutes. Les fichiers ne sont dans aucune sauvegarde, comme les photos des biens |
+| Table `trajets` | `trajet_le`, `motif` (200 caractères), `distance` (km au dixième, 0,1 à 5 000), `tache_id` (le rendez-vous lié, facultatif, vidé si la tâche disparaît ; contrainte `taches_user_id_id_unique` ajoutée pour ce lien) |
+| `pilotage_dossiers` | Renvoie aussi, pour une vente, `encaisse` et `encaissement_prevu_le` (fonction recréée : ses colonnes changent) |
+
+**Calculs** (`src/features/finances/`, testés) : `montants.ts` (centimes, kilomètres), `commissions.ts` (par vente : prévu = part, sinon honoraires ; date prévue = encaissement prévu, sinon acte signé, sinon acte prévu ; encaissé = montant reçu, sinon prévu ; écart ; année ; douze mois), `synthese.ts` (par mois : encaissé, frais, encaissé moins frais, kilomètres ; frais par catégorie), `export-tableur.ts` (CSV : « ; », virgule décimale, dates JJ/MM/AAAA, marque UTF-8, une ligne par encaissement, dépense ou trajet, puis le total ; une cellule qui commence par = + - @ est précédée d'une apostrophe, pour qu'aucun tableur ne l'exécute comme une formule).
+
+**Tableau de bord.** « Encaissé sur l'année » compte le montant réellement reçu quand il est saisi (`montantEncaisse`) ; la projection de trésorerie place une vente à son encaissement prévu quand il est donné.
+
+**Écrans.** Plus → **Commissions et frais** (`#/plus/finances?vue=…&annee=…`, `src/pages/Finances.tsx`) : mention « une aide, pas une comptabilité », année (précédente, en cours, suivante), « Export tableur », onglets Synthèse, Commissions, Frais, Trajets. Bouton « + » : **Nouvelle dépense** (touche F ; sur cette page, le « + » l'ouvre directement). Fiche d'une vente : ligne « Encaissement » (prévu, ou reçu avec l'écart), champ « Honoraires encaissés prévus le » dans « Modifier », montant dans « Honoraires encaissés », « Corriger l'encaissement » une fois la vente conclue. « Vider le projet de test » retire aussi les fichiers des justificatifs.
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).

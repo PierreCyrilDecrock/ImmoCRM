@@ -200,6 +200,8 @@ describe('lecture et liens', () => {
       mandat_le: null,
       vendu: null,
       nombre: null,
+      encaisse: null,
+      encaissement_prevu_le: null,
     }
     expect(lireDossier(vide)).toMatchObject({
       genre: 'mandat',

@@ -63,6 +63,13 @@ export default function Plus() {
           vers="/plus/objectifs"
         />
         <LigneListe
+          icone="euro"
+          titre="Commissions et frais"
+          detailSurDeuxLignes
+          detail="Honoraires encaissés, dépenses, kilomètres ; export pour le comptable"
+          vers="/plus/finances"
+        />
+        <LigneListe
           icone="document"
           titre="Mandats"
           detailSurDeuxLignes

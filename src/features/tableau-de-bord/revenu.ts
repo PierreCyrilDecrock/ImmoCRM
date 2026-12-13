@@ -1,6 +1,6 @@
 import { ajouterJours, ajouterMois, ecartJours } from '../../lib/dates'
 import type { Objectif } from '../objectifs/objectifs'
-import { dansPeriode, montantVente, type Dossier } from './pilotage'
+import { dansPeriode, montantEncaisse, montantVente, type Dossier } from './pilotage'
 import { calculerEtape, moyenneJours, ventesAvecDelai, VENTES_MINIMUM } from './transformation'
 
 /**
@@ -10,7 +10,8 @@ import { calculerEtape, moyenneJours, ventesAvecDelai, VENTES_MINIMUM } from './
  * l'objectif, et une projection de trésorerie à 3 et 6 mois. Fonctions pures.
  *
  * Les montants d'une vente sont la part du mandataire quand elle est saisie, sinon les
- * honoraires de la vente (`montantVente`).
+ * honoraires de la vente (`montantVente`) ; une fois encaissée, le montant réellement encaissé
+ * s'il est saisi (`montantEncaisse`, étape 4.4).
  */
 
 /** Délai retenu tant que le CRM n'a pas assez de ventes pour le mesurer : trois mois. */
@@ -77,7 +78,8 @@ export function encaisseSurLAnnee(
       (d) => d.genre === 'vente' && d.etat !== 'annulee' && dansPeriode(d.encaisseLe, periode),
     )
     .sort((a, b) => (a.encaisseLe ?? '').localeCompare(b.encaisseLe ?? ''))
-  const somme = sommer(ventes, montantVente)
+  // Le montant réellement encaissé quand il est saisi, sinon le montant prévu.
+  const somme = sommer(ventes, montantEncaisse)
   const vise = objectif?.annee === annee ? objectif.honoraires_vises : null
   return {
     ...somme,
@@ -210,8 +212,8 @@ export type Encaissement = {
 
 /**
  * Les encaissements attendus, par date :
- *   - acte signé, honoraires pas encore encaissés : aujourd'hui ;
- *   - vente en cours : à la date d'acte prévue, sinon offre acceptée + délai offre → acte ;
+ *   - acte signé, honoraires pas encore encaissés : à l'encaissement prévu, sinon aujourd'hui ;
+ *   - vente en cours : à l'encaissement prévu, sinon à la date d'acte prévue, sinon offre acceptée + délai offre → acte ;
  *     une date dépassée est ramenée à aujourd'hui ;
  *   - mandat du portefeuille : le plus tardif de (signature + délai mandat → offre) et
  *     d'aujourd'hui, plus le délai offre → acte ; montant pondéré par le taux mandats → ventes
@@ -229,18 +231,20 @@ export function encaissementsAttendus(
   for (const vente of honorairesAEncaisser(dossiers).dossiers) {
     const montant = montantVente(vente)
     if (montant === null) continue
-    liste.push({ dossier: vente, le: aujourdhui, montant, certitude: 'signe', dateEstimee: false })
+    const le = auPlusTot(vente.encaissementPrevuLe ?? aujourdhui)
+    liste.push({ dossier: vente, le, montant, certitude: 'signe', dateEstimee: false })
   }
   for (const vente of honorairesEnAttente(dossiers).dossiers) {
     const montant = montantVente(vente)
     if (montant === null) continue
-    const prevu = vente.prevuLe ?? ajouterJours(vente.le, delais.offreActe)
+    const datePrevue = vente.encaissementPrevuLe ?? vente.prevuLe
+    const prevu = datePrevue ?? ajouterJours(vente.le, delais.offreActe)
     liste.push({
       dossier: vente,
       le: auPlusTot(prevu),
       montant,
       certitude: 'signe',
-      dateEstimee: vente.prevuLe === null,
+      dateEstimee: datePrevue === null,
     })
   }
   const pf = portefeuille(dossiers, aujourdhui, objectif)

@@ -60,7 +60,7 @@ Tout se fait au clavier, et l'élément atteint porte toujours un contour bleu. 
 4. **⌘ Entrée** (Ctrl Entrée sur PC) enregistre : la relance est close et la suivante proposée à la date que donne la température.
 5. Revenir : **Maj Tab** jusqu'à l'entrée **Aujourd'hui** de la colonne, ou le retour du navigateur.
 
-Raccourcis : **/** ou **⌘K** (Ctrl K) pour chercher, **N** pour créer, **1 à 4** pour les onglets d'une fiche, **J** et **K** pour la fiche suivante ou précédente, **Échap** pour refermer.
+Raccourcis : **/** ou **⌘K** (Ctrl K) pour chercher, **N** pour créer (**F** : une dépense), **1 à 4** pour les onglets d'une fiche, **J** et **K** pour la fiche suivante ou précédente, **Échap** pour refermer.
 
 ## Le vendredi — 20 minutes
 
@@ -117,9 +117,18 @@ Le CRM suit le dossier et crée les tâches ; il ne rédige ni n'envoie rien. Ch
 7. **Offre.** Projet d'achat, onglet Biens proposés → « Nouvelle offre » : montant et conditions. Puis **Accepter**, **Contre-proposition** ou **Refuser**. Accepter ouvre la vente (honoraires calculés d'après le mandat) : le bien passe « Sous offre » et le suivi de visite s'arrête.
 8. **Compromis.** Sur la vente, « Passer à Compromis » : l'**échéancier** se crée (fin de la rétractation de l'acquéreur, dépôt du prêt, obtention du prêt, acte), une tâche par échéance. Les alertes d'Aujourd'hui préviennent 7 jours avant. Le financement ne peut commencer qu'après la rétractation ; dès le compromis, la fin du mandat n'est plus signalée.
 9. **Financement, acte.** Notez l'accord de prêt, puis l'acte signé : le mandat et le bien passent « Vendus », et la **veille client** démarre pour le vendeur comme pour l'acquéreur : demande d'avis à J+7, de recommandation à J+30, nouvelles à 6 mois et à la date anniversaire (avec le modèle de message adapté).
-10. **Honoraires.** « Passer à Honoraires encaissés » : la vente rejoint les ventes « Vendues ».
+10. **Honoraires.** « Passer à Honoraires encaissés » : notez le **montant réellement reçu** (votre part prévue est proposée) et la date ; la vente rejoint les ventes « Vendues » et le montant compte dans le chiffre d'affaires du tableau de bord. Une erreur se corrige par « Corriger l'encaissement » sur la vente.
 
 En cours de route : cochez les **pièces du dossier** (identité, titre de propriété, diagnostics…) et la **vigilance sur l'origine des fonds** sur la fiche de la vente. Si la vente échoue, « Annuler la vente » remet le bien en mandat et rouvre le projet d'achat.
+
+## Commissions et frais
+
+Une aide, pas une comptabilité : votre comptable fait foi.
+
+- **Une dépense, en 20 secondes.** « + » → **Nouvelle dépense** (touche **F** sur ordinateur) : le montant, une catégorie d'un toucher, **Photographier le ticket**, Enregistrer. La photo est allégée dans le téléphone avant l'envoi.
+- **Un trajet.** Plus → Commissions et frais → Trajets → **Nouveau trajet** : la date, le rendez-vous du jour d'un toucher (il écrit le motif), la distance d'un aller (doublée pour le retour, sauf si vous décochez « Aller et retour »).
+- **Les commissions.** Sur chaque vente, « Modifier » donne la date d'encaissement prévue ; « Honoraires encaissés » note ce qui est réellement reçu. L'onglet Commissions montre prévu, encaissé, reste à encaisser et l'écart.
+- **Pour le comptable.** Choisissez l'année, puis **Export tableur** : un fichier `.csv` qui s'ouvre dans Excel, LibreOffice ou Numbers, une ligne par encaissement, dépense ou trajet, et le total.
 
 ## Agenda du téléphone
 

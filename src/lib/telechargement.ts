@@ -17,6 +17,14 @@ export function telechargerJson(nomFichier: string, contenu: string): void {
 }
 
 /**
+ * Fait enregistrer un tableau au format CSV, ouvrable dans tout tableur. La marque UTF-8 en
+ * tête fait lire les accents à Excel.
+ */
+export function telechargerTableur(nomFichier: string, contenu: string): void {
+  telechargerFichier(nomFichier, new Blob(['\uFEFF', contenu], { type: 'text/csv;charset=utf-8' }))
+}
+
+/**
  * Fait ouvrir un fichier d'agenda (.ics) : sur téléphone, l'application Calendrier propose
  * d'ajouter l'événement ; sur ordinateur, le fichier s'ouvre avec l'agenda installé.
  */
