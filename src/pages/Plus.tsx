@@ -38,7 +38,7 @@ export default function Plus() {
           icone="calendrier"
           titre="Revue du vendredi"
           detailSurDeuxLignes
-          detail="20 minutes : chiffres, pipelines, retards, hygiène, plan de prospection"
+          detail="Le parcours guidé de 20 minutes, et les revues passées"
           vers="/plus/revue"
         />
         <LigneListe

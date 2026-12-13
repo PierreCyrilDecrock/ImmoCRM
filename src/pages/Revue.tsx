@@ -189,6 +189,11 @@ export default function Revue() {
   }
 
   const retour = { vers: '/plus', libelle: 'Plus' }
+  const versPassees = (
+    <LienBouton icone="horloge" vers="/plus/revue/passees">
+      Revues passées
+    </LienBouton>
+  )
 
   if (lecture.phase === 'chargement') {
     return (
@@ -207,7 +212,7 @@ export default function Revue() {
 
   if (terminee !== null) {
     return (
-      <Page titre="Revue de la semaine" retour={retour}>
+      <Page titre="Revue de la semaine" retour={retour} actions={versPassees}>
         <EtatVide
           icone="succes"
           titre="Revue terminée"
@@ -250,6 +255,7 @@ export default function Revue() {
     <Page
       titre="Revue de la semaine"
       retour={retour}
+      actions={versPassees}
       surtitre={`Semaine ${numeroSemaine(lundi)} · 20 minutes`}
     >
       {faiteCetteSemaine && (
@@ -329,6 +335,11 @@ export default function Revue() {
                       Plan : {precedente.plan_prospection}
                     </p>
                   )}
+                  <p>
+                    <Link to="/plus/revue/passees" className={CLASSES_LIEN}>
+                      Toutes les revues passées
+                    </Link>
+                  </p>
                 </div>
               )}
             <p className="text-sm">

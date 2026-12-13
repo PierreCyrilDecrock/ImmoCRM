@@ -53,6 +53,7 @@ import Automatisations from './pages/Automatisations'
 import ModelesMessages from './pages/ModelesMessages'
 import DossiersIndicateur from './pages/DossiersIndicateur'
 import Revue from './pages/Revue'
+import RevuesPassees from './pages/RevuesPassees'
 import VendeursSansCompteRendu from './pages/VendeursSansCompteRendu'
 import TableauDeBord from './pages/TableauDeBord'
 import Taches from './pages/Taches'
@@ -130,6 +131,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       />
       <Route path="/plus/tableau-de-bord/:cle" element={<DossiersIndicateur />} />
       <Route path="/plus/revue" element={<Revue />} />
+      <Route path="/plus/revue/passees" element={<RevuesPassees />} />
       <Route path="/plus/objectifs" element={<Objectifs />} />
       {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
       <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />

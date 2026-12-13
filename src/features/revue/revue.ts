@@ -5,8 +5,10 @@ import {
   ecartJours,
   estDateValide,
   estHeureValide,
+  formaterDateCourte,
   jourDeSemaine,
   minutesDuJour,
+  numeroSemaine,
 } from '../../lib/dates'
 import {
   appeler,
@@ -14,8 +16,10 @@ import {
   enregistrerUnique,
   listerPage,
   type Ligne,
+  type PageLignes,
   type Resultat,
 } from '../../lib/donnees'
+import { accorder } from '../../lib/nombres'
 import { libelleEtape } from '../projets/pipeline-vendeur'
 import type { Tache, ValeursTache } from '../taches/taches'
 import { libelleEtapeTransaction } from '../transactions/regles-transaction'
@@ -468,6 +472,29 @@ export function memoriserBrouillonRevue(brouillon: BrouillonRevue | null): void 
 }
 
 // ---------------------------------------------------------------------------
+// Revues passées
+// ---------------------------------------------------------------------------
+
+/** « Semaine 50 » et « 7 déc. – 13 déc. » : le titre et la période d'une revue (son lundi). */
+export function periodeRevue(
+  semaine: string,
+  aujourdhui: string,
+): { titre: string; periode: string } {
+  if (!estDateValide(semaine)) return { titre: 'Semaine inconnue', periode: '' }
+  const dimanche = ajouterJours(semaine, 6)
+  return {
+    titre: `Semaine ${numeroSemaine(semaine)}`,
+    periode: `${formaterDateCourte(semaine, aujourdhui)} – ${formaterDateCourte(dimanche, aujourdhui)}`,
+  }
+}
+
+/** « Aucun créneau bloqué », « 1 créneau de prospection bloqué », « 3 créneaux… bloqués ». */
+export function libelleCreneauxRevue(creneaux: number): string {
+  if (creneaux <= 0) return 'Aucun créneau de prospection bloqué'
+  return `${accorder(creneaux, 'créneau', 'créneaux')} de prospection ${creneaux > 1 ? 'bloqués' : 'bloqué'}`
+}
+
+// ---------------------------------------------------------------------------
 // Lecture et écriture
 // ---------------------------------------------------------------------------
 
@@ -504,6 +531,24 @@ export async function lireDernieresRevues(
     taille: nombre,
   })
   return page.ok ? { ok: true, donnees: page.donnees.lignes } : page
+}
+
+/** Nombre de revues passées lues à la fois. */
+export const TAILLE_PAGE_REVUES = 20
+
+/** Une page des revues passées, la plus récente d'abord. */
+export function lirePageRevues(
+  client: SupabaseClient,
+  debut: number,
+  compter: boolean,
+  taille = TAILLE_PAGE_REVUES,
+): Promise<Resultat<PageLignes<Revue>>> {
+  return listerPage(client, 'revues', {
+    tri: [{ colonne: 'semaine', croissant: false }, { colonne: 'id' }],
+    debut,
+    taille,
+    compter,
+  })
 }
 
 /** La tâche « Revue de la semaine » à faire, s'il y en a une. */
