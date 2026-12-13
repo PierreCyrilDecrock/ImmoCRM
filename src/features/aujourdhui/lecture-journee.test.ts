@@ -11,6 +11,10 @@ const DATES = {
   premiere_echeance: '2026-11-10',
   sans_nouvelles_depuis: '2026-11-01',
   calme_depuis: '2026-11-01',
+  // Une échéance professionnelle lointaine et l'objectif de formation atteint : pas d'alerte.
+  fin_le: '2027-06-30',
+  suivie_le: '2026-03-01',
+  heures: 14,
 }
 
 describe('lireJournee', () => {
@@ -68,6 +72,11 @@ describe('lireJournee', () => {
     ])
     expect(appels).toContainEqual(['from', 'alertes_reportees'])
     expect(appels).toContainEqual(['gte', 'jusqu_au', '2026-11-18'])
+    // Les obligations personnelles (étape 4.5) : échéances à 60 jours, formations de l'année.
+    expect(appels).toContainEqual(['from', 'echeances_pro'])
+    expect(appels).toContainEqual(['lte', 'fin_le', '2027-01-16'])
+    expect(appels).toContainEqual(['from', 'formations'])
+    expect(appels).toContainEqual(['gte', 'suivie_le', '2026-01-01'])
   })
 
   it('ne rappelle pas d’exporter quand le dernier export est récent', async () => {

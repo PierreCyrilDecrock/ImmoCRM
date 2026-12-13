@@ -18,7 +18,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Version 2 — Les dossiers | 11 sur 11 | livrée (version 2.0.0, 11/12/2026) |
 | Interface — corrections de design n° 3 | 7 sur 7 | terminée (vérifiée à l'étape G.7, 11/12/2026) |
 | Version 3 — Le pilotage | 8 sur 8 | livrée (version 3.0.0, 13/12/2026) |
-| Version 4 — Le confort | 1 sur 7 (4.1, 4.2 et 4.3 annulées) | en cours |
+| Version 4 — Le confort | 2 sur 7 (4.1, 4.2 et 4.3 annulées) | en cours |
 
 ## Phase 0 — Fondations
 
@@ -159,7 +159,7 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 | 4.2 | Résumé d'une fiche avant un appel | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : une première version (pull request n° 88) a été retirée sans fusion, et sa table supprimée du projet de test. Rien n'a été appliqué sur le projet réel. |
 | 4.3 | Envois groupés ciblés | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : rien n'est construit. |
 | 4.4 | Commissions et frais | terminée | 13/12/2026 | Migration `0043_commissions_frais` appliquée sur le projet de test (encaissement prévu et montant réellement reçu sur chaque vente ; tables `depenses` et `trajets` ; espace privé `justificatifs` ; `pilotage_dossiers` recréée) : sécurité lecture et écriture OK sur les 32 tables et les 2 espaces, aucune alerte nouvelle. Page Plus → Commissions et frais (synthèse encaissé moins frais par mois et sur l'année, commissions prévu / encaissé / écart, frais, trajets, export tableur CSV), « + » → Nouvelle dépense avec photo du ticket compressée, montant encaissé dans « Honoraires encaissés » (alimente le tableau de bord). Mention « une aide, pas une comptabilité ». Parcouru au navigateur (faux serveur, données fictives) : dépense avec photo en 5 gestes, export relu. Projet réel : migration à appliquer après votre accord. |
-| 4.5 | Obligations personnelles | à faire | | |
+| 4.5 | Obligations personnelles | terminée | 13/12/2026 | Migration `0044_obligations_personnelles` appliquée sur le projet de test (objectif de formation dans les réglages ; tables `formations` et `echeances_pro` ; envoi d'attestations dans l'espace `justificatifs`) : sécurité lecture et écriture OK sur les 34 tables et les 2 espaces, aucune alerte nouvelle ; une formation et deux échéances fictives ajoutées. Page Plus → Mon activité (compteur de formation face à l'objectif réglable, 14 h par défaut ; échéances avec date de fin ; résumé des commissions et frais). Alertes d'Aujourd'hui : échéances à 60 et 30 jours puis dépassées, formation incomplète à partir du 1er novembre. Parcouru au navigateur (faux serveur) : une formation de 7 h fait passer le compteur de 3,5 h à 10,5 h ; une échéance à 45 jours paraît dans les alertes. Chiffres à faire valider. Projet réel : migration à appliquer après votre accord. |
 | 4.6 | Rappels et hygiène des données | à faire | | |
 | 4.7 | Recette finale et migration d'hébergement | à faire | | |
 
@@ -293,6 +293,8 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 - Projets : la relance avant la fin d'un mandat concurrent n'est proposée que pour le motif « Mandat signé ailleurs ». Le tableau affiche au plus 200 projets en cours.
 - Projets : le glisser-déposer se fait par la poignée de la carte (tablette et ordinateur) ; sur téléphone, on change d'étape depuis la fiche du projet. Il n'a pas pu être essayé sur un vrai iPad : à vérifier.
 - Les règles juridiques citées dans le cadrage sont à vérifier (section Conformité). Les chiffres de l'offre gratuite de Supabase ont été vérifiés le 18/11/2026 (étape 1.13).
+- Obligations personnelles (étape 4.5), à faire valider : le compteur de formation suit l'**année civile** et un objectif annuel (14 h par défaut, réglable) ; il ne sait pas compter sur plusieurs années (si la règle s'apprécie, par exemple, sur trois ans). Le rappel de fin d'année paraît à partir du 1er novembre et ne revient pas en janvier pour l'année écoulée (la page Mon activité montre alors « Il a manqué… » sur l'année précédente).
+- Obligations personnelles : l'attestation de formation se joint en **photo** (JPEG allégé), comme le ticket d'une dépense ; un PDF reçu par courriel se joint en capture d'écran. Les échéances n'ont pas de pièce jointe : la note garde l'assureur ou le numéro de contrat.
 - Depuis l'environnement de Claude Code, Supabase n'est pas joignable par le réseau : la connexion a été vérifiée avec des réponses simulées, pas avec un vrai compte. La vérification réelle se fait sur le site publié.
 - Supabase signale, sur le projet de test, que la protection contre les mots de passe compromis est désactivée (réglage d'Auth, hors migrations). À activer si l'offre le permet.
 - Chaque étape qui crée une table liée aux contacts (biens, projets, tâches, journal…) doit faire quatre choses : ajouter le transfert de ses lignes à la fonction de fusion (`fusionner_contacts`), poser `on delete cascade` sur son lien vers le contact (suppression définitive), s'ajouter à l'export d'un contact, et, si elle enregistre un échange, entrer dans le calcul de la date du dernier contact. Détail dans `docs/donnees.md`, « Consentement et RGPD des contacts ».

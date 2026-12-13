@@ -25,6 +25,19 @@ import {
   type LigneRapprochementNouveau,
 } from '../rapprochement/rapprochement'
 import type { Tache, TacheAffichee } from '../taches/taches'
+import {
+  limiteRappels,
+  listerEcheances,
+  palierEcheance,
+  type EcheancePro,
+  type PalierEcheance,
+} from '../obligations/echeances-pro'
+import {
+  compteurFormation,
+  formationEnRetard,
+  listerFormations,
+  type CompteurFormation,
+} from '../obligations/formations'
 import { JOURS_ECHEANCE_PROCHE } from '../transactions/echeancier'
 import { exportDansAlertes, hierarchiser, type CleGroupe } from './alertes'
 import {
@@ -123,6 +136,14 @@ export type Alerte =
   | { genre: 'echeance_vente'; cle: string; echeance: EcheanceVenteProche }
   | { genre: 'retractation_mandat'; cle: string; retractation: RetractationMandat }
   | { genre: 'checklist_retard'; cle: string; retard: MiseEnVenteEnRetard }
+  | {
+      genre: 'echeance_pro'
+      cle: string
+      echeance: EcheancePro
+      /** 60 ou 30 : premier ou second rappel ; 0 : dépassée. */
+      palier: PalierEcheance
+    }
+  | { genre: 'formation_retard'; cle: string; compteur: CompteurFormation }
 
 /**
  * Un mandat signé hors établissement dont le délai de rétractation du vendeur finit dans
@@ -322,6 +343,8 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     retractations,
     masquees,
     premiereFiche,
+    echeancesPro,
+    formations,
   ] = await Promise.all([
     lireTaches(client, conditionsAgenda(aujourdhui), LIMITES.agenda),
     lireTaches(client, conditionsRelances('en_retard', aujourdhui), LIMITES.relances),
@@ -414,6 +437,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       debut: 0,
       taille: 1,
     }),
+    // Obligations personnelles (étape 4.5) : échéances à 60 jours ou moins, formations de l'année.
+    listerEcheances(client, limiteRappels(aujourdhui)),
+    listerFormations(client, Number(aujourdhui.slice(0, 4)), LIMITES.formations),
   ])
   const sauvegardes = reglages.ok ? reglages.donnees.sauvegardes : null
   const nomAffiche = reglages.ok ? reglages.donnees.reglages.nom_affiche : ''
@@ -561,6 +587,21 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       lues,
       // Si les réglages n'ont pas pu être lus, le rappel est simplement omis.
       rappelExport ? { jours: dernierExport.jours } : null,
+      echeancesPro.ok
+        ? { ok: true, donnees: lotEcheancesPro(echeancesPro.donnees, aujourdhui) }
+        : echeancesPro,
+      // Formations ou réglages illisibles : le rappel de fin d'année est omis.
+      // Une base encore vide (aucune fiche) n'a rien à rappeler, comme pour l'export.
+      formations.ok && reglages.ok && joursDUtilisation !== null
+        ? lotFormation(
+            compteurFormation(
+              formations.donnees,
+              Number(aujourdhui.slice(0, 4)),
+              reglages.donnees.reglages.formation_objectif,
+            ),
+            aujourdhui,
+          )
+        : { alertes: [], total: 0 },
       aujourdhui,
     ),
     nouveautes: demandes.ok
@@ -606,7 +647,7 @@ function avecFiches<L>(
 }
 
 /** Les alertes lues d'un genre, et leur nombre total connu de la base. */
-type Lot = { alertes: Alerte[]; total: number }
+export type Lot = { alertes: Alerte[]; total: number }
 
 /** Les échéances proches ou dépassées des ventes en cours. */
 function lotEcheancesVentes(lignes: readonly LigneEcheanceVente[], fiches: FichesLues): Lot {
@@ -625,6 +666,32 @@ function lotEcheancesVentes(lignes: readonly LigneEcheanceVente[], fiches: Fiche
         ...fichesDe(ligne, fiches),
       },
     })),
+  }
+}
+
+/**
+ * Les échéances professionnelles à 60 jours ou moins, ou dépassées. La clé suit le palier :
+ * une alerte reportée au premier rappel revient au second, puis une fois la date dépassée.
+ */
+export function lotEcheancesPro(
+  lues: { lignes: readonly EcheancePro[]; total: number },
+  aujourdhui: string,
+): Lot {
+  const alertes = lues.lignes.flatMap((echeance): Alerte[] => {
+    const palier = palierEcheance(echeance.fin_le, aujourdhui)
+    if (palier === null) return []
+    const nom = palier === 0 ? 'depassee' : String(palier)
+    return [{ genre: 'echeance_pro', cle: `echeance_pro_${nom}-${echeance.id}`, echeance, palier }]
+  })
+  return { alertes, total: Math.max(alertes.length, lues.total) }
+}
+
+/** Le rappel de formation de fin d'année, s'il doit paraître (`formationEnRetard`). */
+export function lotFormation(compteur: CompteurFormation, aujourdhui: string): Lot {
+  if (!formationEnRetard(compteur, aujourdhui)) return { alertes: [], total: 0 }
+  return {
+    alertes: [{ genre: 'formation_retard', cle: `formation-${compteur.annee}`, compteur }],
+    total: 1,
   }
 }
 
@@ -719,6 +786,8 @@ function construireAlertes(
   fiches: FichesLues,
   /** Le rappel d'export, s'il doit paraître (`exportDansAlertes`) ; `null` sinon. */
   rappelExport: { jours: number | null } | null,
+  echeancesPro: Resultat<Lot>,
+  formation: Lot,
   aujourdhui: string,
 ): Resultat<GroupeAlertes[]> {
   if (!sansAction.ok) return sansAction
@@ -727,7 +796,10 @@ function construireAlertes(
   if (!ventes.ok) return ventes
   if (!checklists.ok) return checklists
   if (!retractations.ok) return retractations
+  if (!echeancesPro.ok) return echeancesPro
   const lots: Lot[] = [
+    echeancesPro.donnees,
+    formation,
     {
       total: rappelExport !== null ? 1 : 0,
       alertes:

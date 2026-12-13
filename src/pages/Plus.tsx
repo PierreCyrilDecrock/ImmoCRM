@@ -9,7 +9,7 @@ import { useSession } from '../features/connexion/session-contexte'
 import { libelleVersion, VERSION } from '../lib/version'
 
 /**
- * Page « Plus » : le tableau de bord, la revue du vendredi, la prospection, le journal, les objectifs, les mandats, l'apparence, les réglages, le compte et la déconnexion. La page du
+ * Page « Plus » : le tableau de bord, la revue du vendredi, la prospection, le journal, les objectifs, Mon activité (formation, échéances, commissions et frais), les mandats, l'apparence, les réglages, le compte et la déconnexion. La page du
  * développeur, « Composants de l'interface », n'est pas dans ce menu : elle s'ouvre à son
  * adresse, `#/plus/composants`.
  */
@@ -64,10 +64,10 @@ export default function Plus() {
         />
         <LigneListe
           icone="euro"
-          titre="Commissions et frais"
+          titre="Mon activité"
           detailSurDeuxLignes
-          detail="Honoraires encaissés, dépenses, kilomètres ; export pour le comptable"
-          vers="/plus/finances"
+          detail="Formation continue, échéances professionnelles, commissions et frais"
+          vers="/plus/activite"
         />
         <LigneListe
           icone="document"

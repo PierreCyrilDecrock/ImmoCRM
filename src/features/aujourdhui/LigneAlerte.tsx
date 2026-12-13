@@ -13,6 +13,8 @@ import { phraseEcheance, phraseSansNouvelles } from '../mandats/suivi-vendeur'
 import { libelleEtape } from '../projets/pipeline-vendeur'
 import { phraseEcheanceProche } from '../transactions/echeancier'
 import { ancienneteExport } from '../sauvegarde/rappel-export'
+import { libelleNature, phraseEcheancePro } from '../obligations/echeances-pro'
+import { phraseCompteur, phraseReste } from '../obligations/formations'
 import { initialesDe } from '../saisie/recents'
 import ReportsRapides from '../taches/ReportsRapides'
 import { phraseMiseEnVenteEnRetard, phraseRetractationMandat } from './alertes'
@@ -161,6 +163,55 @@ export default function LigneAlerte({
             {reporter('Exporter vos données')}
           </div>
         </div>
+      </li>
+    )
+  }
+
+  if (alerte.genre === 'echeance_pro') {
+    const { echeance, palier } = alerte
+    // Second rappel ou date dépassée : en rouge ; premier rappel : en orange.
+    const couleur = palier === 60 ? 'text-alerte' : 'text-danger'
+    return (
+      <li className="flex items-center gap-2 pr-1">
+        <Link to="/plus/activite" className={CLASSES_LIGNE}>
+          <Icone nom="document" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold break-words text-encre">
+              {echeance.libelle}
+            </span>
+            {echeance.libelle !== libelleNature(echeance.nature) && (
+              <span className="block text-sm break-words text-encre-douce">
+                {libelleNature(echeance.nature)}
+              </span>
+            )}
+            <span className={`block text-sm font-semibold ${couleur}`}>
+              {phraseEcheancePro(echeance.fin_le, aujourdhui)}
+            </span>
+            <span className="sr-only">, ouvrir Mon activité pour la renouveler</span>
+          </span>
+        </Link>
+        {reporter(echeance.libelle)}
+      </li>
+    )
+  }
+
+  if (alerte.genre === 'formation_retard') {
+    const { compteur } = alerte
+    return (
+      <li className="flex items-center gap-2 pr-1">
+        <Link to="/plus/activite" className={CLASSES_LIGNE}>
+          <Icone nom="objectif" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold break-words text-encre">
+              Formation {compteur.annee} : {phraseCompteur(compteur)}
+            </span>
+            <span className="block text-sm font-semibold text-alerte">
+              {phraseReste(compteur, aujourdhui)}
+            </span>
+            <span className="sr-only">, ouvrir Mon activité</span>
+          </span>
+        </Link>
+        {reporter('Formation continue')}
       </li>
     )
   }

@@ -81,6 +81,8 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   checklists_modeles: 'modèles de checklist',
   contacts: 'contacts',
   depenses: 'dépenses',
+  echeances_pro: 'échéances professionnelles',
+  formations: 'formations suivies',
   mandats: 'mandats',
   mandats_avenants: 'avenants des mandats',
   mandats_checklist: 'checklists de mise en vente',

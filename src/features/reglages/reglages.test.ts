@@ -49,6 +49,7 @@ describe('lireReglages', () => {
         delais_relance: { chaud: '3j', tiede: '2s', froid: '3m', veille: '12m' },
         mention_agent_commercial: 'Agent commercial fictif',
         automatisations: REGLAGES_PAR_DEFAUT.automatisations,
+        formation_objectif: 14,
       },
     })
   })
@@ -85,6 +86,7 @@ describe('enregistrerReglages', () => {
         delais_relance: REGLAGES_PAR_DEFAUT.delais_relance,
         mention_agent_commercial: '',
         automatisations: REGLAGES_PAR_DEFAUT.automatisations,
+        formation_objectif: 14,
       },
     })
     expect(appels).toContainEqual([
@@ -102,6 +104,25 @@ describe('enregistrerReglages', () => {
     expect(appels).toContainEqual([
       'upsert',
       { relance_chaud: '3j', relance_tiede: '1m', relance_froid: '2m', relance_veille: '6m' },
+      { onConflict: 'user_id' },
+    ])
+  })
+})
+
+describe('objectif de formation (étape 4.5)', () => {
+  it('lit l’objectif enregistré (la base le renvoie en nombre)', async () => {
+    const { client } = fauxClient({ data: [{ formation_heures_objectif: 21 }], error: null })
+    const resultat = await lireReglages(client)
+    expect(resultat.ok && resultat.donnees.formation_objectif).toBe(21)
+  })
+
+  it('enregistre l’objectif seul', async () => {
+    const { client, appels } = fauxClient({ data: { formation_heures_objectif: 20 }, error: null })
+    const resultat = await enregistrerReglages(client, { formation_objectif: 20 })
+    expect(resultat.ok && resultat.donnees.formation_objectif).toBe(20)
+    expect(appels).toContainEqual([
+      'upsert',
+      { formation_heures_objectif: 20 },
       { onConflict: 'user_id' },
     ])
   })

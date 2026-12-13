@@ -7,6 +7,7 @@ import {
   versColonneAutomatisations,
   type ReglagesAutomatisations,
 } from '../automatisations/regles'
+import { OBJECTIF_FORMATION_PAR_DEFAUT } from '../obligations/formations'
 import { DELAIS_PAR_DEFAUT, delaisLisibles, type DelaisRelance } from '../relances/delais'
 
 /** Les réglages modifiables par l'utilisateur. */
@@ -22,6 +23,8 @@ export type Reglages = {
   mention_agent_commercial: string
   /** Réglages Automatisations : chaque règle active ou non, et ses délais. */
   automatisations: ReglagesAutomatisations
+  /** Heures de formation continue visées par année civile (14 par défaut, à faire valider). */
+  formation_objectif: number
 }
 
 /** Dates des sauvegardes, en lecture seule ici (voir `noterExport`). */
@@ -38,6 +41,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   delais_relance: DELAIS_PAR_DEFAUT,
   mention_agent_commercial: '',
   automatisations: AUTOMATISATIONS_PAR_DEFAUT,
+  formation_objectif: OBJECTIF_FORMATION_PAR_DEFAUT,
 }
 
 export const LONGUEUR_MAX_NOM_AFFICHE = 80
@@ -79,6 +83,7 @@ function depuisLigne(ligne: Partial<Ligne<'reglages'>>): Reglages {
     }),
     mention_agent_commercial: ligne.mention_agent_commercial ?? '',
     automatisations: lireAutomatisations(ligne.automatisations),
+    formation_objectif: Number(ligne.formation_heures_objectif ?? OBJECTIF_FORMATION_PAR_DEFAUT),
   }
 }
 
@@ -149,8 +154,15 @@ export async function enregistrerReglages(
   client: SupabaseClient,
   reglages: Partial<Reglages>,
 ): Promise<Resultat<Reglages>> {
-  const { nom_affiche, delais_relance, mention_agent_commercial, automatisations } = reglages
+  const {
+    nom_affiche,
+    delais_relance,
+    mention_agent_commercial,
+    automatisations,
+    formation_objectif,
+  } = reglages
   const valeurs = {
+    ...(formation_objectif === undefined ? {} : { formation_heures_objectif: formation_objectif }),
     ...(automatisations === undefined
       ? {}
       : { automatisations: versColonneAutomatisations(automatisations) }),

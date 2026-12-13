@@ -700,6 +700,23 @@ Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du 
 
 **Écrans.** Plus → **Commissions et frais** (`#/plus/finances?vue=…&annee=…`, `src/pages/Finances.tsx`) : mention « une aide, pas une comptabilité », année (précédente, en cours, suivante), « Export tableur », onglets Synthèse, Commissions, Frais, Trajets. Bouton « + » : **Nouvelle dépense** (touche F ; sur cette page, le « + » l'ouvre directement). Fiche d'une vente : ligne « Encaissement » (prévu, ou reçu avec l'écart), champ « Honoraires encaissés prévus le » dans « Modifier », montant dans « Honoraires encaissés », « Corriger l'encaissement » une fois la vente conclue. « Vider le projet de test » retire aussi les fichiers des justificatifs.
 
+### Obligations personnelles
+
+Étape 4.5, migration `0044_obligations_personnelles`. Le cadrage (section Conformité) suit deux obligations comme de simples rappels : la formation continue (14 heures par an) et le renouvellement de l'attestation d'habilitation et de l'assurance RCP. **Chiffres à faire valider** : l'objectif et les échéances restent réglables.
+
+| Élément | Rôle |
+| --- | --- |
+| Colonne `reglages.formation_heures_objectif` | Heures visées par année civile, au dixième (14 par défaut, 0,1 à 200) |
+| Table `formations` | `suivie_le` (pas dans le futur, vérifié par l'application), `intitule` (200 caractères), `organisme` (facultatif), `heures` (au dixième, 0,1 à 200), `justificatif` et `justificatif_taille` (photo de l'attestation, mêmes règles que pour une dépense). Retirer une formation l'archive |
+| Espace `justificatifs` | Nouvelle règle d'envoi `justificatifs_envoi_formation` : `<compte>/<formation>/<nom>.jpg`, seulement pour une formation qui existe. Lecture et suppression : les règles de l'étape 4.4, par dossier du compte |
+| Table `echeances_pro` | `nature` (`habilitation`, `rcp`, `autre`), `libelle` (200 caractères), `fin_le` (dernier jour de validité ; renouveler, c'est la reporter), `note` (500 caractères). Retirer une échéance l'archive |
+
+**Calculs** (`src/features/obligations/`, testés) : `formations.ts` (lecture des heures, compteur de l'année civile, alerte à partir du 1er novembre si l'objectif n'est pas atteint), `echeances-pro.ts` (paliers : 60 jours, 30 jours, dépassée ; phrases ; intitulé proposé selon la nature).
+
+**Alertes d'Aujourd'hui.** Deux groupes : « Échéances professionnelles » (lecture des échéances qui finissent dans 60 jours ou moins ; la clé de l'alerte suit le palier, `echeance_pro_60-…`, `_30-`, `_depassee-` : une alerte reportée revient au palier suivant ; urgente une fois la date dépassée) et « Formation continue » (`formation-<année>`, à surveiller, échéance le 31 décembre, marge de 7 jours ; omise tant que la base n'a aucune fiche, comme le rappel d'export).
+
+**Écran.** Plus → **Mon activité** (`#/plus/activite?annee=…`, `src/pages/MonActivite.tsx`) : formation continue (compteur, objectif réglable, formations de l'année), échéances professionnelles, résumé des commissions et des frais qui mène à `#/plus/finances`. L'entrée « Commissions et frais » de Plus est remplacée par « Mon activité ». « Vider le projet de test » retire aussi les photos des attestations.
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).
