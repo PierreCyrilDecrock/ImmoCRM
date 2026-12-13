@@ -997,6 +997,86 @@ export type Database = {
         }
         Relationships: []
       }
+      echeances_pro: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          fin_le: string
+          id: string
+          libelle: string
+          nature: string
+          note: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          fin_le: string
+          id?: string
+          libelle: string
+          nature: string
+          note?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          fin_le?: string
+          id?: string
+          libelle?: string
+          nature?: string
+          note?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      formations: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          heures: number
+          id: string
+          intitule: string
+          justificatif: string | null
+          justificatif_taille: number | null
+          organisme: string
+          suivie_le: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          heures: number
+          id?: string
+          intitule: string
+          justificatif?: string | null
+          justificatif_taille?: number | null
+          organisme?: string
+          suivie_le?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          heures?: number
+          id?: string
+          intitule?: string
+          justificatif?: string | null
+          justificatif_taille?: number | null
+          organisme?: string
+          suivie_le?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mandats: {
         Row: {
           archived_at: string | null
@@ -1731,6 +1811,7 @@ export type Database = {
           created_at: string
           dernier_export_le: string | null
           derniere_sauvegarde_le: string | null
+          formation_heures_objectif: number
           id: string
           mention_agent_commercial: string
           nom_affiche: string
@@ -1748,6 +1829,7 @@ export type Database = {
           created_at?: string
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
+          formation_heures_objectif?: number
           id?: string
           mention_agent_commercial?: string
           nom_affiche?: string
@@ -1764,6 +1846,7 @@ export type Database = {
           created_at?: string
           dernier_export_le?: string | null
           derniere_sauvegarde_le?: string | null
+          formation_heures_objectif?: number
           id?: string
           mention_agent_commercial?: string
           nom_affiche?: string

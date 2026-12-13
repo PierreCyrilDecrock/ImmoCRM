@@ -126,9 +126,17 @@ En cours de route : cochez les **pièces du dossier** (identité, titre de propr
 Une aide, pas une comptabilité : votre comptable fait foi.
 
 - **Une dépense, en 20 secondes.** « + » → **Nouvelle dépense** (touche **F** sur ordinateur) : le montant, une catégorie d'un toucher, **Photographier le ticket**, Enregistrer. La photo est allégée dans le téléphone avant l'envoi.
-- **Un trajet.** Plus → Commissions et frais → Trajets → **Nouveau trajet** : la date, le rendez-vous du jour d'un toucher (il écrit le motif), la distance d'un aller (doublée pour le retour, sauf si vous décochez « Aller et retour »).
+- **Un trajet.** Plus → Mon activité → Commissions et frais en détail → Trajets → **Nouveau trajet** : la date, le rendez-vous du jour d'un toucher (il écrit le motif), la distance d'un aller (doublée pour le retour, sauf si vous décochez « Aller et retour »).
 - **Les commissions.** Sur chaque vente, « Modifier » donne la date d'encaissement prévue ; « Honoraires encaissés » note ce qui est réellement reçu. L'onglet Commissions montre prévu, encaissé, reste à encaisser et l'écart.
 - **Pour le comptable.** Choisissez l'année, puis **Export tableur** : un fichier `.csv` qui s'ouvre dans Excel, LibreOffice ou Numbers, une ligne par encaissement, dépense ou trajet, et le total.
+
+## Mon activité : formation et échéances
+
+Plus → **Mon activité** regroupe vos obligations personnelles et vos chiffres de l'année. Les chiffres légaux sont résumés de mémoire : à faire valider.
+
+- **Une formation suivie.** **Ajouter une formation** : l'intitulé, les heures, la date, l'organisme et la photo de l'attestation (facultatifs). Le compteur avance face à l'objectif (14 heures par an, à changer par « Modifier l'objectif »). À partir du 1er novembre, s'il manque des heures, un rappel paraît dans les alertes d'Aujourd'hui.
+- **Une échéance.** Attestation d'habilitation, assurance RCP ou autre : sa **date de fin**. Elle paraît dans les alertes **60 jours avant**, revient **à 30 jours** même si vous l'aviez reportée, puis en rouge une fois dépassée. Renouvelée ? Touchez-la et reportez la date de fin : l'alerte disparaît.
+- **Commissions et frais** : l'encaissé, les frais et les kilomètres de l'année ; « Commissions et frais en détail » ouvre la page complète (voir ci-dessus).
 
 ## Agenda du téléphone
 

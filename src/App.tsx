@@ -46,6 +46,7 @@ import ModifierTheme from './pages/ModifierTheme'
 import MotDePasseOublie from './pages/MotDePasseOublie'
 import Objectifs from './pages/Objectifs'
 import Finances from './pages/Finances'
+import MonActivite from './pages/MonActivite'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
 import Pipelines from './pages/Pipelines'
 import Plus from './pages/Plus'
@@ -143,6 +144,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/plus/revue" element={<Revue />} />
       <Route path="/plus/revue/passees" element={<RevuesPassees />} />
       <Route path="/plus/objectifs" element={<Objectifs />} />
+      <Route path="/plus/activite" element={<MonActivite />} />
       <Route path="/plus/finances" element={<Finances />} />
       <Route path="/plus/prospection" element={<Prospection />} />
       <Route path="/plus/prospection/zones" element={<Zones />} />

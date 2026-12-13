@@ -54,6 +54,8 @@ export const LIMITES = {
   retractations: 20,
   // Alertes traitées ou reportées encore masquées : quelques-unes chaque jour.
   alertesReportees: 100,
+  // Formations de l'année lues pour le rappel de fin d'année (étape 4.5).
+  formations: 99,
 } as const
 
 /** Un projet en cours sans activité depuis ce nombre de jours est signalé. */

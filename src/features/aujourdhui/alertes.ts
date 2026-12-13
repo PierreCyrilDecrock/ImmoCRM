@@ -9,7 +9,9 @@ import type { Alerte, GroupeAlertes } from './lecture-journee'
 
 /**
  * Le bloc Alertes de l'écran Aujourd'hui, hiérarchisé (étape 2.10). La V2 a ajouté beaucoup
- * d'alertes ; le matin, il faut voir d'abord ce qui presse.
+ * d'alertes ; le matin, il faut voir d'abord ce qui presse. L'étape 4.5 y ajoute les
+ * obligations personnelles : échéances professionnelles (à 60 et 30 jours) et formation
+ * continue (à partir du 1er novembre, si l'objectif de l'année n'est pas atteint).
  *
  * Chaque alerte a une échéance : le jour où il sera trop tard (fin du délai de rétractation,
  * date d'une condition suspensive, fin du mandat, date prévue d'une étape de la mise en
@@ -25,9 +27,11 @@ export const ORDRE_GROUPES = [
   'retractation',
   'echeance_vente',
   'mandat_echeance',
+  'echeance_pro',
   'checklist_retard',
   'vendeur_sans_nouvelles',
   'export_a_faire',
+  'formation_retard',
   'projet_sans_activite',
   'contact_sans_action',
 ] as const
@@ -39,9 +43,11 @@ export const TITRES_GROUPES: Record<CleGroupe, string> = {
   retractation: 'Délais de rétractation',
   echeance_vente: 'Conditions suspensives et échéances des ventes',
   mandat_echeance: 'Mandats qui arrivent à échéance',
+  echeance_pro: 'Échéances professionnelles',
   checklist_retard: 'Mises en vente en retard',
   vendeur_sans_nouvelles: `Vendeurs sans nouvelles depuis ${JOURS_SANS_NOUVELLES} jours`,
   export_a_faire: 'Sauvegarde de vos données',
+  formation_retard: 'Formation continue',
   projet_sans_activite: `Projets sans activité depuis ${JOURS_SANS_ACTIVITE} jours`,
   contact_sans_action: 'Contacts sans prochaine action',
 }
@@ -53,11 +59,15 @@ export const TITRES_GROUPES: Record<CleGroupe, string> = {
 export const MARGES: Record<Alerte['genre'], number> = {
   echeance_vente: 0,
   mandat_echeance: 0,
+  // Fin de l'attestation d'habilitation ou de l'assurance : une date fixe.
+  echeance_pro: 0,
   checklist_retard: 5,
   // La fin de la rétractation du vendeur ouvre la diffusion : on s'y prépare, sans risque.
   retractation_mandat: 7,
   vendeur_sans_nouvelles: 7,
   export_a_faire: 7,
+  // Les heures de formation qui manquent avant le 31 décembre : on s'organise.
+  formation_retard: 7,
   projet_sans_activite: 10,
   contact_sans_action: 0,
 }
@@ -99,6 +109,10 @@ export function joursAvantEcheance(alerte: Alerte, aujourdhui: string): number |
     case 'export_a_faire':
       // Jamais exporté : c'est à faire aujourd'hui.
       return alerte.jours === null ? 0 : JOURS_ENTRE_EXPORTS - alerte.jours
+    case 'echeance_pro':
+      return ecartJours(aujourdhui, alerte.echeance.fin_le)
+    case 'formation_retard':
+      return ecartJours(aujourdhui, `${alerte.compteur.annee}-12-31`)
     case 'projet_sans_activite':
       return JOURS_SANS_ACTIVITE - ecartJours(alerte.projet.calmeDepuis, aujourdhui)
     case 'contact_sans_action':

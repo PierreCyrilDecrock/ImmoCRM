@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ESPACE_PHOTOS } from '../features/biens/photos'
 import { cheminsJustificatifs, ESPACE_JUSTIFICATIFS } from '../features/finances/depenses'
+import { cheminsAttestations } from '../features/obligations/formations'
 import { appeler, listerPage } from './donnees'
 import type { Environnement } from './environnement'
 import { supprimerFichiers } from './stockage'
@@ -63,9 +64,14 @@ export async function viderDonneesTest(
       }
     }
   }
-  // Les photos des justificatifs de dépenses, de même.
-  const justificatifs = await cheminsJustificatifs(client)
-  if (!justificatifs.ok) return { ok: false, message: justificatifs.erreur.message }
+  // Les photos des justificatifs de dépenses et des attestations de formation, de même.
+  const [depenses, attestations] = await Promise.all([
+    cheminsJustificatifs(client),
+    cheminsAttestations(client),
+  ])
+  if (!depenses.ok) return { ok: false, message: depenses.erreur.message }
+  if (!attestations.ok) return { ok: false, message: attestations.erreur.message }
+  const justificatifs = { donnees: [...depenses.donnees, ...attestations.donnees] }
   for (let debut = 0; debut < justificatifs.donnees.length; debut += FICHIERS_PAR_REQUETE) {
     const lot = justificatifs.donnees.slice(debut, debut + FICHIERS_PAR_REQUETE)
     const retrait = await supprimerFichiers(client, ESPACE_JUSTIFICATIFS, lot)
