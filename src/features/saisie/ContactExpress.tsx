@@ -27,6 +27,7 @@ import {
   type AvanceeContactExpress,
   type BrouillonContactExpress,
   type ErreursContactExpress,
+  type PrerempliExpress,
 } from './contact-express'
 
 /**
@@ -37,16 +38,27 @@ import {
 export default function ContactExpress({
   onFermer,
   onAutreChose,
+  prerempli,
+  contexte,
+  onCree,
 }: {
   onFermer: () => void
   /** Ouverte directement par le « + » : « Créer autre chose » ouvre le menu complet. */
   onAutreChose?: () => void
+  /** Ouverte par une campagne (porte frappée, annonce) : source, adresse et campagne remplies. */
+  prerempli?: PrerempliExpress
+  /** Ce que la campagne a rempli, en mots : « 12 bis Rue des Lilas · Porte-à-porte Lilas ». */
+  contexte?: string
+  /** Fourni : appelé à l'enregistrement au lieu d'ouvrir la fiche (le terrain continue). */
+  onCree?: (contact: Contact) => void
 }) {
   const naviguer = useNavigate()
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
   const delais = useDelaisRelance()
-  const [brouillon, setBrouillon] = useState<BrouillonContactExpress>(brouillonContactExpress)
+  const [brouillon, setBrouillon] = useState<BrouillonContactExpress>(() =>
+    brouillonContactExpress(prerempli),
+  )
   const [erreurs, setErreurs] = useState<ErreursContactExpress>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -98,6 +110,10 @@ export default function ContactExpress({
         ? 'Contact enregistré'
         : `Contact enregistré. ${phraseProchaineAction(resultat.tache.echeance, aujourdhui)}`,
     )
+    if (onCree !== undefined) {
+      onCree(resultat.contact)
+      return
+    }
     onFermer()
     void naviguer(`/contacts/${resultat.contact.id}`)
   }
@@ -149,6 +165,12 @@ export default function ContactExpress({
             doublons={doublons}
             valeurs={preparationAffichee?.ok === true ? preparationAffichee.valeurs.contact : null}
           />
+        )}
+        {contexte !== undefined && (
+          <p className="text-sm text-encre-douce">
+            <span className="font-medium text-encre">Noté avec la fiche :</span> {contexte}. Le
+            reste se complète sur la fiche.
+          </p>
         )}
         <fieldset disabled={contactCree} className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">

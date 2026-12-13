@@ -18,6 +18,7 @@ export function contactEssai(valeurs: Partial<Contact> = {}): Contact {
     adresse: '',
     code_postal: '',
     ville: '',
+    campagne_id: null,
     notes: '',
     roles: [],
     etiquettes: [],

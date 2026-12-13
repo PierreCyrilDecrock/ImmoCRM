@@ -14,8 +14,10 @@ export type Database = {
     Tables: {
       activites: {
         Row: {
+          annonce_id: string | null
           archived_at: string | null
           bien_id: string | null
+          campagne_id: string | null
           compte_rendu: string
           contact_id: string | null
           created_at: string
@@ -23,6 +25,8 @@ export type Database = {
           duree: number | null
           heure: string
           id: string
+          porte_numero: string
+          porte_resultat: string | null
           projet_acquereur_id: string | null
           projet_vendeur_id: string | null
           resultat: string | null
@@ -33,11 +37,14 @@ export type Database = {
           visite_points_negatifs: string
           visite_points_positifs: string
           visite_suite: string | null
+          zone_id: string | null
         }
         ComputedFields: never
         Insert: {
+          annonce_id?: string | null
           archived_at?: string | null
           bien_id?: string | null
+          campagne_id?: string | null
           compte_rendu?: string
           contact_id?: string | null
           created_at?: string
@@ -45,6 +52,8 @@ export type Database = {
           duree?: number | null
           heure?: string
           id?: string
+          porte_numero?: string
+          porte_resultat?: string | null
           projet_acquereur_id?: string | null
           projet_vendeur_id?: string | null
           resultat?: string | null
@@ -55,10 +64,13 @@ export type Database = {
           visite_points_negatifs?: string
           visite_points_positifs?: string
           visite_suite?: string | null
+          zone_id?: string | null
         }
         Update: {
+          annonce_id?: string | null
           archived_at?: string | null
           bien_id?: string | null
+          campagne_id?: string | null
           compte_rendu?: string
           contact_id?: string | null
           created_at?: string
@@ -66,6 +78,8 @@ export type Database = {
           duree?: number | null
           heure?: string
           id?: string
+          porte_numero?: string
+          porte_resultat?: string | null
           projet_acquereur_id?: string | null
           projet_vendeur_id?: string | null
           resultat?: string | null
@@ -76,13 +90,28 @@ export type Database = {
           visite_points_negatifs?: string
           visite_points_positifs?: string
           visite_suite?: string | null
+          zone_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: 'activites_annonce_fk'
+            columns: ['user_id', 'annonce_id']
+            isOneToOne: false
+            referencedRelation: 'annonces_pige'
+            referencedColumns: ['user_id', 'id']
+          },
           {
             foreignKeyName: 'activites_bien_fk'
             columns: ['user_id', 'bien_id']
             isOneToOne: false
             referencedRelation: 'biens'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'activites_campagne_fk'
+            columns: ['user_id', 'campagne_id']
+            isOneToOne: false
+            referencedRelation: 'campagnes'
             referencedColumns: ['user_id', 'id']
           },
           {
@@ -104,6 +133,13 @@ export type Database = {
             columns: ['user_id', 'projet_vendeur_id']
             isOneToOne: false
             referencedRelation: 'projets_vendeurs'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'activites_zone_fk'
+            columns: ['user_id', 'zone_id']
+            isOneToOne: false
+            referencedRelation: 'zones'
             referencedColumns: ['user_id', 'id']
           },
         ]
@@ -172,6 +208,95 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      annonces_pige: {
+        Row: {
+          adresse: string
+          appels: number
+          archived_at: string | null
+          campagne_id: string | null
+          contact_id: string | null
+          created_at: string
+          dernier_appel_le: string | null
+          id: string
+          lien: string
+          notes: string
+          premier_appel_le: string | null
+          prix: number | null
+          rappel_le: string | null
+          reponse: string
+          type_bien: string
+          updated_at: string
+          user_id: string
+          ville: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          adresse?: string
+          appels?: number
+          archived_at?: string | null
+          campagne_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          dernier_appel_le?: string | null
+          id?: string
+          lien?: string
+          notes?: string
+          premier_appel_le?: string | null
+          prix?: number | null
+          rappel_le?: string | null
+          reponse?: string
+          type_bien?: string
+          updated_at?: string
+          user_id?: string
+          ville?: string
+          zone_id?: string | null
+        }
+        Update: {
+          adresse?: string
+          appels?: number
+          archived_at?: string | null
+          campagne_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          dernier_appel_le?: string | null
+          id?: string
+          lien?: string
+          notes?: string
+          premier_appel_le?: string | null
+          prix?: number | null
+          rappel_le?: string | null
+          reponse?: string
+          type_bien?: string
+          updated_at?: string
+          user_id?: string
+          ville?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'annonces_pige_campagne_fk'
+            columns: ['user_id', 'campagne_id']
+            isOneToOne: false
+            referencedRelation: 'campagnes'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'annonces_pige_contact_fk'
+            columns: ['user_id', 'contact_id']
+            isOneToOne: false
+            referencedRelation: 'contacts'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'annonces_pige_zone_fk'
+            columns: ['user_id', 'zone_id']
+            isOneToOne: false
+            referencedRelation: 'zones'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
       }
       appels_sans_accord: {
         Row: {
@@ -568,6 +693,66 @@ export type Database = {
           },
         ]
       }
+      campagnes: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          date_debut: string
+          date_fin: string | null
+          exemplaires: number | null
+          id: string
+          nom: string
+          notes: string
+          objectif: string
+          support: string
+          type: string
+          updated_at: string
+          user_id: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          date_debut?: string
+          date_fin?: string | null
+          exemplaires?: number | null
+          id?: string
+          nom: string
+          notes?: string
+          objectif?: string
+          support?: string
+          type: string
+          updated_at?: string
+          user_id?: string
+          zone_id?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          date_debut?: string
+          date_fin?: string | null
+          exemplaires?: number | null
+          id?: string
+          nom?: string
+          notes?: string
+          objectif?: string
+          support?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'campagnes_zone_fk'
+            columns: ['user_id', 'zone_id']
+            isOneToOne: false
+            referencedRelation: 'zones'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       checklists_modeles: {
         Row: {
           archived_at: string | null
@@ -624,6 +809,7 @@ export type Database = {
           accord_appel_preuve: string
           adresse: string
           archived_at: string | null
+          campagne_id: string | null
           civilite: string | null
           client_existant: boolean
           code_postal: string
@@ -663,6 +849,7 @@ export type Database = {
           accord_appel_preuve?: string
           adresse?: string
           archived_at?: string | null
+          campagne_id?: string | null
           civilite?: string | null
           client_existant?: boolean
           code_postal?: string
@@ -701,6 +888,7 @@ export type Database = {
           accord_appel_preuve?: string
           adresse?: string
           archived_at?: string | null
+          campagne_id?: string | null
           civilite?: string | null
           client_existant?: boolean
           code_postal?: string
@@ -734,6 +922,13 @@ export type Database = {
           ville?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'contacts_campagne_fk'
+            columns: ['user_id', 'campagne_id']
+            isOneToOne: false
+            referencedRelation: 'campagnes'
+            referencedColumns: ['user_id', 'id']
+          },
           {
             foreignKeyName: 'contacts_fusionne_dans_fk'
             columns: ['user_id', 'fusionne_dans_id']
@@ -2197,6 +2392,24 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      campagnes_bilan: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          annonces: number
+          appels: number
+          campagne_id: string
+          contacts: number
+          derniere_activite_le: string
+          estimations: number
+          mandats: number
+          portes: number
+          portes_a_revoir: number
+          portes_absent: number
+          portes_contact_cree: number
+          portes_pas_interesse: number
+          rendez_vous: number
+        }[]
+      }
       cle_voie: { Args: { p_voie: string }; Returns: string }
       cloturer_tache: {
         Args: {
@@ -2299,8 +2512,10 @@ export type Database = {
       dernieres_activites: {
         Args: { p_contacts: string[] }
         Returns: {
+          annonce_id: string | null
           archived_at: string | null
           bien_id: string | null
+          campagne_id: string | null
           compte_rendu: string
           contact_id: string | null
           created_at: string
@@ -2308,6 +2523,8 @@ export type Database = {
           duree: number | null
           heure: string
           id: string
+          porte_numero: string
+          porte_resultat: string | null
           projet_acquereur_id: string | null
           projet_vendeur_id: string | null
           resultat: string | null
@@ -2318,6 +2535,7 @@ export type Database = {
           visite_points_negatifs: string
           visite_points_positifs: string
           visite_suite: string | null
+          zone_id: string | null
         }[]
         SetofOptions: {
           from: '*'
@@ -2340,6 +2558,7 @@ export type Database = {
           accord_appel_preuve: string
           adresse: string
           archived_at: string | null
+          campagne_id: string | null
           civilite: string | null
           client_existant: boolean
           code_postal: string
@@ -2452,6 +2671,7 @@ export type Database = {
           accord_appel_preuve: string
           adresse: string
           archived_at: string | null
+          campagne_id: string | null
           civilite: string | null
           client_existant: boolean
           code_postal: string
@@ -2621,6 +2841,41 @@ export type Database = {
           p_type: string
         }
         Returns: boolean
+      }
+      pige_noter_appel: {
+        Args: {
+          p_annonce: string
+          p_compte_rendu?: string
+          p_rappel_le?: string
+          p_reponse: string
+        }
+        Returns: {
+          adresse: string
+          appels: number
+          archived_at: string | null
+          campagne_id: string | null
+          contact_id: string | null
+          created_at: string
+          dernier_appel_le: string | null
+          id: string
+          lien: string
+          notes: string
+          premier_appel_le: string | null
+          prix: number | null
+          rappel_le: string | null
+          reponse: string
+          type_bien: string
+          updated_at: string
+          user_id: string
+          ville: string
+          zone_id: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'annonces_pige'
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       pilotage_dossiers: {
         Args: { p_visites_depuis?: string }

@@ -277,3 +277,35 @@ describe('compte rendu express', () => {
     ])
   })
 })
+
+describe('contact express prérempli par une campagne', () => {
+  it('garde la source, l’adresse de la porte, le détail et la campagne', () => {
+    const depart = brouillonContactExpress({
+      source: 'porte_a_porte',
+      adresse: '12 bis Avenue du Test',
+      ville: 'Villefictive',
+      sourceDetail: '12 bis Avenue du Test (Porte-à-porte fictif)',
+      campagneId: '00000000-0000-4000-8000-0000000000c1',
+    })
+    const resultat = preparerContactExpress({ ...depart, nom: 'Fictif' }, CONTEXTE)
+    expect(resultat.ok).toBe(true)
+    if (!resultat.ok) return
+    expect(resultat.valeurs.contact).toEqual(
+      expect.objectContaining({
+        source: 'porte_a_porte',
+        adresse: '12 bis Avenue du Test',
+        ville: 'Villefictive',
+        source_detail: '12 bis Avenue du Test (Porte-à-porte fictif)',
+        campagne_id: '00000000-0000-4000-8000-0000000000c1',
+      }),
+    )
+  })
+
+  it('sans campagne, rien n’est rattaché', () => {
+    const resultat = preparerContactExpress(
+      { ...brouillonContactExpress(), nom: 'Fictif' },
+      CONTEXTE,
+    )
+    expect(resultat.ok && resultat.valeurs.contact.campagne_id).toBeNull()
+  })
+})

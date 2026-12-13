@@ -25,6 +25,7 @@ import {
   type ErreursContact,
 } from './contacts'
 import SelecteurContact from './SelecteurContact'
+import { useOptionsCampagnes } from '../campagnes/lecture-campagnes'
 
 type Props = {
   brouillon: BrouillonContact
@@ -74,6 +75,7 @@ export default function FormulaireContact({
 }: Props) {
   // Le contact choisi dans « Recommandé par » : le brouillon n'en garde que l'identifiant.
   const [prescripteur, setPrescripteur] = useState<Contact | null>(recommandePar)
+  const optionsCampagnes = useOptionsCampagnes()
   const societe = brouillon.type === 'societe'
   const modifierChamp = (valeurs: Partial<BrouillonContact>) =>
     onChange({ ...brouillon, ...valeurs })
@@ -390,6 +392,16 @@ export default function FormulaireContact({
                 </div>
               )}
             </div>
+          )}
+          {(optionsCampagnes.length > 0 || brouillon.campagne_id !== '') && (
+            <ChampChoix
+              libelle="Campagne"
+              optionVide="Aucune"
+              options={optionsCampagnes}
+              value={brouillon.campagne_id}
+              onChange={(evenement) => modifierChamp({ campagne_id: evenement.target.value })}
+              aide="La campagne de prospection (boitage, porte-à-porte, pige…) qui l’a fait venir : elle compte dans son taux de retour."
+            />
           )}
           <ChampSaisie
             libelle="Données collectées le"

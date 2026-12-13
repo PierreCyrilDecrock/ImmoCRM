@@ -182,6 +182,11 @@ export const RUBRIQUES_EXPORT: readonly { titre: string; lignes: readonly LigneE
         valeur: (c) => (c.recommande_par_id === null ? '' : 'un autre contact du fichier'),
       },
       {
+        colonne: 'campagne_id',
+        libelle: 'Campagne de prospection',
+        valeur: (c) => (c.campagne_id === null ? '' : 'oui : boitage, porte-à-porte ou pige'),
+      },
+      {
         colonne: 'collecte_origine',
         libelle: 'Comment les données ont été obtenues',
         valeur: (c) => c.collecte_origine,
