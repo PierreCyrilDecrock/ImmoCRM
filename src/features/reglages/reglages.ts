@@ -91,9 +91,14 @@ function depuisLigne(ligne: Partial<Ligne<'reglages'>>): Reglages {
  * Lit, en une seule requête, les réglages et les dates des sauvegardes du compte connecté
  * (l'écran Aujourd'hui a besoin des deux : le nom affiché et le rappel d'export).
  */
-export async function lireReglagesEtSauvegardes(
-  client: SupabaseClient,
-): Promise<Resultat<{ reglages: Reglages; sauvegardes: DatesSauvegarde }>> {
+export async function lireReglagesEtSauvegardes(client: SupabaseClient): Promise<
+  Resultat<{
+    reglages: Reglages
+    sauvegardes: DatesSauvegarde
+    /** Tri des fiches inactives (étape 4.6) : durée choisie en mois, jour du dernier tri. */
+    tri: { mois: number; triLe: string | null }
+  }>
+> {
   const resultat = await lister(client, 'reglages', { limite: 1 })
   if (!resultat.ok) return resultat
   const ligne = resultat.donnees[0]
@@ -105,6 +110,7 @@ export async function lireReglagesEtSauvegardes(
         dernier_export_le: ligne?.dernier_export_le ?? null,
         derniere_sauvegarde_le: ligne?.derniere_sauvegarde_le ?? null,
       },
+      tri: { mois: ligne?.inactives_mois ?? 36, triLe: ligne?.tri_inactives_le ?? null },
     },
   }
 }

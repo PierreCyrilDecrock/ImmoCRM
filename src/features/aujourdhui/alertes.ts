@@ -3,6 +3,7 @@ import { ancienneteExport } from '../sauvegarde/rappel-export'
 import { SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
 import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
 import { JOURS_ENTRE_EXPORTS } from '../sauvegarde/rappel-export'
+import { prochainTri } from '../hygiene/fiches-inactives'
 import { MAX_PASTILLE } from '../taches/retards'
 import { JOURS_SANS_ACTIVITE } from './journee'
 import type { Alerte, GroupeAlertes } from './lecture-journee'
@@ -31,6 +32,7 @@ export const ORDRE_GROUPES = [
   'checklist_retard',
   'vendeur_sans_nouvelles',
   'export_a_faire',
+  'tri_inactives',
   'formation_retard',
   'projet_sans_activite',
   'contact_sans_action',
@@ -47,6 +49,7 @@ export const TITRES_GROUPES: Record<CleGroupe, string> = {
   checklist_retard: 'Mises en vente en retard',
   vendeur_sans_nouvelles: `Vendeurs sans nouvelles depuis ${JOURS_SANS_NOUVELLES} jours`,
   export_a_faire: 'Sauvegarde de vos données',
+  tri_inactives: 'Tri des fiches inactives',
   formation_retard: 'Formation continue',
   projet_sans_activite: `Projets sans activité depuis ${JOURS_SANS_ACTIVITE} jours`,
   contact_sans_action: 'Contacts sans prochaine action',
@@ -66,6 +69,8 @@ export const MARGES: Record<Alerte['genre'], number> = {
   retractation_mandat: 7,
   vendeur_sans_nouvelles: 7,
   export_a_faire: 7,
+  // Le tri du trimestre (RGPD) : un rendez-vous d'organisation, sans date couperet.
+  tri_inactives: 14,
   // Les heures de formation qui manquent avant le 31 décembre : on s'organise.
   formation_retard: 7,
   projet_sans_activite: 10,
@@ -109,6 +114,11 @@ export function joursAvantEcheance(alerte: Alerte, aujourdhui: string): number |
     case 'export_a_faire':
       // Jamais exporté : c'est à faire aujourd'hui.
       return alerte.jours === null ? 0 : JOURS_ENTRE_EXPORTS - alerte.jours
+    case 'tri_inactives':
+      // Jamais fait : c'est à faire aujourd'hui.
+      return alerte.triLe === null
+        ? 0
+        : ecartJours(aujourdhui, prochainTri(alerte.triLe, aujourdhui))
     case 'echeance_pro':
       return ecartJours(aujourdhui, alerte.echeance.fin_le)
     case 'formation_retard':
@@ -135,12 +145,12 @@ export function alerteEnRetard(alerte: Alerte, aujourdhui: string): boolean {
 /**
  * Les deux niveaux du bloc Alertes (étape G.4, proposition 7 de la revue n° 3) : « urgente »,
  * une alerte dont l'échéance est dépassée ; « à surveiller », toutes les autres. La sauvegarde
- * n'est jamais urgente : c'est un rappel calme, qui ne revient qu'à surveiller.
+ * et le tri des fiches inactives ne sont jamais urgents : ce sont des rappels calmes.
  */
 export type NiveauAlerte = 'urgente' | 'a_surveiller'
 
 export function niveauAlerte(alerte: Alerte, aujourdhui: string): NiveauAlerte {
-  if (alerte.genre === 'export_a_faire') return 'a_surveiller'
+  if (alerte.genre === 'export_a_faire' || alerte.genre === 'tri_inactives') return 'a_surveiller'
   return alerteEnRetard(alerte, aujourdhui) ? 'urgente' : 'a_surveiller'
 }
 

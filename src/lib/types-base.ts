@@ -817,6 +817,7 @@ export type Database = {
           accord_appel_date: string | null
           accord_appel_preuve: string
           adresse: string
+          anonymise_le: string | null
           archived_at: string | null
           campagne_id: string | null
           civilite: string | null
@@ -857,6 +858,7 @@ export type Database = {
           accord_appel_date?: string | null
           accord_appel_preuve?: string
           adresse?: string
+          anonymise_le?: string | null
           archived_at?: string | null
           campagne_id?: string | null
           civilite?: string | null
@@ -896,6 +898,7 @@ export type Database = {
           accord_appel_date?: string | null
           accord_appel_preuve?: string
           adresse?: string
+          anonymise_le?: string | null
           archived_at?: string | null
           campagne_id?: string | null
           civilite?: string | null
@@ -1804,6 +1807,52 @@ export type Database = {
           },
         ]
       }
+      rappel_matin: {
+        Row: {
+          actif: boolean
+          adresse_fonction: string
+          adresse_site: string
+          created_at: string
+          dernier_envoi_le: string | null
+          dernier_essai_le: string | null
+          derniere_erreur: string
+          essai_demande_le: string | null
+          heure: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actif?: boolean
+          adresse_fonction?: string
+          adresse_site?: string
+          created_at?: string
+          dernier_envoi_le?: string | null
+          dernier_essai_le?: string | null
+          derniere_erreur?: string
+          essai_demande_le?: string | null
+          heure?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          actif?: boolean
+          adresse_fonction?: string
+          adresse_site?: string
+          created_at?: string
+          dernier_envoi_le?: string | null
+          dernier_essai_le?: string | null
+          derniere_erreur?: string
+          essai_demande_le?: string | null
+          heure?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reglages: {
         Row: {
           apparence: NonNullable<Json>
@@ -1813,12 +1862,14 @@ export type Database = {
           derniere_sauvegarde_le: string | null
           formation_heures_objectif: number
           id: string
+          inactives_mois: number
           mention_agent_commercial: string
           nom_affiche: string
           relance_chaud: string
           relance_froid: string
           relance_tiede: string
           relance_veille: string
+          tri_inactives_le: string | null
           updated_at: string
           user_id: string
         }
@@ -1831,12 +1882,14 @@ export type Database = {
           derniere_sauvegarde_le?: string | null
           formation_heures_objectif?: number
           id?: string
+          inactives_mois?: number
           mention_agent_commercial?: string
           nom_affiche?: string
           relance_chaud?: string
           relance_froid?: string
           relance_tiede?: string
           relance_veille?: string
+          tri_inactives_le?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -1848,12 +1901,14 @@ export type Database = {
           derniere_sauvegarde_le?: string | null
           formation_heures_objectif?: number
           id?: string
+          inactives_mois?: number
           mention_agent_commercial?: string
           nom_affiche?: string
           relance_chaud?: string
           relance_froid?: string
           relance_tiede?: string
           relance_veille?: string
+          tri_inactives_le?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2482,6 +2537,55 @@ export type Database = {
           score: number
         }[]
       }
+      anonymiser_contact: {
+        Args: { p_id: string }
+        Returns: {
+          accord_appel: string
+          accord_appel_date: string | null
+          accord_appel_preuve: string
+          adresse: string
+          anonymise_le: string | null
+          archived_at: string | null
+          campagne_id: string | null
+          civilite: string | null
+          client_existant: boolean
+          code_postal: string
+          collecte_date: string
+          collecte_origine: string
+          courriels: string[]
+          created_at: string
+          dernier_contact_le: string
+          etiquettes: string[]
+          fusionne_dans_id: string | null
+          id: string
+          nom: string
+          nom_tri: string
+          notes: string
+          opposition_demarchage: boolean
+          opposition_demarchage_date: string | null
+          prenom: string
+          prochaine_action_le: string | null
+          raison_sociale: string
+          recherche: string
+          recommande_par_id: string | null
+          roles: string[]
+          sans_prochaine_action_le: string | null
+          source: string | null
+          source_detail: string
+          telephones: string[]
+          temperature: string | null
+          type: string
+          updated_at: string
+          user_id: string
+          ville: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'contacts'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       automatisation_active: {
         Args: { p_regle: string; p_user: string }
         Returns: boolean
@@ -2644,6 +2748,14 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      contact_ventes: {
+        Args: { p_id: string }
+        Returns: {
+          derniere_le: string
+          en_cours: boolean
+          nombre: number
+        }[]
+      }
       couper_flux_agenda: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2746,6 +2858,7 @@ export type Database = {
           accord_appel_date: string | null
           accord_appel_preuve: string
           adresse: string
+          anonymise_le: string | null
           archived_at: string | null
           campagne_id: string | null
           civilite: string | null
@@ -2847,6 +2960,26 @@ export type Database = {
           nombre: number
         }[]
       }
+      fiches_inactives: {
+        Args: { p_avant: string; p_limite?: number }
+        Returns: {
+          archived_at: string
+          civilite: string
+          dernier_contact_le: string
+          derniere_vente_le: string
+          id: string
+          nom: string
+          prenom: string
+          prochaine_action_le: string
+          raison_sociale: string
+          roles: string[]
+          source: string
+          total: number
+          type: string
+          vente_en_cours: boolean
+          ventes: number
+        }[]
+      }
       fin_retractation_mandat: {
         Args: { p_signature: string }
         Returns: string
@@ -2859,6 +2992,7 @@ export type Database = {
           accord_appel_date: string | null
           accord_appel_preuve: string
           adresse: string
+          anonymise_le: string | null
           archived_at: string | null
           campagne_id: string | null
           civilite: string | null
@@ -3004,6 +3138,10 @@ export type Database = {
         Returns: string
       }
       normaliser_recherche: { Args: { texte: string }; Returns: string }
+      noter_rappel_matin: {
+        Args: { p_erreur: string; p_jeton: string }
+        Returns: boolean
+      }
       objectifs_donnees_reelles: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3153,6 +3291,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      preparer_rappel_matin: { Args: { p_jeton: string }; Returns: Json }
       projets_sans_activite: {
         Args: { p_aujourdhui?: string; p_jours?: number; p_limite?: number }
         Returns: {
@@ -3489,6 +3628,14 @@ export type Database = {
           nature: string
           total: number
           transaction_id: string
+        }[]
+      }
+      usage_supabase: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          base_octets: number
+          fichiers: number
+          fichiers_octets: number
         }[]
       }
       vendeurs_sans_compte_rendu: {

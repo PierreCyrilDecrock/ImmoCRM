@@ -18,6 +18,7 @@ import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
 import { revueSansActionActive } from '../automatisations/moteur'
 import { lireReglagesEtSauvegardes } from '../reglages/reglages'
 import { joursDepuisExport } from '../sauvegarde/rappel-export'
+import { listerFichesInactives, triAFaire } from '../hygiene/fiches-inactives'
 import { fichesDe, lireFiches, type AvecLiens, type FichesLues } from '../liens/fiches-liees'
 import {
   grouperParBien,
@@ -144,6 +145,14 @@ export type Alerte =
       palier: PalierEcheance
     }
   | { genre: 'formation_retard'; cle: string; compteur: CompteurFormation }
+  | {
+      genre: 'tri_inactives'
+      cle: string
+      /** Fiches sans échange depuis la durée choisie (au moins une). */
+      nombre: number
+      /** Jour du dernier tri noté ; `null` : jamais. */
+      triLe: string | null
+    }
 
 /**
  * Un mandat signé hors établissement dont le délai de rétractation du vendeur finit dans
@@ -503,7 +512,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     ]),
   ]
   const idsEcheances = lignesEcheances.map((ligne) => ligne.mandat_id)
-  const [fiches, dernieres, mandatsAEcheance] = await Promise.all([
+  // Tri des fiches inactives (étape 4.6) : compté seulement quand le trimestre est passé.
+  const tri = reglages.ok ? reglages.donnees.tri : null
+  const [fiches, dernieres, mandatsAEcheance, inactives] = await Promise.all([
     lireFiches(client, liees),
     contactsARelancer.length > 0
       ? appeler(client, 'dernieres_activites', { p_contacts: contactsARelancer })
@@ -519,6 +530,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       : Promise.resolve({ ok: true, donnees: { lignes: [], total: 0 } } as Resultat<
           PageLignes<Mandat>
         >),
+    tri !== null && triAFaire(tri.triLe, aujourdhui)
+      ? listerFichesInactives(client, aujourdhui, tri.mois, 1)
+      : Promise.resolve(null),
   ])
   if (!fiches.ok) {
     return {
@@ -602,6 +616,10 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
             aujourdhui,
           )
         : { alertes: [], total: 0 },
+      // Lecture impossible ou trimestre pas encore passé : le rappel est omis.
+      tri !== null && inactives !== null && inactives.ok
+        ? lotTriInactives(inactives.donnees.total, tri.triLe, aujourdhui)
+        : { alertes: [], total: 0 },
       aujourdhui,
     ),
     nouveautes: demandes.ok
@@ -684,6 +702,19 @@ export function lotEcheancesPro(
     return [{ genre: 'echeance_pro', cle: `echeance_pro_${nom}-${echeance.id}`, echeance, palier }]
   })
   return { alertes, total: Math.max(alertes.length, lues.total) }
+}
+
+/**
+ * Le rappel du tri des fiches inactives (étape 4.6) : chaque trimestre, s'il reste au moins
+ * une fiche sans échange depuis la durée choisie. La clé change à chaque tri noté : une
+ * alerte reportée ou traitée revient au trimestre suivant.
+ */
+export function lotTriInactives(nombre: number, triLe: string | null, aujourdhui: string): Lot {
+  if (nombre <= 0 || !triAFaire(triLe, aujourdhui)) return { alertes: [], total: 0 }
+  return {
+    alertes: [{ genre: 'tri_inactives', cle: `tri_inactives-${triLe ?? 'jamais'}`, nombre, triLe }],
+    total: 1,
+  }
 }
 
 /** Le rappel de formation de fin d'année, s'il doit paraître (`formationEnRetard`). */
@@ -788,6 +819,7 @@ function construireAlertes(
   rappelExport: { jours: number | null } | null,
   echeancesPro: Resultat<Lot>,
   formation: Lot,
+  triInactives: Lot,
   aujourdhui: string,
 ): Resultat<GroupeAlertes[]> {
   if (!sansAction.ok) return sansAction
@@ -800,6 +832,7 @@ function construireAlertes(
   const lots: Lot[] = [
     echeancesPro.donnees,
     formation,
+    triInactives,
     {
       total: rappelExport !== null ? 1 : 0,
       alertes:

@@ -8,7 +8,7 @@ import { retirerDesRecentes } from '../saisie/recents'
 import { nomComplet, supprimerContactDefinitivement, type Contact } from './contacts'
 
 type Props = {
-  contact: Contact
+  contact: Pick<Contact, 'id' | 'type' | 'civilite' | 'prenom' | 'nom' | 'raison_sociale'>
   onFermer: () => void
   /** Appelé une fois la fiche supprimée de la base. */
   onSupprime: () => void

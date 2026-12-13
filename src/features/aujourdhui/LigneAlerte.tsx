@@ -13,6 +13,8 @@ import { phraseEcheance, phraseSansNouvelles } from '../mandats/suivi-vendeur'
 import { libelleEtape } from '../projets/pipeline-vendeur'
 import { phraseEcheanceProche } from '../transactions/echeancier'
 import { ancienneteExport } from '../sauvegarde/rappel-export'
+import { formaterDate } from '../../lib/dates'
+import { accorder } from '../../lib/nombres'
 import { libelleNature, phraseEcheancePro } from '../obligations/echeances-pro'
 import { phraseCompteur, phraseReste } from '../obligations/formations'
 import { initialesDe } from '../saisie/recents'
@@ -161,6 +163,35 @@ export default function LigneAlerte({
               Exporter
             </LienBouton>
             {reporter('Exporter vos données')}
+          </div>
+        </div>
+      </li>
+    )
+  }
+
+  if (alerte.genre === 'tri_inactives') {
+    return (
+      <li className="flex items-start gap-3 py-3">
+        <Icone nom="cadenas" className="mt-1 size-6 text-encre-douce" />
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold break-words text-encre">
+            Faites le tri des fiches inactives
+          </p>
+          <p className="text-sm font-semibold text-alerte">
+            {accorder(alerte.nombre, 'fiche', 'fiches')} sans échange depuis longtemps.{' '}
+            {alerte.triLe === null
+              ? 'Aucun tri noté.'
+              : `Dernier tri le ${formaterDate(alerte.triLe)}.`}
+          </p>
+          <p className="text-sm text-encre-douce">
+            Le RGPD demande de ne pas garder sans raison les données d’un prospect : relancez,
+            anonymisez ou supprimez.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <LienBouton icone="cadenas" variante="secondaire" vers="/plus/fiches-inactives">
+              Faire le tri
+            </LienBouton>
+            {reporter('Faire le tri des fiches inactives')}
           </div>
         </div>
       </li>
