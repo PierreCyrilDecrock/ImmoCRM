@@ -26,8 +26,6 @@ import {
   type TacheAffichee,
 } from '../taches/taches'
 import { formaterTelephone } from './telephone'
-import type { ResumeContact } from '../resumes/resume-contact'
-import { lireResumeContact } from '../resumes/resumes'
 import {
   libelleEtape,
   libelleEtatProjet,
@@ -117,8 +115,6 @@ export type DonneesContact = {
   offres: { offre: Offre; bien: Bien | null }[]
   /** Les ventes où la personne figure : comme vendeur, acquéreur ou notaire, avec le bien. */
   ventes: { transaction: Transaction; bien: Bien | null; roles: string[] }[]
-  /** Le dernier résumé de la fiche avant un appel (étape 4.2), s'il y en a un. */
-  resume: ResumeContact | null
 }
 
 const ouiNon = (valeur: boolean) => (valeur ? 'Oui' : 'Non')
@@ -400,7 +396,7 @@ function resumeProjetAcquereurExport(
 /** Le contenu du fichier d'export, en clair. `date` : le jour de l'export (`2026-11-16`). */
 export function texteExportContact(donnees: DonneesContact, date: string = dateDuJour()): string {
   const { contact, fichesFusionnees, appels, biens, taches, activites, projetsVendeurs } = donnees
-  const { projetsAcquereurs, mandats, offres, ventes, resume } = donnees
+  const { projetsAcquereurs, mandats, offres, ventes } = donnees
   const idsFiches = new Set([contact.id, ...fichesFusionnees.map((fiche) => fiche.id)])
   const lignes = [
     `DONNÉES PERSONNELLES — ${nomComplet(contact)}`,
@@ -535,14 +531,6 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
       activite.compte_rendu === '' ? null : `compte rendu : ${activite.compte_rendu}`,
     ]
     lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
-  }
-  lignes.push(...titre('Résumé avant un appel'))
-  if (resume === null) lignes.push('Aucun.')
-  else {
-    lignes.push(
-      `Résumé du ${formaterDate(resume.updated_at)}, rédigé par une IA à partir de la fiche et du journal :`,
-      resume.texte,
-    )
   }
   fichesFusionnees.forEach((fiche, rang) => {
     lignes.push(
@@ -698,9 +686,6 @@ export async function rassemblerDonneesContact(
     }))
     .sort((a, b) => b.transaction.offre_acceptee_le.localeCompare(a.transaction.offre_acceptee_le))
 
-  const resume = await lireResumeContact(client, id)
-  if (!resume.ok) return resume
-
   appels.sort((a, b) => b.created_at.localeCompare(a.created_at))
   // Le plus récent d'abord, toutes fiches confondues.
   activites.sort((a, b) =>
@@ -723,7 +708,6 @@ export async function rassemblerDonneesContact(
       mandats,
       offres,
       ventes,
-      resume: resume.donnees,
     },
   }
 }

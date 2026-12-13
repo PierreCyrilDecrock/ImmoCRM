@@ -2022,7 +2022,7 @@ Applique la procédure de fin d'étape.
 
 ## Étape 4.2 — Résumé d'une fiche avant un appel
 
-> **Modifiée le 13/12/2026.** L'application ne fait appel à aucun service extérieur : « Résumer » ouvre une fenêtre avec une demande complète (toutes les informations utiles du contact) à copier dans l'assistant d'IA de son choix, puis on colle la réponse. Pas de fonction Supabase ni de clé. Le reste du prompt ci-dessous (cache « à jour » ou « dépassé », renvoi aux activités, mention, bloc « À relancer ») s'applique.
+> **Annulée le 13/12/2026.** Rien n'est construit.
 
 ```text
 Lis CLAUDE.md, docs/cadrage.md et docs/avancement.md avant de commencer.
@@ -2048,6 +2048,8 @@ Applique la procédure de fin d'étape.
 ```
 
 ## Étape 4.3 — Envois groupés ciblés
+
+> **Annulée le 13/12/2026.** Rien n'est construit. L'étape suivante est la 4.4.
 
 ```text
 Lis CLAUDE.md, docs/cadrage.md (sections « Analyse des besoins », domaine Communication, et « Conformité ») et docs/avancement.md avant de commencer. Rappelle dans ton compte rendu que les règles de prospection par courriel et SMS sont à faire valider par un juriste.

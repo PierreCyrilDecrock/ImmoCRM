@@ -36,8 +36,6 @@ type Props = {
   onReporterA: (echeance: string) => void
   /** Ouvre la relance elle-même (relance sans contact : il n'y a pas de fiche). */
   onOuvrir: () => void
-  /** Ouvre le résumé de la fiche avant l'appel (étape 4.2). Relance avec contact seulement. */
-  onResumer: () => void
 }
 
 const CLASSES_ZONE =
@@ -50,7 +48,7 @@ const CLASSES_ZONE =
  *
  * Sur écran tactile, toucher la ligne la déplie (l'équivalent visible du glisser) : le
  * dernier échange, puis Consigner, Fait, la fiche et les reports en un geste ; Échap la
- * replie (Résumé y ouvre le résumé de la fiche, étape 4.2). Glisser la ligne découvre toujours Reporter et Fait. Sur ordinateur, la ligne
+ * replie. Glisser la ligne découvre toujours Reporter et Fait. Sur ordinateur, la ligne
  * garde la même forme, mène à la fiche, montre le dernier échange à droite du motif, et les
  * reports avec « Fait » apparaissent au survol ou au clavier.
  */
@@ -65,7 +63,6 @@ export default function LigneRelance({
   onReporter,
   onReporterA,
   onOuvrir,
-  onResumer,
 }: Props) {
   const { tache, contact, derniere } = relance
   const bascule = useRef<HTMLButtonElement>(null)
@@ -155,17 +152,6 @@ export default function LigneRelance({
               <div className={`absolute inset-y-0 right-0 flex ${VISIBLE_AU_SURVOL}`}>
                 <span aria-hidden="true" className="w-6 bg-linear-to-r from-transparent to-creux" />
                 <div className="flex items-center gap-1.5 bg-creux pl-1">
-                  {contact !== null && (
-                    <Bouton
-                      variante="sobre"
-                      icone="document"
-                      disabled={occupee}
-                      onClick={onResumer}
-                      aria-label={`Résumer la fiche ${deNom(nom)}`}
-                    >
-                      <span className="text-sm">Résumé</span>
-                    </Bouton>
-                  )}
                   <ReportsRapides
                     aujourdhui={aujourdhui}
                     titre={tache.titre}
@@ -224,17 +210,6 @@ export default function LigneRelance({
               >
                 <span className="text-sm">Fait</span>
               </Bouton>
-              {contact !== null && (
-                <Bouton
-                  variante="secondaire"
-                  icone="document"
-                  disabled={occupee}
-                  onClick={onResumer}
-                  aria-label={`Résumer la fiche ${deNom(nom)}`}
-                >
-                  <span className="text-sm">Résumé</span>
-                </Bouton>
-              )}
               {contact !== null ? (
                 <LienBouton
                   icone="contacts"

@@ -91,7 +91,6 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   projets_acquereurs: "projets d'achat",
   projets_vendeurs: 'projets de vente',
   reglages: 'réglages',
-  resumes_contacts: 'résumés des contacts avant un appel',
   revues: 'revues de la semaine',
   taches: 'tâches',
   transactions: 'transactions',
