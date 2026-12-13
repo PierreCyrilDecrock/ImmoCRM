@@ -6,6 +6,7 @@ import BoutonCopier from '../components/BoutonCopier'
 import Carte from '../components/Carte'
 import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
+import LienRueBien from '../features/zones/LienRueBien'
 import PastilleStatut from '../features/biens/PastilleStatut'
 import FenetreModale from '../components/FenetreModale'
 import Icone from '../components/Icone'
@@ -425,6 +426,8 @@ export default function FicheBien() {
         )}
         <BoutonCopier valeur={adresse} quoi="l'adresse" />
       </div>
+      {/* La rue de prospection où le bien est rangé (étape 3.5). */}
+      <LienRueBien zoneId={bien.zone_id} />
       <p className="text-xl font-bold text-encre tabular-nums">
         {resume === '' ? (
           <span className="text-base font-normal text-encre-douce">Prix non renseigné</span>

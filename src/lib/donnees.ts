@@ -64,6 +64,7 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   transactions: { archivable: true },
   transactions_echeances: { archivable: true },
   transactions_pieces: { archivable: true },
+  zones: { archivable: true },
 }
 
 /** Résultat d'un accès aux données : les données, ou une erreur expliquée en français. */
@@ -133,10 +134,12 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   automatiser_estimation: { ecrit: true },
   automatiser_visite: { ecrit: true },
   biens_correspondants: { ecrit: false },
+  cle_voie: { ecrit: false },
   boucler_tache: { ecrit: true },
   creer_tache_automatique: { ecrit: true },
   cloturer_tache: { ecrit: true },
   couper_flux_agenda: { ecrit: true },
+  decouper_adresse: { ecrit: false },
   demandes_entrantes_delais: { ecrit: false },
   dernieres_activites: { ecrit: false },
   dimanche_de_paques: { ecrit: false },
@@ -184,6 +187,8 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   retablir_modele_checklist: { ecrit: true },
   retablir_modele_message: { ecrit: true },
   revue_dossiers: { ecrit: false },
+  // Réservée au rattachement d'un bien à sa rue (déclencheur) : l'application ne l'appelle pas.
+  rue_de_l_adresse: { ecrit: true },
   sortir_projet_acquereur: { ecrit: true },
   signer_mandat: { ecrit: true },
   sortir_projet_vendeur: { ecrit: true },
@@ -192,6 +197,8 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   transactions_echeances_proches: { ecrit: false },
   vendeurs_sans_compte_rendu: { ecrit: false },
   vider_donnees_test: { ecrit: true },
+  zone_rue_biens: { ecrit: false },
+  zones_synthese: { ecrit: false },
 }
 
 // ---------------------------------------------------------------------------

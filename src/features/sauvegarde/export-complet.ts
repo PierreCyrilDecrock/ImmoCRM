@@ -94,6 +94,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   transactions: 'transactions',
   transactions_echeances: 'échéanciers des ventes',
   transactions_pieces: 'pièces des dossiers de vente',
+  zones: 'zones de prospection',
 }
 
 /**

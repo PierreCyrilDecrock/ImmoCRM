@@ -28,8 +28,14 @@ export type Bien = Ligne<'biens'>
 /** Un prix de l'historique d'un bien : `created_at` est la date du changement. */
 export type PrixBien = Ligne<'biens_prix'>
 
-/** Valeurs envoyées à la base. La colonne `recherche` est calculée par la base. */
-export type ValeursBien = Omit<Creation<'biens'>, 'recherche'>
+/**
+ * Valeurs envoyées à la base. Les colonnes `recherche`, `zone_id` (la rue), `adresse_numero`
+ * et `adresse_suffixe` sont calculées par la base à partir de l'adresse.
+ */
+export type ValeursBien = Omit<
+  Creation<'biens'>,
+  'recherche' | 'zone_id' | 'adresse_numero' | 'adresse_suffixe'
+>
 
 /** Type principal : ce qu'est le bien. */
 export type TypeBien = 'appartement' | 'maison' | 'terrain' | 'commerce'
