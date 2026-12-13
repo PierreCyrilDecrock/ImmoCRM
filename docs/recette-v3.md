@@ -159,7 +159,7 @@ Vérifiée le 13 décembre 2026 sur le projet de test, après la migration 0042.
 
 | Écart constaté | Correction |
 | --- | --- |
-| La carte ne montrait « propriétaire en veille » que pour un bien au statut « En veille ». Un bien repéré dont le propriétaire est en température Veille (le cas du cadrage : « propriétaire du secteur sans projet déclaré ») apparaissait « jamais contacté » ou « déjà contacté » | Migration `0042_recette_v3` : `carte_biens` dit, pour chaque bien, si l'un de ses propriétaires est en veille ; la carte le colore « Propriétaire en veille » (sauf s'il est en estimation, en mandat, vendu ou retiré). Test ajouté. Appliquée sur le projet de test ; **à appliquer sur le projet réel avec votre accord** |
+| La carte ne montrait « propriétaire en veille » que pour un bien au statut « En veille ». Un bien repéré dont le propriétaire est en température Veille (le cas du cadrage : « propriétaire du secteur sans projet déclaré ») apparaissait « jamais contacté » ou « déjà contacté » | Migration `0042_recette_v3` : `carte_biens` dit, pour chaque bien, si l'un de ses propriétaires est en veille ; la carte le colore « Propriétaire en veille » (sauf s'il est en estimation, en mandat, vendu ou retiré). Test ajouté. Appliquée sur le projet de test, puis sur le projet réel le 13/12/2026 avec votre accord (aucune alerte de sécurité nouvelle) |
 
 ## 7. Points à confirmer
 
