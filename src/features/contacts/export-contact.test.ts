@@ -58,6 +58,7 @@ describe('texteExportContact', () => {
         mandats: [],
         offres: [],
         ventes: [],
+        resume: null,
       },
       '2026-11-16',
     )
@@ -91,6 +92,7 @@ describe('texteExportContact', () => {
       mandats: [],
       offres: [],
       ventes: [],
+      resume: null,
     })
     expect(texte).toContain('Adresse : non renseigné')
     expect(texte).toContain('Recommandé par : non renseigné')
@@ -109,6 +111,7 @@ describe('texteExportContact', () => {
       mandats: [],
       offres: [],
       ventes: [],
+      resume: null,
     })
     expect(texte).toContain('Recommandé par : un autre contact du fichier')
     expect(texte).not.toContain('00000000-0000-4000-8000-000000000009')
@@ -227,6 +230,7 @@ describe('texteExportContact', () => {
       mandats: [],
       offres: [],
       ventes: [],
+      resume: null,
     })
     expect(texte).toContain('PROJETS DE VENTE\n')
     expect(texte).toContain(
@@ -280,6 +284,7 @@ describe('projets d’achat dans l’export', () => {
     mandats: [],
     offres: [],
     ventes: [],
+    resume: null,
   }
   const coAcquereur = contactEssai({ id: 'c2', prenom: 'Dominique', nom: 'Exemple' })
 

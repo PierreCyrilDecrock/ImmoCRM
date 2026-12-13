@@ -61,6 +61,7 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   projets_acquereurs: { archivable: true },
   projets_vendeurs: { archivable: true },
   reglages: { archivable: false },
+  resumes_contacts: { archivable: false },
   revues: { archivable: true },
   taches: { archivable: true },
   transactions: { archivable: true },

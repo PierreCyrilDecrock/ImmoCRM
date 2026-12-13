@@ -252,6 +252,7 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
             onReporter={exemple('Reporter')}
             onReporterA={exemple('Reportée')}
             onOuvrir={exemple('Ouvrir')}
+            onResumer={exemple('Résumé')}
           />
         ))}
       </ul>
