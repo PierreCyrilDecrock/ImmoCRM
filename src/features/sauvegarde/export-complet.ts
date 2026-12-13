@@ -93,6 +93,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   priorites_du_jour: 'trois actions du jour',
   projets_acquereurs: "projets d'achat",
   projets_vendeurs: 'projets de vente',
+  rappel_matin: 'rappel du matin',
   reglages: 'réglages',
   revues: 'revues de la semaine',
   taches: 'tâches',

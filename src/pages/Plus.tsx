@@ -70,6 +70,13 @@ export default function Plus() {
           vers="/plus/activite"
         />
         <LigneListe
+          icone="cadenas"
+          titre="Fiches inactives"
+          detailSurDeuxLignes
+          detail="Le tri du trimestre : relancer, anonymiser ou supprimer les fiches sans échange"
+          vers="/plus/fiches-inactives"
+        />
+        <LigneListe
           icone="document"
           titre="Mandats"
           detailSurDeuxLignes

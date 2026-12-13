@@ -21,7 +21,7 @@ import {
   sansAlertes,
   urgence,
 } from './alertes'
-import { retractationsProches, type Alerte } from './lecture-journee'
+import { lotTriInactives, retractationsProches, type Alerte } from './lecture-journee'
 
 const AUJOURDHUI = '2026-12-10'
 const SANS_FICHES = { contact: null, bien: null }
@@ -435,5 +435,29 @@ describe('sauvegarde : alerte et ligne de pied de page (étape G.4)', () => {
     expect(ligneExport(1)).toBe('Dernier export de vos données : hier')
     expect(ligneExport(3)).toBe('Dernier export de vos données : il y a 3 jours')
     expect(ligneExport(null)).toBe('Aucun export de vos données pour l’instant')
+  })
+})
+
+describe('tri des fiches inactives (étape 4.6)', () => {
+  const aujourdhui = '2026-12-13'
+
+  it('paraît chaque trimestre s’il reste au moins une fiche inactive', () => {
+    expect(lotTriInactives(4, null, aujourdhui).alertes).toEqual([
+      { genre: 'tri_inactives', cle: 'tri_inactives-jamais', nombre: 4, triLe: null },
+    ])
+    expect(lotTriInactives(4, '2026-09-13', aujourdhui).total).toBe(1)
+    expect(lotTriInactives(4, '2026-10-01', aujourdhui).total).toBe(0)
+    expect(lotTriInactives(0, null, aujourdhui).total).toBe(0)
+  })
+
+  it('n’est jamais urgente, même en retard', () => {
+    const alerte: Alerte = { genre: 'tri_inactives', cle: 'tri', nombre: 2, triLe: '2026-01-01' }
+    expect(joursAvantEcheance(alerte, aujourdhui)).toBeLessThan(0)
+    expect(niveauAlerte(alerte, aujourdhui)).toBe('a_surveiller')
+  })
+
+  it('jamais fait : à faire aujourd’hui', () => {
+    const alerte: Alerte = { genre: 'tri_inactives', cle: 'tri', nombre: 2, triLe: null }
+    expect(joursAvantEcheance(alerte, aujourdhui)).toBe(0)
   })
 })

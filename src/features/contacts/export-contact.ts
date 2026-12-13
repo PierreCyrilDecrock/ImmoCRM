@@ -271,6 +271,11 @@ export const RUBRIQUES_EXPORT: readonly { titre: string; lignes: readonly LigneE
         libelle: 'Fiche fusionnée dans une autre',
         valeur: (c) => ouiNon(c.fusionne_dans_id !== null),
       },
+      {
+        colonne: 'anonymise_le',
+        libelle: 'Fiche anonymisée le',
+        valeur: (c) => formaterDate(c.anonymise_le),
+      },
     ],
   },
   { titre: 'Notes', lignes: [{ colonne: 'notes', libelle: 'Notes', valeur: (c) => c.notes }] },

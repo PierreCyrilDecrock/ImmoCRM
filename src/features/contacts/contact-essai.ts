@@ -8,6 +8,7 @@ export function contactEssai(valeurs: Partial<Contact> = {}): Contact {
     created_at: '2026-11-16T09:00:00Z',
     updated_at: '2026-11-16T09:00:00Z',
     archived_at: null,
+    anonymise_le: null,
     type: 'personne',
     civilite: null,
     prenom: 'Camille',

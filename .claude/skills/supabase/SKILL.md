@@ -37,14 +37,19 @@ Une migration déjà appliquée ne se modifie pas : toute correction passe par u
 
 ## Déployer une fonction Supabase (Edge Function)
 
-Une seule à ce jour : `agenda`, le flux d'agenda (code dans `supabase/functions/agenda/`, détail dans `docs/donnees.md`, « Synchronisation de l'agenda »).
+Deux à ce jour, toutes deux déployées avec `verify_jwt` **à faux** :
 
-1. Le code du dépôt est la référence : `index.ts` et `ics.ts`, ce dernier copie exacte de `src/features/agenda/ics.ts` (`npm run test` le vérifie).
-2. Déployer sur le projet de test avec `deploy_edge_function` : nom `agenda`, point d'entrée `index.ts`, les deux fichiers tels quels, `verify_jwt` **à faux** (un agenda ne sait envoyer aucun identifiant ; le jeton du lien est la protection).
+- `agenda`, le flux d'agenda (code dans `supabase/functions/agenda/` : `index.ts` et `ics.ts`, copie exacte de `src/features/agenda/ics.ts` ; détail dans `docs/donnees.md`, « Synchronisation de l'agenda ») ;
+- `rappel-matin`, le courriel du matin (code dans `supabase/functions/rappel-matin/` : `index.ts` et `courriel.ts`, copie exacte de `src/features/rappels/courriel-matin.ts` ; détail dans `docs/rappel-matin.md`). Elle est appelée par la tâche planifiée de la base avec un jeton à usage unique.
+
+Pour chacune :
+
+1. Le code du dépôt est la référence ; la copie du fichier partagé est vérifiée par `npm run test`.
+2. Déployer sur le projet de test avec `deploy_edge_function` : le nom de la fonction, point d'entrée `index.ts`, les deux fichiers tels quels, `verify_jwt` **à faux** (ni un agenda ni la base ne savent envoyer de session ; le jeton est la protection).
 3. Vérifier avec `get_edge_function` que le code en ligne est celui du dépôt.
 4. Projet réel : même déploiement, seulement avec l'accord explicite de l'utilisateur, après la migration correspondante.
 
-La fonction ne contient aucun secret : Supabase lui fournit sa clé. Ne jamais en ajouter une dans le code ou dans les secrets de la fonction.
+Le code ne contient aucun secret : Supabase fournit aux fonctions sa clé. La seule exception est la clé du service d'envoi de `rappel-matin` (`RESEND_API_KEY`), que **l'utilisateur** range lui-même dans les secrets des fonctions Supabase : ne jamais la demander, l'afficher ni l'écrire, ni la créer avec un outil.
 
 ## Projet réel
 
