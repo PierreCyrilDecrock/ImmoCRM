@@ -1996,6 +1996,8 @@ Plusieurs étapes de cette version font appel à des services extérieurs payant
 
 ## Étape 4.1 — Notes vocales transcrites
 
+> **Annulée le 13/12/2026.** Rien n'est construit ; la dictée reste celle du micro du clavier du téléphone.
+
 ```text
 Lis CLAUDE.md, docs/cadrage.md et docs/avancement.md avant de commencer.
 
@@ -2019,6 +2021,8 @@ Applique la procédure de fin d'étape.
 ```
 
 ## Étape 4.2 — Résumé d'une fiche avant un appel
+
+> **Annulée le 13/12/2026.** Rien n'est construit.
 
 ```text
 Lis CLAUDE.md, docs/cadrage.md et docs/avancement.md avant de commencer.
@@ -2044,6 +2048,8 @@ Applique la procédure de fin d'étape.
 ```
 
 ## Étape 4.3 — Envois groupés ciblés
+
+> **Annulée le 13/12/2026.** Rien n'est construit. L'étape suivante est la 4.4.
 
 ```text
 Lis CLAUDE.md, docs/cadrage.md (sections « Analyse des besoins », domaine Communication, et « Conformité ») et docs/avancement.md avant de commencer. Rappelle dans ton compte rendu que les règles de prospection par courriel et SMS sont à faire valider par un juriste.

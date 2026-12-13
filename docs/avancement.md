@@ -2,7 +2,7 @@
 
 Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md) : les 45 d'origine, les 8 de l'interface version 3 (phase D), les 7 corrections de design (phase E, d'après la [revue de design](revue-design.md)), les 6 corrections de design n° 2 (phase F, d'après la [revue de design n° 2](revue-design-2.md)) et les 7 corrections de design n° 3 (phase G, d'après la [revue de design n° 3](revue-design-3.md)). Il est mis à jour à la fin de chaque étape.
 
-États possibles : **à faire**, **en cours**, **terminée**. Une étape est « terminée » quand sa pull request est ouverte ; elle n'est réellement acquise qu'une fois vos vérifications faites et la pull request fusionnée dans `main`.
+États possibles : **à faire**, **en cours**, **terminée**, **annulée**. Une étape est « terminée » quand sa pull request est ouverte ; elle n'est réellement acquise qu'une fois vos vérifications faites et la pull request fusionnée dans `main`.
 
 ## Résumé
 
@@ -18,7 +18,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Version 2 — Les dossiers | 11 sur 11 | livrée (version 2.0.0, 11/12/2026) |
 | Interface — corrections de design n° 3 | 7 sur 7 | terminée (vérifiée à l'étape G.7, 11/12/2026) |
 | Version 3 — Le pilotage | 8 sur 8 | livrée (version 3.0.0, 13/12/2026) |
-| Version 4 — Le confort | 0 sur 7 | à faire |
+| Version 4 — Le confort | 0 sur 7 (4.1, 4.2 et 4.3 annulées) | à faire |
 
 ## Phase 0 — Fondations
 
@@ -155,9 +155,9 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 
 | Étape | Intitulé | État | Date | Notes |
 | --- | --- | --- | --- | --- |
-| 4.1 | Notes vocales transcrites | à faire | | |
-| 4.2 | Résumé d'une fiche avant un appel | à faire | | |
-| 4.3 | Envois groupés ciblés | à faire | | |
+| 4.1 | Notes vocales transcrites | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : rien n'est construit. On dicte toujours avec le micro du clavier du téléphone. |
+| 4.2 | Résumé d'une fiche avant un appel | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : une première version (pull request n° 88) a été retirée sans fusion, et sa table supprimée du projet de test. Rien n'a été appliqué sur le projet réel. |
+| 4.3 | Envois groupés ciblés | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : rien n'est construit. |
 | 4.4 | Commissions et frais | à faire | | |
 | 4.5 | Obligations personnelles | à faire | | |
 | 4.6 | Rappels et hygiène des données | à faire | | |
