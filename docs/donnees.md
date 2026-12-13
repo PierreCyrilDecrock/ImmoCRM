@@ -648,6 +648,21 @@ Secteurs, quartiers et rues (étape 3.5, migration `0039_zones`). Aucun chargeme
 
 L'ordre des numéros (1, 3, 3 bis, 3 ter, 3 A, 4… ; sans numéro à la fin), l'arbre (secteurs, quartiers seuls, rues seules ; quartiers avant rues, puis par nom) et les compteurs en mots sont dans `src/features/zones/zones.ts` (testé). Pages : `#/plus/prospection`, `#/plus/prospection/zones` (arbre), `#/plus/prospection/zones/:id` (fiche d'une zone). La fiche d'un bien montre sa rue en lien.
 
+### Campagnes de prospection
+
+Boitage, porte-à-porte, appels et pige (étape 3.6, migration `0040_campagnes`). Aucune collecte automatique d'annonces : chaque annonce de pige est saisie à la main.
+
+| Élément | Rôle |
+| --- | --- |
+| Table `campagnes` | `nom` (160), `type` (`boitage`, `porte_a_porte`, `appels`, `pige`), `zone_id` (facultatif), `date_debut`, `date_fin` (pas avant le début), `support` (200), `exemplaires` (1 à 1 000 000), `objectif` (500), `notes` (5 000). Règles d'accès habituelles |
+| Colonne `contacts.campagne_id` | La campagne qui a fait venir le contact (facultatif) ; une fusion la recopie sur la fiche gardée si elle n'en a pas (déclencheur `contacts_fusion_campagne`, qui déplace aussi les annonces de pige) |
+| Colonnes `activites.campagne_id`, `zone_id`, `porte_numero`, `porte_resultat`, `annonce_id` | Une porte frappée est une activité `porte_a_porte` avec sa rue, son numéro et son résultat (`absent`, `pas_interesse`, `a_revoir`, `contact_cree`) ; le numéro et le résultat sont refusés sur un autre type d'activité. Les portes comptent dans le volet Effort du tableau de bord |
+| Table `annonces_pige` | `adresse` ou `zone_id` (l'un des deux), `ville`, `type_bien`, `prix`, `lien` (http ou https), `contact_id` (le vendeur, remis à vide si la fiche est retirée), `premier_appel_le`, `dernier_appel_le`, `appels`, `reponse` (`sans_reponse`, `a_rappeler`, `rendez_vous`, `pas_interesse`, `refus_agence`, `deja_vendu`), `rappel_le`, `notes` |
+| Fonction `pige_noter_appel(p_annonce, p_reponse, p_rappel_le, p_compte_rendu)` | Note l'appel au journal (avec la campagne et l'annonce) et met à jour l'annonce. Refuse, en français, une annonce sans fiche vendeur, un vendeur opposé au démarchage, ou un vendeur sans accord « oui » et sans motif noté le jour même (`appels_sans_accord`, étape 1.3). Une réponse qui clôt le dossier efface le rappel |
+| Fonction `campagnes_bilan()` | Par campagne : portes (par résultat), appels, annonces, rendez-vous, contacts rattachés (fiches non fusionnées), estimations et mandats signés de ces contacts, date de la dernière action |
+
+Le taux de retour d'un boitage (contacts ÷ exemplaires), l'ordre des numéros, le numéro suivant du même côté, les portes à revoir, les rappels proposés (2 jours sans réponse, 7 jours « à rappeler ») et l'ordre des annonces sont dans `src/features/campagnes/campagnes.ts` (testé). Pages : `#/plus/prospection/campagnes`, `#/plus/prospection/campagnes/:id` (bilan), `#/plus/prospection/campagnes/:id/terrain` (mode terrain), `#/plus/prospection/pige`, `#/plus/prospection/pige/:id`.
+
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).

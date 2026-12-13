@@ -22,6 +22,11 @@ export function activiteEssai(valeurs: Partial<Activite> = {}): Activite {
     visite_points_negatifs: '',
     visite_interet: null,
     visite_suite: null,
+    campagne_id: null,
+    zone_id: null,
+    porte_numero: '',
+    porte_resultat: null,
+    annonce_id: null,
     ...valeurs,
   }
 }

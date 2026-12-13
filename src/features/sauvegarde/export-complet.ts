@@ -68,6 +68,7 @@ export async function lireToutesLesPages(
  */
 export const LIBELLES_TABLES: Record<NomTable, string> = {
   activites: 'journal',
+  annonces_pige: 'annonces de pige',
   agenda_flux: "lien d'agenda",
   alertes_reportees: 'alertes reportées',
   appels_sans_accord: 'appels sans accord',
@@ -76,6 +77,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   biens_prix: 'historique des prix',
   biens_proposes: 'biens proposés',
   biens_proprietaires: 'propriétaires',
+  campagnes: 'campagnes de prospection',
   checklists_modeles: 'modèles de checklist',
   contacts: 'contacts',
   mandats: 'mandats',

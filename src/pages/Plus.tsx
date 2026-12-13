@@ -45,7 +45,7 @@ export default function Plus() {
           icone="lieu"
           titre="Prospection"
           detailSurDeuxLignes
-          detail="Zones : secteurs, quartiers et rues, avec leurs biens connus"
+          detail="Zones, campagnes de boitage et de porte-à-porte, pige des annonces"
           vers="/plus/prospection"
         />
         <LigneListe

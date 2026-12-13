@@ -249,6 +249,8 @@ export type BrouillonContact = {
   source: Source | ''
   source_detail: string
   recommande_par_id: string
+  /** Campagne de prospection qui a fait venir le contact ; vide : aucune. */
+  campagne_id: string
   temperature: Temperature | ''
   collecte_origine: string
   /** Les dates sont au format des champs de date : `2026-11-16`, ou vide. */
@@ -280,6 +282,7 @@ export function brouillonVide(aujourdhui: string = dateDuJour()): BrouillonConta
     source: '',
     source_detail: '',
     recommande_par_id: '',
+    campagne_id: '',
     temperature: '',
     collecte_origine: '',
     collecte_date: aujourdhui,
@@ -316,6 +319,7 @@ export function brouillonDepuis(contact: Contact): BrouillonContact {
     source: parmi(SOURCES, contact.source),
     source_detail: contact.source_detail,
     recommande_par_id: contact.recommande_par_id ?? '',
+    campagne_id: contact.campagne_id ?? '',
     temperature: parmi(TEMPERATURES, contact.temperature),
     collecte_origine: contact.collecte_origine,
     collecte_date: contact.collecte_date,
@@ -455,6 +459,7 @@ export function preparerContact(
       // « Recommandé par » n'a de sens que pour une recommandation.
       recommande_par_id:
         recommandation && brouillon.recommande_par_id !== '' ? brouillon.recommande_par_id : null,
+      campagne_id: brouillon.campagne_id === '' ? null : brouillon.campagne_id,
       temperature: brouillon.temperature === '' ? null : brouillon.temperature,
       collecte_origine: brouillon.collecte_origine.trim(),
       collecte_date: collecteDate,

@@ -41,20 +41,41 @@ export type BrouillonContactExpress = {
   /** Première note : elle rejoint le journal du contact. */
   note: string
   prochaine: BrouillonProchaine
+  /**
+   * Préremplis par une campagne (porte-à-porte, pige) : l'adresse de la porte frappée, le
+   * détail de la source et la campagne. Vides pour une saisie ordinaire.
+   */
+  adresse: string
+  ville: string
+  sourceDetail: string
+  campagneId: string
+}
+
+/** Ce qu'une campagne préremplit dans le contact express. */
+export type PrerempliExpress = {
+  source: Source
+  adresse: string
+  ville: string
+  sourceDetail: string
+  campagneId: string | null
 }
 
 export type ErreursContactExpress = ErreursProchaine &
   Partial<Record<'nom' | 'telephone' | 'note', string>>
 
-export function brouillonContactExpress(): BrouillonContactExpress {
+export function brouillonContactExpress(prerempli?: PrerempliExpress): BrouillonContactExpress {
   return {
     prenom: '',
     nom: '',
     telephone: '',
-    source: '',
+    source: prerempli?.source ?? '',
     temperature: '',
     note: '',
     prochaine: prochaineVide(),
+    adresse: prerempli?.adresse ?? '',
+    ville: prerempli?.ville ?? '',
+    sourceDetail: prerempli?.sourceDetail ?? '',
+    campagneId: prerempli?.campagneId ?? '',
   }
 }
 
@@ -99,6 +120,10 @@ export function preparerContactExpress(
       telephones: [brouillon.telephone],
       source: brouillon.source,
       temperature: brouillon.temperature,
+      adresse: brouillon.adresse,
+      ville: brouillon.ville,
+      source_detail: brouillon.sourceDetail,
+      campagne_id: brouillon.campagneId,
     },
     contexte.aujourdhui,
   )

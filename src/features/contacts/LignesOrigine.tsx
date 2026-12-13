@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Information from '../../components/Information'
 import { libelleSource, nomComplet, type Contact } from './contacts'
 import { CLASSES_LIEN } from './coordonnees'
+import LigneCampagne from './LigneCampagne'
 
 type PropsOrigine = {
   contact: Contact
@@ -10,7 +11,7 @@ type PropsOrigine = {
   empilee?: boolean
 }
 
-/** L'origine du contact : sa source, son détail, et qui l'a recommandé. À placer dans un `<dl>`. */
+/** L'origine du contact : sa source, son détail, sa campagne, et qui l'a recommandé. À placer dans un `<dl>`. */
 export default function LignesOrigine({ contact, recommandePar, empilee = false }: PropsOrigine) {
   const source = libelleSource(contact.source)
   return (
@@ -21,6 +22,7 @@ export default function LignesOrigine({ contact, recommandePar, empilee = false 
           <span className="block text-sm text-encre-douce">{contact.source_detail}</span>
         )}
       </Information>
+      {contact.campagne_id !== null && <LigneCampagne id={contact.campagne_id} empilee={empilee} />}
       {recommandePar !== null && (
         <Information nom="Recommandé par" empilee={empilee}>
           <Link to={`/contacts/${recommandePar.id}`} className={CLASSES_LIEN}>
