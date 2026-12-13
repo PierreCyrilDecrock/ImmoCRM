@@ -1733,51 +1733,6 @@ export type Database = {
         }
         Relationships: []
       }
-      resumes_contacts: {
-        Row: {
-          activites_ids: string[]
-          activites_maj_le: string | null
-          activites_nombre: number
-          contact_id: string
-          created_at: string
-          id: string
-          texte: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          activites_ids?: string[]
-          activites_maj_le?: string | null
-          activites_nombre?: number
-          contact_id: string
-          created_at?: string
-          id?: string
-          texte: string
-          updated_at?: string
-          user_id?: string
-        }
-        Update: {
-          activites_ids?: string[]
-          activites_maj_le?: string | null
-          activites_nombre?: number
-          contact_id?: string
-          created_at?: string
-          id?: string
-          texte?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'resumes_contacts_contact_fk'
-            columns: ['user_id', 'contact_id']
-            isOneToOne: true
-            referencedRelation: 'contacts'
-            referencedColumns: ['user_id', 'id']
-          },
-        ]
-      }
       revues: {
         Row: {
           archived_at: string | null

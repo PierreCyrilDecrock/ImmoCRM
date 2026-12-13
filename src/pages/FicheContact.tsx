@@ -51,7 +51,6 @@ import TemperatureContact from '../features/contacts/TemperatureContact'
 import { estPortable, lienAppel, lienSms } from '../features/contacts/telephone'
 import SectionProjetsVendeurs from '../features/projets/SectionProjetsVendeurs'
 import ProchaineAction from '../features/relances/ProchaineAction'
-import ResumerContact from '../features/resumes/ResumerContact'
 import ConsignerEchange from '../features/saisie/ConsignerEchange'
 import { champConsigner, placerCurseur } from '../features/saisie/curseur-consigner'
 import { ficheDeContact } from '../features/saisie/fiches-consultees'
@@ -356,12 +355,7 @@ export default function FicheContact() {
                 repliable={!ordinateur}
               />
             )}
-            {!lectureSeule && (
-              <div className="flex flex-wrap gap-2">
-                <ResumerContact key={contact.id} contact={contact} />
-                <EcrireAuContact contact={contact} onChangement={toutRelire} />
-              </div>
-            )}
+            {!lectureSeule && <EcrireAuContact contact={contact} onChangement={toutRelire} />}
             <SectionTaches
               contact={contact}
               version={version}

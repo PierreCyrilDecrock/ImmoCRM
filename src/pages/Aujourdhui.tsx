@@ -38,7 +38,6 @@ import { masquerAlerte, publierAlertesEnRetard } from '../features/aujourdhui/re
 import LigneAlerte, { type IssueEcheance } from '../features/aujourdhui/LigneAlerte'
 import LigneNouveaute from '../features/aujourdhui/LigneNouveaute'
 import LigneRelance from '../features/aujourdhui/LigneRelance'
-import FenetreResume from '../features/resumes/FenetreResume'
 import LigneRendezVous from '../features/aujourdhui/LigneRendezVous'
 import BiensAProposer from '../features/rapprochement/BiensAProposer'
 import {
@@ -169,8 +168,6 @@ export default function Aujourdhui() {
   const [version, setVersion] = useState(0)
   const [replies, setReplies] = useState<CleBloc[]>(replisMemorises)
   const [aPlanifier, setAPlanifier] = useState<Contact | null>(null)
-  // Le contact dont on lit le résumé avant l'appel (bloc « À relancer », étape 4.2).
-  const [aResumer, setAResumer] = useState<Contact | null>(null)
   // Une issue d'un mandat qui arrive à échéance, en cours de saisie.
   const [issue, setIssue] = useState<{ mandat: Mandat; issue: IssueEcheance } | null>(null)
   const [filtreRappels, setFiltreRappels] = useState<FiltreRappels>(filtreRappelsMemorise)
@@ -711,7 +708,6 @@ export default function Aujourdhui() {
                       onReporter={() => gestes.reporter(relance)}
                       onReporterA={(echeance) => gestes.reporterA(relance, echeance)}
                       onOuvrir={() => gestes.ouvrir(relance)}
-                      onResumer={() => setAResumer(relance.contact)}
                     />
                   ))}
                 </ul>
@@ -894,10 +890,6 @@ export default function Aujourdhui() {
           onFermer={() => setAPlanifier(null)}
           onChangement={relire}
         />
-      )}
-
-      {aResumer !== null && (
-        <FenetreResume contact={aResumer} lienFiche onFermer={() => setAResumer(null)} />
       )}
     </Page>
   )

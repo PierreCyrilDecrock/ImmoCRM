@@ -1996,8 +1996,6 @@ Plusieurs étapes de cette version font appel à des services extérieurs payant
 
 ## Étape 4.1 — Notes vocales transcrites
 
-> **Annulée le 13/12/2026.** Rien n'est construit ; la dictée reste celle du micro du clavier du téléphone.
-
 ```text
 Lis CLAUDE.md, docs/cadrage.md et docs/avancement.md avant de commencer.
 
@@ -2021,8 +2019,6 @@ Applique la procédure de fin d'étape.
 ```
 
 ## Étape 4.2 — Résumé d'une fiche avant un appel
-
-> **Modifiée le 13/12/2026.** L'application ne fait appel à aucun service extérieur : « Résumer » ouvre une fenêtre avec une demande complète (toutes les informations utiles du contact) à copier dans l'assistant d'IA de son choix, puis on colle la réponse. Pas de fonction Supabase ni de clé. Le reste du prompt ci-dessous (cache « à jour » ou « dépassé », renvoi aux activités, mention, bloc « À relancer ») s'applique.
 
 ```text
 Lis CLAUDE.md, docs/cadrage.md et docs/avancement.md avant de commencer.

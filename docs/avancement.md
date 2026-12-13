@@ -2,7 +2,7 @@
 
 Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md) : les 45 d'origine, les 8 de l'interface version 3 (phase D), les 7 corrections de design (phase E, d'après la [revue de design](revue-design.md)), les 6 corrections de design n° 2 (phase F, d'après la [revue de design n° 2](revue-design-2.md)) et les 7 corrections de design n° 3 (phase G, d'après la [revue de design n° 3](revue-design-3.md)). Il est mis à jour à la fin de chaque étape.
 
-États possibles : **à faire**, **en cours**, **terminée**, **annulée**. Une étape est « terminée » quand sa pull request est ouverte ; elle n'est réellement acquise qu'une fois vos vérifications faites et la pull request fusionnée dans `main`.
+États possibles : **à faire**, **en cours**, **terminée**. Une étape est « terminée » quand sa pull request est ouverte ; elle n'est réellement acquise qu'une fois vos vérifications faites et la pull request fusionnée dans `main`.
 
 ## Résumé
 
@@ -18,7 +18,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Version 2 — Les dossiers | 11 sur 11 | livrée (version 2.0.0, 11/12/2026) |
 | Interface — corrections de design n° 3 | 7 sur 7 | terminée (vérifiée à l'étape G.7, 11/12/2026) |
 | Version 3 — Le pilotage | 8 sur 8 | livrée (version 3.0.0, 13/12/2026) |
-| Version 4 — Le confort | 1 sur 7 (4.1 annulée) | en cours |
+| Version 4 — Le confort | 0 sur 7 | à faire |
 
 ## Phase 0 — Fondations
 
@@ -155,8 +155,8 @@ Revue de design n° 3 du 11/12/2026, faite le jour de la livraison de la version
 
 | Étape | Intitulé | État | Date | Notes |
 | --- | --- | --- | --- | --- |
-| 4.1 | Notes vocales transcrites | annulée | 13/12/2026 | Étape annulée par décision du 13/12/2026 : rien n'est construit. On dicte toujours avec le micro du clavier du téléphone. |
-| 4.2 | Résumé d'une fiche avant un appel | terminée | 13/12/2026 | Sans service extérieur (décision du 13/12/2026) : « Résumer » (fiche Contact, onglet Activité ; « Résumé » sur chaque ligne du bloc « À relancer » d'Aujourd'hui) prépare une demande complète à copier dans l'assistant d'IA de son choix — consignes des cinq lignes (Qui, Projet, Où on en est, Promis, À aborder), « n'invente rien », fiche sans téléphone, courriel ni adresse, projets, mandats, offres et ventes en cours, tâches à venir, 40 dernières activités numérotées A1, A2… — puis on colle la réponse. Résumé gardé en cache (migration 0043, table `resumes_contacts`, une ligne par contact), marqué « À jour » ou « Dépassé » dès qu'une activité est ajoutée, modifiée ou retirée, avec les activités citées et la mention « généré automatiquement, peut contenir des erreurs ». Ajouté à l'export d'un contact et à l'export complet. Migration appliquée sur le projet de test : sécurité lecture et écriture OK sur les 31 tables, aucune alerte nouvelle, remplacement du résumé et suppression en cascade vérifiés en base. Logique pure testée (`resume-contact.ts`, 17 tests). Pas de parcours au navigateur à cette étape : l'écran est à vérifier sur le projet de test. |
+| 4.1 | Notes vocales transcrites | à faire | | |
+| 4.2 | Résumé d'une fiche avant un appel | à faire | | |
 | 4.3 | Envois groupés ciblés | à faire | | |
 | 4.4 | Commissions et frais | à faire | | |
 | 4.5 | Obligations personnelles | à faire | | |
@@ -221,7 +221,6 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 
 ## Points à garder en tête
 
-- Résumé avant un appel (étape 4.2) : l'application n'envoie rien ; c'est vous qui collez la demande dans un assistant d'IA, et ce que vous y collez part chez ce prestataire (fiche sans coordonnées, mais avec noms, notes et comptes rendus). Évitez d'y coller la demande d'une personne qui s'y opposerait. Le résumé « dépassé » ne suit que le journal : un changement de projet ou de tâche sans activité au journal ne le marque pas dépassé. Le résumé d'une fiche absorbée par une fusion reste avec elle ; celui de la fiche gardée devient dépassé. Migration `0043_resumes_contacts` appliquée sur le projet de test seulement : à appliquer sur le projet réel avec votre accord.
 - Recette V3 (étape 3.8) : la migration `0042_recette_v3` est appliquée sur le projet de test et sur le projet réel (13/12/2026). Un taux réel qui dépasse 100 % (plus de mandats que d'estimations notées au journal) est ramené à 100 % : noter chaque estimation donne des taux justes.
 - Zones (étape 3.5) : la rue d'un bien se reconnaît à sa voie et à sa commune (« R. des Lilas » = « rue des Lilas », accents et majuscules ignorés). Une faute de frappe dans une adresse crée une seconde rue : corriger l'adresse du bien le range dans la bonne, puis retirer la rue vide (menu « … » de sa fiche). Un bien sans ville rejoint la rue du même nom déjà connue, quelle qu'en soit la commune. Une rue se range dans un quartier ou directement dans un secteur. La dernière action d'une zone est le dernier échange noté sur l'un de ses biens ou avec l'un de ses propriétaires ; les portes frappées n'y entrent pas encore.
 - Carte (étape 3.7) : la position d'un bien vient de son adresse ; un bien placé seulement « à la rue » ou « à la commune » est approximatif (la fiche le dit) : le corriger à la main en glissant l'épingle. Modifier l'adresse efface la position, que l'enregistrement recalcule aussitôt. Les biens créés avant l'étape s'ajoutent par le bandeau « Les placer » de la carte (500 au plus par appui). Le fond de carte vient des serveurs bénévoles d'OpenStreetMap, faits pour un usage modéré comme le vôtre ; un usage intensif demanderait un autre fournisseur de tuiles. Le service d'adresses ne connaît pas les biens sans numéro dans un lieu-dit mal référencé : placer ceux-là à la main.

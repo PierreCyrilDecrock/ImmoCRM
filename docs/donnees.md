@@ -682,21 +682,6 @@ Chaque bien connu sur une carte, coloré selon sa situation (étape 3.7, migrati
 
 Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du dernier échange : moins de 3 mois, 3 à 12 mois, plus d'un an, jamais), regroupement et résumé des bulles : `src/features/carte/carte.ts` ; lecture des réponses du service, nettoyage du texte envoyé et choix de la position : `adresses.ts` ; placement des biens : `positions.ts` (tous testés). Page : `#/plus/prospection/carte`. Dans la fiche d'un bien, onglet Détails, la carte « Position sur la carte » place le bien d'après l'adresse ou à la main (épingle à glisser).
 
-### Résumé d'une fiche avant un appel
-
-Étape 4.2, migration `0043_resumes_contacts`. **Aucun service extérieur n'est appelé** : l'application prépare une demande (le « prompt ») que l'utilisateur copie dans l'assistant d'IA de son choix, puis il colle la réponse.
-
-| Élément | Rôle |
-| --- | --- |
-| Table `resumes_contacts` | Le dernier résumé d'un contact, une ligne par contact (unique sur `user_id`, `contact_id`), remplacée à chaque nouveau résumé (`enregistrerUnique`). Pas d'archivage ; lien vers `contacts` en `on delete cascade` |
-| `texte` | La réponse collée, nettoyée (gras et blocs de code retirés), 4 000 caractères au plus |
-| `activites_ids` | Les activités fournies à l'IA, dans l'ordre des repères A1, A2… que le résumé cite (100 au plus) |
-| `activites_nombre`, `activites_maj_le` | L'état du journal du contact quand la demande a été préparée : nombre d'activités (retirées comprises) et dernière modification. Le résumé est « dépassé » si l'un des deux a changé (une seule lecture d'une ligne, `lireEtatJournal`) |
-
-**La demande** (`preparerDemande`, `src/features/resumes/resume-contact.ts`) part de `rassemblerDonneesContact` (les mêmes lectures que l'export) : consignes des cinq lignes, fiche **sans téléphone, courriel ni adresse** (les biens sont décrits par type, pièces, surface et commune), projets, mandats, offres et ventes non archivés, 15 tâches à faire au plus (retards signalés), et les 40 dernières activités du journal (retirées exclues), comptes rendus coupés à 800 caractères.
-
-**Export et fusion.** Le résumé figure dans l'export d'un contact et dans l'export complet. La fusion n'y touche pas : le résumé de la fiche absorbée reste avec elle ; celui de la fiche gardée devient dépassé, puisque les activités transférées changent son journal.
-
 ### Synchronisation de l'agenda
 
 **Sens unique : du CRM vers l'agenda du téléphone** (étape 2.9). Rien de ce qui est fait dans l'agenda ne revient dans ImmoCRM ; l'interface le dit partout où l'agenda apparaît (`SENS_UNIQUE`).
