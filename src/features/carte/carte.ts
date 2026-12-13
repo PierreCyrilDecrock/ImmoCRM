@@ -46,7 +46,7 @@ export const CATEGORIES_CARTE: readonly {
   {
     valeur: 'veille',
     libelle: 'Propriétaire en veille',
-    detail: 'Statut « En veille »',
+    detail: 'Statut « En veille », ou propriétaire en veille',
     classe: 'bg-carte-veille',
     variable: '--carte-veille',
   },
@@ -81,12 +81,17 @@ export const CATEGORIES_CARTE: readonly {
 ]
 
 /**
- * La catégorie d'un bien : son statut, sauf pour un bien simplement repéré, qui est « jamais
- * contacté » tant qu'aucun échange n'est noté (sur le bien, avec un propriétaire, ou une porte
- * frappée à son numéro où quelqu'un a répondu), « déjà contacté » ensuite. Un statut inconnu
- * est traité comme repéré.
+ * La catégorie d'un bien : son statut, sauf pour un bien simplement repéré, qui est
+ * « propriétaire en veille » quand l'un de ses propriétaires est en température « Veille »
+ * (recette de la version 3), sinon « jamais contacté » tant qu'aucun échange n'est noté (sur
+ * le bien, avec un propriétaire, ou une porte frappée à son numéro où quelqu'un a répondu),
+ * « déjà contacté » ensuite. Un statut inconnu est traité comme repéré.
  */
-export function categorieBien(statut: string, dernierEchange: string | null): CategorieCarte {
+export function categorieBien(
+  statut: string,
+  dernierEchange: string | null,
+  proprietaireVeille = false,
+): CategorieCarte {
   switch (statut) {
     case 'en_veille':
       return 'veille'
@@ -100,6 +105,7 @@ export function categorieBien(statut: string, dernierEchange: string | null): Ca
     case 'retire':
       return 'retire'
     default:
+      if (proprietaireVeille) return 'veille'
       return dernierEchange === null ? 'jamais' : 'contacte'
   }
 }
@@ -122,6 +128,8 @@ export type PointCarte = {
   zoneId: string | null
   /** Dernier échange, `AAAA-MM-JJ`, ou `null` (jamais). */
   dernierEchange: string | null
+  /** Un propriétaire du bien est en température « Veille ». */
+  proprietaireVeille: boolean
   categorie: CategorieCarte
 }
 
@@ -133,7 +141,8 @@ const estNombre = (valeur: Json | undefined): valeur is number =>
 
 /**
  * Lit la réponse de `carte_biens` : chaque point est une ligne compacte
- * `[id, latitude, longitude, statut, type, rue, dernier échange]`. Une ligne illisible est
+ * `[id, latitude, longitude, statut, type, rue, dernier échange, propriétaire en veille]`
+ * (le dernier élément depuis la migration 0042 ; absent : faux). Une ligne illisible est
  * écartée ; une réponse inattendue donne une carte vide.
  */
 export function lireDonneesCarte(valeur: Json): DonneesCarte {
@@ -144,11 +153,12 @@ export function lireDonneesCarte(valeur: Json): DonneesCarte {
   const points: PointCarte[] = []
   for (const ligne of lignes) {
     if (!Array.isArray(ligne)) continue
-    const [id, latitude, longitude, statut, type, zone, jour] = ligne
+    const [id, latitude, longitude, statut, type, zone, jour, veille] = ligne
     if (!estTexte(id) || !estNombre(latitude) || !estNombre(longitude)) continue
     if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue
     const statutLu = estTexte(statut) ? statut : 'repere'
     const dernierEchange = estTexte(jour) ? jour : null
+    const proprietaireVeille = veille === true
     points.push({
       id,
       latitude,
@@ -157,7 +167,8 @@ export function lireDonneesCarte(valeur: Json): DonneesCarte {
       type: estTexte(type) ? type : '',
       zoneId: estTexte(zone) ? zone : null,
       dernierEchange,
-      categorie: categorieBien(statutLu, dernierEchange),
+      proprietaireVeille,
+      categorie: categorieBien(statutLu, dernierEchange, proprietaireVeille),
     })
   }
   const aPlacer = estNombre(valeur.a_placer) ? valeur.a_placer : 0

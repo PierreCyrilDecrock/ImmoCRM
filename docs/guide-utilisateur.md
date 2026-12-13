@@ -74,12 +74,35 @@ Raccourcis : **/** ou **⌘K** (Ctrl K) pour chercher, **N** pour créer, **1 à
 
 Les revues terminées se relisent dans **Revues passées** (bouton en haut de la revue) : la semaine, le jour où elle a été faite, la note, le plan et les créneaux bloqués, la plus récente d'abord. L'étape 1 rappelle aussi la note de la revue précédente.
 
+**Avant la première revue** : Plus → **Objectifs**. Saisissez l'objectif d'honoraires de l'année ; le CRM remonte le pipeline (honoraires → ventes → mandats → estimations → contacts) et donne l'effort par semaine : appels et portes. Après trois mois de données, il propose vos taux réels, à accepter un par un.
+
+**Le tableau de bord** (Plus → Tableau de bord, ou les chiffres de l'étape 1) répond aux trois questions du vendredi. Chaque chiffre ouvre la liste de ses dossiers.
+
+- **Effort** : est-ce que je travaille assez ? La semaine en cours face à l'objectif, les 12 dernières semaines et la répartition du temps. La même ligne, en petit, ouvre Aujourd'hui.
+- **Transformation** : est-ce que je transforme bien ? Estimations → mandats → ventes, part d'exclusifs, visites par offre, délai de vente, et l'étape où les dossiers se perdent, avec leurs motifs. Sous cinq dossiers tranchés, « 2 sur 3 » plutôt qu'un pourcentage.
+- **Revenu** : combien vais-je encaisser ? Honoraires en attente d'acte, encaissé de l'année face à l'objectif, portefeuille pondéré, trésorerie à 3 et 6 mois.
+- **Sources** : contacts, mandats et ventes par origine (où investir le temps de prospection) ; délai de réponse aux demandes entrantes ; meilleurs prescripteurs et remerciements à faire ; proches sans nouvelles depuis 90 jours.
+- **Hygiène** : contacts sans prochaine action, tâches en retard, vendeurs sans compte rendu depuis 15 jours. Tout doit tendre vers zéro.
+
 Hors du parcours, à garder en tête :
 
 - **Biens → Mandats** : la fin la plus proche d'abord ; un mandat qui finit dans le mois se renouvelle ou se renégocie par un avenant.
 - **Pipelines → Transactions** : pour chaque vente, la prochaine échéance (rétractation, prêt, acte) et les pièces qui manquent.
-- **Plus → Tableau de bord** : effort, transformation, revenu, **sources** (contacts, mandats et ventes par origine ; délai de réponse aux demandes entrantes ; meilleurs prescripteurs et remerciements à faire ; proches sans nouvelles depuis 90 jours) et **hygiène**.
+- **Plus → Prospection → Campagnes** : le bilan des campagnes de la semaine (voir « Le travail de secteur »), pour choisir les créneaux de l'étape 5.
 - **Plus → Réglages → « Exporter toutes mes données »**, et ranger le fichier hors de l'appareil.
+
+## Le travail de secteur
+
+Tout est dans **Plus → Prospection** : Carte, Zones, Campagnes, Pige. Le CRM ne crée jamais une fiche de personne à partir d'une adresse : un contact naît d'une rencontre ou d'un appel.
+
+- **Zones.** Chaque bien est rangé seul dans sa rue (« R. des Lilas » et « rue des Lilas » sont la même), avec son numéro. Regroupez des rues en quartiers, des quartiers en secteurs (« Nouvelle zone », puis « Regrouper des rues »). Chaque zone montre ses biens par statut, les contacts liés, les mandats, les ventes et la dernière action : une zone sans action récente est à reprendre.
+- **Carte.** Chaque bien connu a sa couleur : jamais contacté, déjà contacté, propriétaire en veille, en estimation, en mandat, vendu, retiré. Touchez la légende pour ne garder qu'une couleur ; filtrez par type, zone ou ancienneté du dernier échange. Les points « jamais contacté » d'une rue montrent où frapper. Au téléphone, **Autour de moi** centre sur votre position. Un bien sans position : bandeau « Les placer », ou « Position sur la carte » dans sa fiche (glisser l'épingle si l'adresse est mal reconnue).
+- **Campagnes.** « Nouvelle campagne » : porte-à-porte, boitage ou pige, avec la zone et la date (pour un boitage, le support et le nombre d'exemplaires).
+  - **Porte-à-porte, sur le terrain** : bouton **Mode terrain** de la campagne. Choisissez la rue et le côté, puis à chaque porte le numéro et un geste : Absent, Pas intéressé, À revoir, **Contact créé** (le contact express s'ouvre déjà rempli : source, rue, numéro, campagne). « Annuler la porte » rattrape une erreur. Chaque porte compte dans l'effort de la semaine.
+  - **Boitage** : le taux de retour compte les contacts rattachés à la campagne. Quand quelqu'un appelle après un boitage, choisissez la campagne dans sa fiche (champ « Campagne »), ou « Rattacher un contact » depuis le bilan.
+  - **Bilan** : effort (portes, exemplaires, annonces), contacts, taux de retour, estimations, mandats. Comparez les campagnes le vendredi pour choisir où retourner.
+- **Pige.** Notez l'annonce (adresse, prix, lien), puis l'appel et sa réponse. La règle du démarchage s'applique : sans accord « oui », il faut noter le motif le jour même, sinon l'appel est refusé.
+- **Veille.** Un propriétaire du secteur sans projet se met en température **Veille** : relancé deux fois par an avec une information utile (vente dans la rue, évolution des prix), et son bien apparaît « propriétaire en veille » sur la carte.
 
 ## Un dossier, du premier contact à l'acte
 

@@ -34,6 +34,14 @@ describe('categorieBien : la couleur d’un bien', () => {
     expect(categorieBien('autre', null)).toBe('jamais')
   })
 
+  it('montre en veille un bien repéré dont un propriétaire est en veille (recette V3)', () => {
+    expect(categorieBien('repere', null, true)).toBe('veille')
+    expect(categorieBien('repere', '2024-01-15', true)).toBe('veille')
+    // Le statut garde la main : un bien en mandat ou vendu le reste.
+    expect(categorieBien('en_mandat', null, true)).toBe('mandat')
+    expect(categorieBien('vendu', '2026-12-01', true)).toBe('vendu')
+  })
+
   it('a une légende complète, une couleur nommée par catégorie', () => {
     expect(CATEGORIES_CARTE.map((c) => c.valeur)).toEqual([
       'jamais',
@@ -57,6 +65,7 @@ describe('lireDonneesCarte', () => {
       points: [
         ['b1', 46.8, 1.7, 'repere', 'maison', 'z1', null],
         ['b2', 46.81, 1.71, 'repere', 'appartement', null, '2026-12-01'],
+        ['b3', 46.82, 1.72, 'repere', 'terrain', 'z1', null, true],
       ],
       a_placer: 3,
     })
@@ -70,6 +79,7 @@ describe('lireDonneesCarte', () => {
         type: 'maison',
         zoneId: 'z1',
         dernierEchange: null,
+        proprietaireVeille: false,
         categorie: 'jamais',
       },
       {
@@ -80,7 +90,19 @@ describe('lireDonneesCarte', () => {
         type: 'appartement',
         zoneId: null,
         dernierEchange: '2026-12-01',
+        proprietaireVeille: false,
         categorie: 'contacte',
+      },
+      {
+        id: 'b3',
+        latitude: 46.82,
+        longitude: 1.72,
+        statut: 'repere',
+        type: 'terrain',
+        zoneId: 'z1',
+        dernierEchange: null,
+        proprietaireVeille: true,
+        categorie: 'veille',
       },
     ])
   })
@@ -105,6 +127,7 @@ function point(id: string, valeurs: Partial<PointCarte> = {}): PointCarte {
     type: 'maison',
     zoneId: null,
     dernierEchange: null,
+    proprietaireVeille: false,
     categorie: 'jamais',
     ...valeurs,
   }
