@@ -194,10 +194,25 @@ describe('biens fictifs', () => {
   })
 
   it('ne remplissent que les champs de leur type', () => {
+    // La position n'est pas un champ du formulaire : elle reste sur le bien (étape 3.7).
+    const POSITION = ['latitude', 'longitude', 'position_source']
     for (const bien of biens) {
       const brouillon = brouillonBienDepuis(bienEssai(bien))
       const preparation = preparerBien(brouillon)
-      expect(preparation).toMatchObject({ ok: true, valeurs: bien })
+      const champs = Object.fromEntries(
+        Object.entries(bien).filter(([cle]) => !POSITION.includes(cle)),
+      )
+      expect(preparation).toMatchObject({ ok: true, valeurs: champs })
+    }
+  })
+
+  it('arrivent placés sur la carte, à des endroits distincts, sans passer par le service', () => {
+    const positions = new Set(biens.map((bien) => `${bien.latitude},${bien.longitude}`))
+    expect(positions.size).toBe(biens.length)
+    for (const bien of biens) {
+      expect(bien.position_source).toBe('manuelle')
+      expect(bien.latitude).toBeCloseTo(46.8, 1)
+      expect(bien.longitude).toBeCloseTo(1.7, 1)
     }
   })
 })

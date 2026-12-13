@@ -50,6 +50,9 @@ export function bienEssai(valeurs: Partial<Bien> = {}): Bien {
     zone_id: null,
     adresse_numero: 12,
     adresse_suffixe: '',
+    latitude: null,
+    longitude: null,
+    position_source: null,
     ...valeurs,
   }
 }

@@ -345,3 +345,30 @@ describe('statutAffiche', () => {
     expect(statutAffiche('a_l_etude')).toEqual({ libelle: 'A l etude', genre: 'neutre' })
   })
 })
+
+describe('position sur la carte (étape 3.7)', () => {
+  const base = { ...brouillonBienVide(), adresse: '12 rue des Lilas', type: 'maison' as const }
+
+  it('n’envoie aucune position tant qu’aucune adresse proposée n’a été choisie', () => {
+    const preparation = preparerBien(base)
+    expect(preparation.ok).toBe(true)
+    if (!preparation.ok) return
+    expect('latitude' in preparation.valeurs).toBe(false)
+    expect('position_source' in preparation.valeurs).toBe(false)
+  })
+
+  it('envoie la position d’une adresse choisie dans les suggestions', () => {
+    const preparation = preparerBien({
+      ...base,
+      position: { latitude: 48.85341234, longitude: 2.3488, source: 'numero' },
+    })
+    expect(preparation).toMatchObject({
+      ok: true,
+      valeurs: { latitude: 48.853412, longitude: 2.3488, position_source: 'numero' },
+    })
+  })
+
+  it('une fiche rouverte n’a pas de position en attente : celle du bien reste en place', () => {
+    expect(brouillonBienDepuis(bienEssai({ latitude: 46.8, longitude: 1.7 })).position).toBeNull()
+  })
+})

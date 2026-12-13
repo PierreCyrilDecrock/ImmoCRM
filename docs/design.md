@@ -388,6 +388,19 @@ La page « Composants de l'interface » montre des lignes de contact (dont un co
 
 `<Icone nom="…" />` : petits dessins au trait, de la couleur du texte voisin. Noms disponibles : `aujourdhui`, `contacts`, `biens`, `pipelines`, `taches`, `plus`, `reglages`, `palette`, `chevron`, `retour`, `fermer`, `ajouter`, `succes`, `erreur`, `info`, `horsLigne`, `vide`, `telephone`, `sms`, `courriel`, `modifier`, `archiver`, `recherche`, `filtrer`, `fusionner`, `photo`, `galerie`, `supprimer`, `horloge`, `repeter`, `lieu`, `journal`, `note`, `document`, `estimation`, `poignee`, `itineraire`, `alerte`, `nouveaute`, `copier`, `calendrier`, `automatique` (l'éclair d'une tâche créée par une automatisation), `objectif` (la cible de l'écran Objectifs), `tableauDeBord` (trois colonnes : le tableau de bord). Pour en ajouter un, compléter `src/components/Icone.tsx`. Un dessin seul dans un bouton exige un `aria-label`.
 
+### Cartes
+
+Les cartes géographiques (étape 3.7, `src/features/carte/`) : fond OpenStreetMap par Leaflet, chargé seulement quand une carte s'ouvre.
+
+| Composant | Rôle | Propriétés principales |
+| --- | --- | --- |
+| `CarteSecteur` | La carte du secteur : un point par bien, coloré selon sa catégorie, contour blanc ; les points proches se regroupent en bulles qui donnent leur nombre et, en anneau, la part de chaque couleur. Toucher une bulle zoome dessus (ou liste les biens d'un même immeuble). Au toucher, la zone sensible d'un point est agrandie (14 px autour) ; les boutons de zoom n'apparaissent qu'à la souris, en 44 px. La vue est gardée le temps de la session. | `points`, `selection`, `onChoisir(ids)`, `maPosition`, `tactile` |
+| `ResumePoint` | Le panneau d'un bien touché (en bas au téléphone, à droite sur l'ordinateur) : adresse, situation, prix, propriétaires, dernier échange, « Ouvrir la fiche ». | `points`, `choisi`, `onChoisir`, `onFermer` |
+| `ChampAdresse` | Champ d'adresse avec suggestions de la Base Adresse Nationale (liste au clavier et au toucher) ; choisir une suggestion remplit aussi code postal et ville et retient la position. | `libelle`, `valeur`, `codePostal`, `ville`, `onChange`, `onChoisir(adresse)`, `erreur?` |
+| `PositionBien` | La carte « Position sur la carte » d'une fiche Bien : où en est la position, petite carte avec épingle à glisser, « Placer d'après l'adresse », « Placer à la main ». | `bien`, `lectureSeule`, `onChangement` |
+
+Couleurs (jetons `carte-*` de `src/index.css`, mêmes en clair et en sombre, car posées sur le fond de carte) : `carte-jamais` orange (repère jamais contacté), `carte-contacte` sarcelle (repère avec un échange), `carte-veille` violet (propriétaire en veille), `carte-estimation` bleu, `carte-mandat` vert (en mandat ou sous offre), `carte-vendu` presque noir, `carte-retire` gris. En mode sombre, le fond de carte est assombri par un filtre ; les points gardent leurs couleurs.
+
 ## Apparence : mode, zoom et thèmes
 
 La page **Apparence** (menu Plus, `src/pages/Apparence.tsx` ; éditeur `src/pages/ModifierTheme.tsx` ; logique dans `src/features/apparence/`) règle deux choses distinctes.

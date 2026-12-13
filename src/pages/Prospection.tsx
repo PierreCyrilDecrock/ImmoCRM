@@ -3,13 +3,20 @@ import Liste from '../components/Liste'
 import Page from '../components/Page'
 
 /**
- * Plus → Prospection : le travail de secteur. Les zones (étape 3.5), les campagnes et la pige
- * (étape 3.6) ; la carte du secteur viendra s'y ajouter.
+ * Plus → Prospection : le travail de secteur. La carte du secteur (étape 3.7), les zones
+ * (étape 3.5), les campagnes et la pige (étape 3.6).
  */
 export default function Prospection() {
   return (
     <Page titre="Prospection" retour={{ vers: '/plus', libelle: 'Plus' }}>
       <Liste>
+        <LigneListe
+          icone="itineraire"
+          titre="Carte"
+          detailSurDeuxLignes
+          detail="Chaque bien connu sur la carte, coloré selon sa situation : où prospecter"
+          vers="/plus/prospection/carte"
+        />
         <LigneListe
           icone="lieu"
           titre="Zones"

@@ -14,6 +14,7 @@ import {
   type Resultat,
 } from '../../lib/donnees'
 import { dateDuJour, estDateValide } from '../../lib/dates'
+import { colonnesPosition, type Position } from '../carte/adresses'
 import { formaterDecimal, formaterPrix, formaterSurface, lireNombre } from '../../lib/nombres'
 
 /**
@@ -341,6 +342,13 @@ export type BrouillonBien = {
   surface_terrain: string
   constructible: OuiNon | ''
   viabilise: OuiNon | ''
+  /**
+   * Position sur la carte donnée par une adresse choisie dans les suggestions (étape 3.7) ;
+   * `null` tant qu'aucune n'a été choisie, ou dès que l'adresse est retapée à la main. Seule
+   * une position choisie est envoyée : sinon la position enregistrée reste (ou la base
+   * l'efface si l'adresse change).
+   */
+  position: Position | null
 }
 
 /** Formulaire vide, pour un nouveau bien : type à choisir, statut « Repéré ». */
@@ -384,6 +392,7 @@ export function brouillonBienVide(): BrouillonBien {
     surface_terrain: '',
     constructible: '',
     viabilise: '',
+    position: null,
   }
 }
 
@@ -434,8 +443,14 @@ export function brouillonBienDepuis(bien: Bien): BrouillonBien {
     surface_terrain: texteDecimal(bien.surface_terrain).replace(/\s/g, ''),
     constructible: texteOuiNon(bien.constructible),
     viabilise: texteOuiNon(bien.viabilise),
+    position: null,
   }
 }
+
+/** Les champs du formulaire dont la valeur est un texte saisi. */
+type ChampTexteBien = {
+  [C in keyof BrouillonBien]: BrouillonBien[C] extends string ? C : never
+}[keyof BrouillonBien]
 
 /** Messages d'erreur du formulaire, champ par champ. */
 export type ErreursBien = Partial<Record<keyof BrouillonBien, string>>
@@ -486,7 +501,7 @@ export function preparerBien(
 
   /** Un nombre facultatif, borné ; `null` si le champ est vide ou ne concerne pas ce type. */
   function nombre(
-    champ: keyof BrouillonBien & string,
+    champ: ChampTexteBien,
     regles: { utilise?: boolean; decimales?: number; min?: number; max: number; message: string },
   ): number | null {
     if (regles.utilise === false) return null
@@ -499,7 +514,7 @@ export function preparerBien(
     }
     return valeur
   }
-  const montant = (champ: keyof BrouillonBien & string, concerne = true) =>
+  const montant = (champ: ChampTexteBien, concerne = true) =>
     nombre(champ, {
       utilise: concerne,
       max: MONTANT_MAX,
@@ -596,6 +611,7 @@ export function preparerBien(
     surface_terrain: surface('surface_terrain', 999_999_999),
     constructible: ouiNon('constructible', brouillon.constructible),
     viabilise: ouiNon('viabilise', brouillon.viabilise),
+    ...(brouillon.position === null ? {} : colonnesPosition(brouillon.position)),
   }
 
   if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }

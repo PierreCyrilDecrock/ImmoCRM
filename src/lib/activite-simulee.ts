@@ -11,6 +11,7 @@ import {
 } from './donnees'
 import {
   CODE_POSTAL_FICTIF,
+  positionFictive,
   telephoneFictif,
   VILLE_FICTIVE,
   type JeuFictif,
@@ -632,6 +633,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
     code_postal: CODE_POSTAL_FICTIF,
     ville: VILLE_FICTIVE,
     description: 'Bien fictif du lot « Activité simulée ».',
+    ...positionFictive(100 + rang),
     ...modele,
   }))
   const proprietaires = PROFILS.flatMap((_profil, contact) => {

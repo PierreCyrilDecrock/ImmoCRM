@@ -111,6 +111,26 @@
   --bord-inverse: #4a4c54;
 }
 
+:root {
+  /*
+   * Points de la carte du secteur (étape 3.7), une couleur par situation du bien. Les mêmes
+   * en clair et en sombre : le fond de carte (OpenStreetMap) reste clair. Chaque point est
+   * cerclé de blanc, ce qui le détache des rues ; les teintes se distinguent aussi pour une
+   * vision des couleurs atténuée (orangé, sarcelle, violet, bleu, vert, presque noir, gris).
+   */
+  --carte-jamais: #e8590c;
+  --carte-contacte: #0b8a8f;
+  --carte-veille: #8e3fc4;
+  --carte-estimation: #2f5fe0;
+  --carte-mandat: #1d8a3a;
+  --carte-vendu: #1f2128;
+  --carte-retire: #9a9ea8;
+  /* Contour des points, fond et texte des bulles de regroupement, point « ma position ». */
+  --carte-contour: #ffffff;
+  --carte-bulle-texte: #0e0f12;
+  --carte-ma-position: #2f5fe0;
+}
+
 @theme inline {
   --color-fond: var(--fond);
   --color-surface: var(--surface);
@@ -134,6 +154,14 @@
   --color-sur-inverse: var(--sur-inverse);
   --color-sur-inverse-doux: var(--sur-inverse-doux);
   --color-bord-inverse: var(--bord-inverse);
+  --color-carte-jamais: var(--carte-jamais);
+  --color-carte-contacte: var(--carte-contacte);
+  --color-carte-veille: var(--carte-veille);
+  --color-carte-estimation: var(--carte-estimation);
+  --color-carte-mandat: var(--carte-mandat);
+  --color-carte-vendu: var(--carte-vendu);
+  --color-carte-retire: var(--carte-retire);
+  --color-carte-contour: var(--carte-contour);
 }
 
 /*
@@ -256,4 +284,75 @@ input[type='time']::-webkit-date-and-time-value {
   select {
     font-size: max(16px, var(--text-base));
   }
+}
+
+/*
+ * Carte du secteur (étape 3.7). Les tuiles OpenStreetMap restent claires ; en mode sombre,
+ * elles sont un peu assombries pour ne pas éblouir. Les bulles de regroupement sont des
+ * éléments HTML posés sur la carte : leur anneau montre la part de chaque couleur.
+ */
+.carte-secteur {
+  font-family: inherit;
+  background: var(--creux);
+}
+.carte-secteur .leaflet-control-attribution {
+  font-size: 11px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--encre-douce);
+}
+.carte-secteur .leaflet-control-attribution a {
+  color: var(--accent);
+}
+.carte-secteur .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  background: var(--surface);
+  color: var(--encre);
+  border-color: var(--bord);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode='clair']) .carte-secteur .leaflet-tile-pane {
+    filter: brightness(0.82) saturate(0.85);
+  }
+}
+:root[data-mode='sombre'] .carte-secteur .leaflet-tile-pane {
+  filter: brightness(0.82) saturate(0.85);
+}
+.carte-bulle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+.carte-bulle > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  border-radius: 9999px;
+  background: var(--carte-contour);
+  color: var(--carte-bulle-texte);
+  font-weight: 600;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.carte-ma-position {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--carte-ma-position);
+  border: 3px solid var(--carte-contour);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--carte-ma-position) 35%, transparent);
+}
+.carte-epingle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--accent);
+  border: 3px solid var(--carte-contour);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 }

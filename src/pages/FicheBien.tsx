@@ -6,6 +6,7 @@ import BoutonCopier from '../components/BoutonCopier'
 import Carte from '../components/Carte'
 import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
+import PositionBien from '../features/carte/PositionBien'
 import LienRueBien from '../features/zones/LienRueBien'
 import PastilleStatut from '../features/biens/PastilleStatut'
 import FenetreModale from '../components/FenetreModale'
@@ -573,6 +574,7 @@ export default function FicheBien() {
                 )}
               </Carte>
             </div>
+            <PositionBien bien={bien} lectureSeule={archive} onChangement={toutRelire} />
             <Carte titre="Description">
               {bien.description === '' ? (
                 <p className="text-sm text-encre-douce">{aCompleter}</p>

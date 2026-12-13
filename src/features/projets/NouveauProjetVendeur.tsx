@@ -17,6 +17,7 @@ import {
   type ErreursBien,
 } from '../biens/biens'
 import FormulaireBien from '../biens/FormulaireBien'
+import { placerApresEnregistrement } from '../carte/positions'
 import { ajouterProprietaire, listerBiensDuContact } from '../biens/proprietaires'
 import SelecteurBien from '../biens/SelecteurBien'
 import { deNom, nomComplet, type Contact } from '../contacts/contacts'
@@ -100,6 +101,8 @@ export default function NouveauProjetVendeur({
         return
       }
       aVendre = cree.donnees
+      // Position sur la carte d'après l'adresse, sans attendre (étape 3.7).
+      void placerApresEnregistrement(client, cree.donnees)
       // Le bien existe désormais : un nouvel essai ne le recréera pas.
       setBien(aVendre)
       if (proprietaire) {

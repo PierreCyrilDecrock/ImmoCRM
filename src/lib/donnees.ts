@@ -136,6 +136,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   automatiser_estimation: { ecrit: true },
   automatiser_visite: { ecrit: true },
   biens_correspondants: { ecrit: false },
+  carte_biens: { ecrit: false },
   cle_voie: { ecrit: false },
   boucler_tache: { ecrit: true },
   campagnes_bilan: { ecrit: false },
