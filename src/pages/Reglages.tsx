@@ -39,7 +39,6 @@ import {
 } from '../features/sauvegarde/rappel-export'
 import FenetreViderTest from '../features/reglages/FenetreViderTest'
 import CarteAgenda from '../features/agenda/CarteAgenda'
-import CarteRappelMatin from '../features/rappels/CarteRappelMatin'
 import CarteUsageSupabase from '../features/reglages/CarteUsageSupabase'
 import CarteModelesChecklists from '../features/checklists/CarteModelesChecklists'
 import {
@@ -495,7 +494,7 @@ function CarteDonneesFictives() {
 
 /**
  * Réglages de l'application : automatisations, modèles de messages, projet connecté, sauvegarde,
- * agenda du téléphone, rappel du matin, préférences, rythme des relances,
+ * agenda du téléphone, préférences, rythme des relances,
  * modèles de checklist, usage de Supabase, contrôle de sécurité.
  */
 export default function Reglages() {
@@ -522,7 +521,6 @@ export default function Reglages() {
       </Liste>
       <CarteSauvegarde />
       <CarteAgenda />
-      <CarteRappelMatin />
       <CartePreferences versMention={versMention} />
       <CarteModelesChecklists />
       <CarteUsageSupabase />

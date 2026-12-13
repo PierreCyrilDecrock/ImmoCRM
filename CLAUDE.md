@@ -17,7 +17,6 @@ Documents de référence :
 - [docs/revue-design-3.md](docs/revue-design-3.md) — la revue de design n° 3 du 11/12/2026 : ses 16 propositions sur les écrans de la version 2 (phase G) et les règles d'interface 13 à 17.
 - [docs/donnees.md](docs/donnees.md) — les conventions des tables, la couche d'accès aux données, les données fictives et le test de sécurité.
 - [docs/sauvegarde.md](docs/sauvegarde.md) — l'export, la sauvegarde automatique chiffrée et la restauration, pas à pas.
-- [docs/rappel-matin.md](docs/rappel-matin.md) — la mise en route du courriel du matin (compte Resend, secret dans Supabase, essai).
 - [docs/guide-utilisateur.md](docs/guide-utilisateur.md) — les trois rituels (matin, après chaque échange, vendredi), en une page.
 - [docs/recette-v1.md](docs/recette-v1.md) — la recette de la version 1 : ce qui est fait, les vérifications, le scénario d'une journée type.
 - [docs/recette-interface-v3.md](docs/recette-interface-v3.md) — la recette de l'interface version 3 (étape D.8) : les phases D, E et F vérifiées, les douze règles, les mesures et les écarts corrigés.

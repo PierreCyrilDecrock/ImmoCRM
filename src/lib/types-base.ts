@@ -1807,52 +1807,6 @@ export type Database = {
           },
         ]
       }
-      rappel_matin: {
-        Row: {
-          actif: boolean
-          adresse_fonction: string
-          adresse_site: string
-          created_at: string
-          dernier_envoi_le: string | null
-          dernier_essai_le: string | null
-          derniere_erreur: string
-          essai_demande_le: string | null
-          heure: string
-          id: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          actif?: boolean
-          adresse_fonction?: string
-          adresse_site?: string
-          created_at?: string
-          dernier_envoi_le?: string | null
-          dernier_essai_le?: string | null
-          derniere_erreur?: string
-          essai_demande_le?: string | null
-          heure?: string
-          id?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Update: {
-          actif?: boolean
-          adresse_fonction?: string
-          adresse_site?: string
-          created_at?: string
-          dernier_envoi_le?: string | null
-          dernier_essai_le?: string | null
-          derniere_erreur?: string
-          essai_demande_le?: string | null
-          heure?: string
-          id?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       reglages: {
         Row: {
           apparence: NonNullable<Json>
@@ -3138,10 +3092,6 @@ export type Database = {
         Returns: string
       }
       normaliser_recherche: { Args: { texte: string }; Returns: string }
-      noter_rappel_matin: {
-        Args: { p_erreur: string; p_jeton: string }
-        Returns: boolean
-      }
       objectifs_donnees_reelles: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3291,7 +3241,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      preparer_rappel_matin: { Args: { p_jeton: string }; Returns: Json }
       projets_sans_activite: {
         Args: { p_aujourdhui?: string; p_jours?: number; p_limite?: number }
         Returns: {
