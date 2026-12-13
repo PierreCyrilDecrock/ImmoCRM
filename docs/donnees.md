@@ -734,22 +734,18 @@ Offre gratuite (vérifiée dans la documentation de Supabase le 10/12/2026) : 50
 
 Après une modification de `ics.ts` ou de la fonction : recopier `src/features/agenda/ics.ts` dans `supabase/functions/agenda/`, puis redéployer la fonction `agenda` (connecteur Supabase, `deploy_edge_function`, `verify_jwt` à faux) sur le projet de test, et sur le projet réel avec l'accord de l'utilisateur.
 
-### Rappel du matin et hygiène des données
+### Hygiène des données
 
-Étape 4.6, migrations `0045_rappels_hygiene_donnees` et `0046_pg_net_schema_extensions`. Mise en route du courriel : `docs/rappel-matin.md`.
+Étape 4.6, migration `0045_rappels_hygiene_donnees`. Le rappel du matin par courriel qu'elle ajoutait (avec `0046_pg_net_schema_extensions`) a été retiré par `0047_retrait_rappel_matin` (décision du 13/12/2026 : l'application n'envoie aucun courriel).
 
 | Élément | Rôle |
 | --- | --- |
-| Table `rappel_matin` | Une ligne par compte : `actif`, `heure` (5 h à 11 h 45, par quart d'heure, heure de Paris), `adresse_site` (lien du courriel), `adresse_fonction` (forcément `https://<projet>.supabase.co/functions/v1/rappel-matin`), `essai_demande_le`, `dernier_envoi_le`, `dernier_essai_le`, `derniere_erreur`. Lecture et écriture par le compte ; exportée |
-| Tâche planifiée `rappel-matin` (`pg_cron`, toutes les 5 minutes) | `prive.declencher_rappels_matin()` : pour chaque rappel dû (heure venue depuis moins de 2 heures et pas encore parti aujourd'hui, ou essai demandé), tire un jeton à usage unique (`prive.rappel_matin_jetons`, 10 minutes) et appelle la fonction par `pg_net` |
-| Fonctions `preparer_rappel_matin(jeton)`, `noter_rappel_matin(jeton, erreur)` | Réservées au rôle `service_role`. La première consomme le jeton et renvoie le résumé : destinataire (adresse de connexion), jour, rendez-vous (heure, catégorie, durée), nombres de relances, de tâches et d'alertes urgentes (mêmes règles que l'écran Aujourd'hui, alertes reportées retirées). Aucun nom, titre ni lieu. La seconde note le résultat |
-| Fonction Supabase `rappel-matin` | Échange le jeton, envoie le courriel par Resend (secret `RESEND_API_KEY`, posé par l'utilisateur), note le résultat. `verify_jwt` désactivé. Code : `supabase/functions/rappel-matin/` |
 | Colonnes `reglages.inactives_mois`, `reglages.tri_inactives_le` | Durée sans échange retenue pour les fiches inactives (6 à 120 mois, 36 par défaut) ; jour du dernier tri noté |
 | Fonction `fiches_inactives(avant, limite)` | Fiches (archivées comprises, ni fusionnées ni anonymisées) dont le dernier échange est antérieur à `avant`, les plus anciennes d'abord, avec leurs ventes (`contact_ventes` : nombre, en cours, date de la dernière) et le total |
 | Fonction `anonymiser_contact(id)` | Droits du compte connecté. Refusée si une vente est en cours ou date de moins de 5 ans. Efface identité, coordonnées, adresse, notes, comptes rendus, titres et motifs des tâches (les tâches à faire sont annulées), détails des projets et des offres, numéros des appels sans accord, et fait de même pour les fiches fusionnées. Garde le type, les rôles, la source, la température, les dates et les liens : les statistiques restent justes |
 | Fonction `usage_supabase()` | Taille de la base, nombre et poids des fichiers du compte (Réglages → Usage de Supabase, avertissement à 80 % des limites gratuites : 500 Mo de base, 1 Go de fichiers) |
 
-**Écrans.** Réglages → **Rappel du matin** (interrupteur, heure, essai, dernier envoi ou erreur, exemple de courriel) et **Usage de Supabase** (remplace « Stockage des photos »). Plus → **Fiches inactives** (`#/plus/fiches-inactives`) : durée (1, 2, 3 ou 5 ans), prospects et contacts d'un côté, clients ayant une vente de l'autre ; relancer, anonymiser, supprimer ; « J'ai fait le tri ». Alerte « Tri des fiches inactives » dans Aujourd'hui, à surveiller, tous les 91 jours s'il reste une fiche inactive.
+**Écrans.** Réglages → **Usage de Supabase** (remplace « Stockage des photos »). Plus → **Fiches inactives** (`#/plus/fiches-inactives`) : durée (1, 2, 3 ou 5 ans), prospects et contacts d'un côté, clients ayant une vente de l'autre ; relancer, anonymiser, supprimer ; « J'ai fait le tri ». Alerte « Tri des fiches inactives » dans Aujourd'hui, à surveiller, tous les 91 jours s'il reste une fiche inactive.
 
 ### Consentement et RGPD des contacts
 

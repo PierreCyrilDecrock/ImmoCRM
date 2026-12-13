@@ -1,5 +1,4 @@
--- Étape 4.6 : fiches inactives, anonymisation, usage de Supabase et résumé du matin, rejoués
--- dans la base.
+-- Étape 4.6 : fiches inactives, anonymisation et usage de Supabase, rejoués dans la base.
 --
 -- Mode d'emploi : sur le PROJET DE TEST seulement, coller tout ce fichier dans l'éditeur SQL
 -- de Supabase (SQL Editor), cliquer sur « Run », lire le tableau affiché. Résultat attendu :
@@ -29,8 +28,6 @@ declare
   v_pv uuid;
   v_mandat uuid;
   v_offre uuid;
-  jeton text;
-  resume jsonb;
   n integer;
   t text;
   avant_activites integer;
@@ -176,44 +173,6 @@ begin
     -- 4. Usage de Supabase : lisible par le compte connecté.
     select count(*) into n from public.usage_supabase() u where u.base_octets > 0;
     verifs := verifs || jsonb_build_object('pas', '4. Taille de la base lisible',
-      'obtenu', n || ' ligne', 'ok', n = 1);
-
-    -- 5. Rappel du matin : le compte ne lit pas le résumé lui-même.
-    begin
-      perform public.preparer_rappel_matin(repeat('a', 64));
-      t := 'autorisé';
-    exception when insufficient_privilege then
-      t := 'refusé';
-    end;
-    verifs := verifs || jsonb_build_object('pas', '5. Résumé du matin interdit au compte connecté',
-      'obtenu', t, 'ok', t = 'refusé');
-
-    insert into public.rappel_matin (actif, heure) values (true, '07:30')
-    on conflict (user_id) do update set actif = true;
-    insert into public.taches (titre, categorie, echeance, heure)
-    values ('Rendez-vous de test (fictif)', 'rendez_vous', j, '10:00');
-
-    -- 6. La fonction d'envoi, avec un jeton tiré comme par la tâche planifiée.
-    reset role;
-    jeton := encode(extensions.gen_random_bytes(32), 'hex');
-    insert into prive.rappel_matin_jetons (jeton, user_id, essai) values (jeton, compte, true);
-    resume := public.preparer_rappel_matin(jeton);
-    verifs := verifs || jsonb_build_object('pas', '6. Résumé du matin lu avec le jeton',
-      'obtenu', coalesce(resume ->> 'relances', 'rien') || ' relance(s), '
-        || coalesce(jsonb_array_length(resume -> 'rendez_vous'), 0) || ' rendez-vous, '
-        || coalesce(resume ->> 'alertes_urgentes', '?') || ' alerte(s) urgente(s)',
-      'ok', resume is not null
-        and resume -> 'rendez_vous' @> '[{"heure": "10:00", "categorie": "rendez_vous"}]');
-    verifs := verifs || jsonb_build_object('pas', '6. Aucun titre ni nom dans le résumé',
-      'obtenu', case when (resume - 'destinataire')::text ~ '(fictif|Test)'
-        then 'un titre ou un nom paraît' else 'rien de confidentiel' end,
-      'ok', (resume - 'destinataire')::text !~ '(fictif|Test)');
-    verifs := verifs || jsonb_build_object('pas', '6. Jeton à usage unique',
-      'obtenu', coalesce(public.preparer_rappel_matin(jeton)::text, 'refusé'),
-      'ok', public.preparer_rappel_matin(jeton) is null);
-    perform public.noter_rappel_matin(jeton, '');
-    select count(*) into n from public.rappel_matin where user_id = compte and derniere_erreur = '';
-    verifs := verifs || jsonb_build_object('pas', '6. Résultat de l''envoi noté',
       'obtenu', n || ' ligne', 'ok', n = 1);
 
     raise exception using errcode = 'IC999', message = 'annulation du test';

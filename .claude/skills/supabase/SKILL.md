@@ -37,19 +37,18 @@ Une migration déjà appliquée ne se modifie pas : toute correction passe par u
 
 ## Déployer une fonction Supabase (Edge Function)
 
-Deux à ce jour, toutes deux déployées avec `verify_jwt` **à faux** :
+Une à ce jour, déployée avec `verify_jwt` **à faux** :
 
-- `agenda`, le flux d'agenda (code dans `supabase/functions/agenda/` : `index.ts` et `ics.ts`, copie exacte de `src/features/agenda/ics.ts` ; détail dans `docs/donnees.md`, « Synchronisation de l'agenda ») ;
-- `rappel-matin`, le courriel du matin (code dans `supabase/functions/rappel-matin/` : `index.ts` et `courriel.ts`, copie exacte de `src/features/rappels/courriel-matin.ts` ; détail dans `docs/rappel-matin.md`). Elle est appelée par la tâche planifiée de la base avec un jeton à usage unique.
+- `agenda`, le flux d'agenda (code dans `supabase/functions/agenda/` : `index.ts` et `ics.ts`, copie exacte de `src/features/agenda/ics.ts` ; détail dans `docs/donnees.md`, « Synchronisation de l'agenda »).
 
-Pour chacune :
+Pour la déployer :
 
 1. Le code du dépôt est la référence ; la copie du fichier partagé est vérifiée par `npm run test`.
-2. Déployer sur le projet de test avec `deploy_edge_function` : le nom de la fonction, point d'entrée `index.ts`, les deux fichiers tels quels, `verify_jwt` **à faux** (ni un agenda ni la base ne savent envoyer de session ; le jeton est la protection).
+2. Déployer sur le projet de test avec `deploy_edge_function` : le nom de la fonction, point d'entrée `index.ts`, les deux fichiers tels quels, `verify_jwt` **à faux** (un agenda ne sait pas envoyer de session ; le jeton est la protection).
 3. Vérifier avec `get_edge_function` que le code en ligne est celui du dépôt.
 4. Projet réel : même déploiement, seulement avec l'accord explicite de l'utilisateur, après la migration correspondante.
 
-Le code ne contient aucun secret : Supabase fournit aux fonctions sa clé. La seule exception est la clé du service d'envoi de `rappel-matin` (`RESEND_API_KEY`), que **l'utilisateur** range lui-même dans les secrets des fonctions Supabase : ne jamais la demander, l'afficher ni l'écrire, ni la créer avec un outil.
+Le code ne contient aucun secret : Supabase fournit aux fonctions sa clé. L'application n'envoie aucun courriel (décision du 13/12/2026) : ne pas ajouter de service d'envoi ni de clé de ce genre.
 
 ## Projet réel
 

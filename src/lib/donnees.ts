@@ -63,7 +63,6 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   priorites_du_jour: { archivable: false },
   projets_acquereurs: { archivable: true },
   projets_vendeurs: { archivable: true },
-  rappel_matin: { archivable: false },
   reglages: { archivable: false },
   revues: { archivable: true },
   taches: { archivable: true },
@@ -181,9 +180,6 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   modele_pieces_transaction: { ecrit: false },
   motif_echeance_transaction: { ecrit: false },
   normaliser_recherche: { ecrit: false },
-  // Réservées à la fonction Supabase « rappel-matin » : l'application ne les appelle jamais.
-  noter_rappel_matin: { ecrit: true },
-  preparer_rappel_matin: { ecrit: true },
   objectifs_donnees_reelles: { ecrit: false },
   ordonner_photos_bien: { ecrit: true },
   piece_concerne_vente: { ecrit: false },

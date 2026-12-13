@@ -138,9 +138,8 @@ Plus → **Mon activité** regroupe vos obligations personnelles et vos chiffres
 - **Une échéance.** Attestation d'habilitation, assurance RCP ou autre : sa **date de fin**. Elle paraît dans les alertes **60 jours avant**, revient **à 30 jours** même si vous l'aviez reportée, puis en rouge une fois dépassée. Renouvelée ? Touchez-la et reportez la date de fin : l'alerte disparaît.
 - **Commissions et frais** : l'encaissé, les frais et les kilomètres de l'année ; « Commissions et frais en détail » ouvre la page complète (voir ci-dessus).
 
-## Rappel du matin et tri des fiches
+## Tri des fiches
 
-- **Le rappel du matin.** Plus → Réglages → **Rappel du matin** : activez-le et choisissez l'heure. Chaque matin, un courriel résume votre journée (rendez-vous, relances, alertes urgentes), sans aucun nom, avec un lien vers ImmoCRM. Il demande une mise en route unique : voir `docs/rappel-matin.md`. « Envoyer un essai » vérifie que tout fonctionne.
 - **Le tri du trimestre.** Tous les trois mois, une alerte « Tri des fiches inactives » paraît dans Aujourd'hui. Plus → **Fiches inactives** liste les contacts sans échange depuis 3 ans (réglable). Pour chacun : **Relancer** (une relance pour aujourd'hui), **Anonymiser** (nom, coordonnées et notes effacés, statistiques gardées) ou **Supprimer**. Les clients ayant une vente sont à part : on les garde 5 ans après la vente. Rien n'est jamais supprimé tout seul. Terminez par **« J'ai fait le tri »**.
 - **L'usage de Supabase.** Réglages → **Usage de Supabase** montre la place prise par la base et par les fichiers ; un avertissement paraît à 80 % de l'offre gratuite.
 
