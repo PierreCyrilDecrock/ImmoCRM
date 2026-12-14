@@ -43,7 +43,7 @@ export default function CarteProjet({ affiche, aujourdhui, onSaisir, estompee = 
   const repere = contact === null ? null : repereContact(contact)
   return (
     <CartePipeline
-      vers={`/pipelines/vendeurs/${projet.id}`}
+      vers={`/projets/vendeurs/${projet.id}`}
       titre={titre}
       sousTitre={sousTitre}
       temperature={

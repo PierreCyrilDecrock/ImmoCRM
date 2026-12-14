@@ -270,6 +270,40 @@ const TRACES = {
       <path d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
     </>
   ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  cle: (
+    <>
+      <circle cx="15" cy="9" r="4" />
+      <path d="m12.2 11.8-8.2 8.2M6.5 17.5l2 2M9 15l1.5 1.5" />
+    </>
+  ),
+  carte: (
+    <>
+      <path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z" />
+      <path d="M9 4v14M15 6v14" />
+    </>
+  ),
+  zones: (
+    <>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  drapeau: <path d="M5 21V4h11l-2 4 2 4H5" />,
+  annonce: (
+    <>
+      <path d="M4 5h13v14H6a2 2 0 0 1-2-2z" />
+      <path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" />
+    </>
+  ),
+  formation: (
+    <>
+      <path d="m2 9 10-5 10 5-10 5z" />
+      <path d="M6 11v5c3 2 9 2 12 0v-5" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type NomIcone = keyof typeof TRACES

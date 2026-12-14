@@ -148,7 +148,7 @@ function ListeThemes() {
               </label>
               {!standard && (
                 <Link
-                  to={`/plus/apparence/themes/${theme.id}`}
+                  to={`/reglages/apparence/themes/${theme.id}`}
                   aria-label={`Modifier le thème ${theme.nom}`}
                   className="mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-moyen font-semibold text-accent hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent"
                 >
@@ -172,7 +172,7 @@ export default function Apparence() {
   const { preferences, changerMode, appareilSombre, etat } = useApparence()
 
   return (
-    <Page titre="Apparence" retour={{ vers: '/plus', libelle: 'Plus' }}>
+    <Page titre="Apparence" retour={{ vers: '/reglages', libelle: 'Réglages' }}>
       <section aria-label="Aperçu">
         <ApercuTheme />
       </section>
@@ -211,7 +211,7 @@ export default function Apparence() {
           )}
           <ListeThemes />
           {etat === 'pret' && (
-            <LienBouton icone="ajouter" vers="/plus/apparence/themes/nouveau">
+            <LienBouton icone="ajouter" vers="/reglages/apparence/themes/nouveau">
               Créer un thème
             </LienBouton>
           )}

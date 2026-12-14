@@ -123,7 +123,7 @@ export default function DemandeEntrante({
         ? `Demande ${deNom(nomComplet(contact))} enregistrée`
         : `Demande ${deNom(nomComplet(contact))} enregistrée. Appel de qualification prévu aujourd'hui.`,
     )
-    void naviguer(`/pipelines/acquereurs/${resultat.donnees.projet.id}`)
+    void naviguer(`/projets/acquereurs/${resultat.donnees.projet.id}`)
   }
 
   const contact = contactCree ?? brouillon.contact

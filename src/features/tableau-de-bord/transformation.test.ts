@@ -215,10 +215,10 @@ describe('lecture et liens', () => {
 
   it('mène chaque dossier à sa fiche', () => {
     expect(lienDossier({ genre: 'projet_vendeur', id: 'P', bienId: 'B' })).toBe(
-      '/pipelines/vendeurs/P',
+      '/projets/vendeurs/P',
     )
-    expect(lienDossier({ genre: 'mandat', id: 'M', bienId: 'B' })).toBe('/plus/mandats/M')
-    expect(lienDossier({ genre: 'vente', id: 'V', bienId: 'B' })).toBe('/pipelines/transactions/V')
+    expect(lienDossier({ genre: 'mandat', id: 'M', bienId: 'B' })).toBe('/mandats/M')
+    expect(lienDossier({ genre: 'vente', id: 'V', bienId: 'B' })).toBe('/ventes/V')
     expect(lienDossier({ genre: 'visites', id: null, bienId: 'B' })).toBe('/biens/B')
     expect(lireCleIndicateur('attente-acte')).toBe('attente-acte')
     expect(lireCleIndicateur('rien')).toBeNull()

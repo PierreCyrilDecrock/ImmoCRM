@@ -8,7 +8,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
-| Fondations | H.0 à H.4 | 2 sur 5 | en cours |
+| Fondations | H.0 à H.4 | 3 sur 5 | en cours |
 | Quotidien | H.5 et H.6 | 0 sur 2 | à faire |
 | Rubriques | H.7 à H.17 | 0 sur 11 | à faire |
 | Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
@@ -21,7 +21,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | --- | --- | --- | --- | --- | --- | --- |
 | H.0 | Référence de la refonte | Tous (copiés dans `docs/maquettes/`) | terminée | 14/12/2026 | [#95](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/95) | Maquettes copiées (53 écrans, 7 variantes Forêt, 2 composants) avec leur texte dans `docs/maquettes/README.md` ; `docs/nouvelle-interface.md` : règles, inventaire complété (44 lignes ajoutées), plan des 45 adresses, téléphone et tablette. Liens de l'agenda inchangés. |
 | H.1 | Système de design | a00-Principes, Nav | terminée | 14/12/2026 | [#96](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/96) | Manrope pour les titres, Inter 14 px sur ordinateur ; fond `#f3f4f6`, accent `#2a44d4`, coins de 14 px, marges de 40 px, lignes de 60 px ; couleurs vendeur, acquéreur, nouveau (contrastes testés en clair et en sombre) ; composants `EnTetePage`, `OngletsPage`, `Tableau`, `Pagination`, `Tuile`, `FriseEtapes` (calculs testés) ; règle 16 remplacée. Aucune page réorganisée. |
-| H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | à faire | | | |
+| H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | terminée | 14/12/2026 | [#97](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/97) | Colonne fixe et sombre en cinq familles (ordinateur) ; barre du bas Aujourd'hui, Tâches, Contacts, Biens, Menu et feuille « Menu » (téléphone, tablette en hauteur) ; pages Plus et Prospection supprimées ; `/projets` et `/ventes` ; adresses sans `/plus`, anciennes adresses redirigées avec leurs paramètres (`adresseRedirigee`, testée) ; connexion en x01 ; déconnexion et lien Apparence dans Réglages. Liens de l'agenda inchangés, fonction non redéployée. |
 | H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | à faire | | | |
 | H.4 | Consigner un échange en trois étapes | s01 à s04 | à faire | | | |
 | H.5 | Aujourd'hui en onglets | q01, q02 | à faire | | | |
@@ -65,3 +65,14 @@ Décisions prises dans le plan (modifiables) :
 - Texte de 14 px dès 1024 px de large ; le texte secondaire passe à 13 px. Un thème qui choisit une autre police l'emploie aussi pour les titres.
 - Règle d'interface 16 remplacée par les couleurs qui portent un sens (le rouge réservé aux retards) ; les autres règles sont gardées (tableau dans [design.md](design.md)).
 - `BarreEtapes` reste en service jusqu'aux étapes H.12 et H.13, où `FriseEtapes` la remplace.
+
+Écarts et décisions de l'étape H.2 (14/12/2026) :
+
+- **Agenda du téléphone : rien à changer.** La fonction Supabase `agenda` et `src/features/agenda` écrivent des liens `#/biens/…`, `#/contacts/…` et `#/taches`, qui ne changent pas de place (vérifié à l'étape H.0, et un test le garde dans `redirections.test.ts`). Les rendez-vous déjà dans l'agenda ouvrent toujours leur fiche ; la fonction n'a pas été redéployée et la base n'a pas été touchée.
+- « Consigner » ouvre le compte rendu express et « + Créer » le menu existant, en attendant H.3 et H.4. « Rechercher ⌘K » reste le champ de recherche des contacts de la colonne (avec son rappel Ctrl K ou ⌘K) jusqu'à la recherche ⌘K de H.3.
+- « Consigner » est bleu dans la colonne, comme dans la maquette : il fait partie de la coquille sombre, et la page garde son propre bouton bleu.
+- La déconnexion et le courriel du compte, qui n'étaient que sur la page « Plus », passent dans une carte « Compte » en bas de Réglages ; Réglages reçoit aussi le lien vers Apparence (`/reglages/apparence`). `/reglages/agenda` et `/reglages/donnees` ouvrent Réglages sur leur carte, en attendant les onglets de H.17.
+- La page `/formation` reprend la page Mon activité telle quelle, sous le titre « Formation et échéances » ; le résumé des commissions y reste jusqu'à H.16. Commissions et frais n'a plus de lien de retour (c'est une entrée de la navigation).
+- Projets garde l'onglet dans l'adresse (`?onglet=acquereurs`) ; Ventes garde sa vue (en cours, vendues, annulées) pendant la session. Contenu inchangé.
+- Une entrée de la colonne fait 44 px sur un écran tactile et 36 px avec une souris (la maquette en montre environ 36) : sur un ordinateur peu haut, le milieu de la colonne défile seul.
+- Les écrans de connexion gardent leurs textes et leur comportement ; trois libellés suivent la maquette : « … valable sur n'importe quel appareil », « ‹ Revenir à la connexion », « Enregistrer et entrer ». L'écran d'attente de la session prend la même carte.

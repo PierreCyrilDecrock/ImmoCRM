@@ -32,6 +32,7 @@ import Volet from '../components/Volet'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
 import BlocJournee from '../features/aujourdhui/BlocJournee'
 import ExemplesHistorique from '../features/activites/ExemplesHistorique'
+import ExemplesNavigation from '../features/design/ExemplesNavigation'
 import ExemplesNouvelleInterface from '../features/design/ExemplesNouvelleInterface'
 import { jaugeTemperature, TEMPERATURES_FICHE } from '../features/contacts/fiche-contact'
 import JaugeTemperature from '../features/contacts/JaugeTemperature'
@@ -81,11 +82,14 @@ export default function Composants() {
   }
 
   return (
-    <Page titre="Composants de l'interface" retour={{ vers: '/plus', libelle: 'Plus' }}>
+    <Page titre="Composants de l'interface">
       <Carte titre="Nouvelle interface (étape H.1)">
         <ExemplesNouvelleInterface />
       </Carte>
 
+      <Carte titre="Navigation en cinq familles (étape H.2)">
+        <ExemplesNavigation />
+      </Carte>
       <Carte titre="Boutons">
         <div className="flex flex-wrap gap-3">
           <Bouton>Principal</Bouton>
@@ -447,10 +451,10 @@ export default function Composants() {
             })}
           </div>
           <div className="zone-inverse flex max-w-sm gap-2 rounded-2xl bg-inverse p-4 ring-1 ring-bord-inverse *:min-w-0 *:flex-1">
-            <LienBouton icone="telephone" variante="principal" href="#/plus/composants">
+            <LienBouton icone="telephone" variante="principal" href="#/composants">
               Appeler
             </LienBouton>
-            <LienBouton icone="itineraire" variante="inverse" href="#/plus/composants">
+            <LienBouton icone="itineraire" variante="inverse" href="#/composants">
               Itinéraire
             </LienBouton>
           </div>

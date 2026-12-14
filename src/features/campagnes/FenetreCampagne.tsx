@@ -158,7 +158,7 @@ function Contenu({
         onChange={(e) => changer({ zone_id: e.target.value })}
         aide={
           optionsZones.length === 0
-            ? 'Aucune zone pour l’instant : les rues naissent avec les biens (Prospection → Zones).'
+            ? 'Aucune zone pour l’instant : les rues naissent avec les biens (Zones, dans Prospection).'
             : brouillon.type === 'porte_a_porte'
               ? 'Une rue, ou un quartier : le mode terrain proposera ses rues.'
               : undefined

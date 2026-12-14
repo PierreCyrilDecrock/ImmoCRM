@@ -8,7 +8,7 @@ export default function LigneCampagne({ id, empilee }: { id: string; empilee: bo
   const campagne = useOptionsCampagnes().find((c) => c.valeur === id)
   return (
     <Information nom="Campagne" empilee={empilee}>
-      <Link to={`/plus/prospection/campagnes/${id}`} className={CLASSES_LIEN}>
+      <Link to={`/campagnes/${id}`} className={CLASSES_LIEN}>
         {campagne?.libelle ?? 'Voir la campagne'}
       </Link>
     </Information>

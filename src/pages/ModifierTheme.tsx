@@ -47,7 +47,7 @@ import {
   type Theme,
 } from '../features/apparence/themes'
 
-const RETOUR = { vers: '/plus/apparence', libelle: 'Apparence' }
+const RETOUR = { vers: '/reglages/apparence', libelle: 'Apparence' }
 
 /** Ce que règle chaque couleur modifiable. */
 const LIBELLES_COULEURS: Record<CleCouleur, { nom: string; usage: string }> = {
@@ -598,8 +598,8 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
 }
 
 /**
- * Création (`/plus/apparence/themes/nouveau`) ou modification
- * (`/plus/apparence/themes/:id`) d'un thème : police, taille du texte, arrondis et couleurs,
+ * Création (`/reglages/apparence/themes/nouveau`) ou modification
+ * (`/reglages/apparence/themes/:id`) d'un thème : police, taille du texte, arrondis et couleurs,
  * avec un aperçu qui suit chaque changement.
  */
 export default function ModifierTheme() {

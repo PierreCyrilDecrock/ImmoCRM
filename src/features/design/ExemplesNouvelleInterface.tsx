@@ -117,7 +117,7 @@ function TableauPagine({ forme }: { forme: 'pages' | 'suivants' }) {
         libelle="Contacts inventés"
         colonnes={COLONNES}
         lignes={pagination.lignes}
-        versLigne={() => '/plus/composants'}
+        versLigne={() => '/composants'}
       />
       <Pagination pagination={pagination} quoi="contacts inventés" />
     </div>
@@ -170,8 +170,8 @@ export default function ExemplesNouvelleInterface() {
         <div className="rounded-2xl bg-fond p-4 ring-1 ring-bord">
           <EnTetePage
             fil={[
-              { libelle: 'Projets', vers: '/plus/composants' },
-              { libelle: 'Vendeurs', vers: '/plus/composants' },
+              { libelle: 'Projets', vers: '/composants' },
+              { libelle: 'Vendeurs', vers: '/composants' },
               { libelle: 'Camille Fictif' },
             ]}
             parcours={{
@@ -217,7 +217,7 @@ export default function ExemplesNouvelleInterface() {
       <section className="flex flex-col gap-3">
         <h3 className="text-lg font-bold text-encre">Tuiles</h3>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Tuile valeur={9} libelle="Mandats actifs" vers="/plus/composants" />
+          <Tuile valeur={9} libelle="Mandats actifs" vers="/composants" />
           <Tuile valeur={4} libelle="Exclusifs" etat="fait" />
           <Tuile valeur={1} libelle="Échu à traiter" etat="retard" onChoisir={() => {}} />
           <Tuile

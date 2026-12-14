@@ -211,7 +211,7 @@ function AnnoncesCampagne({ campagne, zones }: { campagne: Campagne; zones: Zone
                     {phraseSuiviAnnonce(a, aujourdhui)}
                   </>
                 }
-                vers={`/plus/prospection/pige/${a.id}`}
+                vers={`/pige/${a.id}`}
               />
             )
           })}
@@ -225,7 +225,7 @@ function AnnoncesCampagne({ campagne, zones }: { campagne: Campagne; zones: Zone
         campagneInitiale={campagne.id}
         onEnregistree={(annonce) => {
           setCreation(false)
-          navigate(`/plus/prospection/pige/${annonce.id}`)
+          navigate(`/pige/${annonce.id}`)
         }}
       />
     </section>
@@ -336,7 +336,7 @@ export default function FicheCampagne() {
   const zones = useZones().lecture
   const [modification, setModification] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const retour = { vers: '/plus/prospection/campagnes', libelle: 'Campagnes' }
+  const retour = { vers: '/campagnes', libelle: 'Campagnes' }
 
   if (lecture.phase !== 'pret') {
     return (
@@ -373,7 +373,7 @@ export default function FicheCampagne() {
       return
     }
     notifier('succes', 'Campagne retirée')
-    navigate('/plus/prospection/campagnes', { replace: true })
+    navigate('/campagnes', { replace: true })
   }
 
   return (
@@ -401,7 +401,7 @@ export default function FicheCampagne() {
           <>
             {' · '}
             <Link
-              to={`/plus/prospection/zones/${zone.id}`}
+              to={`/zones/${zone.id}`}
               className="font-medium text-accent-fort underline-offset-2 hover:underline"
             >
               {zone.nom}
@@ -448,7 +448,7 @@ export default function FicheCampagne() {
             <LienBouton
               icone="lieu"
               variante="principal"
-              vers={`/plus/prospection/campagnes/${campagne.id}/terrain`}
+              vers={`/campagnes/${campagne.id}/terrain`}
             >
               Mode terrain
             </LienBouton>

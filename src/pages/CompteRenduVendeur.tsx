@@ -123,7 +123,7 @@ export default function CompteRenduVendeur() {
   const telephoneSeul = useTailleEcran() === 'telephone'
   const [envoi, setEnvoi] = useState(false)
   const [echec, setEchec] = useState<string | null>(null)
-  const retour = { vers: `/plus/mandats/${id}`, libelle: 'Mandat' }
+  const retour = { vers: `/mandats/${id}`, libelle: 'Mandat' }
 
   useEffect(() => {
     let actif = true
@@ -229,7 +229,7 @@ export default function CompteRenduVendeur() {
         ajouterJours(aujourdhui, JOURS_ENTRE_COMPTES_RENDUS),
       )}`,
     )
-    navigate(`/plus/mandats/${mandat.id}`)
+    navigate(`/mandats/${mandat.id}`)
   }
 
   const visitesEtDemandes = [

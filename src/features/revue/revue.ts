@@ -176,13 +176,9 @@ export function libelleEtapeDossier(dossier: Pick<DossierRevue, 'genre' | 'etape
 
 /** L'adresse de la fiche d'un dossier. */
 export function lienDossier(dossier: Pick<DossierRevue, 'genre' | 'id'>): string {
-  const chemin =
-    dossier.genre === 'vendeur'
-      ? 'vendeurs'
-      : dossier.genre === 'acquereur'
-        ? 'acquereurs'
-        : 'transactions'
-  return `/pipelines/${chemin}/${dossier.id}`
+  if (dossier.genre === 'vendeur') return `/projets/vendeurs/${dossier.id}`
+  if (dossier.genre === 'acquereur') return `/projets/acquereurs/${dossier.id}`
+  return `/ventes/${dossier.id}`
 }
 
 /**

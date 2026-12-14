@@ -93,7 +93,7 @@ export default function SectionAcquereursDuBien({
                   {libelleReaction(propose.reaction)}
                 </Etiquette>
               }
-              vers={projet === null ? undefined : `/pipelines/acquereurs/${projet.id}`}
+              vers={projet === null ? undefined : `/projets/acquereurs/${projet.id}`}
             />
           ))}
           {etat.demandes.map(({ id, projet, contact }) => (
@@ -106,7 +106,7 @@ export default function SectionAcquereursDuBien({
                   {libelleEtatAcquereur(projet.etat)}
                 </Etiquette>
               }
-              vers={`/pipelines/acquereurs/${id}`}
+              vers={`/projets/acquereurs/${id}`}
             />
           ))}
         </ul>

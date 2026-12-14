@@ -242,7 +242,7 @@ export default function Automatisations() {
   }
 
   return (
-    <Page titre="Automatisations" retour={{ vers: '/plus/reglages', libelle: 'Réglages' }}>
+    <Page titre="Automatisations" retour={{ vers: '/reglages', libelle: 'Réglages' }}>
       <Message genre="info">
         Le CRM crée des tâches et des rappels, jamais un envoi sans vous ; un changement vaut pour
         les prochains déclenchements.

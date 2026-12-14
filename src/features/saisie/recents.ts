@@ -28,8 +28,8 @@ const CLE = 'immocrm.fiches-recentes'
 const GENRES: Record<GenreFiche, { libelle: string; icone: NomIcone; chemin: string }> = {
   contact: { libelle: 'Contact', icone: 'contacts', chemin: '/contacts/' },
   bien: { libelle: 'Bien', icone: 'biens', chemin: '/biens/' },
-  vendeur: { libelle: 'Projet de vente', icone: 'pipelines', chemin: '/pipelines/vendeurs/' },
-  acquereur: { libelle: "Projet d'achat", icone: 'pipelines', chemin: '/pipelines/acquereurs/' },
+  vendeur: { libelle: 'Projet de vente', icone: 'pipelines', chemin: '/projets/vendeurs/' },
+  acquereur: { libelle: "Projet d'achat", icone: 'pipelines', chemin: '/projets/acquereurs/' },
 }
 
 export function adresseFiche(fiche: Pick<FicheRecente, 'genre' | 'id'>): string {

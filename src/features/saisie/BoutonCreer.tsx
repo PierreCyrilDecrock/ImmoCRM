@@ -1,30 +1,41 @@
-import Bouton from '../../components/Bouton'
-import { ouvrirMenuCreation } from './ouverture'
+import Icone from '../../components/Icone'
+import { ouvrirCreation, ouvrirMenuCreation } from './ouverture'
+
+const CONTOUR =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sur-inverse'
 
 /**
- * Bouton « Créer », en bas de la colonne de navigation sur ordinateur : il ouvre le menu de
- * création, comme la touche N (et comme le bouton « + » sur téléphone et tablette). Blanc
- * bordé (étape F.6, proposition 12) : il fait partie du cadre et laisse le bleu au bouton
- * de la page (« Ajouter », « Appeler »…), un seul bleu au repos par écran.
+ * « Consigner » et « + Créer », en haut de la colonne de navigation sur ordinateur (maquette
+ * Nav, étape H.2). « Consigner » ouvre pour l'instant le compte rendu express (touche A) ;
+ * « + Créer » ouvre le menu de création, comme la touche N et le « + » du téléphone. L'étape
+ * H.4 remplacera le compte rendu par la fenêtre en trois étapes. Le bleu de « Consigner »
+ * appartient à la coquille, pas à l'écran : la page garde son propre bouton bleu.
  */
 export default function BoutonCreer() {
   return (
-    <Bouton
-      variante="secondaire"
-      icone="ajouter"
-      pleineLargeur
-      onClick={ouvrirMenuCreation}
-      aria-haspopup="dialog"
-      aria-keyshortcuts="N"
-      title="Créer un contact, une activité, une tâche… (N)"
-    >
-      <span className="flex-1 text-left">Créer</span>
-      <kbd
-        aria-hidden="true"
-        className="rounded-md px-1.5 py-0.5 font-sans text-xs font-medium text-encre-douce ring-1 ring-bord-fort/40"
+    <div className="flex gap-2">
+      <button
+        type="button"
+        onClick={() => ouvrirCreation('activite')}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="A"
+        title="Consigner un échange (A)"
+        className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-3 text-sm font-semibold text-sur-plein hover:bg-accent-fort ${CONTOUR}`}
       >
-        N
-      </kbd>
-    </Bouton>
+        <Icone nom="modifier" className="size-4" />
+        Consigner
+      </button>
+      <button
+        type="button"
+        onClick={ouvrirMenuCreation}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="N"
+        title="Créer un contact, une tâche, un bien… (N)"
+        className={`flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-sur-inverse ring-1 ring-sur-inverse-doux/40 hover:bg-inverse-creux ${CONTOUR}`}
+      >
+        <Icone nom="ajouter" className="size-4" />
+        Créer
+      </button>
+    </div>
   )
 }

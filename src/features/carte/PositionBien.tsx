@@ -127,7 +127,7 @@ export default function PositionBien({ bien, lectureSeule, onChangement }: Props
                 {enregistree === null ? 'Placer à la main' : 'Corriger la position'}
               </Bouton>
               {enregistree !== null && (
-                <LienBouton icone="chevron" vers="/plus/prospection/carte" variante="discret">
+                <LienBouton icone="chevron" vers="/carte" variante="discret">
                   Carte du secteur
                 </LienBouton>
               )}

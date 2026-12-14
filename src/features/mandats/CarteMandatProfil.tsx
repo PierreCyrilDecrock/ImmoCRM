@@ -79,7 +79,7 @@ export default function CarteMandatProfil({ mandat, aujourdhui, version }: Props
               {compteRenduAFaire(compteRendu) && (
                 <>
                   {' · '}
-                  <Link to={`/plus/mandats/${mandat.id}/compte-rendu`} className={CLASSES_LIEN}>
+                  <Link to={`/mandats/${mandat.id}/compte-rendu`} className={CLASSES_LIEN}>
                     Préparer
                   </Link>
                 </>
@@ -88,7 +88,7 @@ export default function CarteMandatProfil({ mandat, aujourdhui, version }: Props
           </p>
         )}
         <Link
-          to={`/plus/mandats/${mandat.id}`}
+          to={`/mandats/${mandat.id}`}
           className="inline-flex min-h-11 items-center gap-1 self-start rounded-lg text-base font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Ouvrir le mandat

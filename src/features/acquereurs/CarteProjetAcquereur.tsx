@@ -55,7 +55,7 @@ export default function CarteProjetAcquereur({
   const repere = contact === null ? null : repereContact(contact)
   return (
     <CartePipeline
-      vers={`/pipelines/acquereurs/${projet.id}`}
+      vers={`/projets/acquereurs/${projet.id}`}
       titre={titre}
       sousTitre=""
       titreFiche={contact === null ? undefined : nomComplet(contact)}

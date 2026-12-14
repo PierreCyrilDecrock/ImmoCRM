@@ -107,7 +107,7 @@ type Etat =
       transaction: Transaction | null
     }
 
-const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
+const RETOUR = { vers: '/projets?onglet=acquereurs', libelle: 'Projets' }
 
 /** Nombre de tâches à venir montrées dans l'onglet Activité (les autres sont dans Tâches). */
 const TACHES_DANS_ACTIVITE = 3
@@ -175,7 +175,7 @@ export default function FicheProjetAcquereur() {
     domaine: 'projets-acquereurs',
     id,
     actif: ordinateur,
-    chemin: (voisin) => `/pipelines/acquereurs/${voisin}`,
+    chemin: (voisin) => `/projets/acquereurs/${voisin}`,
     echec: "Le projet suivant n'a pas pu être lu.",
   })
   useRaccourcisFiche({ onglets: ONGLETS, choisir: choisirOnglet, parcours })
@@ -457,11 +457,7 @@ export default function FicheProjetAcquereur() {
           </p>
           <div>
             {transaction !== null ? (
-              <LienBouton
-                variante="secondaire"
-                icone="document"
-                vers={`/pipelines/transactions/${transaction.id}`}
-              >
+              <LienBouton variante="secondaire" icone="document" vers={`/ventes/${transaction.id}`}>
                 Dossier de vente
               </LienBouton>
             ) : (

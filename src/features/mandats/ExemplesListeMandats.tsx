@@ -84,7 +84,7 @@ export default function ExemplesListeMandats({ aujourdhui }: Props) {
               detail={ligne.detail}
               detailSurDeuxLignes
               sousDetail={gestes.length === 0 ? undefined : <GestesMandat gestes={gestes} />}
-              vers="/plus/composants"
+              vers="/composants"
             />
           )
         })}

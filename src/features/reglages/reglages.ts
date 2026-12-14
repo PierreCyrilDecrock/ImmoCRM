@@ -53,7 +53,7 @@ export const LONGUEUR_MAX_MENTION_AGENT = 500
  * (« L'ajouter », depuis la checklist de mise en vente) : la page y place le curseur.
  */
 export const CHAMP_MENTION_AGENT = 'mention'
-export const LIEN_MENTION_AGENT = `/plus/reglages?champ=${CHAMP_MENTION_AGENT}`
+export const LIEN_MENTION_AGENT = `/reglages?champ=${CHAMP_MENTION_AGENT}`
 
 /** Vérifie la mention d'agent commercial. Renvoie un message, ou `null` si tout va bien. */
 export function validerMentionAgent(mention: string): string | null {

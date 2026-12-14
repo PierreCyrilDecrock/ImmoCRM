@@ -39,6 +39,8 @@ import {
 } from '../features/sauvegarde/rappel-export'
 import FenetreViderTest from '../features/reglages/FenetreViderTest'
 import CarteAgenda from '../features/agenda/CarteAgenda'
+import { seDeconnecter } from '../features/connexion/deconnexion'
+import { useSession } from '../features/connexion/session-contexte'
 import CarteUsageSupabase from '../features/reglages/CarteUsageSupabase'
 import CarteModelesChecklists from '../features/checklists/CarteModelesChecklists'
 import {
@@ -492,16 +494,57 @@ function CarteDonneesFictives() {
   )
 }
 
+/** Le compte connecté et la déconnexion (venus de l'ancienne page « Plus », étape H.2). */
+function CarteCompte() {
+  const { session } = useSession()
+  const [deconnexion, setDeconnexion] = useState(false)
+  const courriel = session?.user.email
+
+  function deconnecter() {
+    setDeconnexion(true)
+    // En cas de succès, l'écran de connexion remplace l'application.
+    void seDeconnecter().finally(() => setDeconnexion(false))
+  }
+
+  return (
+    <Carte titre="Compte">
+      <div className="flex flex-col gap-4">
+        {courriel !== undefined && (
+          <p className="text-sm break-words text-encre-douce">Connecté : {courriel}</p>
+        )}
+        <div>
+          <Bouton variante="secondaire" disabled={deconnexion} onClick={deconnecter}>
+            {deconnexion ? 'Déconnexion…' : 'Se déconnecter'}
+          </Bouton>
+        </div>
+      </div>
+    </Carte>
+  )
+}
+
+/** Section de la page à montrer à l'ouverture (`/reglages/agenda`, `/reglages/donnees`). */
+export type SectionReglages = 'agenda' | 'donnees'
+
 /**
- * Réglages de l'application : automatisations, modèles de messages, projet connecté, sauvegarde,
- * agenda du téléphone, préférences, rythme des relances,
- * modèles de checklist, usage de Supabase, contrôle de sécurité.
+ * Réglages de l'application : automatisations, modèles de messages, apparence, projet
+ * connecté, sauvegarde, agenda du téléphone, préférences, rythme des relances, modèles de
+ * checklist, usage de Supabase, contrôle de sécurité, compte. Tant que l'étape H.17 n'a pas
+ * découpé la page en onglets, `/reglages/agenda` et `/reglages/donnees` l'ouvrent sur leur
+ * section (`section`).
  */
-export default function Reglages() {
+export default function Reglages({ section }: { section?: SectionReglages }) {
   const [parametres] = useSearchParams()
   const versMention = parametres.get('champ') === CHAMP_MENTION_AGENT
+  useEffect(() => {
+    if (section === undefined) return
+    // Après le premier affichage : la section existe et la page a sa hauteur.
+    const minuteur = window.setTimeout(() => {
+      document.getElementById(`reglages-${section}`)?.scrollIntoView({ block: 'start' })
+    }, 0)
+    return () => window.clearTimeout(minuteur)
+  }, [section])
   return (
-    <Page titre="Réglages" retour={{ vers: '/plus', libelle: 'Plus' }}>
+    <Page titre="Réglages">
       <CarteProjet />
       <Liste>
         <LigneListe
@@ -509,23 +552,35 @@ export default function Reglages() {
           titre="Automatisations"
           detailSurDeuxLignes
           detail="Tâches créées d'elles-mêmes, alertes et relances : activer, désactiver, ajuster les délais"
-          vers="/plus/reglages/automatisations"
+          vers="/reglages/automatisations"
         />
         <LigneListe
           icone="sms"
           titre="Modèles de messages"
           detailSurDeuxLignes
           detail="SMS et courriels préremplis avec les données de la fiche : créer, modifier, voir l'aperçu"
-          vers="/plus/reglages/modeles"
+          vers="/reglages/modeles"
+        />
+        <LigneListe
+          icone="palette"
+          titre="Apparence"
+          detailSurDeuxLignes
+          detail="Mode clair ou sombre, zoom ; thèmes : couleurs, police, taille, arrondis"
+          vers="/reglages/apparence"
         />
       </Liste>
-      <CarteSauvegarde />
-      <CarteAgenda />
+      <div id="reglages-donnees" className="scroll-mt-4">
+        <CarteSauvegarde />
+      </div>
+      <div id="reglages-agenda" className="scroll-mt-4">
+        <CarteAgenda />
+      </div>
       <CartePreferences versMention={versMention} />
       <CarteModelesChecklists />
       <CarteUsageSupabase />
       <CarteSecurite />
       {environnement === 'test' && <CarteDonneesFictives />}
+      <CarteCompte />
     </Page>
   )
 }

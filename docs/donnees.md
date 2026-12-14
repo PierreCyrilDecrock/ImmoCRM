@@ -313,7 +313,7 @@ Un projet vendeur est **l'intention de vendre un bien donné** (table `projets_v
 
 **Liens.** Tâches et activités ont une colonne `projet_vendeur_id`. La clôture d'une tâche récurrente et la boucle de relance la recopient sur l'occurrence suivante, l'activité consignée et la prochaine action. Supprimer définitivement un contact supprime ses projets ; une tâche ou une activité liée au projet mais pas au contact reste, son lien vers le projet est vidé. La fusion transfère les projets à la fiche gardée.
 
-Code : `src/features/projets/` (règles, saisie, lecture, écrans du pipeline) ; fiche du projet `src/pages/FicheProjetVendeur.tsx`, adresse `#/pipelines/vendeurs/<id>`.
+Code : `src/features/projets/` (règles, saisie, lecture, écrans du pipeline) ; fiche du projet `src/pages/FicheProjetVendeur.tsx`, adresse `#/projets/vendeurs/<id>`.
 
 ### Projets acquéreurs et pipeline acquéreur
 
@@ -344,7 +344,7 @@ Un projet acquéreur est **une recherche** (table `projets_acquereurs`) : critè
 
 **Liens et RGPD.** Tâches et activités ont une colonne `projet_acquereur_id` (un seul projet par ligne, de vente ou d'achat ; la base le vérifie). La clôture d'une tâche récurrente et la boucle de relance la recopient. Supprimer définitivement un contact supprime ses projets d'achat (et leur sélection) ; s'il était co-acquéreur, le lien seul est vidé ; une tâche ou une activité liée au projet mais pas au contact garde sa ligne, son lien vers le projet est vidé. La fusion transfère les projets (acquéreur principal ou co-acquéreur ; une fiche ne peut pas être son propre co-acquéreur). L'export d'un contact contient ses projets d'achat, avec les biens proposés et leur réaction, et les comptes rendus de visite.
 
-Code : `src/features/acquereurs/` (règles, demande entrante, sélection, visites, écrans) ; fiche du projet `src/pages/FicheProjetAcquereur.tsx`, adresse `#/pipelines/acquereurs/<id>`.
+Code : `src/features/acquereurs/` (règles, demande entrante, sélection, visites, écrans) ; fiche du projet `src/pages/FicheProjetAcquereur.tsx`, adresse `#/projets/acquereurs/<id>`.
 
 ### Mandats
 
@@ -370,7 +370,7 @@ Le CRM **suit la vie du mandat sans le rédiger** : la rédaction, la signature 
 
 Ces règles (rétractation, demande expresse, visites) sont **à faire valider par un juriste**, comme celles du consentement.
 
-**Écrans.** Plus → **Mandats** : mandats en cours, la fin la plus proche d'abord, avec date de fin et jours restants (« Diffusion bloquée » ou « Échu » signalés), et mandats terminés. Fiche d'un mandat (`#/plus/mandats/<id>`) : le contrat, le bien, le vendeur et le projet, les avenants ; « Modifier » (sauf le prix, qui ne change que par un avenant), « Avenant de prix… », « Prolonger le mandat… », « Clôturer le mandat… » (vendu, expiré, résilié). Carte « Mandat » sur la fiche du bien (onglet Projets) et du projet de vente (onglet Détails), avec « Saisir le mandat » pour un projet gagné avant l'étape 2.1. Les mandats et leurs avenants figurent dans l'export d'un contact et dans l'export complet.
+**Écrans.** Biens → **Mandats** : mandats en cours, la fin la plus proche d'abord, avec date de fin et jours restants (« Diffusion bloquée » ou « Échu » signalés), et mandats terminés. Fiche d'un mandat (`#/mandats/<id>`) : le contrat, le bien, le vendeur et le projet, les avenants ; « Modifier » (sauf le prix, qui ne change que par un avenant), « Avenant de prix… », « Prolonger le mandat… », « Clôturer le mandat… » (vendu, expiré, résilié). Carte « Mandat » sur la fiche du bien (onglet Projets) et du projet de vente (onglet Détails), avec « Saisir le mandat » pour un projet gagné avant l'étape 2.1. Les mandats et leurs avenants figurent dans l'export d'un contact et dans l'export complet.
 
 Code : `src/features/mandats/` ; pages `src/pages/Mandats.tsx` et `src/pages/FicheMandat.tsx`.
 
@@ -390,7 +390,7 @@ Le CRM **crée des tâches et prépare des textes ; il n'envoie jamais rien** (m
 
 **Calculs** (`src/features/mandats/suivi-vendeur.ts`, testés) : paliers et phrases d'échéance, période couverte (depuis le dernier compte rendu, à la minute près, ou le début du mandat), visites de la période, retour de chaque visiteur (intérêt, suite, points positifs et négatifs, sans son nom), évolution proposée (offre envisagée, intérêt fort, prix en cause dans les retours, ni visite ni demande, ou poursuite au même prix), texte du compte rendu, liens `sms:` et `mailto:` qui ouvrent l'application du téléphone avec le texte prêt.
 
-**Écrans.** Bloc Alertes d'Aujourd'hui : « Mandats qui arrivent à échéance » (Renouveler → avenant de prolongation, Renégocier le prix → avenant de prix, Clôturer) et « Vendeurs sans nouvelles depuis 15 jours » (la ligne mène au compte rendu, Appeler à côté). Page **Compte rendu au vendeur** (`#/plus/mandats/<id>/compte-rendu`), ouverte depuis la fiche du mandat, l'alerte ou la tâche : texte préparé et modifiable, « Ouvrir dans Messages » ou « Ouvrir dans la messagerie », « Copier le texte », puis « Consigner l'envoi ». Fiche du mandat : jours restants, nombre de visites depuis le début du mandat, nombre et liste des comptes rendus envoyés (texte dépliable), date du prochain.
+**Écrans.** Bloc Alertes d'Aujourd'hui : « Mandats qui arrivent à échéance » (Renouveler → avenant de prolongation, Renégocier le prix → avenant de prix, Clôturer) et « Vendeurs sans nouvelles depuis 15 jours » (la ligne mène au compte rendu, Appeler à côté). Page **Compte rendu au vendeur** (`#/mandats/<id>/compte-rendu`), ouverte depuis la fiche du mandat, l'alerte ou la tâche : texte préparé et modifiable, « Ouvrir dans Messages » ou « Ouvrir dans la messagerie », « Copier le texte », puis « Consigner l'envoi ». Fiche du mandat : jours restants, nombre de visites depuis le début du mandat, nombre et liste des comptes rendus envoyés (texte dépliable), date du prochain.
 
 Code : `src/features/mandats/suivi-vendeur.ts`, `src/features/mandats/comptes-rendus.ts` ; page `src/pages/CompteRenduVendeur.tsx`.
 
@@ -413,7 +413,7 @@ Une **transaction** est le dossier d'une vente, de l'offre acceptée à l'encais
 
 **Calculs** (`src/features/transactions/regles-transaction.ts`, testés) : prix convenu (offre ou contre-proposition), résumé et expiration d'une offre, honoraires proposés (pourcentage du mandat appliqué au prix, sinon son montant), **délai de rétractation de l'acquéreur** (10 jours à compter du lendemain de la notification du compromis, ou du compromis s'il n'y en a pas ; un délai qui finirait un samedi, un dimanche ou un jour férié va jusqu'au premier jour ouvrable suivant), prochaine échéance selon l'étape, informations demandées à chaque passage, passages impossibles, validation des formulaires (offre, réponse, acceptation, passage, modification, encaissement, annulation). La base, elle, vérifie la rétractation sans les jours fériés (10 jours après la notification) : l'application est la plus stricte des deux. Ces règles sont **à faire valider par un juriste**.
 
-**Écrans.** Pipelines → onglet **Transactions** : cinq colonnes (Offre acceptée, Compromis, Financement, Acte, Honoraires), cartes avec le bien, les parties (« Vendeur → Acquéreur »), le prix, les honoraires et la prochaine échéance ; vues « Vendues » et « Annulées ». Fiche d'une transaction (`#/pipelines/transactions/<id>`) : frise des étapes, échéance, dossier (dates clés, rétractation, financement), parties et notaires ; « Modifier », « Honoraires encaissés… », « Annuler la vente… » (avant l'acte, avec motif). Rubrique **Offres** sur la fiche d'un projet d'achat (onglet Biens proposés, et « Nouvelle offre… » aux visites) et sur la fiche d'un bien (onglet Projets) : saisir, refuser, contre-proposer, accepter. Les offres et les ventes figurent dans l'export d'un contact et dans l'export complet ; la fusion de deux fiches transfère leur rôle de notaire.
+**Écrans.** Pipelines → onglet **Transactions** : cinq colonnes (Offre acceptée, Compromis, Financement, Acte, Honoraires), cartes avec le bien, les parties (« Vendeur → Acquéreur »), le prix, les honoraires et la prochaine échéance ; vues « Vendues » et « Annulées ». Fiche d'une transaction (`#/ventes/<id>`) : frise des étapes, échéance, dossier (dates clés, rétractation, financement), parties et notaires ; « Modifier », « Honoraires encaissés… », « Annuler la vente… » (avant l'acte, avec motif). Rubrique **Offres** sur la fiche d'un projet d'achat (onglet Biens proposés, et « Nouvelle offre… » aux visites) et sur la fiche d'un bien (onglet Projets) : saisir, refuser, contre-proposer, accepter. Les offres et les ventes figurent dans l'export d'un contact et dans l'export complet ; la fusion de deux fiches transfère leur rôle de notaire.
 
 Code : `src/features/transactions/` ; page `src/pages/FicheTransaction.tsx`.
 
@@ -506,7 +506,7 @@ Le CRM **crée des tâches et des rappels ; il n'envoie jamais rien** (migration
 | Règles regroupées | Relance suivante (`boucler_tache`, nouveau paramètre `p_prochaine_automatisation`), compte rendu vendeur (fréquence), alertes de mandat (`mandats_a_echeance`, deux paliers réglables, colonne `premier`), échéancier de compromis (délais réglables, rétractation fixée par la loi), checklist de mise en vente, contacts sans prochaine action (liste de revue) |
 | Déclencheur `reglages_automatisations_rattraper` | Une règle réactivée (compte rendu, checklist, échéancier) recrée les tâches manquantes des mandats et ventes en cours |
 
-Les dates sont comptées depuis le jour de l'événement, jamais avant aujourd'hui. Le même calcul existe dans l'application (`src/features/automatisations/regles.ts`, `moteur.ts`, testés) pour la page Réglages → Automatisations (`#/plus/reglages/automatisations`) et pour prévoir la suite dans la boucle de relance.
+Les dates sont comptées depuis le jour de l'événement, jamais avant aujourd'hui. Le même calcul existe dans l'application (`src/features/automatisations/regles.ts`, `moteur.ts`, testés) pour la page Réglages → Automatisations (`#/reglages/automatisations`) et pour prévoir la suite dans la boucle de relance.
 
 ### Rapprochement acquéreurs-biens
 
@@ -545,7 +545,7 @@ Le CRM **prépare les messages ; il n'envoie jamais rien** (migration `0030_mode
 | Consentement | Un modèle de prospection n'est jamais proposé à un contact opposé au démarchage ou qui a refusé d'être appelé (`prospectionPermise`) ; la fenêtre dit combien de modèles sont écartés. Règle à faire valider par un juriste |
 | Modèle adapté | Une tâche propose son modèle d'office (`usageConseille`) : d'après la clé de sa règle (avis de valeur, avis client, recommandation, nouvelles et anniversaire), une proposition de bien, une visite avec une heure (confirmation), un rendez-vous ou une estimation avec une heure (rappel), une relance d'un contact en veille (nouvelles) |
 
-**Écrans.** Fiche Contact, onglet Activité : « Écrire un message » (le prochain rendez-vous du contact et son bien remplissent les variables). Fenêtre d'une tâche liée à un contact : « Écrire le message », avec le modèle adapté annoncé. Quand le message fait la tâche (avis de valeur, avis client, recommandation, nouvelles, proposition), « Consigner et faire la tâche » ouvre la boucle de relance préremplie (type et texte) : une seule activité au journal, et la suite se prévoit ; « Consigner seulement » ne touche pas à la tâche (confirmation d'une visite à venir). Page du compte rendu au vendeur : le texte préparé suit le modèle « Compte rendu au vendeur » (texte d'origine s'il a été retiré). Réglages → Modèles de messages (`#/plus/reglages/modeles`) : liste, création, modification avec insertion des variables et aperçu sur un contact fictif, retour au texte conseillé, retrait. La table figure dans l'export complet.
+**Écrans.** Fiche Contact, onglet Activité : « Écrire un message » (le prochain rendez-vous du contact et son bien remplissent les variables). Fenêtre d'une tâche liée à un contact : « Écrire le message », avec le modèle adapté annoncé. Quand le message fait la tâche (avis de valeur, avis client, recommandation, nouvelles, proposition), « Consigner et faire la tâche » ouvre la boucle de relance préremplie (type et texte) : une seule activité au journal, et la suite se prévoit ; « Consigner seulement » ne touche pas à la tâche (confirmation d'une visite à venir). Page du compte rendu au vendeur : le texte préparé suit le modèle « Compte rendu au vendeur » (texte d'origine s'il a été retiré). Réglages → Modèles de messages (`#/reglages/modeles`) : liste, création, modification avec insertion des variables et aperçu sur un contact fictif, retour au texte conseillé, retrait. La table figure dans l'export complet.
 
 Code : `src/features/messages/` (`modeles.ts` testé, `messages.ts`, `FenetreMessage.tsx`).
 
@@ -562,7 +562,7 @@ Le calcul le plus utile du cadrage part de l'objectif annuel et remonte le pipel
 
 **Taux réels.** Proposés dès que la première fiche contact a trois mois (`MOIS_MINIMUM`). Chaque taux réel vaut aval ÷ amont sur la période, à une décimale, plafonné à 100 % ; il manque si l'amont ou l'aval vaut zéro. L'écran montre les deux taux et l'écart en points ; un geste « Prendre » remplace le taux saisi, rien n'est enregistré sans la barre d'enregistrement. Ce sont des flux d'une même période, pas des cohortes : un mandat signé ce mois-ci peut venir d'une estimation de l'an dernier.
 
-**Écran.** Plus → Objectifs (`#/plus/objectifs`, `src/pages/Objectifs.tsx`). L'année en cours et la suivante sont proposées ; une année neuve reprend les taux et l'effort de l'année précédente, ou des taux de départ (10 %, 40 %, 50 %), montants vides. « Vider le projet de test » n'efface pas les objectifs (ce sont des réglages).
+**Écran.** Pilotage → Objectifs (`#/objectifs`, `src/pages/Objectifs.tsx`). L'année en cours et la suivante sont proposées ; une année neuve reprend les taux et l'effort de l'année précédente, ou des taux de départ (10 %, 40 %, 50 %), montants vides. « Vider le projet de test » n'efface pas les objectifs (ce sont des réglages).
 
 ### Tableau de bord : effort
 
@@ -579,7 +579,7 @@ Première question du tableau de bord : « est-ce que je travaille assez ? » (�
 
 **Objectif de la semaine** (`src/features/tableau-de-bord/effort.ts`, testé) : celui de l'année en cours dans `objectifs`. Appels et portes : le chiffre saisi, ou aucun ; nouveaux contacts et estimations : le chiffre saisi, sinon celui du calcul (arrondi au-dessus), comme sur l'écran Objectifs.
 
-**Écrans.** Plus → Tableau de bord (`#/plus/tableau-de-bord`, `src/pages/TableauDeBord.tsx`) : quatre tuiles de la semaine en cours avec leur jauge, un petit graphique en colonnes par indicateur sur douze semaines (ligne d'objectif en tirets, semaines atteintes et moyenne ; le tableau des chiffres en dessous), la répartition du temps sur la semaine ou les douze semaines. En tête de l'écran Aujourd'hui, une ligne compacte « Semaine 3/50 appels 1/30 portes… » (`EffortCompact`) mène au tableau de bord.
+**Écrans.** Pilotage → Tableau de bord (`#/tableau-de-bord`, `src/pages/TableauDeBord.tsx`) : quatre tuiles de la semaine en cours avec leur jauge, un petit graphique en colonnes par indicateur sur douze semaines (ligne d'objectif en tirets, semaines atteintes et moyenne ; le tableau des chiffres en dessous), la répartition du temps sur la semaine ou les douze semaines. En tête de l'écran Aujourd'hui, une ligne compacte « Semaine 3/50 appels 1/30 portes… » (`EffortCompact`) mène au tableau de bord.
 
 ### Tableau de bord : transformation et revenu
 
@@ -610,7 +610,7 @@ Le taux = gagnés ÷ (gagnés + perdus) : les dossiers encore en cours n'ont pas
 - **Portefeuille** : mandats actifs sans vente, honoraires du mandat ramenés à la part moyenne du mandataire (ventes où part et honoraires sont saisis), pondérés par le taux mandats → ventes : le taux réel des mandats signés ces 24 derniers mois s'il a cinq mandats tranchés, sinon celui des objectifs de l'année, sinon aucune pondération (dit à l'écran).
 - **Projection à 3 et 6 mois**, mois par mois : actes à encaisser aujourd'hui ; ventes en cours à l'acte prévu (sinon offre acceptée + délai offre → acte ; une date dépassée est ramenée à aujourd'hui) ; mandats du portefeuille pondérés, à (le plus tardif de signature + délai mandat → offre et aujourd'hui) + délai offre → acte. Délais : les moyennes mesurées s'il y a trois ventes au moins, sinon 90 jours.
 
-**Écrans.** Plus → Tableau de bord, sous le volet Effort : volet Transformation (choix de période, parcours en quatre étapes avec barre gagnés / perdus / en cours, étape signalée, trois motifs de perte les plus fréquents, trois tuiles) et volet Revenu (tuiles, carte « Trésorerie à venir » avec graphique mensuel signé / potentiel et tableau des chiffres). Chaque chiffre mène à `#/plus/tableau-de-bord/<indicateur>?periode=…` (`src/pages/DossiersIndicateur.tsx`) : le chiffre redit en une phrase, puis les dossiers par groupe (perdus, en cours, gagnés ; ou par motif, par type…), chacun ouvrant sa fiche.
+**Écrans.** Pilotage → Tableau de bord, sous le volet Effort : volet Transformation (choix de période, parcours en quatre étapes avec barre gagnés / perdus / en cours, étape signalée, trois motifs de perte les plus fréquents, trois tuiles) et volet Revenu (tuiles, carte « Trésorerie à venir » avec graphique mensuel signé / potentiel et tableau des chiffres). Chaque chiffre mène à `#/tableau-de-bord/<indicateur>?periode=…` (`src/pages/DossiersIndicateur.tsx`) : le chiffre redit en une phrase, puis les dossiers par groupe (perdus, en cours, gagnés ; ou par motif, par type…), chacun ouvrant sa fiche.
 
 ### Tableau de bord : sources et hygiène, revue du vendredi
 
@@ -630,9 +630,9 @@ Toutes les fonctions s'exécutent avec les droits du compte connecté (règles d
 
 **Sources** (`src/features/tableau-de-bord/sources.ts`, testé). Sur la période choisie pour la Transformation. Chacune des sept sources a sa ligne, même à zéro ; « Origine non renseignée » s'ajoute si elle compte. La source qui rapporte le plus : le plus de ventes, puis de mandats, puis de contacts (jamais l'origine non renseignée). Rendement : « 1 mandat pour N contacts ». Demandes entrantes : délai moyen sur les demandes répondues, nombre traité dans l'heure, demandes sans réponse. Recommandations : meilleurs prescripteurs de la période (ventes, puis mandats, puis recommandations) ; remerciements à faire : prescripteurs sans échange depuis une recommandation de moins d'un an (`JOURS_REMERCIEMENT`). Sphère personnelle : fiches d'origine « sphère personnelle » sans échange depuis 90 jours (`JOURS_SPHERE`), lues par `listerPage` (10 montrées, le total compté). Le nom d'une source ouvre la liste des contacts filtrée sur elle.
 
-**Hygiène** (`hygiene.ts`, testé). Contacts sans prochaine action (même compte que la vue de la page Contacts, absences confirmées comprises), tâches en retard (onglet En retard de la page Tâches), vendeurs sans compte rendu depuis 15 jours (page `#/plus/tableau-de-bord/vendeurs-sans-compte-rendu`, chaque ligne ouvrant la préparation du compte rendu). À zéro, un compteur passe au vert.
+**Hygiène** (`hygiene.ts`, testé). Contacts sans prochaine action (même compte que la vue de la page Contacts, absences confirmées comprises), tâches en retard (onglet En retard de la page Tâches), vendeurs sans compte rendu depuis 15 jours (page `#/tableau-de-bord/vendeurs-sans-compte-rendu`, chaque ligne ouvrant la préparation du compte rendu). À zéro, un compteur passe au vert.
 
-**Revue du vendredi** (`src/features/revue/revue.ts`, testé ; page `#/plus/revue`, `src/pages/Revue.tsx`). Cinq étapes, vingt minutes : chiffres (effort de la semaine face aux objectifs, note de la revue précédente), pipelines (dossier par dossier, ceux qui demandent un geste d'abord : rien de prévu, action en retard, sans échange depuis 15 jours ; « Prévoir une action » crée une tâche liée au contact et au projet), retards (gestes de la page Tâches, « Tout reporter à lundi »), hygiène, plan de prospection (texte, puis créneaux de la semaine suivante : chacun devient une tâche de catégorie « Prospection » avec heure et durée, donc un rendez-vous de l'agenda ; jours de la semaine suivante seulement, sans chevauchement). La revue en cours (étape, dossiers vus, plan, note, créneaux non bloqués) est gardée dans le navigateur (`localStorage`), pour la semaine en cours seulement. « Terminer la revue » enregistre la ligne `revues`, coche la tâche « Revue de la semaine » de la semaine (la suivante revient vendredi prochain), ou, s'il n'y en a pas et que la case est cochée, la crée pour vendredi prochain.
+**Revue du vendredi** (`src/features/revue/revue.ts`, testé ; page `#/revue`, `src/pages/Revue.tsx`). Cinq étapes, vingt minutes : chiffres (effort de la semaine face aux objectifs, note de la revue précédente), pipelines (dossier par dossier, ceux qui demandent un geste d'abord : rien de prévu, action en retard, sans échange depuis 15 jours ; « Prévoir une action » crée une tâche liée au contact et au projet), retards (gestes de la page Tâches, « Tout reporter à lundi »), hygiène, plan de prospection (texte, puis créneaux de la semaine suivante : chacun devient une tâche de catégorie « Prospection » avec heure et durée, donc un rendez-vous de l'agenda ; jours de la semaine suivante seulement, sans chevauchement). La revue en cours (étape, dossiers vus, plan, note, créneaux non bloqués) est gardée dans le navigateur (`localStorage`), pour la semaine en cours seulement. « Terminer la revue » enregistre la ligne `revues`, coche la tâche « Revue de la semaine » de la semaine (la suivante revient vendredi prochain), ou, s'il n'y en a pas et que la case est cochée, la crée pour vendredi prochain.
 
 ### Zones de prospection
 
@@ -648,7 +648,7 @@ Secteurs, quartiers et rues (étape 3.5, migration `0039_zones`). Aucun chargeme
 | Fonction `zones_synthese()` | Pour chaque zone active, sous-zones comprises : biens actifs (en tout et par statut), contacts liés comptés une fois (propriétaires, vendeurs d'un projet sur un bien de la zone, personnes d'un échange noté sur un bien), dernière action (échange le plus récent sur un bien ou avec un propriétaire), mandats, ventes (non annulées) |
 | Fonction `zone_rue_biens(p_zone)` | Les biens actifs d'une rue, avec numéro et dernier échange (sur le bien ou avec un propriétaire, notes comprises) |
 
-L'ordre des numéros (1, 3, 3 bis, 3 ter, 3 A, 4… ; sans numéro à la fin), l'arbre (secteurs, quartiers seuls, rues seules ; quartiers avant rues, puis par nom) et les compteurs en mots sont dans `src/features/zones/zones.ts` (testé). Pages : `#/plus/prospection`, `#/plus/prospection/zones` (arbre), `#/plus/prospection/zones/:id` (fiche d'une zone). La fiche d'un bien montre sa rue en lien.
+L'ordre des numéros (1, 3, 3 bis, 3 ter, 3 A, 4… ; sans numéro à la fin), l'arbre (secteurs, quartiers seuls, rues seules ; quartiers avant rues, puis par nom) et les compteurs en mots sont dans `src/features/zones/zones.ts` (testé). Pages : `#/zones` (arbre), `#/zones/:id` (fiche d'une zone). La fiche d'un bien montre sa rue en lien.
 
 ### Campagnes de prospection
 
@@ -663,7 +663,7 @@ Boitage, porte-à-porte, appels et pige (étape 3.6, migration `0040_campagnes`)
 | Fonction `pige_noter_appel(p_annonce, p_reponse, p_rappel_le, p_compte_rendu)` | Note l'appel au journal (avec la campagne et l'annonce) et met à jour l'annonce. Refuse, en français, une annonce sans fiche vendeur, un vendeur opposé au démarchage, ou un vendeur sans accord « oui » et sans motif noté le jour même (`appels_sans_accord`, étape 1.3). Une réponse qui clôt le dossier efface le rappel |
 | Fonction `campagnes_bilan()` | Par campagne : portes (par résultat), appels, annonces, rendez-vous, contacts rattachés (fiches non fusionnées), estimations et mandats signés de ces contacts, date de la dernière action |
 
-Le taux de retour d'un boitage (contacts ÷ exemplaires), l'ordre des numéros, le numéro suivant du même côté, les portes à revoir, les rappels proposés (2 jours sans réponse, 7 jours « à rappeler ») et l'ordre des annonces sont dans `src/features/campagnes/campagnes.ts` (testé). Pages : `#/plus/prospection/campagnes`, `#/plus/prospection/campagnes/:id` (bilan), `#/plus/prospection/campagnes/:id/terrain` (mode terrain), `#/plus/prospection/pige`, `#/plus/prospection/pige/:id`.
+Le taux de retour d'un boitage (contacts ÷ exemplaires), l'ordre des numéros, le numéro suivant du même côté, les portes à revoir, les rappels proposés (2 jours sans réponse, 7 jours « à rappeler ») et l'ordre des annonces sont dans `src/features/campagnes/campagnes.ts` (testé). Pages : `#/campagnes`, `#/campagnes/:id` (bilan), `#/campagnes/:id/terrain` (mode terrain), `#/pige`, `#/pige/:id`.
 
 ### Carte du secteur
 
@@ -680,7 +680,7 @@ Chaque bien connu sur une carte, coloré selon sa situation (étape 3.7, migrati
 
 **Fond de carte.** Tuiles d'OpenStreetMap (`tile.openstreetmap.org`), avec la mention « © OpenStreetMap » exigée par leur règle d'usage, affichées par la bibliothèque libre Leaflet, chargée seulement à l'ouverture d'une carte. Les points sont dessinés sur une seule toile et regroupés en bulles (calcul maison, par grille) : 5 000 points restent fluides.
 
-Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du dernier échange : moins de 3 mois, 3 à 12 mois, plus d'un an, jamais), regroupement et résumé des bulles : `src/features/carte/carte.ts` ; lecture des réponses du service, nettoyage du texte envoyé et choix de la position : `adresses.ts` ; placement des biens : `positions.ts` (tous testés). Page : `#/plus/prospection/carte`. Dans la fiche d'un bien, onglet Détails, la carte « Position sur la carte » place le bien d'après l'adresse ou à la main (épingle à glisser).
+Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du dernier échange : moins de 3 mois, 3 à 12 mois, plus d'un an, jamais), regroupement et résumé des bulles : `src/features/carte/carte.ts` ; lecture des réponses du service, nettoyage du texte envoyé et choix de la position : `adresses.ts` ; placement des biens : `positions.ts` (tous testés). Page : `#/carte`. Dans la fiche d'un bien, onglet Détails, la carte « Position sur la carte » place le bien d'après l'adresse ou à la main (épingle à glisser).
 
 ### Commissions et frais
 
@@ -698,7 +698,7 @@ Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du 
 
 **Tableau de bord.** « Encaissé sur l'année » compte le montant réellement reçu quand il est saisi (`montantEncaisse`) ; la projection de trésorerie place une vente à son encaissement prévu quand il est donné.
 
-**Écrans.** Plus → **Commissions et frais** (`#/plus/finances?vue=…&annee=…`, `src/pages/Finances.tsx`) : mention « une aide, pas une comptabilité », année (précédente, en cours, suivante), « Export tableur », onglets Synthèse, Commissions, Frais, Trajets. Bouton « + » : **Nouvelle dépense** (touche F ; sur cette page, le « + » l'ouvre directement). Fiche d'une vente : ligne « Encaissement » (prévu, ou reçu avec l'écart), champ « Honoraires encaissés prévus le » dans « Modifier », montant dans « Honoraires encaissés », « Corriger l'encaissement » une fois la vente conclue. « Vider le projet de test » retire aussi les fichiers des justificatifs.
+**Écrans.** Mon activité → **Commissions et frais** (`#/finances?vue=…&annee=…`, `src/pages/Finances.tsx`) : mention « une aide, pas une comptabilité », année (précédente, en cours, suivante), « Export tableur », onglets Synthèse, Commissions, Frais, Trajets. Bouton « + » : **Nouvelle dépense** (touche F ; sur cette page, le « + » l'ouvre directement). Fiche d'une vente : ligne « Encaissement » (prévu, ou reçu avec l'écart), champ « Honoraires encaissés prévus le » dans « Modifier », montant dans « Honoraires encaissés », « Corriger l'encaissement » une fois la vente conclue. « Vider le projet de test » retire aussi les fichiers des justificatifs.
 
 ### Obligations personnelles
 
@@ -715,7 +715,7 @@ Catégories, filtres (situation, type, zone avec ses sous-zones, ancienneté du 
 
 **Alertes d'Aujourd'hui.** Deux groupes : « Échéances professionnelles » (lecture des échéances qui finissent dans 60 jours ou moins ; la clé de l'alerte suit le palier, `echeance_pro_60-…`, `_30-`, `_depassee-` : une alerte reportée revient au palier suivant ; urgente une fois la date dépassée) et « Formation continue » (`formation-<année>`, à surveiller, échéance le 31 décembre, marge de 7 jours ; omise tant que la base n'a aucune fiche, comme le rappel d'export).
 
-**Écran.** Plus → **Mon activité** (`#/plus/activite?annee=…`, `src/pages/MonActivite.tsx`) : formation continue (compteur, objectif réglable, formations de l'année), échéances professionnelles, résumé des commissions et des frais qui mène à `#/plus/finances`. L'entrée « Commissions et frais » de Plus est remplacée par « Mon activité ». « Vider le projet de test » retire aussi les photos des attestations.
+**Écran.** Mon activité → **Formation et échéances** (`#/formation?annee=…`, `src/pages/MonActivite.tsx`) : formation continue (compteur, objectif réglable, formations de l'année), échéances professionnelles, résumé des commissions et des frais qui mène à `#/finances`. L'entrée « Commissions et frais » de Plus est remplacée par « Mon activité ». « Vider le projet de test » retire aussi les photos des attestations.
 
 ### Synchronisation de l'agenda
 
@@ -745,7 +745,7 @@ Après une modification de `ics.ts` ou de la fonction : recopier `src/features/a
 | Fonction `anonymiser_contact(id)` | Droits du compte connecté. Refusée si une vente est en cours ou date de moins de 5 ans. Efface identité, coordonnées, adresse, notes, comptes rendus, titres et motifs des tâches (les tâches à faire sont annulées), détails des projets et des offres, numéros des appels sans accord, et fait de même pour les fiches fusionnées. Garde le type, les rôles, la source, la température, les dates et les liens : les statistiques restent justes |
 | Fonction `usage_supabase()` | Taille de la base, nombre et poids des fichiers du compte (Réglages → Usage de Supabase, avertissement à 80 % des limites gratuites : 500 Mo de base, 1 Go de fichiers) |
 
-**Écrans.** Réglages → **Usage de Supabase** (remplace « Stockage des photos »). Plus → **Fiches inactives** (`#/plus/fiches-inactives`) : durée (1, 2, 3 ou 5 ans), prospects et contacts d'un côté, clients ayant une vente de l'autre ; relancer, anonymiser, supprimer ; « J'ai fait le tri ». Alerte « Tri des fiches inactives » dans Aujourd'hui, à surveiller, tous les 91 jours s'il reste une fiche inactive.
+**Écrans.** Réglages → **Usage de Supabase** (remplace « Stockage des photos »). Mon activité → **Fiches inactives** (`#/fiches-inactives`) : durée (1, 2, 3 ou 5 ans), prospects et contacts d'un côté, clients ayant une vente de l'autre ; relancer, anonymiser, supprimer ; « J'ai fait le tri ». Alerte « Tri des fiches inactives » dans Aujourd'hui, à surveiller, tous les 91 jours s'il reste une fiche inactive.
 
 ### Consentement et RGPD des contacts
 
@@ -803,7 +803,7 @@ Le **mode** (auto, clair, sombre) et le **zoom** sont propres à chaque appareil
 
 ## Test ou réel ?
 
-L'application reconnaît le projet de test à son adresse (`src/lib/environnement.ts`). Tout autre projet est traité comme le projet réel, par prudence. **Plus → Réglages** l'affiche en grand : **TEST** ou **RÉEL**.
+L'application reconnaît le projet de test à son adresse (`src/lib/environnement.ts`). Tout autre projet est traité comme le projet réel, par prudence. **Réglages** l'affiche en grand : **TEST** ou **RÉEL**.
 
 ## Données fictives
 
@@ -879,6 +879,6 @@ Second volet, ajouté à la recette de la version 1 (étape 1.14) : `supabase/te
 
 ### Dans l'application (contrôle rapide)
 
-**Plus → Réglages → Sécurité → « Vérifier l'accès sans connexion »**. L'application interroge chaque table sans votre session, avec la seule clé publique, exactement comme le ferait un inconnu depuis Internet. Réponse attendue : « Sans connexion, aucune ligne n'est visible ».
+**Réglages → Sécurité → « Vérifier l'accès sans connexion »**. L'application interroge chaque table sans votre session, avec la seule clé publique, exactement comme le ferait un inconnu depuis Internet. Réponse attendue : « Sans connexion, aucune ligne n'est visible ».
 
 Ce contrôle confirme le premier point seulement (le visiteur sans session), et ne porte que sur les tables, pas sur les fichiers ; le test dans Supabase reste la référence.

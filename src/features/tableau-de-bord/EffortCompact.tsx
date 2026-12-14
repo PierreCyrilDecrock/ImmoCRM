@@ -54,7 +54,7 @@ export default function EffortCompact({ aujourdhui, version }: Props) {
 
   return (
     <Link
-      to="/plus/tableau-de-bord"
+      to="/tableau-de-bord"
       aria-label={`Effort de la semaine : ${annonce}. Ouvrir le tableau de bord`}
       className="-mx-1 flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
     >

@@ -124,7 +124,7 @@ function LigneFiche({
 }
 
 /**
- * Plus → Fiches inactives (étape 4.6) : le tri que demande le RGPD. Les fiches sans échange
+ * Fiches inactives (Mon activité, étape 4.6) : le tri que demande le RGPD. Les fiches sans échange
  * depuis la durée choisie (3 ans par défaut, repère de la CNIL pour un prospect) ; pour
  * chacune : relancer, anonymiser ou supprimer. Rien n'est automatique. Les clients ayant une
  * vente sont listés à part : la base refuse d'anonymiser une vente en cours ou de moins de
@@ -249,7 +249,7 @@ export default function FichesInactives() {
   )
 
   return (
-    <Page titre="Fiches inactives" retour={{ vers: '/plus', libelle: 'Plus' }}>
+    <Page titre="Fiches inactives">
       <Carte titre="Le tri du trimestre">
         <div className="flex flex-col gap-4">
           <p className="text-sm text-encre-douce">

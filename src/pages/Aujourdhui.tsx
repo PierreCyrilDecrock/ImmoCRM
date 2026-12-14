@@ -454,7 +454,7 @@ export default function Aujourdhui() {
           <VoirTout
             affiches={groupe.alertes.length}
             total={groupe.total}
-            vers="/pipelines"
+            vers="/ventes"
             libelle="Ouvrir les ventes"
           />
         )}
@@ -462,8 +462,8 @@ export default function Aujourdhui() {
           <VoirTout
             affiches={groupe.alertes.length}
             total={groupe.total}
-            vers="/pipelines"
-            libelle="Ouvrir les pipelines"
+            vers="/projets"
+            libelle="Ouvrir les projets"
           />
         )}
       </section>
@@ -591,8 +591,8 @@ export default function Aujourdhui() {
                   <VoirTout
                     affiches={nouveautes.donnees.lignes.length}
                     total={nouveautes.donnees.total}
-                    vers="/pipelines"
-                    libelle="Ouvrir le pipeline acquéreur"
+                    vers="/projets?onglet=acquereurs"
+                    libelle="Ouvrir les projets acquéreurs"
                   />
                 )
               }
@@ -842,7 +842,7 @@ export default function Aujourdhui() {
         // Une ligne calme : la sauvegarde n'est une alerte qu'après 7 jours sans export.
         <p className="text-sm text-encre-douce">
           {ligneExport(journee.dernierExport.jours)} ·{' '}
-          <Link to="/plus/reglages" className={CLASSES_LIEN}>
+          <Link to="/reglages" className={CLASSES_LIEN}>
             Exporter
             <span className="sr-only"> vos données (Réglages)</span>
           </Link>

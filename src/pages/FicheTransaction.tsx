@@ -67,7 +67,7 @@ type Fenetre =
   | { genre: 'echeance'; echeance: EcheanceVente | null }
   | { genre: 'piece'; piece: PieceVente | null }
 
-const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
+const RETOUR = { vers: '/ventes', libelle: 'Ventes' }
 
 /**
  * Fiche d'une transaction (étape 2.3) : la vente d'un bien, de l'offre acceptée à
@@ -315,7 +315,7 @@ export default function FicheTransaction() {
           icone="document"
           titre={titreMandat(mandat)}
           detail="Mandat"
-          vers={`/plus/mandats/${mandat.id}`}
+          vers={`/mandats/${mandat.id}`}
         />
       )}
       {vendeur !== null && (
@@ -330,7 +330,7 @@ export default function FicheTransaction() {
         <LigneListe
           icone="pipelines"
           titre={titreLienProjet('vente', nomVendeur)}
-          vers={`/pipelines/vendeurs/${transaction.projet_vendeur_id}`}
+          vers={`/projets/vendeurs/${transaction.projet_vendeur_id}`}
         />
       )}
       {acquereur !== null && (
@@ -353,7 +353,7 @@ export default function FicheTransaction() {
         <LigneListe
           icone="pipelines"
           titre={titreLienProjet('achat', nomAcquereur)}
-          vers={`/pipelines/acquereurs/${transaction.projet_acquereur_id}`}
+          vers={`/projets/acquereurs/${transaction.projet_acquereur_id}`}
         />
       )}
     </Liste>

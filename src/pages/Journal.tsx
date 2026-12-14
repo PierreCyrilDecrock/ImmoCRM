@@ -30,8 +30,6 @@ import { dateDuJour } from '../lib/dates'
 import { useListePaginee, type LecteurPage } from '../lib/liste-paginee'
 import { exigerSupabase } from '../lib/supabase'
 
-const RETOUR = { vers: '/plus', libelle: 'Plus' }
-
 /** Lit une page du journal décrit par la clé (critère, numéro de relecture). */
 const lirePage: LecteurPage<ActiviteAffichee> = (cle, debut, compter) => {
   const [critere] = JSON.parse(cle) as [CritereJournal, number]
@@ -79,7 +77,6 @@ export default function Journal() {
   return (
     <Page
       titre="Journal"
-      retour={RETOUR}
       actions={
         // Une seule façon de créer par écran : sous 1024 px, le « + » flottant (Nouvelle activité).
         <div className="hidden lg:block">

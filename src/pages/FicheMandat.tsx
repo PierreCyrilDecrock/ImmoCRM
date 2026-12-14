@@ -203,7 +203,7 @@ export default function FicheMandat() {
   const honoraires = resumeHonoraires(mandat, formaterPrix)
   const titre = titreFicheMandat(bien)
   const vendeur = contact === null ? null : nomComplet(contact)
-  const lienCompteRendu = `/plus/mandats/${mandat.id}/compte-rendu`
+  const lienCompteRendu = `/mandats/${mandat.id}/compte-rendu`
   // Le prochain compte rendu : à venir, dû aujourd'hui ou en retard (mandat en cours seulement).
   const etatCr = etatCompteRendu(
     enCours && suivi !== null ? (suivi.prochain?.echeance ?? null) : null,
@@ -366,7 +366,7 @@ export default function FicheMandat() {
           icone="pipelines"
           titre="Projet de vente"
           detail={`Étape « ${libelleEtape(projet.etape)} »`}
-          vers={`/pipelines/vendeurs/${projet.id}`}
+          vers={`/projets/vendeurs/${projet.id}`}
         />
       )}
       {(ventes ?? []).map((vente) => (
@@ -379,7 +379,7 @@ export default function FicheMandat() {
               ? `En cours · étape « ${libelleEtapeTransaction(vente.etape)} »`
               : phraseIssue(vente)
           }
-          vers={`/pipelines/transactions/${vente.id}`}
+          vers={`/ventes/${vente.id}`}
         />
       ))}
     </Liste>

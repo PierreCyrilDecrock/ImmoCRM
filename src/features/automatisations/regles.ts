@@ -248,7 +248,7 @@ export function nomCourtRegle(id: string | null): string | null {
 }
 
 /** La page des automatisations, où chaque règle se règle. */
-export const ADRESSE_AUTOMATISATIONS = '/plus/reglages/automatisations'
+export const ADRESSE_AUTOMATISATIONS = '/reglages/automatisations'
 
 /**
  * D'où vient une tâche créée par une règle (étape G.6, règle 17 : un symbole dit d'où il

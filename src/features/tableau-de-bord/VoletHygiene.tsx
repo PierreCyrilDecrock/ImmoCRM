@@ -13,7 +13,7 @@ type Props = {
 const LISTES: Record<CleHygiene, string> = {
   sans_action: '/contacts',
   en_retard: '/taches?vue=en_retard',
-  vendeurs: '/plus/tableau-de-bord/vendeurs-sans-compte-rendu',
+  vendeurs: '/tableau-de-bord/vendeurs-sans-compte-rendu',
 }
 
 /**

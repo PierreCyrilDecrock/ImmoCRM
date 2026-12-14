@@ -121,7 +121,7 @@ export default function AcquereursCorrespondants({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link
-                      to={`/pipelines/acquereurs/${acquereur.projet.id}`}
+                      to={`/projets/acquereurs/${acquereur.projet.id}`}
                       className={`${CLASSES_LIEN} break-words`}
                     >
                       {acquereur.contact === null

@@ -1,21 +1,74 @@
 import { describe, expect, it } from 'vitest'
-import { ENTREES_NAVIGATION, entreeActive, etatAvecTitre, titreTransmis } from './navigation'
+import {
+  ENTREES_BARRE_DU_BAS,
+  ENTREES_NAVIGATION,
+  FAMILLES_MENU,
+  FAMILLES_NAVIGATION,
+  entreeActive,
+  etatAvecTitre,
+  menuActif,
+  titreTransmis,
+} from './navigation'
 
-describe('ENTREES_NAVIGATION', () => {
-  it('propose les six entrées prévues, dans l’ordre', () => {
-    expect(ENTREES_NAVIGATION.map((entree) => entree.libelle)).toEqual([
-      "Aujourd'hui",
-      'Contacts',
-      'Biens',
-      'Pipelines',
-      'Tâches',
-      'Plus',
+describe('FAMILLES_NAVIGATION', () => {
+  it('range les rubriques en cinq familles, dans l’ordre des maquettes', () => {
+    expect(
+      FAMILLES_NAVIGATION.map((famille) => [famille.nom, famille.entrees.map((e) => e.libelle)]),
+    ).toEqual([
+      [null, ["Aujourd'hui", 'Tâches et agenda']],
+      ['Portefeuille', ['Contacts', 'Biens et mandats', 'Projets', 'Ventes']],
+      ['Prospection', ['Carte du secteur', 'Zones', 'Campagnes', 'Pige']],
+      ['Pilotage', ['Tableau de bord', 'Revue du vendredi', 'Objectifs', 'Journal']],
+      ['Mon activité', ['Commissions et frais', 'Formation et échéances', 'Fiches inactives']],
     ])
   })
 
-  it('n’a pas deux fois la même adresse', () => {
+  it('n’a pas deux fois la même adresse, ni de page « Plus »', () => {
     const chemins = ENTREES_NAVIGATION.map((entree) => entree.chemin)
     expect(new Set(chemins).size).toBe(chemins.length)
+    expect(chemins.some((chemin) => chemin.startsWith('/plus'))).toBe(false)
+    expect(chemins).toContain('/reglages')
+  })
+})
+
+describe('barre du bas et feuille Menu', () => {
+  it('porte Aujourd’hui, Tâches, Contacts et Biens', () => {
+    expect(ENTREES_BARRE_DU_BAS.map((entree) => entree.libelle)).toEqual([
+      "Aujourd'hui",
+      'Tâches',
+      'Contacts',
+      'Biens',
+    ])
+  })
+
+  it('met Projets et Ventes en tête du Menu, sans répéter la barre', () => {
+    expect(FAMILLES_MENU[0]?.entrees.map((entree) => entree.libelle)).toEqual(['Projets', 'Ventes'])
+    expect(FAMILLES_MENU.map((famille) => famille.nom)).toEqual([
+      'Portefeuille',
+      'Prospection',
+      'Pilotage',
+      'Mon activité',
+    ])
+  })
+
+  it('donne une place à chaque entrée : dans la barre ou dans le Menu', () => {
+    const places = [
+      ...ENTREES_BARRE_DU_BAS.map((entree) => entree.chemin),
+      ...FAMILLES_MENU.flatMap((famille) => famille.entrees.map((entree) => entree.chemin)),
+      '/reglages',
+    ]
+    for (const entree of ENTREES_NAVIGATION) expect(places).toContain(entree.chemin)
+  })
+
+  it('allume Menu pour une page de la feuille, pas pour une page de la barre', () => {
+    expect(menuActif('/projets')).toBe(true)
+    expect(menuActif('/ventes/4')).toBe(true)
+    expect(menuActif('/reglages/apparence')).toBe(true)
+    expect(menuActif('/campagnes/c1/terrain')).toBe(true)
+    expect(menuActif('/')).toBe(false)
+    expect(menuActif('/contacts/3')).toBe(false)
+    expect(menuActif('/mandats/m1')).toBe(false)
+    expect(menuActif('/composants')).toBe(false)
   })
 })
 
@@ -30,15 +83,23 @@ describe('entreeActive', () => {
   })
 
   it('garde l’entrée allumée sur une sous-page', () => {
-    expect(entreeActive('/plus/reglages')?.libelle).toBe('Plus')
+    expect(entreeActive('/reglages/apparence/themes/t1')?.libelle).toBe('Réglages')
+    expect(entreeActive('/revue/passees')?.libelle).toBe('Revue du vendredi')
+    expect(entreeActive('/tableau-de-bord/attente-acte')?.libelle).toBe('Tableau de bord')
+    expect(entreeActive('/projets/vendeurs/P3')?.libelle).toBe('Projets')
+  })
+
+  it('allume Biens et mandats sur une fiche mandat', () => {
+    expect(entreeActive('/mandats/m1/compte-rendu')?.libelle).toBe('Biens et mandats')
   })
 
   it('ne confond pas deux adresses qui commencent pareil', () => {
     expect(entreeActive('/biens-vendus')).toBeNull()
   })
 
-  it('n’allume pas l’accueil pour une adresse inconnue', () => {
+  it('n’allume rien pour une adresse hors navigation', () => {
     expect(entreeActive('/inconnu')).toBeNull()
+    expect(entreeActive('/composants')).toBeNull()
   })
 })
 

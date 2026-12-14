@@ -80,7 +80,7 @@ export function lireCleIndicateur(texte: string | undefined): CleIndicateur | nu
 
 /** L'adresse de la liste d'un indicateur, avec la période si elle compte. */
 export function lienIndicateur(cle: CleIndicateur, periode: ClePeriode): string {
-  return `/plus/tableau-de-bord/${cle}?periode=${periode}`
+  return `/tableau-de-bord/${cle}?periode=${periode}`
 }
 
 /** Une ligne de liste pour un dossier. */

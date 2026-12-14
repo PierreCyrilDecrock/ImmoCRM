@@ -217,7 +217,7 @@ export default function ChecklistMiseEnVente({
                 </Bouton>
                 <LienBouton
                   icone="reglages"
-                  vers={mentionManquante(mention) ? LIEN_MENTION_AGENT : '/plus/reglages'}
+                  vers={mentionManquante(mention) ? LIEN_MENTION_AGENT : '/reglages'}
                 >
                   {mentionManquante(mention) ? 'Ajouter la mention' : 'Réglages'}
                 </LienBouton>

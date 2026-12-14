@@ -84,7 +84,7 @@ export default function BiensAProposer({ groupes, total, onChangement }: Props) 
               return (
                 <li key={cle} className="flex items-center gap-2 py-1 pr-1">
                   <Link
-                    to={`/pipelines/acquereurs/${acquereur.projetId}`}
+                    to={`/projets/acquereurs/${acquereur.projetId}`}
                     className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-2 hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     <span className="text-base break-words text-encre">{nom}</span>

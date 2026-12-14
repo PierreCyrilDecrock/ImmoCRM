@@ -30,7 +30,7 @@ type Lecture =
  * La liste des dossiers qui composent un chiffre du tableau de bord (étape 3.3) : par exemple
  * les ventes des « honoraires en attente d'acte », ou les estimations perdues d'une période.
  * Chaque ligne ouvre la fiche du dossier. L'adresse porte l'indicateur et la période
- * (`#/plus/tableau-de-bord/attente-acte?periode=12m`) : le retour du navigateur ramène au
+ * (`#/tableau-de-bord/attente-acte?periode=12m`) : le retour du navigateur ramène au
  * tableau de bord sur la même période.
  */
 export default function DossiersIndicateur() {
@@ -71,7 +71,7 @@ export default function DossiersIndicateur() {
     [lecture, cle, clePeriode, aujourdhui],
   )
 
-  const retour = { vers: `/plus/tableau-de-bord?periode=${clePeriode}`, libelle: 'Tableau de bord' }
+  const retour = { vers: `/tableau-de-bord?periode=${clePeriode}`, libelle: 'Tableau de bord' }
 
   if (cle === null) {
     return (

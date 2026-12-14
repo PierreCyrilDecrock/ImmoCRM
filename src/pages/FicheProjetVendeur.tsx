@@ -83,7 +83,7 @@ type Etat =
   | { phase: 'erreur'; message: string }
   | { phase: 'pret'; affiche: ProjetVendeurAffiche }
 
-const RETOUR = { vers: '/pipelines', libelle: 'Pipelines' }
+const RETOUR = { vers: '/projets', libelle: 'Projets' }
 
 /** Nombre de tâches à venir montrées dans l'onglet Activité (les autres sont dans Tâches). */
 const TACHES_DANS_ACTIVITE = 3
@@ -145,7 +145,7 @@ export default function FicheProjetVendeur() {
     domaine: 'projets-vendeurs',
     id,
     actif: ordinateur,
-    chemin: (voisin) => `/pipelines/vendeurs/${voisin}`,
+    chemin: (voisin) => `/projets/vendeurs/${voisin}`,
     echec: "Le projet suivant n'a pas pu être lu.",
   })
   useRaccourcisFiche({ onglets: ONGLETS, choisir: choisirOnglet, parcours })

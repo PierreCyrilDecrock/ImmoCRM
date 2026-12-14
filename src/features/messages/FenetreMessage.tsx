@@ -260,7 +260,7 @@ export default function FenetreMessage({
           {pret.proposes.length === 0 ? (
             <Message genre="info">
               Aucun modèle à proposer. Créez-en dans{' '}
-              <Link to="/plus/reglages/modeles" className="underline underline-offset-2">
+              <Link to="/reglages/modeles" className="underline underline-offset-2">
                 Réglages → Modèles de messages
               </Link>
               .

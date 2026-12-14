@@ -32,7 +32,7 @@ export default function LienRueBien({ zoneId }: { zoneId: string | null }) {
   if (zoneId === null || noms === null || noms.rue.id !== zoneId) return null
   return (
     <Link
-      to={`/plus/prospection/zones/${noms.rue.id}`}
+      to={`/zones/${noms.rue.id}`}
       className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-accent-fort underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
     >
       <Icone nom="lieu" className="size-4 shrink-0" />

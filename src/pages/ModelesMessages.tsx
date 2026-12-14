@@ -331,7 +331,7 @@ export default function ModelesMessages() {
   return (
     <Page
       titre="Modèles de messages"
-      retour={{ vers: '/plus/reglages', libelle: 'Réglages' }}
+      retour={{ vers: '/reglages', libelle: 'Réglages' }}
       actions={
         <Bouton icone="ajouter" onClick={() => setOuvert({ modele: null })}>
           Nouveau modèle

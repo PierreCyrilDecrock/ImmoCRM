@@ -238,7 +238,7 @@ export async function lirePageProjetsAcquereursParEtat(
   return { ok: true, donnees: { lignes: lignes.donnees, total: page.donnees.total } }
 }
 
-/** Nombre de projets de chaque état (onglets de la page Pipelines). `null` : inconnu. */
+/** Nombre de projets de chaque état (onglets de la page Projets). `null` : inconnu. */
 export async function compterProjetsAcquereursParEtat(
   client: SupabaseClient,
 ): Promise<Record<EtatProjetAcquereur, number | null>> {

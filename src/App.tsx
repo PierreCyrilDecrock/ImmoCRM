@@ -1,5 +1,4 @@
 import BandeauHorsLigne from './components/BandeauHorsLigne'
-import EtatEnregistrement from './components/EtatEnregistrement'
 import FournisseurNotifications from './components/FournisseurNotifications'
 import MiseEnPage from './components/MiseEnPage'
 import { useState } from 'react'
@@ -9,6 +8,7 @@ import {
   Navigate,
   Route,
   RouterProvider,
+  useLocation,
 } from 'react-router-dom'
 import FournisseurApparence from './features/apparence/FournisseurApparence'
 import FournisseurSession from './features/connexion/FournisseurSession'
@@ -22,7 +22,10 @@ import { pastilleAlertes } from './features/aujourdhui/alertes'
 import { useAlertesEnRetard } from './features/aujourdhui/reports-alertes'
 import { pastilleRetards } from './features/taches/retards'
 import { useTachesEnRetard } from './features/taches/suivi-retards'
+import CompteColonne from './features/reglages/CompteColonne'
+import { adresseRedirigee } from './lib/redirections'
 import { erreurConfigSupabase, supabase } from './lib/supabase'
+import { libelleVersion, VERSION } from './lib/version'
 import Apparence from './pages/Apparence'
 import Aujourdhui from './pages/Aujourdhui'
 import Biens from './pages/Biens'
@@ -49,9 +52,8 @@ import Finances from './pages/Finances'
 import MonActivite from './pages/MonActivite'
 import FichesInactives from './pages/FichesInactives'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
-import Pipelines from './pages/Pipelines'
-import Plus from './pages/Plus'
-import Prospection from './pages/Prospection'
+import Projets from './pages/Projets'
+import Ventes from './pages/Ventes'
 import Zones from './pages/Zones'
 import FicheZone from './pages/FicheZone'
 import Campagnes from './pages/Campagnes'
@@ -72,10 +74,9 @@ import Taches from './pages/Taches'
 
 /**
  * La coquille une fois connecté : la recherche des contacts (`FournisseurRecherche`), la
- * navigation et ce qu'elle porte (recherche, fiches
- * récentes, « Créer », état des enregistrements, pastilles des alertes et des tâches en
- * retard), la page en
- * cours et la saisie rapide.
+ * navigation en cinq familles et ce qu'elle porte (recherche, « Consigner » et « + Créer »,
+ * fiches récentes, l'utilisateur et l'état des enregistrements, pastilles des alertes et des
+ * tâches en retard), la page en cours et la saisie rapide.
  */
 function Coquille() {
   const retards = pastilleRetards(useTachesEnRetard())
@@ -87,15 +88,16 @@ function Coquille() {
       <MiseEnPage
         enTete={<BarreRecherche />}
         colonne={{
-          recherche: <BarreRecherche disposition="colonne" />,
-          suite: <RecentesColonne />,
-          pied: (
+          haut: (
             <>
+              <BarreRecherche disposition="colonne" />
               <BoutonCreer />
-              <EtatEnregistrement />
             </>
           ),
+          suite: <RecentesColonne />,
+          pied: <CompteColonne />,
         }}
+        piedMenu={<p className="text-center text-xs text-encre-douce">{libelleVersion(VERSION)}</p>}
         pastilles={{
           ...(alertes === null ? {} : { '/': alertes }),
           ...(retards === null ? {} : { '/taches': retards }),
@@ -117,6 +119,17 @@ const ROUTES_ANONYMES = createRoutesFromElements(
   </>,
 )
 
+/**
+ * Toute adresse sans page : une ancienne adresse (favori, agenda, lien copié) mène à sa
+ * nouvelle page, avec ses paramètres, sans laisser l'ancienne dans l'historique (`replace`) ;
+ * une adresse inconnue mène à Aujourd'hui (étape H.2, `adresseRedirigee`). Une adresse
+ * gardée pendant la connexion passe aussi par ici une fois connecté.
+ */
+function AncienneAdresse() {
+  const { pathname, search } = useLocation()
+  return <Navigate to={adresseRedirigee(pathname, search) ?? '/'} replace />
+}
+
 /** Les adresses de l'application, une fois connecté. */
 const ROUTES_CONNECTE = createRoutesFromElements(
   <>
@@ -129,47 +142,48 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/biens" element={<Biens />} />
       <Route path="/biens/:id" element={<FicheBien />} />
       <Route path="/biens/:id/modifier" element={<ModifierBien />} />
-      <Route path="/pipelines" element={<Pipelines />} />
-      <Route path="/pipelines/vendeurs/:id" element={<FicheProjetVendeur />} />
-      <Route path="/pipelines/acquereurs/:id" element={<FicheProjetAcquereur />} />
-      <Route path="/pipelines/transactions/:id" element={<FicheTransaction />} />
+      <Route path="/projets" element={<Projets />} />
+      <Route path="/projets/vendeurs/:id" element={<FicheProjetVendeur />} />
+      <Route path="/projets/acquereurs/:id" element={<FicheProjetAcquereur />} />
+      <Route path="/ventes" element={<Ventes />} />
+      <Route path="/ventes/:id" element={<FicheTransaction />} />
       <Route path="/taches" element={<Taches />} />
-      <Route path="/plus" element={<Plus />} />
-      <Route path="/plus/journal" element={<Journal />} />
-      <Route path="/plus/tableau-de-bord" element={<TableauDeBord />} />
+      <Route path="/carte" element={<CarteProspection />} />
+      <Route path="/zones" element={<Zones />} />
+      <Route path="/zones/:id" element={<FicheZone />} />
+      <Route path="/campagnes" element={<Campagnes />} />
+      <Route path="/campagnes/:id" element={<FicheCampagne />} />
+      <Route path="/campagnes/:id/terrain" element={<Terrain />} />
+      <Route path="/pige" element={<Pige />} />
+      <Route path="/pige/:id" element={<FicheAnnonce />} />
+      <Route path="/tableau-de-bord" element={<TableauDeBord />} />
       <Route
-        path="/plus/tableau-de-bord/vendeurs-sans-compte-rendu"
+        path="/tableau-de-bord/vendeurs-sans-compte-rendu"
         element={<VendeursSansCompteRendu />}
       />
-      <Route path="/plus/tableau-de-bord/:cle" element={<DossiersIndicateur />} />
-      <Route path="/plus/revue" element={<Revue />} />
-      <Route path="/plus/revue/passees" element={<RevuesPassees />} />
-      <Route path="/plus/objectifs" element={<Objectifs />} />
-      <Route path="/plus/activite" element={<MonActivite />} />
-      <Route path="/plus/fiches-inactives" element={<FichesInactives />} />
-      <Route path="/plus/finances" element={<Finances />} />
-      <Route path="/plus/prospection" element={<Prospection />} />
-      <Route path="/plus/prospection/zones" element={<Zones />} />
-      <Route path="/plus/prospection/zones/:id" element={<FicheZone />} />
-      <Route path="/plus/prospection/campagnes" element={<Campagnes />} />
-      <Route path="/plus/prospection/campagnes/:id" element={<FicheCampagne />} />
-      <Route path="/plus/prospection/campagnes/:id/terrain" element={<Terrain />} />
-      <Route path="/plus/prospection/pige" element={<Pige />} />
-      <Route path="/plus/prospection/carte" element={<CarteProspection />} />
-      <Route path="/plus/prospection/pige/:id" element={<FicheAnnonce />} />
-      {/* Ancienne adresse de la liste des mandats : elle mène à la vue Mandats de Biens. */}
-      <Route path="/plus/mandats" element={<Navigate to="/biens?vue=mandats" replace />} />
-      <Route path="/plus/mandats/:id" element={<FicheMandat />} />
-      <Route path="/plus/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
-      <Route path="/plus/reglages" element={<Reglages />} />
-      <Route path="/plus/reglages/automatisations" element={<Automatisations />} />
-      <Route path="/plus/reglages/modeles" element={<ModelesMessages />} />
-      <Route path="/plus/apparence" element={<Apparence />} />
-      <Route path="/plus/apparence/themes/nouveau" element={<ModifierTheme />} />
-      <Route path="/plus/apparence/themes/:id" element={<ModifierTheme />} />
-      <Route path="/plus/composants" element={<Composants />} />
+      <Route path="/tableau-de-bord/:cle" element={<DossiersIndicateur />} />
+      <Route path="/revue" element={<Revue />} />
+      <Route path="/revue/passees" element={<RevuesPassees />} />
+      <Route path="/objectifs" element={<Objectifs />} />
+      <Route path="/journal" element={<Journal />} />
+      <Route path="/finances" element={<Finances />} />
+      <Route path="/formation" element={<MonActivite />} />
+      <Route path="/fiches-inactives" element={<FichesInactives />} />
+      <Route path="/mandats/:id" element={<FicheMandat />} />
+      <Route path="/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
+      <Route path="/reglages" element={<Reglages />} />
+      <Route path="/reglages/agenda" element={<Reglages section="agenda" />} />
+      <Route path="/reglages/donnees" element={<Reglages section="donnees" />} />
+      <Route path="/reglages/automatisations" element={<Automatisations />} />
+      <Route path="/reglages/modeles" element={<ModelesMessages />} />
+      <Route path="/reglages/apparence" element={<Apparence />} />
+      <Route path="/reglages/apparence/themes/nouveau" element={<ModifierTheme />} />
+      <Route path="/reglages/apparence/themes/:id" element={<ModifierTheme />} />
+      {/* Hors navigation, trouvée à son adresse (et par la recherche, étape H.3). */}
+      <Route path="/composants" element={<Composants />} />
     </Route>
-    <Route path="*" element={<Navigate to="/" replace />} />
+    {/* Anciennes adresses (`/plus/…`, `/pipelines/…`, `/mandats`) et adresses inconnues. */}
+    <Route path="*" element={<AncienneAdresse />} />
   </>,
 )
 

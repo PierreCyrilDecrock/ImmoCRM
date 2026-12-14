@@ -73,7 +73,6 @@ export default function Pige() {
   return (
     <Page
       titre="Pige"
-      retour={{ vers: '/plus/prospection', libelle: 'Prospection' }}
       actions={
         lecture.phase === 'pret' && (
           <Bouton variante="secondaire" icone="ajouter" onClick={() => setCreation(true)}>
@@ -152,7 +151,7 @@ export default function Pige() {
                         </>
                       }
                       sousDetail={annonce.ville === '' ? undefined : annonce.ville}
-                      vers={`/plus/prospection/pige/${annonce.id}`}
+                      vers={`/pige/${annonce.id}`}
                     />
                   )
                 })}
@@ -169,7 +168,7 @@ export default function Pige() {
         campagneInitiale={campagnes[0]?.valeur ?? ''}
         onEnregistree={(annonce) => {
           setCreation(false)
-          navigate(`/plus/prospection/pige/${annonce.id}`)
+          navigate(`/pige/${annonce.id}`)
         }}
       />
     </Page>

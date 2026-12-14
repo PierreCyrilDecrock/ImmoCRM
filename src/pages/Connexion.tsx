@@ -58,7 +58,7 @@ export default function Connexion() {
         </Bouton>
         <Link
           to="/mot-de-passe-oublie"
-          className="flex min-h-11 items-center justify-center text-sm text-accent underline"
+          className="flex min-h-11 items-center justify-center text-sm font-medium text-accent hover:underline"
         >
           Mot de passe oublié ?
         </Link>

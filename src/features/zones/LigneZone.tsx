@@ -51,7 +51,7 @@ export default function LigneZone({ noeud, aujourdhui, ouvertes, onBasculer }: P
           ouvertes !== undefined && <span className="w-11 shrink-0" aria-hidden="true" />
         )}
         <Link
-          to={`/plus/prospection/zones/${zone.id}`}
+          to={`/zones/${zone.id}`}
           state={etatAvecTitre(null, zone.nom)}
           className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-3 py-3 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >

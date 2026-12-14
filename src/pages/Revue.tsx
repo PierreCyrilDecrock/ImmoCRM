@@ -188,23 +188,22 @@ export default function Revue() {
     window.scrollTo({ top: 0 })
   }
 
-  const retour = { vers: '/plus', libelle: 'Plus' }
   const versPassees = (
-    <LienBouton icone="horloge" vers="/plus/revue/passees">
+    <LienBouton icone="horloge" vers="/revue/passees">
       Revues passées
     </LienBouton>
   )
 
   if (lecture.phase === 'chargement') {
     return (
-      <Page titre="Revue de la semaine" retour={retour}>
+      <Page titre="Revue de la semaine">
         <EtatChargement />
       </Page>
     )
   }
   if (lecture.phase === 'erreur') {
     return (
-      <Page titre="Revue de la semaine" retour={retour}>
+      <Page titre="Revue de la semaine">
         <Message genre="erreur">La revue n’a pas pu être préparée. {lecture.message}</Message>
       </Page>
     )
@@ -212,7 +211,7 @@ export default function Revue() {
 
   if (terminee !== null) {
     return (
-      <Page titre="Revue de la semaine" retour={retour} actions={versPassees}>
+      <Page titre="Revue de la semaine" actions={versPassees}>
         <EtatVide
           icone="succes"
           titre="Revue terminée"
@@ -221,7 +220,7 @@ export default function Revue() {
               <LienBouton icone="aujourdhui" vers="/" variante="principal">
                 Retour à Aujourd’hui
               </LienBouton>
-              <LienBouton icone="tableauDeBord" vers="/plus/tableau-de-bord">
+              <LienBouton icone="tableauDeBord" vers="/tableau-de-bord">
                 Tableau de bord
               </LienBouton>
             </div>
@@ -254,7 +253,7 @@ export default function Revue() {
   return (
     <Page
       titre="Revue de la semaine"
-      retour={retour}
+
       actions={versPassees}
       surtitre={`Semaine ${numeroSemaine(lundi)} · 20 minutes`}
     >
@@ -315,7 +314,7 @@ export default function Revue() {
               <p className="text-sm text-encre-douce">
                 Aucun objectif pour {aujourdhui.slice(0, 4)} : les nombres s’affichent sans
                 comparaison.{' '}
-                <Link to="/plus/objectifs" className={CLASSES_LIEN}>
+                <Link to="/objectifs" className={CLASSES_LIEN}>
                   Fixer mes objectifs
                 </Link>
               </p>
@@ -336,14 +335,14 @@ export default function Revue() {
                     </p>
                   )}
                   <p>
-                    <Link to="/plus/revue/passees" className={CLASSES_LIEN}>
+                    <Link to="/revue/passees" className={CLASSES_LIEN}>
                       Toutes les revues passées
                     </Link>
                   </p>
                 </div>
               )}
             <p className="text-sm">
-              <Link to="/plus/tableau-de-bord" className={CLASSES_LIEN}>
+              <Link to="/tableau-de-bord" className={CLASSES_LIEN}>
                 Voir le tableau de bord complet
               </Link>{' '}
               <span className="text-encre-douce">(transformation, revenu, sources)</span>

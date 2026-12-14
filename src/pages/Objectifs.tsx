@@ -366,7 +366,7 @@ export default function Objectifs() {
   )
 
   return (
-    <Page titre="Objectifs" retour={{ vers: '/plus', libelle: 'Plus' }}>
+    <Page titre="Objectifs">
       {lecture.phase === 'erreur' ? (
         <Message genre="erreur">Les objectifs n'ont pas pu être lus. {lecture.message}</Message>
       ) : lecture.phase === 'chargement' ? (

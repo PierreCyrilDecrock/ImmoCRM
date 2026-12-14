@@ -52,7 +52,7 @@ export default function Campagnes() {
         ]
           .filter((m) => m !== undefined)
           .join(' · ')}
-        vers={`/plus/prospection/campagnes/${campagne.id}`}
+        vers={`/campagnes/${campagne.id}`}
         titreFiche={campagne.nom}
       />
     )
@@ -65,7 +65,6 @@ export default function Campagnes() {
   return (
     <Page
       titre="Campagnes"
-      retour={{ vers: '/plus/prospection', libelle: 'Prospection' }}
       actions={
         lecture.phase === 'pret' && (
           <Bouton variante="secondaire" icone="ajouter" onClick={() => setCreation(true)}>
@@ -117,7 +116,7 @@ export default function Campagnes() {
         zones={listeZones}
         onEnregistree={(campagne) => {
           setCreation(false)
-          navigate(`/plus/prospection/campagnes/${campagne.id}`)
+          navigate(`/campagnes/${campagne.id}`)
         }}
       />
     </Page>

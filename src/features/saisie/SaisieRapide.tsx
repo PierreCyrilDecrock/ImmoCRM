@@ -52,10 +52,11 @@ function allerALaRecherche(ouvrir: () => void) {
  * Saisie rapide, présente sur toutes les pages : le bouton « + » flottant (en bas à droite,
  * sous le pouce, sur téléphone et tablette), son menu, les fenêtres de création et les
  * raccourcis clavier. Le « + » crée ce que montre la page (un contact sur Contacts, un bien
- * sur Biens, une tâche sur Tâches, un projet de l'onglet affiché sur Pipelines :
+ * sur Biens, une tâche sur Tâches, un projet de l'onglet affiché sur Projets :
  * `useCreationDeLaPage`), et ouvre le menu ailleurs. Sur ordinateur, le bouton « Créer » de
  * la colonne de navigation remplace le « + » et ouvre toujours le menu
- * (`ouvrirMenuCreation`). Changer de page referme le menu et les fenêtres.
+ * (`ouvrirMenuCreation`) ; « Consigner », à côté, ouvre le compte rendu express
+ * (`ouvrirCreation`). Changer de page referme le menu et les fenêtres.
  */
 export default function SaisieRapide({ rafraichir }: Props) {
   const { pathname } = useLocation()
@@ -118,8 +119,14 @@ export default function SaisieRapide({ rafraichir }: Props) {
     return () => window.removeEventListener('keydown', surTouche)
   }, [])
 
-  // Le bouton « Créer » de la colonne de navigation (ordinateur).
-  useEffect(() => ecouterOuvertureMenu(() => setOuvert({ quoi: 'menu' })), [])
+  // « Consigner » et « + Créer », en haut de la colonne de navigation (ordinateur).
+  useEffect(
+    () =>
+      ecouterOuvertureMenu((demande) =>
+        setOuvert(demande === null ? { quoi: 'menu' } : { quoi: demande, direct: false }),
+      ),
+    [],
+  )
 
   const fermer = () => {
     const retour = retourFocus.current

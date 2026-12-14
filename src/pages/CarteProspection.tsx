@@ -147,7 +147,7 @@ function messagePosition(erreur: GeolocationPositionError): string {
 }
 
 /**
- * Plus → Prospection → Carte (étape 3.7) : chaque bien connu, coloré selon sa situation
+ * Carte du secteur (Prospection, étape 3.7) : chaque bien connu, coloré selon sa situation
  * (jamais contacté, déjà contacté, en veille, en estimation, en mandat, vendu, retiré), avec
  * la légende, les filtres (statut, type, zone, ancienneté du dernier échange), le regroupement
  * des points nombreux, le résumé d'un point touché et « Autour de moi ».
@@ -270,18 +270,17 @@ export default function CarteProspection() {
     filtresOuverts,
     lecture.phase === 'pret' ? lecture.donnees.aPlacer : 0,
   ])
-  const retour = { vers: '/plus/prospection', libelle: 'Prospection' }
 
   if (lecture.phase === 'chargement') {
     return (
-      <Page titre="Carte du secteur" retour={retour}>
+      <Page titre="Carte du secteur">
         <EtatChargement />
       </Page>
     )
   }
   if (lecture.phase === 'erreur') {
     return (
-      <Page titre="Carte du secteur" retour={retour}>
+      <Page titre="Carte du secteur">
         <Message genre="erreur">La carte n'a pas pu être lue. {lecture.message}</Message>
       </Page>
     )
@@ -296,7 +295,7 @@ export default function CarteProspection() {
         : `${affiches.length.toLocaleString('fr-FR')} sur ${total.toLocaleString('fr-FR')} biens`
 
   return (
-    <Page titre="Carte du secteur" retour={retour} large>
+    <Page titre="Carte du secteur" large>
       <div className="flex flex-col gap-3">
         {lecture.donnees.aPlacer > 0 && (
           <PlacerBiens aPlacer={lecture.donnees.aPlacer} onFini={() => setTour((t) => t + 1)} />
