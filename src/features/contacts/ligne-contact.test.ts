@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { contactEssai } from './contact-essai'
 import {
   aVerifierJamaisContacte,
+  celluleDernierEchange,
+  celluleProchaineAction,
   depuisQuandCourt,
   detailLigneContact,
   detailSansAction,
@@ -160,5 +162,63 @@ describe('repère à droite', () => {
 
   it('ne montre rien sans température', () => {
     expect(repereContact(contactEssai({ temperature: null }))).toBeNull()
+  })
+})
+
+describe('colonnes du tableau (étape H.7)', () => {
+  it('dit la prochaine action : retard en rouge, jour, ou « Aucune »', () => {
+    expect(
+      celluleProchaineAction(contactEssai({ prochaine_action_le: '2026-11-22' }), AUJOURDHUI),
+    ).toEqual({
+      texte: 'Relance en retard de 2 j',
+      annonce: 'Relance en retard de 2 jours',
+      genre: 'retard',
+    })
+    expect(
+      celluleProchaineAction(contactEssai({ prochaine_action_le: AUJOURDHUI }), AUJOURDHUI).texte,
+    ).toBe("Aujourd'hui")
+    expect(
+      celluleProchaineAction(contactEssai({ prochaine_action_le: '2026-11-25' }), AUJOURDHUI).texte,
+    ).toBe('Demain')
+    expect(
+      celluleProchaineAction(contactEssai({ prochaine_action_le: '2026-12-17' }), AUJOURDHUI),
+    ).toEqual({
+      texte: 'jeu. 17 déc.',
+      annonce: 'jeu. 17 déc.',
+      genre: 'prevue',
+    })
+    expect(celluleProchaineAction(contactEssai({ prochaine_action_le: null }), AUJOURDHUI)).toEqual(
+      {
+        texte: 'Aucune',
+        annonce: 'Aucune',
+        genre: 'aucune',
+      },
+    )
+  })
+
+  it('dit « Confirmé le… » dans l’onglet Sans prochaine action', () => {
+    const confirme = contactEssai({
+      prochaine_action_le: null,
+      sans_prochaine_action_le: '2026-11-12',
+    })
+    expect(celluleProchaineAction(confirme, AUJOURDHUI, true).texte).toBe(
+      'Confirmé le jeu. 12 nov.',
+    )
+    expect(celluleProchaineAction(confirme, AUJOURDHUI, false).texte).toBe('Aucune')
+    // La base garde un instant : son jour à Paris (23 h 30 UTC le 11 = le 12 à Paris).
+    const instant = { ...confirme, sans_prochaine_action_le: '2026-11-11T23:30:00+00:00' }
+    expect(celluleProchaineAction(instant, AUJOURDHUI, true).texte).toBe('Confirmé le jeu. 12 nov.')
+  })
+
+  it('dit le dernier échange, « Jamais contacté », ou rien tant qu’on ne sait pas', () => {
+    const joint = contactEssai({ collecte_date: '2026-10-01', dernier_contact_le: '2026-11-16' })
+    expect(celluleDernierEchange(joint, AUJOURDHUI, undefined)).toBe('Il y a 8 j')
+    expect(
+      celluleDernierEchange({ ...joint, dernier_contact_le: AUJOURDHUI }, AUJOURDHUI, undefined),
+    ).toBe("Aujourd'hui")
+    const neuf = contactEssai({ collecte_date: '2026-11-01', dernier_contact_le: '2026-11-01' })
+    expect(celluleDernierEchange(neuf, AUJOURDHUI, undefined)).toBeNull()
+    expect(celluleDernierEchange(neuf, AUJOURDHUI, true)).toBe('Jamais contacté')
+    expect(celluleDernierEchange(neuf, AUJOURDHUI, false)).toBe('Il y a 23 j')
   })
 })

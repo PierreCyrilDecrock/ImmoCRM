@@ -1,4 +1,4 @@
-import { ecartJours, formaterJourCourt } from '../../lib/dates'
+import { dateDuJour, ecartJours, estDateValide, formaterJourCourt } from '../../lib/dates'
 import { libelleRole, TEMPERATURES, type Contact, type Temperature } from './contacts'
 
 /**
@@ -73,6 +73,15 @@ export function detailLigneContact(
 }
 
 /**
+ * « Confirmé le jeu. 12 nov. » : la base garde le moment de la confirmation (un instant),
+ * dont on prend le jour à Paris. Une date seule est prise telle quelle.
+ */
+export function confirmeLe(moment: string, aujourdhui: string): string {
+  const jour = estDateValide(moment) ? moment : dateDuJour(new Date(moment))
+  return `Confirmé le ${formaterJourCourt(jour, aujourdhui)}`
+}
+
+/**
  * Dans la vue « Sans prochaine action » : une fiche dont l'absence de suite a été confirmée
  * le dit (« Vendeur · Confirmé le jeu. 12 nov. ») ; les autres, comme partout.
  */
@@ -87,7 +96,7 @@ export function detailSansAction(
   if (contact.sans_prochaine_action_le === null) {
     return detailLigneContact(contact, aujourdhui, jamaisContacte)
   }
-  return `${rolesDuContact(contact)} · Confirmé le ${formaterJourCourt(contact.sans_prochaine_action_le, aujourdhui)}`
+  return `${rolesDuContact(contact)} · ${confirmeLe(contact.sans_prochaine_action_le, aujourdhui)}`
 }
 
 /**
@@ -166,4 +175,63 @@ export function repereContact(contact: Pick<Contact, 'temperature'>): RepereCont
   const option = TEMPERATURES.find((t) => t.valeur === contact.temperature)
   if (option === undefined) return null
   return { temperature: option.valeur, texte: option.libelle }
+}
+
+/** Une majuscule au début : « Relance en retard de 3 j », « Il y a 8 j ». */
+function capitale(texte: string): string {
+  return texte.charAt(0).toUpperCase() + texte.slice(1)
+}
+
+/** Ce que dit la colonne « Prochaine action » du tableau des contacts (étape H.7). */
+export type CelluleProchaineAction = {
+  texte: string
+  /** Ce qu'entend un lecteur d'écran, s'il diffère du texte. */
+  annonce: string
+  /** `retard` : en rouge ; `aucune` : en gris. */
+  genre: 'retard' | 'prevue' | 'aucune'
+}
+
+/**
+ * La colonne « Prochaine action » (maquette c01) : le retard en rouge (« Relance en retard
+ * de 2 j »), sinon le jour (« Aujourd'hui », « Demain », « jeu. 17 déc. »), sinon « Aucune »
+ * en gris ; dans l'onglet « Sans prochaine action », une absence confirmée le dit
+ * (« Confirmé le jeu. 12 nov. »). Tout vient de la fiche : aucune lecture de plus.
+ */
+export function celluleProchaineAction(
+  contact: Pick<Contact, 'prochaine_action_le' | 'sans_prochaine_action_le'>,
+  aujourdhui: string,
+  sansAction = false,
+): CelluleProchaineAction {
+  const date = contact.prochaine_action_le
+  if (date === null) {
+    if (sansAction && contact.sans_prochaine_action_le !== null) {
+      const texte = confirmeLe(contact.sans_prochaine_action_le, aujourdhui)
+      return { texte, annonce: `Aucune, ${texte.toLowerCase()}`, genre: 'aucune' }
+    }
+    return { texte: 'Aucune', annonce: 'Aucune', genre: 'aucune' }
+  }
+  const retard = retardRelance(date, aujourdhui)
+  if (retard !== null) {
+    return { texte: capitale(retard.texte), annonce: capitale(retard.annonce), genre: 'retard' }
+  }
+  const jours = ecartJours(aujourdhui, date)
+  const texte =
+    jours === 0 ? "Aujourd'hui" : jours === 1 ? 'Demain' : formaterJourCourt(date, aujourdhui)
+  return { texte, annonce: texte, genre: 'prevue' }
+}
+
+/**
+ * La colonne « Dernier échange » (maquette c01) : « Aujourd'hui », « Hier », « Il y a 8 j »,
+ * « Il y a 3 mois » ou « Jamais contacté ». `null` tant que le journal n'a pas répondu pour une
+ * fiche à vérifier (`aVerifierJamaisContacte`), ou si sa lecture a échoué : rien plutôt que faux.
+ */
+export function celluleDernierEchange(
+  contact: Pick<Contact, 'dernier_contact_le' | 'collecte_date'>,
+  aujourdhui: string,
+  jamaisContacte: boolean | undefined,
+): string | null {
+  const verifier = aVerifierJamaisContacte(contact)
+  if (verifier && jamaisContacte === undefined) return null
+  if (verifier && jamaisContacte) return 'Jamais contacté'
+  return capitale(depuisQuandCourt(ecartJours(contact.dernier_contact_le, aujourdhui)))
 }

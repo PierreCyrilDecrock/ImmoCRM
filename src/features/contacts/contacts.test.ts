@@ -409,6 +409,23 @@ describe('accès aux données', () => {
     expect(appels).toContainEqual(['range', 50, 99])
   })
 
+  it('trie par prochaine action ou par dernier échange, le nom départageant (étape H.7)', async () => {
+    const parAction = fauxClient({ data: [], error: null })
+    await chercherContacts(parAction.client, { tri: 'prochaine_action' })
+    expect(parAction.appels.filter((appel) => appel[0] === 'order')).toEqual([
+      ['order', 'prochaine_action_le', { ascending: true }],
+      ['order', 'nom_tri', { ascending: true }],
+      ['order', 'id', { ascending: true }],
+    ])
+    const parEchange = fauxClient({ data: [], error: null })
+    await chercherContacts(parEchange.client, { tri: 'dernier_echange' })
+    expect(parEchange.appels.filter((appel) => appel[0] === 'order')).toEqual([
+      ['order', 'dernier_contact_le', { ascending: true }],
+      ['order', 'nom_tri', { ascending: true }],
+      ['order', 'id', { ascending: true }],
+    ])
+  })
+
   it('liste les étiquettes utilisées', async () => {
     const { client, appels } = fauxClient({
       data: [
