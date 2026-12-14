@@ -15,6 +15,11 @@ type Props<L extends { id: string }> = {
   lignes: readonly L[]
   /** L'adresse ouverte par une ligne : toute la ligne se clique. */
   versLigne?: (ligne: L) => string
+  /**
+   * Ce que la navigation vers la fiche range dans l'historique (`location.state`) : le
+   * parcours de la liste, le titre de la fiche (`etatAvecTitre`).
+   */
+  etatLigne?: (ligne: L) => unknown
   /** Ce qui s'affiche sans aucune ligne (un `EtatVide`). */
   vide?: ReactNode
 }
@@ -32,6 +37,7 @@ export default function Tableau<L extends { id: string }>({
   colonnes,
   lignes,
   versLigne,
+  etatLigne,
   vide,
 }: Props<L>) {
   const naviguer = useNavigate()
@@ -76,6 +82,7 @@ export default function Tableau<L extends { id: string }>({
               {versLigne !== undefined ? (
                 <Link
                   to={versLigne(ligne)}
+                  state={etatLigne?.(ligne)}
                   className="flex min-h-15 items-center gap-3 px-4 py-3 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                 >
                   {contenu}
@@ -109,6 +116,7 @@ export default function Tableau<L extends { id: string }>({
         <tbody className="divide-y divide-bord">
           {lignes.map((ligne) => {
             const vers = versLigne?.(ligne)
+            const etat = etatLigne?.(ligne)
             return (
               <tr
                 key={ligne.id}
@@ -118,7 +126,7 @@ export default function Tableau<L extends { id: string }>({
                     : (evenement) => {
                         // Un lien ou un bouton de la ligne garde son propre geste.
                         if ((evenement.target as HTMLElement).closest('a, button') === null) {
-                          void naviguer(vers)
+                          void naviguer(vers, { state: etat })
                         }
                       }
                 }
@@ -136,6 +144,7 @@ export default function Tableau<L extends { id: string }>({
                       {rang === 0 && vers !== undefined ? (
                         <Link
                           to={vers}
+                          state={etat}
                           className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           {contenu}

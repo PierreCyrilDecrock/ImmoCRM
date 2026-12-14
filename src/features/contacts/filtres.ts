@@ -3,8 +3,29 @@ import { termesRecherche } from '../../lib/recherche'
 import { ROLES, SOURCES, TEMPERATURES, type Role, type Source, type Temperature } from './contacts'
 
 /**
- * Recherche et filtres de la liste des contacts. Ils se combinent (toutes les conditions
- * à la fois) et sont gardés en mémoire tant que l'onglet reste ouvert.
+ * L'ordre de la liste (étape H.7, maquette c01) : la prochaine action la plus proche d'abord
+ * (les fiches sans prochaine action à la fin), le nom de A à Z, ou le dernier échange le plus
+ * ancien d'abord (ceux qu'on n'a pas joints depuis longtemps). Le nom départage toujours.
+ */
+export type TriContacts = 'prochaine_action' | 'nom' | 'dernier_echange'
+
+export const TRIS: readonly { valeur: TriContacts; libelle: string }[] = [
+  { valeur: 'prochaine_action', libelle: 'prochaine action' },
+  { valeur: 'nom', libelle: 'nom' },
+  { valeur: 'dernier_echange', libelle: 'dernier échange' },
+]
+
+/**
+ * Les trois onglets de la liste (étape H.7), gardés dans l'adresse (`?onglet=`) : toutes les
+ * fiches actives, celles où rien n'est prévu, les archivées.
+ */
+export type VueContacts = 'tous' | 'sans_action' | 'archives'
+
+export const VUES_CONTACTS: readonly VueContacts[] = ['tous', 'sans_action', 'archives']
+
+/**
+ * Recherche, filtres et tri de la liste des contacts. Les filtres se combinent (toutes les
+ * conditions à la fois) ; le tout est gardé en mémoire tant que l'onglet reste ouvert.
  */
 export type FiltresContacts = {
   /** Ce qui est tapé dans le champ de recherche. */
@@ -13,8 +34,8 @@ export type FiltresContacts = {
   etiquette: string
   source: Source | ''
   temperature: Temperature | ''
-  /** Vue « Contacts sans prochaine action » : seulement les fiches où rien n'est prévu. */
-  sansAction: boolean
+  /** L'ordre choisi sur ordinateur (le téléphone et la tablette gardent l'ordre A à Z). */
+  tri: TriContacts
 }
 
 export const FILTRES_VIDES: FiltresContacts = {
@@ -23,7 +44,18 @@ export const FILTRES_VIDES: FiltresContacts = {
   etiquette: '',
   source: '',
   temperature: '',
-  sansAction: false,
+  tri: 'prochaine_action',
+}
+
+/**
+ * L'ordre vraiment appliqué : de A à Z au téléphone et à la tablette (titres de lettre et
+ * index), et dans l'onglet « Sans prochaine action » (aucune fiche n'y a de date : l'ordre
+ * par prochaine action y serait celui du nom, sans l'index de la base qui le sert vite).
+ */
+export function triApplique(tri: TriContacts, vue: VueContacts, ordinateur: boolean): TriContacts {
+  if (!ordinateur) return 'nom'
+  if (vue === 'sans_action' && tri === 'prochaine_action') return 'nom'
+  return tri
 }
 
 /** Nombre de filtres choisis (ni la recherche ni la vue ne comptent). */
@@ -38,8 +70,11 @@ export function listeRestreinte(filtres: FiltresContacts): boolean {
   return termesRecherche(filtres.recherche).length > 0 || nombreFiltres(filtres) > 0
 }
 
-/** Traduit recherche et filtres en conditions pour la base. */
-export function conditionsContacts(filtres: FiltresContacts): Filtre<'contacts'>[] {
+/** Traduit recherche, filtres et onglet en conditions pour la base. */
+export function conditionsContacts(
+  filtres: FiltresContacts,
+  vue: VueContacts = 'tous',
+): Filtre<'contacts'>[] {
   const conditions: Filtre<'contacts'>[] = termesRecherche(filtres.recherche).map((terme) => ({
     colonne: 'recherche',
     genre: 'contient',
@@ -57,7 +92,7 @@ export function conditionsContacts(filtres: FiltresContacts): Filtre<'contacts'>
   if (filtres.temperature !== '') {
     conditions.push({ colonne: 'temperature', genre: 'egal', valeur: filtres.temperature })
   }
-  if (filtres.sansAction) {
+  if (vue === 'sans_action') {
     conditions.push({ colonne: 'prochaine_action_le', genre: 'vide' })
   }
   return conditions
@@ -88,7 +123,7 @@ export function lireFiltres(memoire: string | null): FiltresContacts {
     etiquette: texte(valeurs.etiquette, 30),
     source: parmi(SOURCES, valeurs.source),
     temperature: parmi(TEMPERATURES, valeurs.temperature),
-    sansAction: valeurs.sansAction === true,
+    tri: parmi(TRIS, valeurs.tri) || FILTRES_VIDES.tri,
   }
 }
 
@@ -111,4 +146,70 @@ export function memoriserFiltres(filtres: FiltresContacts): void {
   } catch {
     // Sans mémoire, les filtres ne sont simplement pas retenus.
   }
+}
+
+/** Le paramètre de l'adresse qui garde la page du tableau (`?page=3`, étape H.7). */
+export const PARAMETRE_PAGE = 'page'
+
+/** La page que dit l'adresse (1 pour la première) ; 1 si elle n'en dit rien de lisible. */
+export function pageDeLAdresse(valeur: string | null): number {
+  if (valeur === null || !/^\d{1,6}$/.test(valeur)) return 1
+  return Math.max(1, Number(valeur))
+}
+
+/**
+ * Les paramètres de l'adresse une fois la page choisie : la première n'y est pas écrite,
+ * l'onglet et les autres paramètres sont gardés.
+ */
+export function parametresAvecPage(parametres: URLSearchParams, page: number): URLSearchParams {
+  const suite = new URLSearchParams(parametres)
+  if (page <= 1) suite.delete(PARAMETRE_PAGE)
+  else suite.set(PARAMETRE_PAGE, String(page))
+  return suite
+}
+
+/**
+ * L'adresse de la liste telle qu'on l'a laissée (onglet et page, `?onglet=…&page=…`), pour le
+ * lien « ‹ Contacts » de la fiche. Seuls ces deux paramètres sont repris ; le reste est ignoré.
+ */
+export function adresseListe(recherche: string): string {
+  const lus = new URLSearchParams(recherche)
+  const gardes = new URLSearchParams()
+  const onglet = lus.get('onglet')
+  if (onglet !== null && (VUES_CONTACTS as readonly string[]).includes(onglet)) {
+    gardes.set('onglet', onglet)
+  }
+  const page = pageDeLAdresse(lus.get(PARAMETRE_PAGE))
+  if (page > 1) gardes.set(PARAMETRE_PAGE, String(page))
+  const texte = gardes.toString()
+  return texte === '' ? '/contacts' : `/contacts?${texte}`
+}
+
+const CLE_ADRESSE = 'immocrm.adresse-contacts'
+
+/** Garde l'adresse de la liste (onglet et page) jusqu'à la fermeture de l'onglet. */
+export function memoriserAdresseListe(recherche: string): void {
+  try {
+    window.sessionStorage.setItem(CLE_ADRESSE, adresseListe(recherche))
+  } catch {
+    // Sans mémoire, le retour de la fiche mène au début de la liste.
+  }
+}
+
+/** L'adresse de la liste telle qu'on l'a laissée, ou `/contacts`. */
+export function adresseListeMemorisee(): string {
+  try {
+    const gardee = window.sessionStorage.getItem(CLE_ADRESSE)
+    return gardee === null ? '/contacts' : adresseListe(gardee.replace(/^\/contacts/, ''))
+  } catch {
+    return '/contacts'
+  }
+}
+
+/**
+ * Ouvre la liste depuis une autre page sans filtre (ou avec seulement ceux donnés) : la
+ * recherche et les filtres gardés sont retirés, l'ordre choisi reste.
+ */
+export function memoriserSansFiltre(valeurs: Partial<FiltresContacts> = {}): void {
+  memoriserFiltres({ ...FILTRES_VIDES, tri: filtresMemorises().tri, ...valeurs })
 }

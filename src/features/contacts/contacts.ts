@@ -486,6 +486,22 @@ export type OptionsRecherche = {
   taille?: number
   /** Demande aussi le nombre total de fiches trouvées. */
   compter?: boolean
+  /** L'ordre (étape H.7) : par nom si rien n'est dit. */
+  tri?: 'prochaine_action' | 'nom' | 'dernier_echange'
+}
+
+/**
+ * Les colonnes de tri de la liste : le nom puis `id` départagent toujours, pour que l'ordre
+ * reste le même d'une page à l'autre. Prochaine action : la plus proche d'abord, les fiches
+ * sans date à la fin (ordre croissant de la base). Dernier échange : le plus ancien d'abord.
+ */
+export function colonnesTriContacts(
+  tri: OptionsRecherche['tri'] = 'nom',
+): { colonne: 'prochaine_action_le' | 'dernier_contact_le' | 'nom_tri' | 'id' }[] {
+  const nom = [{ colonne: 'nom_tri' as const }, { colonne: 'id' as const }]
+  if (tri === 'prochaine_action') return [{ colonne: 'prochaine_action_le' }, ...nom]
+  if (tri === 'dernier_echange') return [{ colonne: 'dernier_contact_le' }, ...nom]
+  return nom
 }
 
 /**
@@ -499,8 +515,7 @@ export function chercherContacts(
   return listerPage(client, 'contacts', {
     archives: options.archives === true ? 'seulement' : 'sans',
     filtres: options.conditions,
-    // `id` départage les homonymes : l'ordre reste le même d'une page à l'autre.
-    tri: [{ colonne: 'nom_tri' }, { colonne: 'id' }],
+    tri: colonnesTriContacts(options.tri),
     debut: options.debut ?? 0,
     taille: options.taille ?? TAILLE_PAGE_CONTACTS,
     compter: options.compter,

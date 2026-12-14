@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Contact } from '../contacts/contacts'
-import { FILTRES_VIDES, memoriserFiltres } from '../contacts/filtres'
+import { memoriserSansFiltre } from '../contacts/filtres'
 import type { Mandat } from '../mandats/regles-mandat'
 import {
   ALERTES_D_EMBLEE,
@@ -101,8 +101,8 @@ export default function OngletAlertes({
           {sansAction && (
             // La suite, dans Contacts, sur l'onglet « Sans prochaine action ».
             <Link
-              to="/contacts"
-              onClick={() => memoriserFiltres({ ...FILTRES_VIDES, sansAction: true })}
+              to="/contacts?onglet=sans_action"
+              onClick={() => memoriserSansFiltre()}
               className={`${CLASSES_LIEN} ml-auto`}
             >
               Voir les {groupe.total} dans Contacts

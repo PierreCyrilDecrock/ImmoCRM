@@ -7,7 +7,7 @@ import { adresseBien } from '../biens/biens'
 import { FILTRES_BIENS_VIDES, memoriserFiltresBiens } from '../biens/filtres'
 import { useRechercheBiens } from '../biens/recherche-biens'
 import { nomComplet } from '../contacts/contacts'
-import { FILTRES_VIDES, memoriserFiltres } from '../contacts/filtres'
+import { memoriserSansFiltre } from '../contacts/filtres'
 import { useRechercheContacts } from '../contacts/recherche-contacts'
 import { ouvrirMenuCreation } from '../saisie/ouverture'
 import {
@@ -116,7 +116,7 @@ export default function RechercheCommande({ onFermer }: Props) {
           repere: { genre: 'icone', nom: 'contacts' },
           ouvrir: () => {
             // La liste des contacts reprend cette recherche, sans les filtres d'avant.
-            memoriserFiltres({ ...FILTRES_VIDES, recherche: saisie.trim() })
+            memoriserSansFiltre({ recherche: saisie.trim() })
             aller('/contacts')
           },
         })

@@ -43,6 +43,7 @@ import {
 import IdentiteContact from '../features/contacts/IdentiteContact'
 import LignesCoordonnees from '../features/contacts/LignesCoordonnees'
 import LignesOrigine from '../features/contacts/LignesOrigine'
+import { adresseListeMemorisee } from '../features/contacts/filtres'
 import { lirePageContacts } from '../features/contacts/lecture-contacts'
 import MenuContact from '../features/contacts/MenuContact'
 import EcrireAuContact from '../features/messages/EcrireAuContact'
@@ -84,7 +85,10 @@ type Etat =
       biens: BienDuContact[]
     }
 
-const RETOUR = { vers: '/contacts', libelle: 'Contacts' }
+/** « ‹ Contacts » : la liste telle qu'on l'a laissée, onglet et page compris (étape H.7). */
+function retourListe() {
+  return { vers: adresseListeMemorisee(), libelle: 'Contacts' }
+}
 
 /**
  * Nombre de tâches à venir montrées dans l'onglet Activité, après la prochaine action (les
@@ -189,14 +193,14 @@ export default function FicheContact() {
 
   if (etat.phase === 'chargement') {
     return (
-      <Page fiche titre={titreChargement} retour={RETOUR}>
+      <Page fiche titre={titreChargement} retour={retourListe()}>
         <EtatChargement silhouettes="fiche" />
       </Page>
     )
   }
   if (etat.phase === 'erreur') {
     return (
-      <Page fiche titre="Contact" retour={RETOUR}>
+      <Page fiche titre="Contact" retour={retourListe()}>
         <Message genre="erreur">La fiche n'a pas pu être ouverte. {etat.message}</Message>
       </Page>
     )
@@ -427,7 +431,7 @@ export default function FicheContact() {
       <Page
         fiche
         titre={nomAvecCivilite(contact)}
-        retour={RETOUR}
+        retour={retourListe()}
         enTete={null}
         finRetour={
           parcours !== null && (
@@ -499,7 +503,7 @@ export default function FicheContact() {
     <Page
       fiche
       titre={nomAvecCivilite(contact)}
-      retour={RETOUR}
+      retour={retourListe()}
       enTete={
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">

@@ -4,7 +4,7 @@ import { depuisQuand, ecartJours, formaterDateCourte } from '../../lib/dates'
 import { accorder, montantCourt } from '../../lib/nombres'
 import { nomComplet } from '../contacts/contacts'
 import { CLASSES_LIEN } from '../contacts/coordonnees'
-import { FILTRES_VIDES, memoriserFiltres } from '../contacts/filtres'
+import { memoriserSansFiltre } from '../contacts/filtres'
 import type { Periode } from './pilotage'
 import {
   bilanSources,
@@ -37,7 +37,7 @@ function NomSource({ ligne }: { ligne: LigneSource }) {
   return (
     <Link
       to="/contacts"
-      onClick={() => memoriserFiltres({ ...FILTRES_VIDES, source })}
+      onClick={() => memoriserSansFiltre({ source })}
       className={`font-medium ${CLASSES_LIEN}`}
     >
       {ligne.libelle}

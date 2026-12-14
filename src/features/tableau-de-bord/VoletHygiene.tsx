@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import Icone from '../../components/Icone'
-import { FILTRES_VIDES, memoriserFiltres } from '../contacts/filtres'
+import { memoriserSansFiltre } from '../contacts/filtres'
 import { hygieneParfaite, type CleHygiene, type CompteurHygiene } from './hygiene'
 
 type Props = {
@@ -11,7 +11,7 @@ type Props = {
 
 /** La liste qui ramène chaque compteur à zéro. */
 const LISTES: Record<CleHygiene, string> = {
-  sans_action: '/contacts',
+  sans_action: '/contacts?onglet=sans_action',
   en_retard: '/taches?vue=en_retard',
   vendeurs: '/tableau-de-bord/vendeurs-sans-compte-rendu',
 }
@@ -48,11 +48,7 @@ export default function VoletHygiene({ compteurs, niveau = 2 }: Props) {
             <li key={compteur.cle} className="flex">
               <Link
                 to={LISTES[compteur.cle]}
-                onClick={
-                  compteur.cle === 'sans_action'
-                    ? () => memoriserFiltres({ ...FILTRES_VIDES, sansAction: true })
-                    : undefined
-                }
+                onClick={compteur.cle === 'sans_action' ? () => memoriserSansFiltre() : undefined}
                 className="flex w-full flex-col gap-1.5 rounded-2xl bg-surface p-4 ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span className="flex items-start justify-between gap-2">
