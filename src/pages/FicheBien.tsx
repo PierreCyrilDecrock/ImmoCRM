@@ -1,87 +1,66 @@
-import { adresseBiensMemorisee } from '../features/biens/liste-biens'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import BarreActionsFiche from '../components/BarreActionsFiche'
 import Bouton from '../components/Bouton'
-import BoutonCopier from '../components/BoutonCopier'
-import Carte from '../components/Carte'
 import EtatChargement from '../components/EtatChargement'
-import Etiquette from '../components/Etiquette'
-import PositionBien from '../features/carte/PositionBien'
-import LienRueBien from '../features/zones/LienRueBien'
-import PastilleStatut from '../features/biens/PastilleStatut'
 import FenetreModale from '../components/FenetreModale'
-import Icone from '../components/Icone'
-import Information from '../components/Information'
 import LienAction from '../components/LienAction'
-import MenuActions from '../components/MenuActions'
+import type { ElementMenu } from '../components/MenuActions'
 import Message from '../components/Message'
-import NavigationFiche from '../components/NavigationFiche'
 import { useNotifications } from '../components/notifications-contexte'
-import OngletsFiche from '../components/OngletsFiche'
+import Onglets from '../components/Onglets'
 import Page from '../components/Page'
-import ProfilFiche from '../components/ProfilFiche'
 import SectionAcquereursDuBien from '../features/acquereurs/SectionAcquereursDuBien'
 import SectionJournal from '../features/activites/SectionJournal'
 import { cartesDeLAppareil, lienItineraire } from '../features/aujourdhui/journee'
 import {
   adresseBien,
   archiverBien,
-  champUtilise,
-  communeBien,
-  evolutionPrix,
-  libelleEtage,
-  libelleEtat,
-  libelleNatureCommerce,
-  libelleOccupation,
-  libelleTypes,
   lireBien,
   listerPrixBien,
   restaurerBien,
   type Bien,
-  type ChampSelonType,
   type PrixBien,
 } from '../features/biens/biens'
+import DetailsBien from '../features/biens/DetailsBien'
+import EnTeteBien from '../features/biens/EnTeteBien'
 import {
+  ANCIENS_ONGLETS_BIEN,
   LIBELLES_ONGLETS_BIEN,
   ONGLETS_BIEN,
-  prixEtSurface,
   RIEN_D_AUTRE_BIEN,
   type OngletBien,
 } from '../features/biens/fiche-bien'
 import { lirePageBiens } from '../features/biens/lecture-biens'
-import PhotoPrincipale from '../features/biens/PhotoPrincipale'
-import PhotosBien from '../features/biens/PhotosBien'
-import ProprietairesBien, { type EtatProprietaires } from '../features/biens/ProprietairesBien'
+import { adresseBiensMemorisee } from '../features/biens/liste-biens'
+import { type EtatProprietaires } from '../features/biens/ProprietairesBien'
 import { listerProprietaires } from '../features/biens/proprietaires'
+import VueEnsembleBien from '../features/biens/VueEnsembleBien'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursBien, type CompteursBien } from '../features/liens/compteurs-fiche'
-import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
-import CarteMandat from '../features/mandats/CarteMandat'
-import CarteMandatProfil from '../features/mandats/CarteMandatProfil'
-import { useMandatsLies } from '../features/mandats/mandats-lies'
-import SectionProjetsVendeurs from '../features/projets/SectionProjetsVendeurs'
 import { lienDeFiche } from '../features/liens/fiche-origine'
-import InviteEchange from '../features/saisie/InviteEchange'
-import { useFenetreEchange } from '../features/saisie/fenetre-echange'
+import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
+import { useMandatsLies } from '../features/mandats/mandats-lies'
+import NouveauProjetVendeur from '../features/projets/NouveauProjetVendeur'
+import AcquereursCorrespondants from '../features/rapprochement/AcquereursCorrespondants'
 import { brouillonEnAttente, ficheEchange } from '../features/saisie/echange'
+import { useFenetreEchange } from '../features/saisie/fenetre-echange'
 import { ficheDeBien } from '../features/saisie/fiches-consultees'
+import InviteEchange from '../features/saisie/InviteEchange'
 import { useConsultation } from '../features/saisie/recents'
-import ProchaineTacheFiche from '../features/taches/ProchaineTacheFiche'
 import SectionTaches from '../features/taches/SectionTaches'
+import FenetreOffre from '../features/transactions/FenetreOffre'
+import { useCibleOffreBien } from '../features/transactions/cible-offre-bien'
 import OffresDuBien from '../features/transactions/OffresDuBien'
 import { dateDuJour, formaterDate } from '../lib/dates'
 import { useTailleEcran } from '../lib/ecran'
 import {
-  GRILLE_FICHE,
   ligneDatesFiche,
   useOngletFiche,
   useParcoursFiche,
   useRaccourcisFiche,
   useTitreChargement,
 } from '../lib/fiche'
-import { formaterNombre, formaterPrix, formaterSurface } from '../lib/nombres'
-import AcquereursCorrespondants from '../features/rapprochement/AcquereursCorrespondants'
 import { exigerSupabase } from '../lib/supabase'
 
 type Etat =
@@ -98,48 +77,30 @@ function retourListe() {
 /** Nombre de tâches à venir montrées dans l'onglet Activité (les autres sont dans Tâches). */
 const TACHES_DANS_ACTIVITE = 3
 
-const CLASSES_MODIFIER =
-  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-3 text-base font-semibold text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-
-const ouiNon = (valeur: boolean) => (valeur ? 'Oui' : 'Non')
-const montant = (euros: number, unite = '') => `${formaterPrix(euros)}${unite}`
-
-/** Un diagnostic (DPE ou GES) sur une ligne : « Classe C · 150 kWh/m²/an · le 4 mai 2026 ». */
-function diagnostic(
-  classe: string | null,
-  valeur: number | null,
-  unite: string,
-  date: string | null,
-) {
-  const morceaux = [
-    classe === null ? null : `Classe ${classe}`,
-    valeur === null ? null : `${formaterNombre(valeur)} ${unite}`,
-    date === null ? null : `le ${formaterDate(date)}`,
-  ].filter((morceau) => morceau !== null)
-  return morceaux.length === 0 ? null : morceaux.join(' · ')
-}
+/** Les fenêtres ouvertes depuis le menu « … ». */
+type Fenetre = 'archivage' | 'projet' | 'offre'
 
 /**
- * Fiche d'un bien (étape D.7), organisée comme la fiche Contact. Ce qu'on cherche en y
- * allant reste sous les yeux ; le reste est rangé en onglets, gardés dans l'adresse.
- * - Ordinateur : à gauche le profil (photo principale et sa galerie, type, adresse avec
- *   Copier et Itinéraire, prix et surface, propriétaires à appeler d'un toucher, prochaine
- *   tâche), qui ne bouge pas ; à droite les onglets Activité, Acquéreurs, Tâches,
- *   Détails (touches 1 à 4). Depuis la liste des biens, « 12 sur 48 » et deux flèches (K, J).
- * - Tablette et téléphone : un en-tête compact, la prochaine tâche, puis les mêmes onglets,
- *   les propriétaires en tête de Détails. Sur téléphone, Itinéraire, Appeler le propriétaire
- *   et Consigner sont en bas de l'écran.
+ * Fiche d'un bien (étape H.10, maquettes b03 à b05) : un en-tête sur toute la largeur
+ * (photo principale, adresse, statut et type de mandat, « T4 · 86 m² · 289 000 € », Copier
+ * l'adresse, Itinéraire, Ouvrir le mandat, « Consigner un échange », menu « … »), puis des
+ * onglets gardés dans l'adresse (`?onglet=acquereurs`) : Vue d'ensemble, Activité, Acquéreurs,
+ * Tâches, Détails et photos (touches 1 à 5). Depuis la liste des biens, sur ordinateur,
+ * « 3 sur 20 » et deux flèches (touches K et J). Au téléphone, l'en-tête est compact, les
+ * onglets défilent de côté et Itinéraire, Appeler (le propriétaire) et Consigner sont en bas.
  */
 export default function FicheBien() {
   const { id = '' } = useParams()
+  const naviguer = useNavigate()
   // Pendant la lecture : le titre de la ligne touchée, sinon « Bien ».
   const titreChargement = useTitreChargement('Bien')
   const taille = useTailleEcran()
   const ordinateur = taille === 'ordinateur'
+  const telephone = taille === 'telephone'
   const { notifier } = useNotifications()
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [proprietaires, setProprietaires] = useState<EtatProprietaires>({ phase: 'chargement' })
-  const [confirmation, setConfirmation] = useState(false)
+  const [fenetre, setFenetre] = useState<Fenetre | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // Change après chaque geste sur les tâches ou le journal : les rubriques se relisent (une
   // tâche faite depuis la fiche inscrit une activité au journal).
@@ -153,12 +114,14 @@ export default function FicheBien() {
   // « Consigner un échange » : la fenêtre en trois étapes (étape H.4).
   const echange = useFenetreEchange(toutRelire)
   useConsultation(etat.phase === 'pret' ? ficheDeBien(etat.bien) : null)
-  // Le mandat du bien : bandeau « Diffusion bloquée », carte du profil (mandat en cours) et
-  // carte de l'onglet Acquéreurs (avec l'historique des mandats).
+  // Le mandat du bien : statut de l'en-tête, bandeau « Diffusion bloquée », carte « Mise en
+  // vente » (mandat en cours) et carte « Mandat » de l'onglet Détails (avec l'historique).
   const mandats = useMandatsLies({ bienId: id }, version)
+  // Les acquéreurs à qui une offre peut venir : « Nouvelle offre » du menu « … ».
+  const cibleOffre = useCibleOffreBien(id, version)
   const aujourdhui = dateDuJour()
 
-  const [onglet, choisirOnglet] = useOngletFiche(ONGLETS_BIEN)
+  const [onglet, choisirOnglet] = useOngletFiche(ONGLETS_BIEN, ANCIENS_ONGLETS_BIEN)
   // Le parcours de la liste : seulement pour une fiche ouverte depuis la liste des biens.
   const parcours = useParcoursFiche({
     domaine: 'biens',
@@ -193,7 +156,7 @@ export default function FicheBien() {
     }
   }, [id])
 
-  // Les propriétaires : le profil, la barre du bas et le compte rendu s'en servent.
+  // Les propriétaires : la vue d'ensemble, la barre du bas et Consigner s'en servent.
   useEffect(() => {
     let actif = true
     void listerProprietaires(exigerSupabase(), id).then((resultat) => {
@@ -234,14 +197,16 @@ export default function FicheBien() {
 
   const { bien, prix } = etat
   const archive = bien.archived_at !== null
-  const utilise = (champ: ChampSelonType) => champUtilise(bien, champ)
-  const commune = communeBien(bien)
   const adresse = adresseBien(bien)
-  const resume = prixEtSurface(bien)
   const lesProprietaires =
     proprietaires.phase === 'pret' ? proprietaires.proprietaires.map((p) => p.contact) : []
   const appel = appelFiche(lesProprietaires, 'aucun propriétaire lié')
   const itineraire = lienItineraire(adresse, cartes)
+  const mandatActif = mandats.phase === 'pret' ? mandats.actif : null
+
+  function consigner() {
+    echange.ouvrir({ fiche: { bien }, contacts: lesProprietaires })
+  }
 
   async function changerArchivage() {
     setEnvoi(true)
@@ -250,7 +215,7 @@ export default function FicheBien() {
       ? await restaurerBien(client, bien.id)
       : await archiverBien(client, bien.id)
     setEnvoi(false)
-    setConfirmation(false)
+    setFenetre(null)
     if (!resultat.ok) {
       notifier('erreur', `L'action a échoué. ${resultat.erreur.message}`)
       return
@@ -259,111 +224,37 @@ export default function FicheBien() {
     notifier('succes', archive ? 'Bien restauré' : 'Bien archivé')
   }
 
-  // Chaque ligne n'apparaît que si le champ concerne ce type de bien et qu'il est renseigné.
-  const caracteristiques: [string, string | null][] = [
-    ['Surface', utilise('surface') && bien.surface !== null ? formaterSurface(bien.surface) : null],
-    [
-      'Surface du terrain',
-      utilise('surface_terrain') && bien.surface_terrain !== null
-        ? formaterSurface(bien.surface_terrain)
-        : null,
-    ],
-    ['Pièces', utilise('pieces') && bien.pieces !== null ? String(bien.pieces) : null],
-    ['Chambres', utilise('chambres') && bien.chambres !== null ? String(bien.chambres) : null],
-    ['Étage', utilise('etage') && bien.etage !== null ? libelleEtage(bien.etage) : null],
-    [
-      'Année de construction',
-      utilise('annee_construction') && bien.annee_construction !== null
-        ? String(bien.annee_construction)
-        : null,
-    ],
-    ['État', utilise('etat') ? libelleEtat(bien.etat) : null],
+  // Le menu « … » (maquette b03) : Modifier, Archiver (ou Restaurer), Nouveau projet de
+  // vente, Nouvelle offre. Une fiche archivée garde Modifier et Restaurer.
+  const menu: ElementMenu[] = [
+    {
+      libelle: 'Modifier',
+      icone: 'modifier',
+      onChoisir: () => void naviguer(`/biens/${bien.id}/modifier`),
+    },
+    ...(archive
+      ? []
+      : [
+          {
+            libelle: 'Nouveau projet de vente',
+            icone: 'ajouter' as const,
+            onChoisir: () => setFenetre('projet'),
+          },
+          {
+            libelle: 'Nouvelle offre',
+            icone: 'euro' as const,
+            onChoisir: () => setFenetre('offre'),
+          },
+        ]),
+    archive
+      ? {
+          libelle: 'Restaurer la fiche',
+          icone: 'archiver',
+          desactive: envoi,
+          onChoisir: () => void changerArchivage(),
+        }
+      : { libelle: 'Archiver', icone: 'archiver', onChoisir: () => setFenetre('archivage') },
   ]
-
-  // Ce qui est propre au type principal (commerce, terrain) et au type secondaire (ancien,
-  // neuf, viager) : chaque ligne n'apparaît que si son champ concerne ce bien.
-  const lignesPropres: [ChampSelonType, string, string | null][] = [
-    ['copropriete', 'Copropriété', bien.copropriete === null ? null : ouiNon(bien.copropriete)],
-    [
-      'charges_annuelles',
-      'Charges',
-      bien.charges_annuelles === null ? null : montant(bien.charges_annuelles, ' par an'),
-    ],
-    [
-      'taxe_fonciere',
-      'Taxe foncière',
-      bien.taxe_fonciere === null ? null : montant(bien.taxe_fonciere, ' par an'),
-    ],
-    ['programme', 'Programme', bien.programme || null],
-    ['lot', 'Lot', bien.lot || null],
-    [
-      'date_livraison',
-      'Livraison',
-      bien.date_livraison === null ? null : formaterDate(bien.date_livraison),
-    ],
-    [
-      'viager_bouquet',
-      'Bouquet',
-      bien.viager_bouquet === null ? null : montant(bien.viager_bouquet),
-    ],
-    [
-      'viager_rente',
-      'Rente',
-      bien.viager_rente === null ? null : montant(bien.viager_rente, ' par mois'),
-    ],
-    ['viager_occupation', 'Occupation', libelleOccupation(bien.viager_occupation)],
-    [
-      'viager_ages',
-      'Crédirentiers',
-      bien.viager_ages.length === 0
-        ? null
-        : `${bien.viager_ages.map((age) => `${age} ans`).join(' et ')} (âge noté à la saisie)`,
-    ],
-    ['commerce_nature', 'Vente', libelleNatureCommerce(bien.commerce_nature)],
-    ['commerce_activite', 'Activité', bien.commerce_activite || null],
-    ['commerce_bail', 'Bail', bien.commerce_bail || null],
-    [
-      'commerce_loyer',
-      'Loyer',
-      bien.commerce_loyer === null ? null : montant(bien.commerce_loyer, ' par an'),
-    ],
-    [
-      'constructible',
-      'Constructible',
-      bien.constructible === null ? null : ouiNon(bien.constructible),
-    ],
-    ['viabilise', 'Viabilisé', bien.viabilise === null ? null : ouiNon(bien.viabilise)],
-  ]
-  const propres: [string, string | null][] = lignesPropres
-    .filter(([champ]) => utilise(champ))
-    .map(([, nom, valeur]) => [nom, valeur])
-
-  const diagnostics: [string, string | null][] = utilise('dpe_classe')
-    ? [
-        ['DPE', diagnostic(bien.dpe_classe, bien.dpe_valeur, 'kWh/m²/an', bien.dpe_date)],
-        ['GES', diagnostic(bien.ges_classe, bien.ges_valeur, 'kg CO₂/m²/an', bien.ges_date)],
-      ]
-    : []
-
-  const rubrique = (titre: string, lignes: [string, string | null][], vide: string) => {
-    const renseignees = lignes.filter(([, valeur]) => valeur !== null)
-    return (
-      <Carte titre={titre}>
-        {renseignees.length === 0 ? (
-          <p className="text-sm text-encre-douce">{vide}</p>
-        ) : (
-          <dl className="divide-y divide-bord">
-            {renseignees.map(([nom, valeur]) => (
-              <Information key={nom} nom={nom}>
-                {valeur}
-              </Information>
-            ))}
-          </dl>
-        )}
-      </Carte>
-    )
-  }
-  const aCompleter = 'Rien de renseigné pour l’instant. Touchez « Modifier » pour compléter.'
 
   const message = (
     <>
@@ -373,9 +264,9 @@ export default function FicheBien() {
           dans la liste des biens. « Restaurer la fiche » est dans le menu « … ».
         </Message>
       )}
-      {mandats.phase === 'pret' && mandats.actif !== null && (
+      {mandatActif !== null && (
         <BandeauDiffusion
-          mandat={mandats.actif}
+          mandat={mandatActif}
           aujourdhui={aujourdhui}
           onChangement={toutRelire}
           lectureSeule={archive}
@@ -384,94 +275,24 @@ export default function FicheBien() {
     </>
   )
 
-  const modifier = (
-    <Link to={`/biens/${bien.id}/modifier`} className={CLASSES_MODIFIER}>
-      <Icone nom="modifier" className="size-5 md:hidden" />
-      <span className="max-md:sr-only">Modifier</span>
-    </Link>
-  )
-  const menu = (
-    <MenuActions
-      libelle="Autres actions sur la fiche"
-      elements={[
-        archive
-          ? {
-              libelle: 'Restaurer la fiche',
-              icone: 'archiver',
-              desactive: envoi,
-              onChoisir: () => void changerArchivage(),
-            }
-          : { libelle: 'Archiver', icone: 'archiver', onChoisir: () => setConfirmation(true) },
-      ]}
-    />
-  )
-
-  // Qui c'est, d'un coup d'œil : le statut, le type, l'adresse (titre), la commune, le prix.
-  const etiquettes = (
-    <p className="flex flex-wrap items-center gap-2">
-      <PastilleStatut statut={bien.statut} />
-      {/* Le type, moins décisif que le statut, en texte simple. */}
-      <span className="text-sm text-encre-douce">{libelleTypes(bien)}</span>
-      {archive && <Etiquette genre="alerte">Archivé</Etiquette>}
-    </p>
-  )
-  const identite = (grande: boolean) => (
-    <div className="flex min-w-0 flex-col gap-1">
-      {grande && etiquettes}
-      <h1
-        className={`leading-tight font-bold tracking-tight break-words text-encre ${
-          grande ? 'text-2xl' : 'text-titre-fiche md:text-titre'
-        }`}
-      >
-        {bien.adresse}
-      </h1>
-      <div className="group/ligne flex min-w-0 items-center gap-1">
-        {(bien.complement !== '' || commune !== '') && (
-          <p className="min-w-0 text-base break-words text-encre-douce">
-            {[bien.complement, commune].filter((morceau) => morceau !== '').join(' · ')}
-          </p>
-        )}
-        <BoutonCopier valeur={adresse} quoi="l'adresse" />
-      </div>
-      {/* La rue de prospection où le bien est rangé (étape 3.5). */}
-      <LienRueBien zoneId={bien.zone_id} />
-      <p className="text-xl font-bold text-encre tabular-nums">
-        {resume === '' ? (
-          <span className="text-base font-normal text-encre-douce">Prix non renseigné</span>
-        ) : (
-          resume
-        )}
-      </p>
-    </div>
-  )
-
-  const proprietairesCarte = (
-    <ProprietairesBien
-      bienId={bien.id}
-      etat={proprietaires}
-      onChangement={() => setVersionProprietaires((v) => v + 1)}
-      lectureSeule={archive}
-    />
-  )
-  const prochaineTache = (
-    <ProchaineTacheFiche
-      fiche={{ bien }}
-      version={version}
-      onChangement={toutRelire}
-      libelle="Prochaine tâche"
-      vide="Aucune tâche prévue pour ce bien"
-      compacte={ordinateur}
-      lectureSeule={archive}
-    />
-  )
-  // Le mandat en cours, dans le profil (proposition 5) ; rien sans mandat actif.
-  const carteMandat = mandats.phase === 'pret' && mandats.actif !== null && (
-    <CarteMandatProfil mandat={mandats.actif} aujourdhui={aujourdhui} version={version} />
-  )
-  const ligneDates = <p className="text-sm text-encre-douce">{ligneDatesFiche(bien, aujourdhui)}</p>
-
   function contenuOnglet(choisi: OngletBien): ReactNode {
     switch (choisi) {
+      case 'vue':
+        return (
+          <VueEnsembleBien
+            bien={bien}
+            prix={prix}
+            proprietaires={proprietaires}
+            mandatActif={mandatActif}
+            aujourdhui={aujourdhui}
+            lectureSeule={archive}
+            telephone={telephone}
+            version={version}
+            onChangement={toutRelire}
+            onProprietaires={() => setVersionProprietaires((v) => v + 1)}
+            onOnglet={choisirOnglet}
+          />
+        )
       case 'activite':
         return (
           <>
@@ -490,8 +311,8 @@ export default function FicheBien() {
               onChangement={toutRelire}
               titre="À venir"
               limite={TACHES_DANS_ACTIVITE}
-              // La prochaine tâche est montrée en haut de la fiche : elle n'est pas répétée, et
-              // un bien sans tâche ne le dit qu'une fois, dans cette carte (règle 12).
+              // La prochaine tâche est dans la vue d'ensemble : elle n'est pas répétée, et un
+              // bien sans tâche ne le dit qu'une fois, dans cette carte (règle 12).
               sansLaPremiere
               rienDautre={RIEN_D_AUTRE_BIEN}
               vide="masquer"
@@ -507,23 +328,16 @@ export default function FicheBien() {
             />
           </>
         )
-      case 'projets':
+      case 'acquereurs':
         return (
           <>
-            <CarteMandat
-              etat={mandats}
-              aujourdhui={aujourdhui}
-              onChangement={toutRelire}
-              lectureSeule={archive}
-            />
-            <SectionProjetsVendeurs bien={bien} lectureSeule={archive} avecEtapes />
-            <SectionAcquereursDuBien bien={bien} lectureSeule={archive} version={version} />
             <AcquereursCorrespondants
               bien={bien}
               version={version}
               onChangement={toutRelire}
               lectureSeule={archive}
             />
+            <SectionAcquereursDuBien bien={bien} lectureSeule={archive} version={version} />
             <OffresDuBien
               bien={bien}
               lectureSeule={archive}
@@ -536,211 +350,70 @@ export default function FicheBien() {
         return <SectionTaches bien={bien} version={version} onChangement={toutRelire} />
       case 'details':
         return (
-          <>
-            {!ordinateur && proprietairesCarte}
-            <div className="grid gap-4 xl:grid-cols-2">
-              {rubrique('Caractéristiques', caracteristiques, aCompleter)}
-              {propres.length > 0 &&
-                rubrique(`Propre au type « ${libelleTypes(bien)} »`, propres, aCompleter)}
-              {diagnostics.length > 0 &&
-                rubrique('Diagnostics', diagnostics, 'DPE et GES non renseignés.')}
-              <Carte titre="Historique des prix">
-                {prix === null ? (
-                  <Message genre="erreur">
-                    L'historique n'a pas pu être lu. Rechargez la page.
-                  </Message>
-                ) : prix.length === 0 ? (
-                  <p className="text-sm text-encre-douce">
-                    Aucun prix enregistré. Dès qu'un prix est saisi, puis à chaque changement, il
-                    est noté ici avec sa date.
-                  </p>
-                ) : (
-                  <ol className="divide-y divide-bord">
-                    {prix.map((ligne, rang) => {
-                      const evolution = evolutionPrix(ligne.prix, prix[rang + 1]?.prix ?? null)
-                      return (
-                        <li key={ligne.id} className="flex flex-wrap items-baseline gap-x-3 py-2">
-                          <span className="text-base font-semibold text-encre">
-                            {formaterPrix(ligne.prix)}
-                          </span>
-                          {evolution !== '' && (
-                            <span className="text-sm text-encre-douce">{evolution}</span>
-                          )}
-                          <span className="ml-auto text-sm text-encre-douce">
-                            {formaterDate(ligne.created_at)}
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                )}
-              </Carte>
-            </div>
-            <PositionBien bien={bien} lectureSeule={archive} onChangement={toutRelire} />
-            <Carte titre="Description">
-              {bien.description === '' ? (
-                <p className="text-sm text-encre-douce">{aCompleter}</p>
-              ) : (
-                <p className="text-base break-words whitespace-pre-wrap text-encre">
-                  {bien.description}
-                </p>
-              )}
-            </Carte>
-            <PhotosBien bienId={bien.id} onChangement={() => setVersionPhotos((v) => v + 1)} />
-            {!ordinateur && ligneDates}
-          </>
+          <DetailsBien
+            bien={bien}
+            mandats={mandats}
+            aujourdhui={aujourdhui}
+            lectureSeule={archive}
+            onChangement={toutRelire}
+            onPhotos={() => setVersionPhotos((v) => v + 1)}
+            ligneDates={ligneDatesFiche(bien, aujourdhui)}
+          />
         )
     }
   }
 
   const compteurDe: Record<OngletBien, number | null | undefined> = {
+    vue: undefined,
     activite: compteurs?.activites,
-    projets: compteurs?.projets,
+    acquereurs: compteurs?.projets,
     taches: compteurs?.taches,
     details: undefined,
-  }
-  const ongletsFiche = (
-    <OngletsFiche
-      id="onglets-fiche-bien"
-      libelle="Rubriques de la fiche"
-      options={ONGLETS_BIEN.map((valeur) => ({
-        valeur,
-        libelle: LIBELLES_ONGLETS_BIEN[valeur],
-        compteur: compteurDe[valeur],
-      }))}
-      valeur={onglet}
-      onChange={choisirOnglet}
-    >
-      {contenuOnglet(onglet)}
-    </OngletsFiche>
-  )
-
-  const confirmationArchivage = (
-    <FenetreModale
-      ouverte={confirmation}
-      titre="Archiver ce bien ?"
-      onFermer={() => setConfirmation(false)}
-      pied={
-        <>
-          <Bouton pleineLargeur disabled={envoi} onClick={() => void changerArchivage()}>
-            {envoi ? 'Archivage…' : 'Archiver'}
-          </Bouton>
-          <Bouton variante="secondaire" pleineLargeur onClick={() => setConfirmation(false)}>
-            Annuler
-          </Bouton>
-        </>
-      }
-    >
-      <p className="text-base text-encre">
-        {adresse} quittera la liste des biens. Rien n'est supprimé : la fiche reste dans « Biens
-        archivés » et peut être restaurée à tout moment.
-      </p>
-    </FenetreModale>
-  )
-
-  if (ordinateur) {
-    return (
-      <Page
-        fiche
-        titre={bien.adresse}
-        retour={retourListe()}
-        enTete={null}
-        finRetour={
-          parcours !== null && (
-            <NavigationFiche
-              position={parcours.position}
-              quoi="la liste des biens"
-              enCours={parcours.enCours}
-              onPrecedent={parcours.onPrecedent}
-              onSuivant={parcours.onSuivant}
-            />
-          )
-        }
-      >
-        {message}
-        <div className={GRILLE_FICHE}>
-          <ProfilFiche libelle={`Profil du bien ${adresse}`}>
-            <PhotoPrincipale
-              bienId={bien.id}
-              version={versionPhotos}
-              taille="grande"
-              description={`Photo du bien, ${bien.adresse}`}
-            />
-            {identite(true)}
-            <div className="flex gap-2">
-              <LienAction
-                libelle="Itinéraire"
-                icone="itineraire"
-                variante="secondaire"
-                nouvelOnglet
-                href={itineraire}
-              />
-            </div>
-            {carteMandat}
-            {proprietairesCarte}
-            {prochaineTache}
-            <div className="flex flex-col gap-2">
-              {ligneDates}
-              <div className="flex gap-2">
-                {modifier}
-                {menu}
-              </div>
-            </div>
-          </ProfilFiche>
-          {ongletsFiche}
-        </div>
-        {confirmationArchivage}
-        {echange.fenetre}
-      </Page>
-    )
   }
 
   return (
     <Page
       fiche
       titre={bien.adresse}
-      retour={retourListe()}
       enTete={
-        <div className="flex flex-col gap-2">
-          <div className="flex items-start gap-3">
-            <PhotoPrincipale
-              bienId={bien.id}
-              version={versionPhotos}
-              taille="compacte"
-              description={`Photo du bien, ${bien.adresse}`}
-            />
-            <div className="min-w-0 flex-1 pt-1">{etiquettes}</div>
-            <div className="flex shrink-0 gap-2">
-              {modifier}
-              {menu}
-            </div>
-          </div>
-          {identite(false)}
-        </div>
+        <EnTeteBien
+          bien={bien}
+          adresse={adresse}
+          retourListe={adresseBiensMemorisee()}
+          parcours={parcours}
+          mandatActif={mandatActif}
+          itineraire={itineraire}
+          versionPhotos={versionPhotos}
+          avecActions={!telephone}
+          lectureSeule={archive}
+          onConsigner={consigner}
+          menu={menu}
+        >
+          <Onglets
+            libelle="Rubriques de la fiche"
+            forme="soulignee"
+            options={ONGLETS_BIEN.map((valeur) => ({
+              valeur,
+              libelle: LIBELLES_ONGLETS_BIEN[valeur],
+              compteur: compteurDe[valeur],
+            }))}
+            valeur={onglet}
+            onChange={choisirOnglet}
+            panneau="onglets-fiche-bien"
+          />
+        </EnTeteBien>
       }
     >
       {message}
-      {prochaineTache}
-      {carteMandat}
-      {taille === 'tablette' && (
-        <div className="flex gap-2">
-          <LienAction
-            libelle="Appeler le propriétaire"
-            icone="telephone"
-            href={appel.lien}
-            annonce={appel.annonce}
-          />
-          <LienAction
-            libelle="Itinéraire"
-            icone="itineraire"
-            variante="secondaire"
-            nouvelOnglet
-            href={itineraire}
-          />
-        </div>
-      )}
-      {ongletsFiche}
-      {taille === 'telephone' && (
+      <div
+        id="onglets-fiche-bien"
+        role="tabpanel"
+        aria-labelledby={`onglets-fiche-bien-${onglet}`}
+        className="flex min-w-0 flex-col gap-4"
+      >
+        {contenuOnglet(onglet)}
+      </div>
+      {telephone && (
         <BarreActionsFiche libelle={`Actions sur ${adresse}`}>
           <div className="flex flex-[2]">
             <LienAction libelle="Itinéraire" icone="itineraire" nouvelOnglet href={itineraire} />
@@ -756,15 +429,43 @@ export default function FicheBien() {
             libelle="Consigner"
             icone="journal"
             variante="secondaire"
-            onClick={
-              archive
-                ? undefined
-                : () => echange.ouvrir({ fiche: { bien }, contacts: lesProprietaires })
-            }
+            {...(archive ? {} : { onClick: consigner })}
           />
         </BarreActionsFiche>
       )}
-      {confirmationArchivage}
+      <FenetreModale
+        ouverte={fenetre === 'archivage'}
+        titre="Archiver ce bien ?"
+        onFermer={() => setFenetre(null)}
+        pied={
+          <>
+            <Bouton pleineLargeur disabled={envoi} onClick={() => void changerArchivage()}>
+              {envoi ? 'Archivage…' : 'Archiver'}
+            </Bouton>
+            <Bouton variante="secondaire" pleineLargeur onClick={() => setFenetre(null)}>
+              Annuler
+            </Bouton>
+          </>
+        }
+      >
+        <p className="text-base text-encre">
+          {adresse} quittera la liste des biens. Rien n'est supprimé : la fiche reste dans l'onglet
+          « Archivés » et peut être restaurée à tout moment.
+        </p>
+      </FenetreModale>
+      {fenetre === 'projet' && (
+        <NouveauProjetVendeur bien={bien} onFermer={() => setFenetre(null)} />
+      )}
+      {fenetre === 'offre' && (
+        <FenetreOffre
+          cible={cibleOffre}
+          onFermer={() => setFenetre(null)}
+          onFait={() => {
+            setFenetre(null)
+            toutRelire()
+          }}
+        />
+      )}
       {echange.fenetre}
     </Page>
   )

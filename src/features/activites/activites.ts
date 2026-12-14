@@ -468,17 +468,17 @@ export async function lireDernierEchange(
 }
 
 /**
- * Les derniers échanges d'un contact (Vue d'ensemble de la fiche, étape H.8) : les `nombre`
- * plus récentes activités liées à lui, du plus récent au plus ancien, comme l'historique.
- * Une seule lecture bornée, plus celle des fiches liées.
+ * Les derniers échanges d'une fiche (Vue d'ensemble des fiches Contact, étape H.8, et Bien,
+ * étape H.10) : les `nombre` plus récentes activités liées à elle, du plus récent au plus
+ * ancien, comme l'historique. Une seule lecture bornée, plus celle des fiches liées.
  */
 export async function lireDerniersEchanges(
   client: SupabaseClient,
-  contactId: string,
+  lien: LienFiche,
   nombre: number,
 ): Promise<Resultat<ActiviteAffichee[]>> {
   const page = await listerPage(client, 'activites', {
-    filtres: [filtreLien({ contactId })],
+    filtres: [filtreLien(lien)],
     tri: TRI_JOURNAL,
     debut: 0,
     taille: nombre,

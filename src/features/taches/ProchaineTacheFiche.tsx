@@ -33,6 +33,8 @@ type Props = {
   libelleCreer?: string
   /** Fiche en lecture seule (archivée) : pas de gestes. */
   lectureSeule?: boolean
+  /** Vue d'ensemble, dès la tablette : la carte bleue et ses gestes en toutes lettres (H.10). */
+  etendue?: boolean
 }
 
 type Etat =
@@ -57,6 +59,7 @@ export default function ProchaineTacheFiche({
   masquerSiVide = false,
   libelleCreer = 'Nouvelle tâche',
   lectureSeule = false,
+  etendue = false,
 }: Props) {
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [creation, setCreation] = useState(false)
@@ -117,6 +120,7 @@ export default function ProchaineTacheFiche({
           libelle={libelle}
           detail={detail}
           compacte={compacte}
+          etendue={etendue}
           occupee={lectureSeule || gestes.occupee === affichee.id}
           onFait={() => gestes.cocher(affichee)}
           onReporter={(date) => gestes.reporterA(affichee, date)}

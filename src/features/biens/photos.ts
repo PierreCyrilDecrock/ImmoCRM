@@ -56,6 +56,20 @@ export function deplacerPhoto(ids: readonly string[], id: string, decalage: -1 |
   return suite
 }
 
+/**
+ * Nouvel ordre après avoir glissé une photo sur une autre (souris, étape H.10) : elle prend
+ * la place de la photo visée, les autres se décalent. Liste telle quelle si l'une des deux
+ * est inconnue.
+ */
+export function glisserPhoto(ids: readonly string[], id: string, cible: string): string[] {
+  const depart = ids.indexOf(id)
+  const arrivee = ids.indexOf(cible)
+  if (depart === -1 || arrivee === -1 || depart === arrivee) return [...ids]
+  const sans = ids.filter((autre) => autre !== id)
+  sans.splice(arrivee, 0, id)
+  return sans
+}
+
 /** Nouvel ordre après avoir choisi une photo comme photo principale : elle passe en tête. */
 export function mettreEnTete(ids: readonly string[], id: string): string[] {
   if (!ids.includes(id)) return [...ids]

@@ -10,7 +10,14 @@ import type { Zone } from './zones'
  * rue), en lien vers la fiche de la rue. Rien tant qu'elle se lit, ni si elle est illisible :
  * c'est un repère, pas une information de la fiche.
  */
-export default function LienRueBien({ zoneId }: { zoneId: string | null }) {
+export default function LienRueBien({
+  zoneId,
+  prefixe,
+}: {
+  zoneId: string | null
+  /** Un texte devant le lien, affiché avec lui seulement (« Rangé dans la rue »). */
+  prefixe?: string
+}) {
   const [noms, setNoms] = useState<{ rue: Zone; parent: string | null } | null>(null)
 
   useEffect(() => {
@@ -30,7 +37,7 @@ export default function LienRueBien({ zoneId }: { zoneId: string | null }) {
   }, [zoneId])
 
   if (zoneId === null || noms === null || noms.rue.id !== zoneId) return null
-  return (
+  const lien = (
     <Link
       to={`/zones/${noms.rue.id}`}
       className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-accent-fort underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
@@ -44,5 +51,12 @@ export default function LienRueBien({ zoneId }: { zoneId: string | null }) {
         )}
       </span>
     </Link>
+  )
+  if (prefixe === undefined) return lien
+  return (
+    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-encre-douce">
+      {prefixe}
+      {lien}
+    </p>
   )
 }

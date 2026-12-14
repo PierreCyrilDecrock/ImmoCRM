@@ -206,6 +206,21 @@ export function phraseLigne(
   }
 }
 
+/**
+ * Le délai d'une ligne à faire en quelques mots, sur la carte « Mise en vente » de la fiche
+ * d'un bien (maquette b03) : « dans 1 j », « aujourd'hui », « en retard de 2 j » ; `null`
+ * pour une ligne faite ou sans date.
+ */
+export function delaiLigneCourt(
+  ligne: Pick<LigneChecklist, 'faite_le' | 'echeance_le'>,
+  aujourdhui: string,
+): string | null {
+  if (ligne.faite_le !== null || ligne.echeance_le === null) return null
+  const ecart = ecartJours(aujourdhui, ligne.echeance_le)
+  if (ecart === 0) return 'aujourd’hui'
+  return ecart > 0 ? `dans ${ecart} j` : `en retard de ${-ecart} j`
+}
+
 /** Sous ce nombre de jours, l'échéance d'une ligne à faire est proche : son délai est ambre. */
 export const JOURS_ECHEANCE_PROCHE = 7
 

@@ -40,7 +40,7 @@ export default function DerniersEchanges({ contactId, version, onToutVoir }: Pro
 
   useEffect(() => {
     let actif = true
-    void lireDerniersEchanges(exigerSupabase(), contactId, NOMBRE_DERNIERS_ECHANGES).then(
+    void lireDerniersEchanges(exigerSupabase(), { contactId }, NOMBRE_DERNIERS_ECHANGES).then(
       (resultat) => {
         if (!actif) return
         setEtat(

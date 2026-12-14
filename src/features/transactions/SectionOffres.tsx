@@ -24,6 +24,8 @@ import { listerOffres, type OffreAffichee } from './transactions'
 type Props = {
   /** D'où l'on saisit les offres, et ce qu'elles peuvent viser. */
   cible: CibleOffre
+  /** Le titre de la rubrique (« Offres » ; « Offres sur le bien » sur la fiche d'un bien). */
+  titre?: string
   /** Fiche archivée ou projet terminé : la liste se lit seulement. */
   lectureSeule?: boolean
   /** Relu après chaque geste (une offre acceptée change le projet et le bien). */
@@ -48,6 +50,7 @@ type Fenetre =
  */
 export default function SectionOffres({
   cible,
+  titre = 'Offres',
   lectureSeule = false,
   version = 0,
   onChangement,
@@ -83,7 +86,7 @@ export default function SectionOffres({
   }
 
   return (
-    <Carte titre="Offres">
+    <Carte titre={titre}>
       {etat.phase === 'chargement' && <p className="text-sm text-encre-douce">Chargement…</p>}
       {etat.phase === 'erreur' && (
         <Message genre="erreur">Les offres n'ont pas pu être lues. {etat.message}</Message>

@@ -20,6 +20,10 @@ import {
   type Proprietaire,
 } from './proprietaires'
 import { CLASSES_LIEN } from '../contacts/coordonnees'
+import Icone from '../../components/Icone'
+import InitialesRole from '../contacts/InitialesRole'
+import { initialesDe } from '../saisie/recents'
+import { accordAppelCourt } from './fiche-bien'
 
 /** Les propriétaires lus par la fiche : en cours de lecture, en échec, ou la liste. */
 export type EtatProprietaires =
@@ -42,8 +46,9 @@ type Saisie =
   { etape: 'choix' } | { etape: 'part'; contact: Contact; lienId: string | null; quotePart: string }
 
 /**
- * Carte « Propriétaires » de la fiche d'un bien : la liste (chaque nom ouvre la fiche du
- * contact, « Appeler » d'un toucher, accord pour être appelé respecté), l'ajout par la
+ * Carte « Propriétaires » de la fiche d'un bien : la liste (les initiales, chaque nom ouvre
+ * la fiche du contact, l'accord pour être appelé en quelques mots, « Appeler » d'un toucher,
+ * accord respecté ; étape H.10, maquette b03), l'ajout par la
  * recherche, la quote-part facultative et le retrait.
  */
 export default function ProprietairesBien({
@@ -134,35 +139,51 @@ export default function ProprietairesBien({
       )}
       {proprietaires.length > 0 && (
         <ul className="divide-y divide-bord">
-          {proprietaires.map(({ lien, contact }) => (
-            <li key={lien.id} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1">
-              <span className="min-w-[8rem] flex-1">
-                <Link to={`/contacts/${contact.id}`} className={`${CLASSES_LIEN} break-words`}>
-                  {nomComplet(contact)}
-                </Link>
-                {contact.archived_at !== null && (
-                  <span className="text-sm text-encre-douce"> (fiche archivée)</span>
-                )}
-              </span>
-              {!plusieurs ? null : lectureSeule ? (
-                lien.quote_part !== null && (
-                  <span className="text-sm text-encre-douce">
-                    {formaterQuotePart(lien.quote_part)}
+          {proprietaires.map(({ lien, contact }) => {
+            const accord = accordAppelCourt(contact)
+            return (
+              <li
+                key={lien.id}
+                className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2"
+              >
+                <InitialesRole initiales={initialesDe(nomComplet(contact))} teinte="vendeur" />
+                <span className="min-w-[8rem] flex-1">
+                  <Link to={`/contacts/${contact.id}`} className={`${CLASSES_LIEN} break-words`}>
+                    {nomComplet(contact)}
+                  </Link>
+                  {contact.archived_at !== null && (
+                    <span className="text-sm text-encre-douce"> (fiche archivée)</span>
+                  )}
+                  {/* L'accord pour être appelé, en quelques mots (maquette b03). */}
+                  <span
+                    className={`flex items-center gap-1 text-sm ${
+                      accord.permis ? 'text-succes' : 'text-encre-douce'
+                    }`}
+                  >
+                    {accord.permis && <Icone nom="succes" className="size-4 shrink-0" />}
+                    {accord.texte}
                   </span>
-                )
-              ) : (
-                // En gris : un réglage, pas un lien (revue de design n° 3, proposition 5).
-                <Bouton
-                  variante="sobre"
-                  aria-label={`Quote-part ${deNom(nomComplet(contact))}`}
-                  onClick={() => choisir(contact)}
-                >
-                  {lien.quote_part === null ? 'Quote-part' : formaterQuotePart(lien.quote_part)}
-                </Bouton>
-              )}
-              <BoutonAppel contact={contact} />
-            </li>
-          ))}
+                </span>
+                {!plusieurs ? null : lectureSeule ? (
+                  lien.quote_part !== null && (
+                    <span className="text-sm text-encre-douce">
+                      {formaterQuotePart(lien.quote_part)}
+                    </span>
+                  )
+                ) : (
+                  // En gris : un réglage, pas un lien (revue de design n° 3, proposition 5).
+                  <Bouton
+                    variante="sobre"
+                    aria-label={`Quote-part ${deNom(nomComplet(contact))}`}
+                    onClick={() => choisir(contact)}
+                  >
+                    {lien.quote_part === null ? 'Quote-part' : formaterQuotePart(lien.quote_part)}
+                  </Bouton>
+                )}
+                <BoutonAppel contact={contact} />
+              </li>
+            )
+          })}
         </ul>
       )}
       {remarque !== null && <p className="mt-2 text-sm text-alerte">{remarque}</p>}
