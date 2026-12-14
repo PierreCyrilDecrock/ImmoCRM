@@ -21,48 +21,25 @@ type Props = {
   rafraichir: () => void
 }
 
-/**
- * Ce qui est ouvert : le menu, ou la fenêtre d'une création. `direct` : la fenêtre a été
- * ouverte par le « + » sans passer par le menu ; elle propose alors « Créer autre chose ».
- */
-type Ouvert = { quoi: 'menu' } | { quoi: CreationPage; direct: boolean }
-
-/**
- * Met le curseur dans le champ de recherche visible : celui de la page s'il y en a un (la
- * liste des contacts), sinon celui du bandeau du haut ou de la colonne (sur ordinateur).
- * Un champ caché à cette taille d'écran (`display: none`) n'a pas de `offsetParent`.
- * Aucun champ visible (une page à loupe, sur tablette avec clavier) : `ouvrir` ouvre la
- * recherche, comme la loupe.
- */
-function allerALaRecherche(ouvrir: () => void) {
-  const champs = [
-    ...document.querySelectorAll<HTMLInputElement>('main [data-raccourci-recherche]'),
-    ...document.querySelectorAll<HTMLInputElement>('[data-raccourci-recherche]'),
-  ]
-  const champ = champs.find((candidat) => candidat.offsetParent !== null)
-  if (champ === undefined) {
-    ouvrir()
-    return
-  }
-  champ.focus()
-  champ.select()
-}
+/** Ce qui est ouvert : le menu Créer, ou la fenêtre d'une création. */
+type Ouvert = { quoi: 'menu' } | { quoi: CreationPage }
 
 /**
  * Saisie rapide, présente sur toutes les pages : le bouton « + » flottant (en bas à droite,
- * sous le pouce, sur téléphone et tablette), son menu, les fenêtres de création et les
- * raccourcis clavier. Le « + » crée ce que montre la page (un contact sur Contacts, un bien
- * sur Biens, une tâche sur Tâches, un projet de l'onglet affiché sur Projets :
- * `useCreationDeLaPage`), et ouvre le menu ailleurs. Sur ordinateur, le bouton « Créer » de
- * la colonne de navigation remplace le « + » et ouvre toujours le menu
- * (`ouvrirMenuCreation`) ; « Consigner », à côté, ouvre le compte rendu express
- * (`ouvrirCreation`). Changer de page referme le menu et les fenêtres.
+ * sous le pouce, sur téléphone et tablette), le menu Créer, les fenêtres de création et les
+ * raccourcis clavier (N, E, C, D, T, B, F, V, A ; ⌘K, Ctrl K et « / » ouvrent la recherche).
+ * Le « + » crée ce que montre la page (un contact sur Contacts, un bien sur Biens, une tâche
+ * sur Tâches, un projet de l'onglet affiché sur Projets : `useCreationDeLaPage`), et ouvre le
+ * menu ailleurs. Sur ordinateur, « + Créer » de la colonne remplace le « + » et ouvre toujours
+ * le menu (`ouvrirMenuCreation`) ; « Consigner », à côté, ouvre le compte rendu express
+ * (`ouvrirCreation`). Chaque fenêtre de création propose « Créer autre chose », qui ramène au
+ * menu. Changer de page referme le menu et les fenêtres.
  */
 export default function SaisieRapide({ rafraichir }: Props) {
   const { pathname } = useLocation()
   // Sur téléphone, une fiche peut poser sa barre d'actions en bas : le « + » s'efface.
   const barreBas = useBarreBasOccupee()
-  // La recherche d'une page à loupe, ouverte par ⌘K quand aucun champ n'est visible.
+  // La recherche ⌘K, ouverte au clavier.
   const { ouvrir } = useRecherchePage()
   const ouvrirRecherche = useRef(ouvrir)
   useEffect(() => {
@@ -107,12 +84,12 @@ export default function SaisieRapide({ rafraichir }: Props) {
       evenement.preventDefault()
       if (raccourci.genre === 'recherche') {
         setOuvert(null)
-        // Le menu se ferme d'abord : le champ redevient accessible.
-        window.requestAnimationFrame(() => allerALaRecherche(ouvrirRecherche.current))
+        // Le menu se ferme d'abord : la recherche prend sa place.
+        window.requestAnimationFrame(() => ouvrirRecherche.current())
       } else if (raccourci.genre === 'menu') {
         setOuvert({ quoi: 'menu' })
       } else {
-        setOuvert({ quoi: raccourci.creation, direct: false })
+        setOuvert({ quoi: raccourci.creation })
       }
     }
     window.addEventListener('keydown', surTouche)
@@ -123,7 +100,7 @@ export default function SaisieRapide({ rafraichir }: Props) {
   useEffect(
     () =>
       ecouterOuvertureMenu((demande) =>
-        setOuvert(demande === null ? { quoi: 'menu' } : { quoi: demande, direct: false }),
+        setOuvert(demande === null ? { quoi: 'menu' } : { quoi: demande }),
       ),
     [],
   )
@@ -136,10 +113,8 @@ export default function SaisieRapide({ rafraichir }: Props) {
     })
   }
 
-  // « Créer autre chose » : la fenêtre ouverte par le « + » laisse place au menu complet.
-  const menuComplet = () => setOuvertBrut({ quoi: 'menu' })
-  const autreChose =
-    ouvert !== null && ouvert.quoi !== 'menu' && ouvert.direct ? menuComplet : undefined
+  // « Créer autre chose » : la fenêtre de création laisse place au menu complet.
+  const autreChose = () => setOuvertBrut({ quoi: 'menu' })
   const quoi = ouvert?.quoi ?? null
 
   return (
@@ -147,9 +122,7 @@ export default function SaisieRapide({ rafraichir }: Props) {
       <button
         type="button"
         onClick={() =>
-          setOuvert(
-            plus.genre === 'menu' ? { quoi: 'menu' } : { quoi: plus.creation, direct: true },
-          )
+          setOuvert(plus.genre === 'menu' ? { quoi: 'menu' } : { quoi: plus.creation })
         }
         aria-label={plus.libelle}
         aria-haspopup="dialog"
@@ -161,13 +134,12 @@ export default function SaisieRapide({ rafraichir }: Props) {
       </button>
 
       {quoi === 'menu' && (
-        <MenuCreation
-          onFermer={fermer}
-          onChoisir={(creation) => setOuvert({ quoi: creation, direct: false })}
-        />
+        <MenuCreation onFermer={fermer} onChoisir={(creation) => setOuvert({ quoi: creation })} />
       )}
       {quoi === 'contact' && <ContactExpress onFermer={fermer} onAutreChose={autreChose} />}
-      {quoi === 'activite' && <CompteRenduExpress onFermer={fermer} onEnregistre={rafraichir} />}
+      {quoi === 'activite' && (
+        <CompteRenduExpress onFermer={fermer} onEnregistre={rafraichir} onAutreChose={autreChose} />
+      )}
       {quoi === 'tache' && (
         <FormulaireTache
           aujourdhui={dateDuJour()}

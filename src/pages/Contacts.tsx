@@ -306,8 +306,6 @@ export default function Contacts() {
           <ChampRecherche
             libelle="Rechercher un contact"
             placeholder="Rechercher un contact"
-            data-raccourci-recherche=""
-            aria-keyshortcuts="/ Control+K"
             valeur={filtres.recherche}
             onChange={(recherche) => changerFiltres({ recherche })}
           />

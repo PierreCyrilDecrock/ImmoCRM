@@ -31,8 +31,8 @@ type Props = {
 }
 
 /**
- * La loupe ronde de 44 px qui ouvre la recherche des contacts (téléphone et tablette, hors
- * accueil et Contacts ; sur ordinateur, la recherche est dans la colonne de gauche).
+ * La loupe ronde de 44 px qui ouvre la recherche ⌘K en plein écran (téléphone et tablette,
+ * hors accueil et Contacts ; sur ordinateur, « Rechercher » est dans la colonne de gauche).
  */
 function LoupeRecherche() {
   const { loupe, ouverte, ouvrir } = useRecherchePage()
@@ -42,7 +42,8 @@ function LoupeRecherche() {
     <button
       ref={bouton}
       type="button"
-      aria-label="Rechercher un contact"
+      aria-label="Rechercher"
+      aria-haspopup="dialog"
       aria-expanded={ouverte}
       aria-keyshortcuts="/ Control+K Meta+K"
       onClick={() => ouvrir(bouton.current)}

@@ -45,6 +45,7 @@ import {
 } from './compte-rendu-express'
 import { useDelaisRelance } from './delais-relance'
 import GroupePastilles from './GroupePastilles'
+import AutreCreation from './AutreCreation'
 import { useFichesRecentes } from './recents'
 
 type Props = {
@@ -53,6 +54,8 @@ type Props = {
   onFermer: () => void
   /** Appelé après l'enregistrement : la page affichée se relit. */
   onEnregistre: () => void
+  /** Ouverte par la saisie rapide : « Créer autre chose » ramène au menu Créer. */
+  onAutreChose?: () => void
 }
 
 /** Nombre de contacts récents proposés avant toute recherche. */
@@ -72,7 +75,12 @@ function Titre({ id, children }: { id: string; children: string }) {
  * l'instant sont proposées d'emblée), ce qui s'est passé, le compte rendu, la prochaine
  * action.
  */
-export default function CompteRenduExpress({ contact: depart, onFermer, onEnregistre }: Props) {
+export default function CompteRenduExpress({
+  contact: depart,
+  onFermer,
+  onEnregistre,
+  onAutreChose,
+}: Props) {
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
   const delais = useDelaisRelance()
@@ -169,8 +177,9 @@ export default function CompteRenduExpress({ contact: depart, onFermer, onEnregi
   return (
     <FenetreModale
       ouverte
-      titre="Compte rendu"
+      titre="Consigner un échange"
       onFermer={onFermer}
+      actionEnTete={onAutreChose && <AutreCreation onClick={onAutreChose} />}
       pied={
         <>
           <Bouton type="submit" form="compte-rendu-express" pleineLargeur disabled={envoi}>

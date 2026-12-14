@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import ChampRecherche from '../../components/ChampRecherche'
 import LigneListe from '../../components/LigneListe'
 import Liste from '../../components/Liste'
 import Message from '../../components/Message'
-import { useValeurDifferee } from '../../lib/differer'
-import { exigerSupabase } from '../../lib/supabase'
-import { chercherBiens, communeBien, resumeBien, type Bien } from './biens'
-import { conditionsBiens, FILTRES_BIENS_VIDES, termesAdresse } from './filtres'
+import { communeBien, resumeBien, type Bien } from './biens'
+import { useRechercheBiens } from './recherche-biens'
 
 type Props = {
   /** Nom du champ, pour les lecteurs d'écran. */
@@ -15,46 +13,14 @@ type Props = {
   autoFocus?: boolean
 }
 
-type Reponse =
-  | { cle: string; phase: 'erreur'; message: string }
-  | { cle: string; phase: 'pret'; biens: Bien[]; total: number }
-
 const TAILLE = 6
 
 /** Choix d'un bien par un morceau de son adresse : on tape, on touche le bon bien. */
 export default function SelecteurBien({ libelle, onChoisir, autoFocus }: Props) {
   const [saisie, setSaisie] = useState('')
-  const cle = termesAdresse(saisie).join(' ')
-  const cleDifferee = useValeurDifferee(cle)
-  const [reponse, setReponse] = useState<Reponse | null>(null)
-
-  useEffect(() => {
-    if (cleDifferee === '') return
-    let actif = true
-    void chercherBiens(exigerSupabase(), {
-      conditions: conditionsBiens({ ...FILTRES_BIENS_VIDES, recherche: cleDifferee }),
-      taille: TAILLE,
-      compter: true,
-    }).then((resultat) => {
-      if (!actif) return
-      setReponse(
-        resultat.ok
-          ? {
-              cle: cleDifferee,
-              phase: 'pret',
-              biens: resultat.donnees.lignes,
-              total: resultat.donnees.total ?? resultat.donnees.lignes.length,
-            }
-          : { cle: cleDifferee, phase: 'erreur', message: resultat.erreur.message },
-      )
-    })
-    return () => {
-      actif = false
-    }
-  }, [cleDifferee])
-
-  const enCours = cle !== '' && (reponse === null || reponse.cle !== cle)
-  const affichee = cle !== '' && !enCours ? reponse : null
+  const recherche = useRechercheBiens(saisie, { taille: TAILLE })
+  const enCours = recherche.phase === 'chargement'
+  const affichee = recherche.phase === 'erreur' || recherche.phase === 'pret' ? recherche : null
 
   return (
     <div className="flex flex-col gap-2">

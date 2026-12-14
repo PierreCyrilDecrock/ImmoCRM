@@ -6,12 +6,12 @@ import { CREATIONS, type Creation } from './raccourcis'
  * Une liste déclare sa création (`useCreationDeLaPage`) ; ailleurs, le « + » ouvre le menu.
  * Revue de design, correction 6 : une seule façon de créer par écran.
  */
-export type CreationPage = Creation | 'projetVendeur'
+export type CreationPage = Creation
 
 /** Libellé du « + » et de la fenêtre qu'il ouvre (lu par les lecteurs d'écran, en bulle). */
 const LIBELLES: Record<CreationPage, string> = {
   contact: 'Nouveau contact',
-  activite: 'Nouvelle activité',
+  activite: 'Consigner un échange',
   tache: 'Nouvelle tâche',
   bien: 'Nouveau bien',
   demande: 'Nouvelle demande entrante',
@@ -26,15 +26,14 @@ export type ActionPlus =
 
 /**
  * L'action du « + » pour la création déclarée par la page (`null` : le menu). La bulle
- * rappelle la touche du clavier quand il y en a une (C, T, B, D ; pas de touche pour un projet
- * vendeur).
+ * rappelle la touche du clavier (C, T, B, D, V… ; étape H.3 : le projet vendeur a la sienne).
  */
 export function actionDuPlus(creation: CreationPage | null): ActionPlus {
   if (creation === null) {
     return {
       genre: 'menu',
-      libelle: 'Saisie rapide : créer un contact, une activité, une tâche…',
-      bulle: 'Saisie rapide (N)',
+      libelle: 'Créer : un échange, un contact, une tâche…',
+      bulle: 'Créer (N)',
     }
   }
   const libelle = LIBELLES[creation]

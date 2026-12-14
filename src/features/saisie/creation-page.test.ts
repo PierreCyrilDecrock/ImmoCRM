@@ -5,8 +5,8 @@ describe('actionDuPlus', () => {
   it('ouvre le menu quand la page ne déclare rien', () => {
     expect(actionDuPlus(null)).toEqual({
       genre: 'menu',
-      libelle: 'Saisie rapide : créer un contact, une activité, une tâche…',
-      bulle: 'Saisie rapide (N)',
+      libelle: 'Créer : un échange, un contact, une tâche…',
+      bulle: 'Créer (N)',
     })
   })
 
@@ -22,12 +22,12 @@ describe('actionDuPlus', () => {
     expect(actionDuPlus('demande').libelle).toBe('Nouvelle demande entrante')
   })
 
-  it('n’invente pas de touche pour un projet vendeur', () => {
+  it('rappelle la touche V du projet vendeur (étape H.3)', () => {
     expect(actionDuPlus('projetVendeur')).toEqual({
       genre: 'creer',
       creation: 'projetVendeur',
       libelle: 'Nouveau projet vendeur',
-      bulle: 'Nouveau projet vendeur',
+      bulle: 'Nouveau projet vendeur (V)',
     })
   })
 })

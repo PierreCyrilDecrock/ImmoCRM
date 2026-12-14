@@ -8,7 +8,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
-| Fondations | H.0 à H.4 | 3 sur 5 | en cours |
+| Fondations | H.0 à H.4 | 4 sur 5 | en cours |
 | Quotidien | H.5 et H.6 | 0 sur 2 | à faire |
 | Rubriques | H.7 à H.17 | 0 sur 11 | à faire |
 | Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
@@ -22,7 +22,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | H.0 | Référence de la refonte | Tous (copiés dans `docs/maquettes/`) | terminée | 14/12/2026 | [#95](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/95) | Maquettes copiées (53 écrans, 7 variantes Forêt, 2 composants) avec leur texte dans `docs/maquettes/README.md` ; `docs/nouvelle-interface.md` : règles, inventaire complété (44 lignes ajoutées), plan des 45 adresses, téléphone et tablette. Liens de l'agenda inchangés. |
 | H.1 | Système de design | a00-Principes, Nav | terminée | 14/12/2026 | [#96](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/96) | Manrope pour les titres, Inter 14 px sur ordinateur ; fond `#f3f4f6`, accent `#2a44d4`, coins de 14 px, marges de 40 px, lignes de 60 px ; couleurs vendeur, acquéreur, nouveau (contrastes testés en clair et en sombre) ; composants `EnTetePage`, `OngletsPage`, `Tableau`, `Pagination`, `Tuile`, `FriseEtapes` (calculs testés) ; règle 16 remplacée. Aucune page réorganisée. |
 | H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | terminée | 14/12/2026 | [#97](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/97) | Colonne fixe et sombre en cinq familles (ordinateur) ; barre du bas Aujourd'hui, Tâches, Contacts, Biens, Menu et feuille « Menu » (téléphone, tablette en hauteur) ; pages Plus et Prospection supprimées ; `/projets` et `/ventes` ; adresses sans `/plus`, anciennes adresses redirigées avec leurs paramètres (`adresseRedirigee`, testée) ; connexion en x01 ; déconnexion et lien Apparence dans Réglages. Liens de l'agenda inchangés, fonction non redéployée. |
-| H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | à faire | | | |
+| H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | terminée | 14/12/2026 | [#NUM](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/NUM) | Recherche ⌘K (`RechercheCommande`) : Contacts, Biens (nouvelle recherche bornée par `chercherBiens`), « Aller à » (navigation, sous-pages de Réglages, Composants), récentes champ vide, ↑ ↓ Entrée Échap ; plein écran depuis la loupe du téléphone. Menu Créer E C D T B F V, A gardée (`raccourcis.ts` testé). Contact express, demande entrante en deux étapes et dépense à la mise en page s05, règles inchangées. Aucune migration. |
 | H.4 | Consigner un échange en trois étapes | s01 à s04 | à faire | | | |
 | H.5 | Aujourd'hui en onglets | q01, q02 | à faire | | | |
 | H.6 | Tâches et agenda | q03 | à faire | | | |
@@ -76,3 +76,17 @@ Décisions prises dans le plan (modifiables) :
 - Projets garde l'onglet dans l'adresse (`?onglet=acquereurs`) ; Ventes garde sa vue (en cours, vendues, annulées) pendant la session. Contenu inchangé.
 - Une entrée de la colonne fait 44 px sur un écran tactile et 36 px avec une souris (la maquette en montre environ 36) : sur un ordinateur peu haut, le milieu de la colonne défile seul.
 - Les écrans de connexion gardent leurs textes et leur comportement ; trois libellés suivent la maquette : « … valable sur n'importe quel appareil », « ‹ Revenir à la connexion », « Enregistrer et entrer ». L'écran d'attente de la session prend la même carte.
+
+Écarts et décisions de l'étape H.3 (14/12/2026) :
+
+- **⌘K, Ctrl K et « / » ouvrent toujours la fenêtre de recherche**, sur toutes les pages : sur la page Contacts, ils ne mènent plus au champ de la liste (qui reste là, relié aux filtres, et se touche comme avant). La recherche des contacts y est la même, et « Voir les N contacts » ouvre la liste avec ce qui est tapé.
+- La barre « Rechercher » du haut d'Aujourd'hui (téléphone, tablette) et « Rechercher » de la colonne sont des boutons qui ont l'air d'un champ : ils ouvrent la fenêtre. `RechercheGlobale` est retiré.
+- « Aller à » ajoute aux pages de la navigation Revues passées, Automatisations, Modèles de messages, Apparence, Agenda du téléphone, Export et sauvegarde, et Composants ; quelques mots-clés aident (« frais » trouve Commissions et frais, « pipelines » Projets).
+- Les biens ne sont pas cherchés quand la saisie ressemble à un téléphone (« 06 12 ») : elle ne trouverait qu'un numéro de rue au hasard. « Voir les N biens » ouvre la liste des biens avec la même recherche.
+- Le menu Créer n'affiche plus les fiches consultées récemment : elles sont dans la recherche, champ vide (et toujours dans la colonne sur ordinateur). Son titre devient « Créer ».
+- « Créer autre chose » est dans chaque fenêtre de création ouverte par la saisie rapide (menu, touche ou « + »), Consigner compris ; les fenêtres ouvertes depuis une fiche ne l'ont pas, comme avant.
+- Le compte rendu express prend le titre « Consigner un échange » en attendant la fenêtre en trois étapes de H.4.
+- **Demande entrante** : la maquette met « Reçue par », le bien et le message dans l'étape 1 et ne dit pas ce que contient « Sa recherche ». Comme aucun champ n'est ajouté (règles inchangées), l'étape 1 réunit la personne (nouveau contact ou « Déjà enregistré »), par où et quand la demande est arrivée ; l'étape 2, le bien concerné, le message, la demande de rappel et l'appel de qualification. Les fiches ressemblantes sont signalées dès « Continuer ». Budget, secteurs et financement se complètent toujours sur la fiche du projet.
+- **Contact express** : la température passe en commande segmentée (Froid, Tiède, Chaud, Veille) ; un choix fait ne se retire plus d'un second toucher (il reste facultatif tant qu'on n'y touche pas). La prochaine action proposée tient en une ligne, « Modifier » la déplie.
+- **Dépense** : la date passe avant le ticket, comme dans la maquette ; « Galerie » reste à côté du grand bouton « Photographier ou joindre le ticket ».
+- Pas de vérification à l'écran dans cette session (pas de compte de test disponible ici) : lint, tests et construction passent ; les vérifications « À tester » sont à faire sur le site de test.

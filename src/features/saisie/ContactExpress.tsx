@@ -6,6 +6,7 @@ import ChampTexteLong from '../../components/ChampTexteLong'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
+import ChoixSegmente from '../../components/ChoixSegmente'
 import Pastille from '../../components/Pastille'
 import { dateDuJour, heureDuMoment, phraseProchaineAction } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
@@ -30,10 +31,17 @@ import {
   type PrerempliExpress,
 } from './contact-express'
 
+/** La température dans l'ordre de la maquette s05 : du plus froid au plus chaud, puis Veille. */
+const TEMPERATURES_SEGMENT = ['froid', 'tiede', 'chaud', 'veille'].flatMap((valeur) =>
+  TEMPERATURES.filter((option) => option.valeur === valeur),
+)
+
 /**
- * « Nouveau contact express » : nom, téléphone, source, température, première note et
- * prochaine action sur un seul écran. Une source ou une température se choisit d'un toucher ;
- * la prochaine action est proposée et suit la température. L'enregistrement ouvre la fiche.
+ * « Nouveau contact express » (maquette s05, étape H.3) : prénom, nom, téléphone, source,
+ * température, note, et la prochaine action proposée, en une ligne qu'on déplie pour la
+ * changer ; l'alerte de doublon avant de créer. Une source ou une température se choisit d'un
+ * toucher ; la prochaine action est proposée et suit la température. L'enregistrement ouvre
+ * la fiche.
  */
 export default function ContactExpress({
   onFermer,
@@ -128,6 +136,7 @@ export default function ContactExpress({
     <FenetreModale
       ouverte
       titre="Nouveau contact"
+      etroite
       onFermer={onFermer}
       actionEnTete={onAutreChose && <AutreCreation onClick={onAutreChose} />}
       pied={
@@ -145,7 +154,7 @@ export default function ContactExpress({
                 ? 'Réessayer'
                 : doublons.length > 0
                   ? 'Créer quand même'
-                  : 'Enregistrer'}
+                  : 'Créer le contact'}
           </Bouton>
           <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
             Annuler
@@ -218,38 +227,35 @@ export default function ContactExpress({
               </Pastille>
             ))}
           </GroupePastilles>
-          <GroupePastilles legende="Température">
-            {TEMPERATURES.map((option) => (
-              <Pastille
-                key={option.valeur}
-                choisie={brouillon.temperature === option.valeur}
-                onClick={() =>
-                  changer(
-                    'temperature',
-                    brouillon.temperature === option.valeur ? '' : option.valeur,
-                  )
-                }
-              >
-                {option.libelle}
-              </Pastille>
-            ))}
-          </GroupePastilles>
+          <div className="flex flex-col gap-2">
+            <p aria-hidden="true" className="text-sm font-medium text-encre">
+              Température
+            </p>
+            <ChoixSegmente
+              libelle="Température"
+              options={TEMPERATURES_SEGMENT}
+              valeur={brouillon.temperature === '' ? null : brouillon.temperature}
+              onChange={(temperature) => changer('temperature', temperature)}
+              desactive={contactCree}
+            />
+          </div>
           <ChampTexteLong
-            libelle="Première note"
-            rows={3}
+            libelle="Note"
+            rows={2}
             maxLength={LONGUEUR_MAX_COMPTE_RENDU}
-            placeholder="Le projet, le délai, ce qui a été dit"
+            placeholder="Une phrase sur le premier échange"
             value={brouillon.note}
             onChange={(evenement) => changer('note', evenement.target.value)}
-            aide="Facultatif. Elle rejoint le journal du contact."
+            aide="Facultative. Elle rejoint le journal du contact."
             erreur={erreurs.note}
           />
         </fieldset>
-        <section className="flex flex-col gap-3" aria-labelledby="contact-express-suite">
-          <h3 id="contact-express-suite" className="text-base font-semibold text-encre">
-            Prochaine action
+        <section className="flex flex-col gap-2" aria-labelledby="contact-express-suite">
+          <h3 id="contact-express-suite" className="text-sm font-medium text-encre-douce">
+            Prochaine action proposée
           </h3>
           <ChampsProchaineAction
+            compacte
             brouillon={brouillon.prochaine}
             proposee={proposee}
             onChange={(prochaine) => changer('prochaine', prochaine)}
