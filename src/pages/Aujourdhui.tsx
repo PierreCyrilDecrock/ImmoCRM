@@ -582,7 +582,7 @@ export default function Aujourdhui() {
       <PanneauJournee
         titre="Agenda du jour"
         aDroite={
-          <Link to="/taches?vue=semaine" className={CLASSES_LIEN}>
+          <Link to="/taches?mode=semaine" className={CLASSES_LIEN}>
             Semaine
             <span aria-hidden="true">›</span>
             <span className="sr-only"> (Tâches et agenda)</span>

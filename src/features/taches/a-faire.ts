@@ -73,3 +73,28 @@ export function compteurAFaire(comptes: Partial<Record<Tranche, number | null>>)
   }
   return retard + aujourdhui
 }
+
+/**
+ * Les nombres de l'onglet « À faire » (maquette q03, « À faire 3 5 ») : les retards en rouge,
+ * puis les tâches du jour en gris ; sans retard, le seul nombre du jour. Avec ce qu'entend un
+ * lecteur d'écran. Rien tant que les nombres ne sont pas connus.
+ */
+export function compteursOngletAFaire(comptes: Partial<Record<Tranche, number | null>>): {
+  compteur: number | null
+  retard: boolean
+  compteurSecond?: number | null
+  annonce?: string
+} {
+  const { en_retard: retard, aujourdhui } = comptes
+  if (retard === undefined || retard === null || aujourdhui === undefined || aujourdhui === null) {
+    return { compteur: null, retard: false }
+  }
+  const duJour = `${aujourdhui} aujourd’hui`
+  if (retard === 0) return { compteur: aujourdhui, retard: false, annonce: duJour }
+  return {
+    compteur: retard,
+    retard: true,
+    compteurSecond: aujourdhui,
+    annonce: `${retard} en retard, ${duJour}`,
+  }
+}

@@ -1,45 +1,47 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
-import Carte from '../components/Carte'
 import ChampSaisie from '../components/ChampSaisie'
-import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
-import Message from '../components/Message'
 import { useNotifications } from '../components/notifications-contexte'
 import Onglets from '../components/Onglets'
+import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
-import SuiteListe from '../components/SuiteListe'
 import { useCreationDeLaPage } from '../features/saisie/creation-page'
-import { compteurAFaire, rubriquesAFaire } from '../features/taches/a-faire'
+import { compteursOngletAFaire } from '../features/taches/a-faire'
+import { TOUTES, useActionsTache } from '../features/taches/actions-tache'
+import BlocTaches from '../features/taches/BlocTaches'
 import {
+  prochainLundi,
   VUES,
   vueDepuisAdresse,
-  type RubriqueAFaire,
   type Tranche,
   type Vue,
 } from '../features/taches/echeances'
 import FormulaireTache from '../features/taches/FormulaireTache'
-import ListeTaches from '../features/taches/ListeTaches'
+import {
+  MODES,
+  modeDepuisAdresse,
+  parametresSemaine,
+  PARAMETRE_MODE,
+  PARAMETRE_SEMAINE,
+  semaineDepuisAdresse,
+  type ModeTaches,
+} from '../features/taches/semaine'
 import {
   brouillonTacheVide,
   compterVues,
   creerTache,
-  lirePageTaches,
+  listerRetards,
   LONGUEURS_MAX_TACHE,
   preparerTache,
-  TAILLE_PAGE_TACHES,
-  type TacheAffichee,
 } from '../features/taches/taches'
+import VueSemaine from '../features/taches/VueSemaine'
 import { dateDuJour } from '../lib/dates'
-import { useListePaginee, type LecteurPage } from '../lib/liste-paginee'
 import { exigerSupabase } from '../lib/supabase'
 
-/** Lit une page de la vue décrite par la clé (vue, jour, numéro de relecture). */
-const lirePage: LecteurPage<TacheAffichee> = (cle, debut, compter) => {
-  const [vue, aujourdhui] = JSON.parse(cle) as [Vue, string, number]
-  return lirePageTaches(exigerSupabase(), { vue, aujourdhui, debut, compter })
-}
+/** Le paramètre de l'adresse qui garde l'onglet de la liste (`#/taches?vue=terminees`). */
+const PARAMETRE_VUE = 'vue'
 
 const MESSAGES_VIDES: Record<Vue, { titre: string; texte: string }> = {
   // Ni retard ni tâche du jour : rien ne contredit ce message.
@@ -61,25 +63,60 @@ const MESSAGES_VIDES: Record<Vue, { titre: string; texte: string }> = {
   },
 }
 
+/** Le titre d'une rubrique d'« À faire » et son nombre en gris (« 3 · la plus ancienne en tête »). */
+function TitreRubrique({
+  id,
+  titre,
+  rouge,
+  nombre,
+  suite,
+}: {
+  id: string
+  titre: string
+  rouge: boolean
+  nombre: number
+  /** Après le nombre ; tue au téléphone, pour laisser la place au bouton. */
+  suite?: string
+}) {
+  return (
+    <h2 id={id} className="flex items-baseline gap-2">
+      <span className={`font-titre text-base font-bold ${rouge ? 'text-danger' : 'text-encre'}`}>
+        {titre}
+      </span>
+      <span className="text-sm text-encre-douce tabular-nums">
+        {nombre}
+        {suite !== undefined && <span className="max-sm:hidden"> · {suite}</span>}
+      </span>
+    </h2>
+  )
+}
+
 /**
- * Page Tâches : les tâches et rendez-vous, rangés en vues (à faire, cette semaine, plus tard,
- * terminées), avec la création rapide en tête. La page s'ouvre sur « À faire » : la rubrique
- * « En retard » (titre rouge, la plus ancienne d'abord), puis « Aujourd'hui » (rendez-vous
- * par heure, puis tâches sans heure) ; la pastille de la navigation y mène donc (étape F.1) : un titre, puis Entrée.
- * « Ajouter » n'apparaît qu'une fois du texte saisi ; « Plus de détails » ouvre le formulaire
- * complet. Il n'y a pas de bouton « Nouvelle tâche » : sur téléphone et tablette, le « + »
- * flottant crée une tâche.
+ * Tâches et agenda (étape H.6, maquette q03). L'en-tête porte la commande Liste / Semaine et,
+ * sur ordinateur, « Nouvelle tâche » (le « + » flottant au téléphone et à la tablette).
+ *
+ * La liste, en onglets gardés dans l'adresse (`?vue=`) : « À faire » (les retards en rouge,
+ * puis le jour), « Cette semaine », « Plus tard », « Terminées ». L'ajout rapide est en tête
+ * (un titre, puis Entrée ; « Ajouter » n'apparaît qu'avec du texte). « À faire » montre deux
+ * rubriques : « En retard » (la plus ancienne en tête, « Tout reporter à lundi ») puis
+ * « Aujourd'hui » ; la pastille de la navigation y mène. `?vue=en_retard` et
+ * `?vue=aujourdhui` (anciens liens) ouvrent « À faire », la seconde amenée à l'écran.
+ * Chaque liste se montre dix par dix (« Afficher les 10 suivantes »), sans défilement
+ * intérieur.
+ *
+ * La semaine (`?mode=semaine&semaine=AAAA-MM-JJ`) : la grille du lundi au dimanche
+ * (`VueSemaine`).
  */
 export default function Taches() {
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
-  // Une vue peut être demandée par l'adresse (`#/taches?vue=en_retard`, depuis Aujourd'hui) ;
-  // les anciennes vues mènent à « À faire », à leur rubrique (`vueDepuisAdresse`).
-  const [parametres] = useSearchParams()
-  const [demande] = useState(() => vueDepuisAdresse(parametres.get('vue')))
-  const [vue, setVue] = useState<Vue>(demande.vue)
-  // La rubrique à amener à l'écran une fois la liste lue (une seule fois).
-  const rubriqueDemandee = useRef<RubriqueAFaire | null>(demande.rubrique)
+  const [parametres, setParametres] = useSearchParams()
+  const mode = modeDepuisAdresse(parametres.get(PARAMETRE_MODE))
+  const lundi = semaineDepuisAdresse(parametres.get(PARAMETRE_SEMAINE), aujourdhui)
+  // Les anciennes vues mènent à « À faire », à leur rubrique (`vueDepuisAdresse`).
+  const [rubriqueDemandee] = useState(
+    () => vueDepuisAdresse(parametres.get(PARAMETRE_VUE)).rubrique,
+  )
   const [version, setVersion] = useState(0)
   const [comptes, setComptes] = useState<Partial<Record<Tranche, number | null>>>({})
   const [titreRapide, setTitreRapide] = useState('')
@@ -88,12 +125,6 @@ export default function Taches() {
   const [formulaire, setFormulaire] = useState<{ titre: string } | null>(null)
   const titreSaisi = titreRapide.trim() !== ''
   useCreationDeLaPage('tache')
-
-  const liste = useListePaginee(
-    JSON.stringify([vue, aujourdhui, version]),
-    lirePage,
-    TAILLE_PAGE_TACHES,
-  )
 
   useEffect(() => {
     let actif = true
@@ -106,22 +137,26 @@ export default function Taches() {
   }, [aujourdhui, version])
 
   const relire = () => setVersion((v) => v + 1)
+  const actions = useActionsTache(relire)
+  const reportEnCours = actions.occupee === TOUTES
 
-  function choisirVue(nouvelle: Vue) {
-    rubriqueDemandee.current = null
-    setVue(nouvelle)
+  function choisirMode(nouveau: ModeTaches) {
+    setParametres((actuels) => parametresSemaine(actuels, nouveau, null, aujourdhui))
   }
 
-  const rubriques = vue === 'a_faire' ? rubriquesAFaire(liste.lignes, aujourdhui, comptes) : []
+  function choisirSemaine(nouveau: string) {
+    setParametres((actuels) => parametresSemaine(actuels, 'semaine', nouveau, aujourdhui))
+  }
 
-  // `?vue=aujourdhui` : la rubrique du jour est amenée en haut de l'écran, sous les retards.
-  // `?vue=en_retard` n'a rien à faire : les retards sont déjà en tête.
-  const rubriqueAujourdhuiLue = rubriques.some((rubrique) => rubrique.cle === 'aujourdhui')
-  useEffect(() => {
-    if (rubriqueDemandee.current !== 'aujourdhui' || !rubriqueAujourdhuiLue) return
-    rubriqueDemandee.current = null
-    document.getElementById('rubrique-aujourdhui')?.scrollIntoView({ block: 'start' })
-  }, [rubriqueAujourdhuiLue])
+  /** « Tout reporter à lundi » : toutes les tâches en retard, pas seulement celles affichées. */
+  async function toutReporter() {
+    const retards = await listerRetards(exigerSupabase(), aujourdhui)
+    if (!retards.ok) {
+      notifier('erreur', `Les tâches en retard n'ont pas pu être lues. ${retards.erreur.message}`)
+      return
+    }
+    await actions.reporterToutes(retards.donnees, prochainLundi(aujourdhui), aujourdhui)
+  }
 
   /** Création rapide : le titre suffit, la tâche est pour aujourd'hui. */
   async function creerRapidement(evenement: FormEvent) {
@@ -144,118 +179,173 @@ export default function Taches() {
     relire()
   }
 
-  const vide = MESSAGES_VIDES[vue]
+  const ajoutRapide = (
+    <form
+      noValidate
+      onSubmit={(evenement) => void creerRapidement(evenement)}
+      className="flex flex-col gap-2 rounded-2xl bg-surface p-2 ring-1 ring-bord md:flex-row md:items-start md:py-2 md:pr-2 md:pl-4"
+    >
+      <div className="min-w-0 flex-1">
+        <ChampSaisie
+          libelle="Ajout rapide, pour aujourd'hui"
+          libelleMasque
+          placeholder="Ajouter une tâche pour aujourd'hui, puis Entrée…"
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={LONGUEURS_MAX_TACHE.titre}
+          value={titreRapide}
+          onChange={(evenement) => setTitreRapide(evenement.target.value)}
+          erreur={erreurRapide}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <Bouton variante="discret" onClick={() => setFormulaire({ titre: titreRapide })}>
+          Plus de détails
+        </Bouton>
+        {/* Entrée suffit ; le bouton n'apparaît qu'avec du texte, et c'est alors le bleu. */}
+        {(titreSaisi || envoiRapide) && (
+          <Bouton type="submit" disabled={envoiRapide}>
+            {envoiRapide ? 'Ajout…' : 'Ajouter'}
+          </Bouton>
+        )}
+      </div>
+    </form>
+  )
+
+  const aFaire = compteursOngletAFaire(comptes)
+  const options = VUES.map((option) =>
+    option.valeur === 'a_faire'
+      ? { ...option, ...aFaire }
+      : {
+          ...option,
+          compteur: option.valeur === 'terminees' ? undefined : (comptes[option.valeur] ?? null),
+        },
+  )
+  const rienAFaire = comptes.en_retard === 0 && comptes.aujourdhui === 0
+
+  function rendreOnglet(vue: Vue) {
+    const vide = MESSAGES_VIDES[vue]
+    const etatVide = (
+      <EtatVide icone="taches" titre={vide.titre}>
+        {vide.texte}
+      </EtatVide>
+    )
+    if (vue !== 'a_faire') {
+      return (
+        <>
+          {ajoutRapide}
+          <BlocTaches
+            key={vue}
+            source={vue}
+            aujourdhui={aujourdhui}
+            version={version}
+            vue={vue}
+            vide={etatVide}
+            onChangement={relire}
+          />
+        </>
+      )
+    }
+    return (
+      <>
+        {ajoutRapide}
+        {rienAFaire ? (
+          etatVide
+        ) : (
+          <>
+            <BlocTaches
+              source="en_retard"
+              id="rubrique-en_retard"
+              aujourdhui={aujourdhui}
+              version={version}
+              vue="a_faire"
+              vide={null}
+              onChangement={relire}
+              enTete={(total, lignes) => (
+                <>
+                  <TitreRubrique
+                    id="rubrique-en_retard-titre"
+                    titre="En retard"
+                    rouge
+                    nombre={total ?? lignes.length}
+                    suite="la plus ancienne en tête"
+                  />
+                  <span className="ml-auto">
+                    <Bouton
+                      variante="sobre"
+                      icone="horloge"
+                      disabled={reportEnCours}
+                      onClick={() => void toutReporter()}
+                    >
+                      {reportEnCours ? 'Report…' : 'Tout reporter à lundi'}
+                    </Bouton>
+                  </span>
+                </>
+              )}
+            />
+            <BlocTaches
+              source="aujourdhui"
+              id="rubrique-aujourdhui"
+              defiler={rubriqueDemandee === 'aujourdhui'}
+              aujourdhui={aujourdhui}
+              version={version}
+              vue="a_faire"
+              vide={null}
+              onChangement={relire}
+              enTete={(total, lignes) => (
+                <TitreRubrique
+                  id="rubrique-aujourdhui-titre"
+                  titre="Aujourd'hui"
+                  rouge={false}
+                  nombre={total ?? lignes.length}
+                />
+              )}
+            />
+          </>
+        )}
+      </>
+    )
+  }
 
   return (
-    <Page titre="Tâches">
-      <form
-        noValidate
-        onSubmit={(evenement) => void creerRapidement(evenement)}
-        className="flex flex-col gap-2 md:flex-row md:items-start"
-      >
-        <div className="min-w-0 flex-1">
-          <ChampSaisie
-            libelle="Ajout rapide, pour aujourd'hui"
-            placeholder="Rappeler…, envoyer…, commander…"
-            autoComplete="off"
-            enterKeyHint="done"
-            maxLength={LONGUEURS_MAX_TACHE.titre}
-            value={titreRapide}
-            onChange={(evenement) => setTitreRapide(evenement.target.value)}
-            erreur={erreurRapide}
+    <Page
+      titre="Tâches et agenda"
+      large
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Onglets
+            libelle="Afficher les tâches en"
+            options={MODES}
+            valeur={mode}
+            onChange={choisirMode}
           />
-        </div>
-        <div className="flex items-center justify-between gap-2 md:mt-6">
-          {/* Le texte du bouton s'aligne sur le champ, au téléphone. */}
-          <div className="-ml-4 md:ml-0">
-            <Bouton variante="discret" onClick={() => setFormulaire({ titre: titreRapide })}>
-              Plus de détails
+          {/* Ordinateur ; au téléphone et à la tablette, le « + » flottant crée la tâche. */}
+          <span className="max-lg:hidden">
+            <Bouton icone="ajouter" onClick={() => setFormulaire({ titre: '' })}>
+              Nouvelle tâche
             </Bouton>
-          </div>
-          {/* Entrée suffit ; le bouton n'apparaît qu'avec du texte, et c'est alors le bleu. */}
-          {(titreSaisi || envoiRapide) && (
-            <Bouton type="submit" disabled={envoiRapide}>
-              {envoiRapide ? 'Ajout…' : 'Ajouter'}
-            </Bouton>
-          )}
+          </span>
         </div>
-      </form>
-
-      <Onglets
-        libelle="Vues des tâches"
-        options={VUES.map((option) => ({
-          ...option,
-          compteur:
-            option.valeur === 'terminees'
-              ? undefined
-              : option.valeur === 'a_faire'
-                ? compteurAFaire(comptes)
-                : (comptes[option.valeur] ?? null),
-        }))}
-        valeur={vue}
-        onChange={choisirVue}
-      />
-
-      {liste.chargement ? (
-        <EtatChargement libelle="Lecture des tâches…" />
-      ) : liste.erreur !== null ? (
-        <Message genre="erreur">Les tâches n'ont pas pu être lues. {liste.erreur}</Message>
-      ) : liste.lignes.length === 0 ? (
-        <EtatVide icone="taches" titre={vide.titre}>
-          {vide.texte}
-        </EtatVide>
+      }
+    >
+      {mode === 'semaine' ? (
+        <VueSemaine
+          aujourdhui={aujourdhui}
+          lundi={lundi}
+          onChangerSemaine={choisirSemaine}
+          version={version}
+          onChangement={relire}
+        />
       ) : (
-        <div className={liste.rafraichissement ? 'opacity-60' : undefined}>
-          {vue === 'a_faire' ? (
-            <div className="flex flex-col gap-6">
-              {rubriques.map((rubrique) => (
-                <section
-                  key={rubrique.cle}
-                  aria-labelledby={`rubrique-${rubrique.cle}`}
-                  className="flex flex-col gap-2"
-                >
-                  <h2
-                    id={`rubrique-${rubrique.cle}`}
-                    className={`scroll-mt-4 text-base font-semibold ${rubrique.cle === 'en_retard' ? 'text-danger' : 'text-encre'}`}
-                  >
-                    {rubrique.titre}
-                    <span className="font-normal text-encre-douce tabular-nums">
-                      {' · '}
-                      {rubrique.nombre}
-                    </span>
-                  </h2>
-                  <Carte>
-                    <div className="-mx-4 -my-2">
-                      <ListeTaches
-                        taches={rubrique.taches}
-                        aujourdhui={aujourdhui}
-                        vue={vue}
-                        onChangement={relire}
-                      />
-                    </div>
-                  </Carte>
-                </section>
-              ))}
-            </div>
-          ) : (
-            <Carte>
-              <div className="-mx-4 -my-2">
-                <ListeTaches
-                  taches={liste.lignes}
-                  aujourdhui={aujourdhui}
-                  vue={vue}
-                  onChangement={relire}
-                />
-              </div>
-            </Carte>
-          )}
-          <SuiteListe
-            resteALire={liste.resteALire}
-            suiteEnCours={liste.suiteEnCours}
-            erreurSuite={liste.erreurSuite}
-            chargerSuite={liste.chargerSuite}
-          />
-        </div>
+        <OngletsPage
+          libelle="Vues des tâches"
+          options={options}
+          defaut="a_faire"
+          parametre={PARAMETRE_VUE}
+          id="taches-onglets"
+        >
+          {rendreOnglet}
+        </OngletsPage>
       )}
 
       {formulaire !== null && (

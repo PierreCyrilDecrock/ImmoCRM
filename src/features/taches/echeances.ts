@@ -28,8 +28,9 @@ export type RubriqueAFaire = 'en_retard' | 'aujourdhui'
 
 export const VUES: readonly { valeur: Vue; libelle: string; precision?: string }[] = [
   { valeur: 'a_faire', libelle: 'À faire' },
-  // Dit aux lecteurs d'écran et en info-bulle, plutôt qu'en note de bas de page.
-  { valeur: 'semaine', libelle: 'Semaine', precision: "jusqu'à dimanche" },
+  // Dit aux lecteurs d'écran et en info-bulle, plutôt qu'en note de bas de page. « Cette
+  // semaine » (étape H.6) : « Semaine » nomme désormais la grille de l'agenda.
+  { valeur: 'semaine', libelle: 'Cette semaine', precision: "jusqu'à dimanche" },
   { valeur: 'plus_tard', libelle: 'Plus tard' },
   { valeur: 'terminees', libelle: 'Terminées' },
 ]

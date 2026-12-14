@@ -11,11 +11,18 @@ import {
   type PageLignes,
   type Resultat,
 } from '../../lib/donnees'
-import { estDateValide, formaterDuree, formaterHeure, heureDeFin } from '../../lib/dates'
+import {
+  ajouterJours,
+  estDateValide,
+  formaterDuree,
+  formaterHeure,
+  heureDeFin,
+} from '../../lib/dates'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
 import { filtreLien, lireFichesLiees, type LienFiche } from '../liens/fiches-liees'
 import { colonnesProjet, lienProjetDe, type LienProjet } from '../liens/lien-projet'
+import { LECTURE_MAX } from '../../lib/liste-paginee'
 import { bornesVue, type Tranche, type Vue } from './echeances'
 import { estRecurrence, occurrenceSuivante, type Recurrence } from './recurrence'
 
@@ -285,10 +292,13 @@ export async function completerTaches(
   }
 }
 
-/** Une page d'une vue de la page Tâches, avec les fiches liées. */
+/**
+ * Une page d'une vue de la page Tâches, ou d'une tranche (les rubriques « En retard » et
+ * « Aujourd'hui » de l'onglet « À faire »), avec les fiches liées.
+ */
 export async function lirePageTaches(
   client: SupabaseClient,
-  options: { vue: Vue; aujourdhui: string; debut: number; compter: boolean },
+  options: { vue: Vue | Tranche; aujourdhui: string; debut: number; compter: boolean },
 ): Promise<Resultat<PageLignes<TacheAffichee>>> {
   const page = await listerPage(client, 'taches', {
     filtres: conditionsVue(options.vue, options.aujourdhui),
@@ -328,6 +338,50 @@ export async function compterVues(
     return compte !== undefined && compte.ok ? compte.donnees.total : null
   }
   return { en_retard: nombre(0), aujourdhui: nombre(1), semaine: nombre(2), plus_tard: nombre(3) }
+}
+
+/**
+ * Toutes les tâches en retard (jusqu'à 1 000), sans leurs fiches : pour « Tout reporter à
+ * lundi », qui doit les déplacer toutes, pas seulement celles affichées.
+ */
+export async function listerRetards(
+  client: SupabaseClient,
+  aujourdhui: string,
+): Promise<Resultat<Tache[]>> {
+  const page = await listerPage(client, 'taches', {
+    filtres: conditionsVue('en_retard', aujourdhui),
+    tri: TRI_A_FAIRE,
+    debut: 0,
+    taille: LECTURE_MAX,
+  })
+  if (!page.ok) return page
+  return { ok: true, donnees: page.donnees.lignes }
+}
+
+/** Le plus de tâches lues pour une semaine de l'agenda (bien au-delà d'une semaine chargée). */
+export const MAX_TACHES_SEMAINE = 300
+
+/**
+ * Les tâches d'une semaine, du lundi au dimanche, pour la vue « Semaine » (étape H.6) : celles
+ * à faire et celles faites (les annulées n'ont pas eu lieu), avec les fiches liées. Une
+ * lecture des tâches, plus celles des fiches.
+ */
+export async function listerTachesSemaine(
+  client: SupabaseClient,
+  lundi: string,
+): Promise<Resultat<TacheAffichee[]>> {
+  const page = await listerPage(client, 'taches', {
+    filtres: [
+      { colonne: 'etat', genre: 'parmi', valeur: ['a_faire', 'faite'] },
+      { colonne: 'echeance', genre: 'min', valeur: lundi },
+      { colonne: 'echeance', genre: 'max', valeur: ajouterJours(lundi, 6) },
+    ],
+    tri: TRI_A_FAIRE,
+    debut: 0,
+    taille: MAX_TACHES_SEMAINE,
+  })
+  if (!page.ok) return page
+  return completerTaches(client, page.donnees.lignes)
 }
 
 /**

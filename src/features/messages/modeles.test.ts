@@ -10,6 +10,7 @@ import {
   prospectionPermise,
   remplir,
   texteJournal,
+  usageAnnonce,
   usageConseille,
   validerModele,
   valeursModele,
@@ -293,6 +294,21 @@ describe('modèle adapté à une tâche', () => {
     ).toBe('proposition_bien')
     expect(usageConseille(base, { temperature: 'veille' })).toBe('nouvelles')
     expect(usageConseille(base, { temperature: 'chaud' })).toBeNull()
+  })
+
+  it('annonce le modèle sur la ligne, sauf compte rendu et prospection refusée', () => {
+    const accepte = { temperature: 'veille', opposition_demarchage: false, accord_appel: 'oui' }
+    const refuse = { ...accepte, opposition_demarchage: true }
+    const avis = {
+      ...base,
+      automatisation: 'estimation_realisee',
+      automatisation_cle: 'estimation_realisee:x:2026-12-10:avis_valeur',
+    }
+    expect(usageAnnonce(avis, accepte)).toBe('avis_valeur')
+    expect(usageAnnonce(base, accepte)).toBe('nouvelles')
+    expect(usageAnnonce(base, refuse)).toBeNull()
+    expect(usageAnnonce({ ...base, compte_rendu_mandat_id: 'm' }, accepte)).toBeNull()
+    expect(usageAnnonce(base, { ...accepte, temperature: 'chaud' })).toBeNull()
   })
 
   it('dit si le message fait la tâche', () => {

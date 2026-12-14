@@ -3,17 +3,15 @@ import Bouton from '../../components/Bouton'
 import EtatChargement from '../../components/EtatChargement'
 import EtatVide from '../../components/EtatVide'
 import Message from '../../components/Message'
-import { useNotifications } from '../../components/notifications-contexte'
-import { formaterJourCourt } from '../../lib/dates'
 import { listerPage } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
+import { TOUTES, useActionsTache } from '../taches/actions-tache'
 import { prochainLundi } from '../taches/echeances'
 import ListeTaches from '../taches/ListeTaches'
 import {
   completerTaches,
   conditionsVue,
-  reporterTache,
   TAILLE_PAGE_TACHES,
   type TacheAffichee,
 } from '../taches/taches'
@@ -28,12 +26,11 @@ type Lecture =
 /**
  * Étape 3 de la revue : les tâches en retard, à traiter ou reporter. Chacune se coche (boucle
  * de relance si elle est liée à un contact), se reporte ou s'ouvre, avec les gestes habituels
- * de la page Tâches. « Tout reporter à lundi » repousse d'un geste celles qui restent.
+ * de la page Tâches. « Tout reporter à lundi » repousse d'un geste celles qui restent, avec
+ * « Annuler » dans la confirmation (même geste que Tâches et agenda).
  */
 export default function EtapeRetards({ aujourdhui }: Props) {
-  const { notifier } = useNotifications()
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
-  const [report, setReport] = useState(false)
   const lundi = prochainLundi(aujourdhui)
 
   const relire = useCallback(() => {
@@ -60,30 +57,8 @@ export default function EtapeRetards({ aujourdhui }: Props) {
 
   useEffect(relire, [relire])
 
-  async function toutReporter(taches: readonly TacheAffichee[]) {
-    setReport(true)
-    const client = exigerSupabase()
-    let echecs = 0
-    for (const { tache } of taches) {
-      const resultat = await reporterTache(client, tache.id, lundi)
-      if (!resultat.ok) echecs += 1
-    }
-    setReport(false)
-    const reussies = taches.length - echecs
-    if (echecs > 0) {
-      notifier(
-        'erreur',
-        `${accorder(echecs, 'tâche n’a', 'tâches n’ont')} pas pu être reportée${echecs > 1 ? 's' : ''}.`,
-      )
-    }
-    if (reussies > 0) {
-      notifier(
-        'succes',
-        `${accorder(reussies, 'tâche reportée', 'tâches reportées')} au ${formaterJourCourt(lundi, aujourdhui)}.`,
-      )
-    }
-    relire()
-  }
+  const actions = useActionsTache(relire)
+  const report = actions.occupee === TOUTES
 
   if (lecture.phase === 'chargement') return <EtatChargement />
   if (lecture.phase === 'erreur') {
@@ -110,7 +85,13 @@ export default function EtapeRetards({ aujourdhui }: Props) {
           variante="secondaire"
           icone="horloge"
           disabled={report}
-          onClick={() => void toutReporter(lecture.taches)}
+          onClick={() =>
+            void actions.reporterToutes(
+              lecture.taches.map(({ tache }) => tache),
+              lundi,
+              aujourdhui,
+            )
+          }
         >
           {report ? 'Report…' : `Tout reporter à lundi`}
         </Bouton>
