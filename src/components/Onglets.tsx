@@ -15,6 +15,13 @@ type Props<V extends string> = {
     precision?: string
     /** Le compteur signale un retard : en rouge (onglets soulignés et segmentés). */
     retard?: boolean
+    /** Un second nombre, gris, après le premier (Alertes : « 2 » urgentes, « 7 » à surveiller). */
+    compteurSecond?: number | null
+    /**
+     * Ce qu'entendent les lecteurs d'écran à la place des nombres (« 2 urgentes, 7 à
+     * surveiller ») ; les nombres sont alors cachés à leur lecture.
+     */
+    annonce?: string
   }[]
   valeur: V
   onChange: (valeur: V) => void
@@ -109,7 +116,9 @@ export default function Onglets<V extends string>({
   const suites = useSuitesCachees(rangee)
   const masque = masqueFondu(suites)
   // Les largeurs changent quand un libellé ou un compteur change (compteurs lus après coup).
-  const largeurs = options.map((option) => `${option.libelle}${option.compteur ?? ''}`).join('|')
+  const largeurs = options
+    .map((option) => `${option.libelle}${option.compteur ?? ''}${option.compteurSecond ?? ''}`)
+    .join('|')
 
   // Sur un écran étroit, l'onglet choisi est ramené dans la partie visible de la rangée, à
   // l'écart des fondus. Seule la rangée défile, jamais la page (pas de `scrollIntoView`).
@@ -180,9 +189,22 @@ export default function Onglets<V extends string>({
                   {option.precision !== undefined && (
                     <span className="sr-only">, {option.precision}</span>
                   )}
-                  {compteur(option.compteur, actif, false, option.retard)}
-                  {option.retard === true && (option.compteur ?? 0) > 0 && (
-                    <span className="sr-only">, en retard</span>
+                  {option.annonce !== undefined ? (
+                    <>
+                      <span aria-hidden="true" className="inline-flex items-center gap-1">
+                        {compteur(option.compteur, actif, false, option.retard)}
+                        {compteur(option.compteurSecond, false, false)}
+                      </span>
+                      <span className="sr-only">, {option.annonce}</span>
+                    </>
+                  ) : (
+                    <>
+                      {compteur(option.compteur, actif, false, option.retard)}
+                      {compteur(option.compteurSecond, false, false)}
+                      {option.retard === true && (option.compteur ?? 0) > 0 && (
+                        <span className="sr-only">, en retard</span>
+                      )}
+                    </>
                   )}
                 </>
               )}

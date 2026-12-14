@@ -9,16 +9,16 @@ import { tacheEssai } from '../taches/tache-essai'
 import { ordreSansAction, SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
 import type { TacheAffichee } from '../taches/taches'
 import { projetAcquereurEssai } from '../acquereurs/projet-acquereur-essai'
-import { enTeteAlertes, ligneExport } from './alertes'
-import BlocJournee from './BlocJournee'
-import CompteursJournee from './CompteursJournee'
+import Onglets from '../../components/Onglets'
+import { ligneExport } from './alertes'
 import type { Alerte, Nouveaute, Relance } from './lecture-journee'
 import LigneAlerte from './LigneAlerte'
 import LigneNouveaute from './LigneNouveaute'
 import LigneRelance from './LigneRelance'
 import LigneRendezVous from './LigneRendezVous'
-import { compteursJournee } from './maintenant'
+import { optionsOnglets, type OngletJournee } from './onglets-journee'
 import { basculerRelance } from './ordre-journee'
+import PanneauJournee from './PanneauJournee'
 import TraitMaintenant from './TraitMaintenant'
 
 /** Des relances inventées : un vendeur en retard, une acquéreuse jamais contactée, un prospect sans accord. */
@@ -204,8 +204,8 @@ function projetUrgentExemple(aujourdhui: string): Alerte {
 }
 
 /**
- * Vitrine de l'écran Aujourd'hui (page « Composants de l'interface ») : les compteurs de
- * l'en-tête, une nouvelle demande, des relances en une ligne, à déplier ou glisser, l'agenda
+ * Vitrine de l'écran Aujourd'hui (page « Composants de l'interface ») : les onglets et leur
+ * chiffre (étape H.5), une nouvelle demande, des relances en une ligne, à déplier ou glisser, l'agenda
  * en frise (toucher une ligne montre Itinéraire et la fiche), le bloc Alertes et ses deux
  * niveaux (gestes écrits sur ordinateur, ronds au téléphone), les contacts sans prochaine
  * action et la ligne de l'export. Les gestes ne font qu'un message.
@@ -215,23 +215,28 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
   const survol = useSurvolPossible()
   const [depliee, setDepliee] = useState<string | null>(null)
   const [rendezVousDeplie, setRendezVousDeplie] = useState<string | null>(null)
-  const [alertesRepliees, setAlertesRepliees] = useState(false)
+  const [onglet, setOnglet] = useState<OngletJournee>('a_rappeler')
   const exemple = (texte: string) => () => notifier('succes', `${texte} (exemple).`)
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1.5">
-        <CompteursJournee
-          compteurs={compteursJournee({
-            demandes: 2,
-            rendezVous: 3,
-            rappels: 4,
+        <Onglets
+          libelle="Listes de la journée (exemple)"
+          forme="soulignee"
+          options={optionsOnglets({
+            rappels: 8,
             rappelsEnRetard: true,
-            taches: 1,
+            demandes: 2,
+            demandesEnRetard: false,
+            taches: 5,
             tachesEnRetard: false,
-            alertesUrgentes: 2,
+            urgentes: 2,
+            aSurveiller: 7,
+            aProposer: 0,
           })}
-          onAller={(bloc) => notifier('succes', `Descendre au bloc « ${bloc} » (exemple).`)}
+          valeur={onglet}
+          onChange={setOnglet}
         />
         <p className="text-sm text-encre-douce">Fin du dernier rendez-vous vers 17 h 30.</p>
       </div>
@@ -274,21 +279,16 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
           </Fragment>
         ))}
       </ul>
-      <BlocJournee
-        cle="exemple-alertes"
+      <PanneauJournee
         titre="Alertes"
-        icone="alerte"
-        compteur={9}
-        compteurAlerte
-        compteurDetaille={enTeteAlertes({ nombreUrgentes: 2, nombreASurveiller: 7 })}
-        replie={alertesRepliees}
-        onBasculer={() => setAlertesRepliees((avant) => !avant)}
+        sousTitre="2 urgentes · 7 à surveiller"
+        estVide={false}
         vide={{ titre: 'Aucune alerte.', texte: '' }}
       >
-        <h3 className="text-xs font-bold tracking-wide text-danger uppercase">Urgentes</h3>
-        <h4 className="mt-2 text-sm font-semibold text-danger">
-          Projets sans activité depuis 15 jours (1)
-        </h4>
+        <p className="text-xs font-bold tracking-wide text-danger uppercase">Urgent</p>
+        <h3 className="font-titre text-base font-bold text-encre">
+          Projets sans activité depuis 15 jours
+        </h3>
         <ul className="divide-y divide-bord">
           <LigneAlerte
             alerte={projetUrgentExemple(aujourdhui)}
@@ -300,7 +300,7 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
             onAutreDate={exemple('Autre date')}
           />
         </ul>
-      </BlocJournee>
+      </PanneauJournee>
       <p className="text-sm text-encre-douce">{ligneExport(3)} · Exporter</p>
       <section aria-label="Contacts sans prochaine action">
         <h3 className="text-sm font-semibold text-encre-douce">
@@ -323,10 +323,10 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
         </ul>
         <button
           type="button"
-          onClick={exemple('Voir les 4')}
+          onClick={exemple('Voir les 4 dans Contacts')}
           className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
         >
-          Voir les 4
+          Voir les 4 dans Contacts ›
         </button>
       </section>
     </div>

@@ -336,11 +336,15 @@ describe('retractationsProches', () => {
 })
 
 describe('pastilleAlertes', () => {
-  it('compte les alertes en retard, jusqu’à 9+', () => {
+  it('compte les alertes en retard, jusqu’à 9+, et mène à l’onglet Alertes', () => {
     expect(pastilleAlertes(0)).toBeNull()
     expect(pastilleAlertes(null)).toBeNull()
-    expect(pastilleAlertes(1)).toEqual({ texte: '1', annonce: '1 alerte urgente' })
-    expect(pastilleAlertes(12)).toEqual({ texte: '9+', annonce: '12 alertes urgentes' })
+    expect(pastilleAlertes(1)).toEqual({
+      texte: '1',
+      annonce: '1 alerte urgente',
+      vers: '/?onglet=alertes',
+    })
+    expect(pastilleAlertes(12)).toMatchObject({ texte: '9+', annonce: '12 alertes urgentes' })
   })
 })
 

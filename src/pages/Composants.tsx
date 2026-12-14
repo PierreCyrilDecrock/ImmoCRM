@@ -30,7 +30,7 @@ import Page from '../components/Page'
 import Onglets from '../components/Onglets'
 import Volet from '../components/Volet'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
-import BlocJournee from '../features/aujourdhui/BlocJournee'
+import PanneauJournee from '../features/aujourdhui/PanneauJournee'
 import ExemplesHistorique from '../features/activites/ExemplesHistorique'
 import ExemplesNavigation from '../features/design/ExemplesNavigation'
 import ExemplesNouvelleInterface from '../features/design/ExemplesNouvelleInterface'
@@ -468,16 +468,7 @@ export default function Composants() {
               videAutresTaches({ relances: 8, rendezVous: 3 }),
               videAutresTaches({ relances: 0, rendezVous: 0 }),
             ].map((vide) => (
-              <BlocJournee
-                key={vide.ton}
-                cle={`exemple-${vide.ton}`}
-                titre="Autres tâches"
-                icone="taches"
-                compteur={0}
-                replie={false}
-                onBasculer={() => notifier('succes', 'Le bloc se replie (exemple).')}
-                vide={vide}
-              />
+              <PanneauJournee key={vide.ton} titre="Tâches" estVide vide={vide} />
             ))}
           </div>
           <ExemplesJournee aujourdhui={aujourdhui} />
