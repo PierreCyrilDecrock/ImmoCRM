@@ -19,7 +19,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 
 | Étape | Intitulé | Écrans des maquettes | État | Date | Pull request | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| H.0 | Référence de la refonte | Tous (copiés dans `docs/maquettes/`) | terminée | 14/12/2026 | #PR | Maquettes copiées (53 écrans, 7 variantes Forêt, 2 composants) avec leur texte dans `docs/maquettes/README.md` ; `docs/nouvelle-interface.md` : règles, inventaire complété (44 lignes ajoutées), plan des 45 adresses, téléphone et tablette. Liens de l'agenda inchangés. |
+| H.0 | Référence de la refonte | Tous (copiés dans `docs/maquettes/`) | terminée | 14/12/2026 | [#95](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/95) | Maquettes copiées (53 écrans, 7 variantes Forêt, 2 composants) avec leur texte dans `docs/maquettes/README.md` ; `docs/nouvelle-interface.md` : règles, inventaire complété (44 lignes ajoutées), plan des 45 adresses, téléphone et tablette. Liens de l'agenda inchangés. |
 | H.1 | Système de design | a00-Principes, Nav | à faire | | | |
 | H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | à faire | | | |
 | H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | à faire | | | |
