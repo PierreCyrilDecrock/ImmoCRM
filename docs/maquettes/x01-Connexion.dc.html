@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion, mot de passe oublié, nouveau mot de passe</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:100%;min-height:760px;background:#12151D;display:flex;gap:40px;align-items:center;justify-content:center;padding:60px;flex-wrap:wrap">
+  <section class="modal" style="width:380px;padding:32px;gap:18px"><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:9px;background:#2A44D4;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Manrope;font-weight:800">I</div><b style="font-family:Manrope;font-size:18px">ImmoCRM</b></div><h2 style="font-size:22px">Connexion</h2><div class="field"><label>Courriel</label><div class="in">vous@exemple.fr</div></div><div class="field"><label>Mot de passe</label><div class="in">••••••••</div></div><button class="btn p lg">Se connecter</button><a href="#" class="small" style="text-align:center">Mot de passe oublié ?</a></section>
+  <section class="modal" style="width:380px;padding:32px;gap:18px"><h2 style="font-size:22px">Mot de passe oublié</h2><p class="small muted">Saisissez votre courriel : vous recevrez un lien pour choisir un nouveau mot de passe, valable sur n'importe quel appareil.</p><div class="field"><label>Courriel</label><div class="in">vous@exemple.fr</div></div><button class="btn p lg">Recevoir le lien</button><a href="#" class="small" style="text-align:center">‹ Revenir à la connexion</a></section>
+  <section class="modal" style="width:380px;padding:32px;gap:18px"><h2 style="font-size:22px">Nouveau mot de passe</h2><div class="field"><label>Nouveau mot de passe</label><div class="in">••••••••••</div><span class="small green">Assez long</span></div><div class="field"><label>Confirmer</label><div class="in">••••••••••</div></div><button class="btn p lg">Enregistrer et entrer</button></section>
+  <p style="width:100%;text-align:center;color:#AEB4C2" class="small">En cas de coupure : un bandeau « Connexion perdue » en haut de l'écran, et « Votre session a expiré » ramène ici.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

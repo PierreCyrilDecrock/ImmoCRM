@@ -8,7 +8,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
-| Fondations | H.0 à H.4 | 0 sur 5 | à faire |
+| Fondations | H.0 à H.4 | 1 sur 5 | en cours |
 | Quotidien | H.5 et H.6 | 0 sur 2 | à faire |
 | Rubriques | H.7 à H.17 | 0 sur 11 | à faire |
 | Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
@@ -19,7 +19,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 
 | Étape | Intitulé | Écrans des maquettes | État | Date | Pull request | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| H.0 | Référence de la refonte | Tous (copiés dans `docs/maquettes/`) | à faire | | | |
+| H.0 | Référence de la refonte | Tous (copiés dans `docs/maquettes/`) | terminée | 14/12/2026 | #PR | Maquettes copiées (53 écrans, 7 variantes Forêt, 2 composants) avec leur texte dans `docs/maquettes/README.md` ; `docs/nouvelle-interface.md` : règles, inventaire complété (44 lignes ajoutées), plan des 45 adresses, téléphone et tablette. Liens de l'agenda inchangés. |
 | H.1 | Système de design | a00-Principes, Nav | à faire | | | |
 | H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | à faire | | | |
 | H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | à faire | | | |
@@ -47,6 +47,12 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 Décisions prises dans le plan (modifiables) :
 
 - Navigation au téléphone : barre du bas Aujourd'hui, Tâches, Contacts, Biens, Menu ; « Menu » ouvre une feuille avec les cinq familles et Réglages.
-- Nouveautés des maquettes non construites pendant la refonte : importer des contacts, historique des tris, écarter un bien correspondant, annuler la dernière porte.
+- Nouveautés des maquettes non construites pendant la refonte : importer des contacts, historique des tris, écarter un bien correspondant (et refuser un acquéreur correspondant), tri des contacts par prochaine action, filtres des projets. Liste complète dans [nouvelle-interface.md](nouvelle-interface.md).
 - Phase H avant l'étape 4.7.
 - Thème Forêt facultatif (H.18).
+
+Écarts relevés à l'étape H.0 (14/12/2026) :
+
+- « Annuler la dernière porte » existe déjà dans le mode terrain (`src/pages/Terrain.tsx`) : elle est gardée (H.14) et retirée de la liste des nouveautés non construites.
+- Copie des maquettes : téléphones ramenés dans la tranche fictive 06 39 98 et prénom de l'utilisateur remplacé par « Alex », pour le dépôt public.
+- Tablette en hauteur : barre du bas et Menu, comme le téléphone.

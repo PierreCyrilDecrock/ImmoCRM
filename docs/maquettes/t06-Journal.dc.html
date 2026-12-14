@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Journal</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="journal" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Journal</h1><span class="muted">tous les échanges</span></div></header>
+    <div class="content" style="max-width:1040px">
+      <div class="toolbar"><button class="btn">Période : 30 derniers jours ▾</button><div class="seg"><button class="on">Tout</button><button>Appels 112</button><button>Rendez-vous 18</button><button>Visites 9</button><button>Messages 41</button><button>Portes 86</button><button>Notes</button></div></div>
+      <div class="eyebrow">Lundi 14 décembre</div>
+      <section class="card p0">
+        <div class="row"><b style="width:56px">10 h 20</b><div class="grow"><span class="t1">Appel · Camille Martin <span class="chip v">Joint</span></span><span class="t2">A reçu l'avis de valeur, veut en parler avec son mari…</span></div><span class="small muted">12 rue des Lilas</span></div>
+        <div class="row"><b style="width:56px">9 h 00</b><div class="grow"><span class="t1">Visite · Thomas Moreau <span class="chip b">Intéressé</span></span><span class="t2">Luminosité, cuisine refaite · pas de stationnement</span></div><span class="small muted">12 rue des Lilas</span></div></section>
+      <div class="eyebrow">Vendredi 11 décembre</div>
+      <section class="card p0">
+        <div class="row"><b style="width:56px">16 h 10</b><div class="grow"><span class="t1">Porte-à-porte · 22 portes</span><span class="t2">Campagne Thabor, décembre · rue de Paris</span></div></div>
+        <div class="row"><b style="width:56px">11 h 30</b><div class="grow"><span class="t1">Message · Jeanne Bernard</span><span class="t2">Compte rendu de la quinzaine envoyé</span></div><span class="small muted">5 place Hoche</span></div></section>
+      <div class="toolbar"><span class="small muted">4 sur 266</span><span class="sp"></span><button class="btn">Afficher les jours précédents</button></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

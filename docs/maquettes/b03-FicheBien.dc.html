@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche bien · Vue d’ensemble</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1000px">
+  <dc-import name="Nav" active="biens" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="crumb"><a href="#">Biens</a> › 12 rue des Lilas <span style="flex:1"></span><span>3 sur 20</span><button class="btn s g" aria-label="Précédent">‹</button><button class="btn s g" aria-label="Suivant">›</button></div>
+      <div class="titlerow">
+        <div style="width:88px;height:64px;border-radius:10px;background:#D8DEE9"></div>
+        <div style="display:flex;flex-direction:column;gap:4px"><h1>12 rue des Lilas, Rennes</h1><div style="display:flex;gap:8px;align-items:center"><span class="chip b">En mandat exclusif</span><span class="muted">T4 · 86 m² · <b style="color:#151821">289 000 €</b></span><a href="#" class="small">Copier l'adresse</a></div></div>
+        <div class="sp"></div><button class="btn">Itinéraire</button><button class="btn">Ouvrir le mandat</button><button class="btn d">Consigner un échange</button><button class="btn g" aria-label="Plus d'actions">•••</button>
+      </div>
+      <nav class="tabs"><button class="tab on">Vue d'ensemble</button><button class="tab">Activité</button><button class="tab">Acquéreurs <span class="n">5</span></button><button class="tab">Tâches <span class="n">4</span></button><button class="tab">Détails et photos</button></nav>
+    </header>
+    <div class="content">
+      <div class="g3">
+        <section class="card"><div class="ch"><h3>Propriétaires</h3></div>
+          <div style="display:flex;gap:12px;align-items:center"><div class="av vd">CM</div><div style="flex:1;display:flex;flex-direction:column"><b>Camille Martin</b><span class="small green">Accord d'appel ✓</span></div><button class="btn s p">Appeler</button></div>
+          <div style="display:flex;gap:12px;align-items:center"><div class="av vd">HM</div><div style="flex:1;display:flex;flex-direction:column"><b>Hugo Martin</b><span class="small muted">Pas demandé</span></div><button class="btn s" disabled style="opacity:.5">Appeler</button></div></section>
+        <section class="card"><div class="ch"><h3>Prochaine tâche</h3></div><b>Faire les photos</b><span class="small muted">Prévu mar. 15 déc. · checklist de mise en vente</span><div style="display:flex;gap:6px"><button class="btn s">Demain</button><button class="btn s">Dans 3 j</button><button class="btn s p">C'est fait</button></div></section>
+        <section class="card"><div class="ch"><h3>Mise en vente</h3><span class="sp"></span><span class="meta">3 sur 6</span></div><div class="bar"><i style="width:50%"></i></div>
+          <div class="small" style="display:flex;flex-direction:column;gap:6px"><span class="green">✓ Diagnostics</span><span class="green">✓ Panneau</span><span class="green">✓ Mandat au registre</span><span>○ Photos · dans 1 j</span><span>○ Annonce rédigée</span><span>○ Diffusion</span></div></section>
+      </div>
+      <div class="g2">
+        <section class="card"><div class="ch"><h3>Acquéreurs correspondants</h3><span class="sp"></span><a href="#" class="small">Voir les 5 ›</a></div>
+          <div style="display:flex;gap:12px;align-items:center"><div class="av aq">TM</div><div style="flex:1;display:flex;flex-direction:column"><b>Thomas Moreau</b><span class="small muted">Correspond à 92 % · déjà visité</span></div><span class="chip v">Visité</span></div>
+          <div style="display:flex;gap:12px;align-items:center"><div class="av aq">KL</div><div style="flex:1;display:flex;flex-direction:column"><b>Karim Lefèvre</b><span class="small muted">Correspond à 86 %</span></div><button class="btn s p">Proposer</button></div></section>
+        <section class="card"><div class="ch"><h3>Historique des prix</h3></div>
+          <dl class="dl"><dt>14 déc. 2026</dt><dd>289 000 € · mise en mandat</dd><dt>6 déc. 2026</dt><dd>Estimation 275 – 295 k€</dd></dl>
+          <div class="small muted">Dernier échange : appel avec Camille Martin, aujourd'hui.</div></section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Commissions et frais</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1080px">
+  <dc-import name="Nav" active="finances" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head"><div class="titlerow"><div style="display:flex;flex-direction:column;gap:2px"><h1>Commissions et frais</h1><span class="small muted">Une aide, pas une comptabilité : votre comptable fait foi.</span></div><div class="sp"></div><button class="btn">2026 ▾</button><button class="btn">Export tableur (.csv)</button><button class="btn p">Nouvelle dépense</button></div>
+      <nav class="tabs"><button class="tab on">Synthèse</button><button class="tab">Commissions <span class="n">10</span></button><button class="tab">Frais <span class="n">48</span></button><button class="tab">Trajets <span class="n">63</span></button></nav></header>
+    <div class="content">
+      <div class="g4"><div class="kpi"><span class="v">52 300 €</span><span class="l">Encaissé</span></div><div class="kpi"><span class="v">6 840 €</span><span class="l">Frais</span></div><div class="kpi"><span class="v green">45 460 €</span><span class="l">Encaissé moins frais</span></div><div class="kpi"><span class="v">4 120 km</span><span class="l">Kilomètres</span></div></div>
+      <div class="g2">
+        <section class="card"><h3>Commissions</h3><dl class="dl"><dt>Prévu</dt><dd>90 950 €</dd><dt>Encaissé</dt><dd>52 300 €</dd><dt>Reste à encaisser</dt><dd>38 650 €</dd><dt>Écart</dt><dd class="amber">−1 200 € sur la vente Perrin</dd></dl><span class="small muted">« Honoraires à préciser » : 1 vente sans montant prévu.</span></section>
+        <section class="card"><h3>Frais par catégorie</h3><div style="display:flex;flex-direction:column;gap:10px" class="small"><div class="ch"><span style="width:110px">Carburant</span><div class="bar" style="flex:1"><i style="width:44%"></i></div><b>3 010 €</b></div><div class="ch"><span style="width:110px">Publicité</span><div class="bar" style="flex:1"><i style="width:26%"></i></div><b>1 780 €</b></div><div class="ch"><span style="width:110px">Logiciels</span><div class="bar" style="flex:1"><i style="width:14%"></i></div><b>960 €</b></div><div class="ch"><span style="width:110px">Repas</span><div class="bar" style="flex:1"><i style="width:9%"></i></div><b>620 €</b></div><div class="ch"><span style="width:110px">Autre</span><div class="bar" style="flex:1"><i style="width:7%"></i></div><b>470 €</b></div></div></section>
+      </div>
+      <section class="card p0"><div class="ch" style="padding:14px 22px;border-bottom:1px solid #EEF0F3"><h3>Par mois</h3></div>
+        <table class="t"><thead><tr><th scope="col" style="width:25%">Mois</th><th scope="col" style="width:25%">Encaissé</th><th scope="col" style="width:25%">Frais</th><th scope="col" style="width:25%">Kilomètres</th></tr></thead>
+        <tbody><tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3">Décembre</th><td>0 €</td><td>412 €</td><td>286</td></tr><tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3">Novembre</th><td>17 950 €</td><td>690 €</td><td>402</td></tr><tr><th scope="row" style="text-align:left;padding:12px 16px">Octobre</th><td>9 900 €</td><td>540 €</td><td>371</td></tr></tbody></table></section>
+      <div class="note">Onglet Trajets : « Nouveau trajet » avec la date, le rendez-vous du jour d'un clic (il écrit le motif), la distance d'un aller, doublée sauf si « Aller et retour » est décoché.</div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

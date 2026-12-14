@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages · Agenda du téléphone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:860px">
+  <dc-import name="Nav" active="reglages" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Réglages</h1><div class="sp"></div></div></header>
+    <div class="content"><div class="split" style="grid-template-columns:220px minmax(0,1fr)">
+<nav style="display:flex;flex-direction:column;gap:2px" aria-label="Réglages"><a href="#" style="padding:9px 12px;color:#5B6170">Général</a><a href="#" style="padding:9px 12px;color:#5B6170">Automatisations</a><a href="#" style="padding:9px 12px;color:#5B6170">Modèles de messages</a><a href="#" style="padding:9px 12px;border-radius:8px;background:#fff;font-weight:600;color:#151821;border:1px solid #E3E5EA">Agenda du téléphone</a><a href="#" style="padding:9px 12px;color:#5B6170">Données et sauvegarde</a><a href="#" style="padding:9px 12px;color:#5B6170">Apparence</a></nav>
+<div style="display:flex;flex-direction:column;gap:20px;max-width:780px">
+  <section class="card"><div class="ch"><h3>Mon lien d'agenda</h3><span class="sp"></span><span class="chip v">Actif</span></div><p class="small muted">Sens unique : vos rendez-vous partent vers l'agenda du téléphone. Titre, heure, durée, adresse et lien vers la fiche, des 30 derniers jours et à venir. Ce lien est secret.</p>
+    <div class="ch"><div class="in" style="flex:1;color:#6B7180">https://…/agenda/••••••••••••.ics</div><button class="btn">Copier le lien</button><button class="btn p">S'abonner sur cet appareil</button></div>
+    <span class="small muted">Dernière lecture par un agenda : aujourd'hui, 8 h 12</span>
+    <div style="display:flex;gap:8px"><button class="btn">Régénérer le lien…</button><button class="btn danger">Couper le flux…</button></div></section>
+  <section class="card"><h3>Comment s'abonner</h3><div class="seg"><button class="on">iPhone</button><button>Android</button><button>Mac</button><button>Outlook</button><button>Google Agenda</button></div>
+    <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px" class="small"><li>Ouvrez ImmoCRM dans Safari sur l'iPhone, puis « S'abonner sur cet appareil ».</li><li>Sinon : Réglages de l'iPhone → Calendrier → Comptes → Ajouter un compte → Autre → Ajouter un calendrier avec abonnement.</li><li>Collez le lien, Suivant, Enregistrer. Nouvelles données : toutes les 15 minutes.</li></ol></section>
+</div>
+</div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

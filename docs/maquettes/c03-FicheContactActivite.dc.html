@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche contact · Activité</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1100px">
+  <dc-import name="Nav" active="contacts" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="crumb"><a href="#">Contacts</a> › Camille Martin <span style="flex:1"></span><span>12 sur 48</span><button class="btn s g" aria-label="Précédent (K)">‹</button><button class="btn s g" aria-label="Suivant (J)">›</button></div>
+      <div class="titlerow">
+        <div class="av vd lg">CM</div>
+        <div style="display:flex;flex-direction:column;gap:4px"><h1>Camille Martin</h1><div style="display:flex;gap:8px;align-items:center"><span class="chip vd">Vendeuse</span><span class="chip">Propriétaire</span><span class="chip r">Chaud</span><span class="small muted">Dernier échange il y a 8 jours</span></div></div>
+        <div class="sp"></div>
+        <button class="btn">SMS</button><button class="btn">Courriel</button><button class="btn p">Appeler</button><button class="btn d">Consigner un échange</button><button class="btn g" aria-label="Plus d'actions">•••</button>
+      </div>
+      <nav class="tabs"><button class="tab">Vue d'ensemble</button><button class="tab on">Activité</button><button class="tab">Projets <span class="n">2</span></button><button class="tab">Tâches <span class="n">3</span></button><button class="tab">Biens <span class="n">1</span></button></nav>
+    </header>
+    <div class="content" style="max-width:980px">
+      <section class="card" style="flex-direction:row;align-items:center;gap:14px" aria-label="Consigner un échange"><div class="av">AL</div><button class="in" style="flex:1;cursor:text;color:#6B7180;text-align:left">Consigner un échange avec Camille…</button><div class="pick"><button>Appel</button><button>Rendez-vous</button><button>Visite</button><button>Note</button></div></section>
+      <section class="card"><div class="ch"><h3>À venir</h3><span class="sp"></span><a href="#" class="small">Toutes les tâches ›</a></div>
+        <div style="display:flex;gap:12px;align-items:center"><span class="check"></span><span style="flex:1">Rendez-vous signature du mandat</span><span class="small muted">Jeu. 17 déc., 18 h</span></div>
+        <div style="display:flex;gap:12px;align-items:center"><span class="check"></span><span style="flex:1">Préparer le dossier de mise en vente</span><span class="small muted">Ven. 18 déc.</span></div></section>
+      <section style="display:flex;flex-direction:column;gap:14px">
+        <div class="toolbar"><h3 style="font-size:17px">Historique</h3><span class="small muted">Liés au 12 rue des Lilas, sauf mention</span><span class="sp"></span><div class="seg"><button class="on">Tout</button><button>Appels</button><button>Rendez-vous</button><button>Messages</button><button>Notes</button></div><button class="btn s">Écrire un message</button></div>
+        <div class="eyebrow">Lundi 14 décembre · aujourd'hui</div>
+        <div class="card" style="gap:8px"><div class="ch"><b>Appel</b><span class="chip v">Joint</span><span class="small muted">10 h 20 · 10 min</span><span class="sp"></span><a href="#" class="small">Corriger</a></div><p>Elle a reçu l'avis de valeur. Trouve la fourchette basse un peu juste, veut en parler avec son mari. Rendez-vous possible jeudi soir pour signer.</p></div>
+        <div class="eyebrow">Dimanche 6 décembre · il y a 8 jours</div>
+        <div class="card" style="gap:8px"><div class="ch"><b>Estimation</b><span class="small muted">14 h 00 · 1 h 30</span><span class="sp"></span><a href="#" class="small">Corriger</a></div><p>Fourchette 275 – 295 k€. Bon état général, cuisine refaite en 2022, DPE D. Projet : mutation à Lyon, vendre avant mars.</p></div>
+        <div class="eyebrow">Mercredi 2 décembre</div>
+        <div class="card" style="gap:8px"><div class="ch"><b>Appel</b><span class="chip">Messagerie</span><span class="small muted">17 h 45</span></div><p>Message laissé pour caler l'estimation.</p></div>
+        <div class="card" style="gap:8px"><div class="ch"><b>Message</b><span class="small muted">9 h 10 · modèle « Après boitage »</span></div><p>SMS envoyé : remerciements pour son appel suite au boitage.</p></div>
+        <button class="btn g" style="align-self:center">Afficher les échanges plus anciens</button>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

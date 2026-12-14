@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages · Automatisations</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:980px">
+  <dc-import name="Nav" active="reglages" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Réglages</h1><div class="sp"></div><button class="btn p">Enregistrer</button></div></header>
+    <div class="content"><div class="split" style="grid-template-columns:220px minmax(0,1fr)">
+<nav style="display:flex;flex-direction:column;gap:2px" aria-label="Réglages"><a href="#" style="padding:9px 12px;color:#5B6170">Général</a><a href="#" style="padding:9px 12px;border-radius:8px;background:#fff;font-weight:600;color:#151821;border:1px solid #E3E5EA">Automatisations</a><a href="#" style="padding:9px 12px;color:#5B6170">Modèles de messages</a><a href="#" style="padding:9px 12px;color:#5B6170">Agenda du téléphone</a><a href="#" style="padding:9px 12px;color:#5B6170">Données et sauvegarde</a><a href="#" style="padding:9px 12px;color:#5B6170">Apparence</a></nav>
+<div style="display:flex;flex-direction:column;gap:16px;max-width:820px">
+  <p class="sub">Les tâches qui suivent se créent seules et portent « ⚡ Auto ». Rien n'est jamais envoyé sans vous.</p>
+  <section class="card"><div class="ch"><h3>Suivi d'estimation</h3><span class="sp"></span><span class="chip v">Active</span><span style="width:40px;height:24px;border-radius:99px;background:#08703F;position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff"></i></span></div><div class="g2" style="gap:14px"><div class="field"><label>Envoyer l'avis de valeur</label><div class="in">J + 2</div></div><div class="field"><label>Rappeler le vendeur</label><div class="in">J + 7</div></div></div><span class="small muted">S'annule quand le mandat est signé.</span></section>
+  <section class="card"><div class="ch"><h3>Mise en vente</h3><span class="sp"></span><span class="chip v">Active</span></div><span class="small muted">Diagnostics, photos, annonce, panneau, diffusion · compte rendu au vendeur tous les 15 jours</span></section>
+  <section class="card"><div class="ch"><h3>Suivi de visite</h3><span class="sp"></span><span class="chip v">Active</span></div><span class="small muted">Rappel de l'acquéreur à J + 1 · s'arrête quand l'offre est acceptée</span></section>
+  <section class="card"><div class="ch"><h3>Échéancier de la vente</h3><span class="sp"></span><span class="chip v">Active</span></div><span class="small muted">Rétractation, dépôt et obtention du prêt, acte · alerte 7 jours avant</span></section>
+  <section class="card"><div class="ch"><h3>Veille client après l'acte</h3><span class="sp"></span><span class="chip v">Active</span></div><span class="small muted">Avis à J + 7, recommandation à J + 30, nouvelles à 6 mois et à la date anniversaire</span></section>
+  <section class="card"><div class="ch"><h3>Prochaine action selon la température</h3></div><div class="g4" style="gap:12px"><div class="field"><label>Chaud</label><div class="in">1 semaine</div></div><div class="field"><label>Tiède</label><div class="in">1 mois</div></div><div class="field"><label>Froid</label><div class="in">3 mois</div></div><div class="field"><label>Veille</label><div class="in">6 mois</div></div></div></section>
+</div>
+</div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

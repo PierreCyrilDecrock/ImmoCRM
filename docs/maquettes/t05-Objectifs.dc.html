@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Objectifs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:980px">
+  <dc-import name="Nav" active="objectifs" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Objectifs 2027</h1><div class="sp"></div><button class="btn">Année ▾</button><button class="btn p">Enregistrer</button></div><p class="sub">Saisissez les honoraires visés : le CRM remonte le pipeline jusqu'à l'effort de chaque semaine.</p></header>
+    <div class="content">
+      <div class="split" style="grid-template-columns:400px minmax(0,1fr)">
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <section class="card"><h3>Honoraires visés</h3><div class="in" style="font-size:26px;font-weight:800;min-height:60px">90 000 €</div><div class="field"><label>Honoraire moyen par vente</label><div class="in">7 500 €</div></div></section>
+          <section class="card"><h3>Taux de transformation</h3>
+            <div class="field"><label>Contacts → estimations</label><div class="ch"><div class="in" style="width:110px">20 %</div><span class="small muted">Réel : 22 % · <a href="#">Accepter</a></span></div></div>
+            <div class="field"><label>Estimations → mandats</label><div class="ch"><div class="in" style="width:110px">45 %</div><span class="small muted">Réel : 46 % · <a href="#">Accepter</a></span></div></div>
+            <div class="field"><label>Mandats → ventes</label><div class="ch"><div class="in" style="width:110px">65 %</div><span class="small muted">Sur 100 mandats, combien se vendent</span></div></div></section>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <section class="card"><h3>Ce qu'il vous faut</h3>
+            <div class="card p0" style="overflow:hidden"><table class="t"><thead><tr><th scope="col" style="width:40%">Étape</th><th scope="col" style="width:20%">Par an</th><th scope="col" style="width:20%">Par mois</th><th scope="col" style="width:20%">Par semaine</th></tr></thead>
+            <tbody><tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3">Ventes</th><td>12</td><td>1</td><td>0,3</td></tr><tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3">Mandats</th><td>19</td><td>1,6</td><td>0,4</td></tr><tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3">Estimations</th><td>41</td><td>3,4</td><td>0,9</td></tr><tr><th scope="row" style="text-align:left;padding:12px 16px">Nouveaux contacts</th><td>205</td><td>17</td><td>4,3</td></tr></tbody></table></div></section>
+          <section class="card"><h3>Effort chaque semaine</h3><div class="g2" style="gap:14px"><div class="kpi" style="background:#EEF1FD;border-color:#D5DCFA"><span class="v">40</span><span class="l">Appels de prospection</span></div><div class="kpi" style="background:#EEF1FD;border-color:#D5DCFA"><span class="v">60</span><span class="l">Portes frappées</span></div></div><span class="small muted">Laissé vide, un champ reprend le chiffre du calcul.</span></section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

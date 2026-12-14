@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Formation et échéances</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="formation" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Formation et échéances</h1><div class="sp"></div><button class="btn">2026 ▾</button></div><p class="sub">Vos obligations personnelles. Les chiffres légaux sont résumés de mémoire : à faire valider.</p></header>
+    <div class="content">
+      <div class="g2">
+        <section class="card"><div class="ch"><h3>Formation continue</h3><span class="sp"></span><a href="#" class="small">Modifier l'objectif</a></div>
+          <div class="ch"><b style="font-family:Manrope;font-size:34px">8 h</b><span class="muted">sur 14 h cette année</span><span class="sp"></span><span class="chip a">6 h manquantes</span></div><div class="bar"><i style="width:57%"></i></div>
+          <div style="display:flex;flex-direction:column;gap:0">
+            <div class="ch" style="padding:10px 0;border-bottom:1px solid #EEF0F3"><div style="flex:1;display:flex;flex-direction:column"><b>Loi Hoguet et déontologie</b><span class="small muted">12 mars · organisme FNAIM · attestation jointe</span></div><b>4 h</b></div>
+            <div class="ch" style="padding:10px 0"><div style="flex:1;display:flex;flex-direction:column"><b>Lutte contre le blanchiment</b><span class="small muted">3 juin · e-learning</span></div><b>4 h</b></div>
+          </div><button class="btn p" style="align-self:flex-start">Ajouter une formation</button></section>
+        <section class="card"><div class="ch"><h3>Échéances professionnelles</h3></div>
+          <div class="ch" style="padding:10px 12px;border-radius:10px;background:#FDF3E1"><div style="flex:1;display:flex;flex-direction:column"><b>Assurance RCP</b><span class="small amber">Fin le 31 janv. 2027 · alerte affichée (60 j)</span></div><button class="btn s">Renouvelée</button></div>
+          <div class="ch" style="padding:10px 12px"><div style="flex:1;display:flex;flex-direction:column"><b>Attestation d'habilitation</b><span class="small muted">Fin le 30 sept. 2027</span></div></div>
+          <div class="ch" style="padding:10px 12px"><div style="flex:1;display:flex;flex-direction:column"><b>Carte d'agent commercial (RSAC)</b><span class="small muted">Fin le 12 avr. 2028</span></div></div>
+          <div style="display:flex;gap:8px"><button class="btn">Ajouter une échéance</button></div>
+          <span class="small muted">Alerte 60 jours avant, rappel à 30 jours même reportée, rouge une fois dépassée.</span></section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

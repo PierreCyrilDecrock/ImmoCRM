@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Campagnes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:860px">
+  <dc-import name="Nav" active="campagnes" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head"><div class="titlerow"><h1>Campagnes</h1><div class="sp"></div><button class="btn p">Nouvelle campagne</button></div>
+      <nav class="tabs"><button class="tab on">En cours <span class="n">2</span></button><button class="tab">Terminées <span class="n">11</span></button></nav></header>
+    <div class="content">
+      <div class="card p0" style="overflow:hidden"><table class="t">
+        <thead><tr><th scope="col" style="width:28%">Campagne</th><th scope="col" style="width:14%">Type</th><th scope="col" style="width:14%">Effort</th><th scope="col" style="width:12%">Contacts</th><th scope="col" style="width:12%">Retour</th><th scope="col" style="width:20%">Estimations · mandats</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><b>Thabor, décembre</b><div class="small muted">Commencée le 7 déc.</div></th><td><span class="chip b">Porte-à-porte</span></td><td>86 portes</td><td>4</td><td>4,7 %</td><td>1 · 0</td></tr>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><b>Sainte-Anne, flyers</b><div class="small muted">Le 2 déc.</div></th><td><span class="chip">Boitage</span></td><td>400 exemplaires</td><td>3</td><td>0,8 %</td><td>1 · 1</td></tr>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px"><b>Thabor, octobre</b><div class="small muted">Terminée</div></th><td><span class="chip">Boitage</span></td><td>350 exemplaires</td><td>6</td><td>1,7 %</td><td>2 · 1</td></tr>
+        </tbody></table></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

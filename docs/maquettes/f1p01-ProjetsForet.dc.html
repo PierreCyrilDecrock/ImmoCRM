@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Thème Forêt · Projets</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/46a79e47537e8e6ea61fe9b528464f9e">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:980px">
+  <dc-import name="f00-NavForet" active="projets" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="titlerow"><h1>Projets</h1><div class="sp"></div><div class="seg"><button class="on">Colonnes</button><button>Liste</button></div><button class="btn p">Nouveau projet vendeur</button></div>
+      <nav class="tabs"><button class="tab on">Vendeurs <span class="n">14</span></button><button class="tab">Acquéreurs <span class="n">22</span></button><button class="tab">À recontacter <span class="n">5</span></button><button class="tab">Perdus</button></nav>
+    </header>
+    <div class="content" style="max-width:none">
+      <div class="toolbar"><button class="btn s">Température ▾</button><button class="btn s">Source ▾</button><button class="btn s">Sans action seulement</button><span class="sp"></span><span class="small muted">Glisser une carte d'une colonne à l'autre pour changer d'étape</span></div>
+      <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="ch" style="padding:0 4px"><b>Premier contact</b><span class="chip">3</span><span class="sp"></span><span class="small muted">source</span></div>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Hélène Vasseur</b><span class="sp"></span></div><span class="small muted">Boitage Thabor</span><span class="small">Rappel 14 janv.</span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Marc Roux</b><span class="sp"></span><span class="chip a">!</span></div><span class="small muted">Pige</span><span class="small">Aucune action</span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Yann Le Bris</b><span class="sp"></span></div><span class="small muted">Recommandation</span><span class="small">Rappel lun.</span></a>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="ch" style="padding:0 4px"><b>Découverte</b><span class="chip">4</span><span class="sp"></span><span class="small muted">projet, délai</span></div>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Anne Guérin</b><span class="sp"></span><span class="chip a">!</span></div><span class="small muted">Maison Cesson · 3 sem.</span><span class="small">Aucune action</span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Paul Ménard</b><span class="sp"></span></div><span class="small muted">T2 centre · 5 j</span><span class="small">RDV ven. 10 h</span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Iris Caro</b><span class="sp"></span></div><span class="small muted">T3 Sud-Gare · 9 j</span><span class="small">Rappel jeu.</span></a>
+<button class="btn g s">+ 1 autre</button></div>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="ch" style="padding:0 4px"><b>Estimation</b><span class="chip">3</span><span class="sp"></span><span class="small muted">avis remis</span></div>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Léa Fausse</b><span class="sp"></span><span class="chip r">Chaud</span></div><span class="small muted">Maison avenue du Test</span><span class="small"><span class="red">Relance en retard 2 j</span></span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Camille Martin</b><span class="sp"></span><span class="chip r">Chaud</span></div><span class="small muted">12 rue des Lilas · 12 j</span><span class="small">Signature jeu. 18 h</span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Noé Fabre</b><span class="sp"></span></div><span class="small muted">T4 Jeanne d'Arc</span><span class="small">Avis à envoyer</span></a>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="ch" style="padding:0 4px"><b>Suivi</b><span class="chip">2</span><span class="sp"></span><span class="small muted">objections</span></div>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Rose Hamon</b><span class="sp"></span></div><span class="small muted">T3 Colombier · 3 sem.</span><span class="small">Rappel 22 déc.</span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Louis Tanguy</b><span class="sp"></span></div><span class="small muted">Maison Bréquigny</span><span class="small">Rappel 6 janv.</span></a>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="ch" style="padding:0 4px"><b>Mandat signé</b><span class="chip">2</span><span class="sp"></span><span class="small muted">simple, exclusif</span></div>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Famille Le Gall</b><span class="sp"></span></div><span class="small muted">Exclusif · 412 000 €</span><span class="small">DPE à compléter</span></a>
+<a href="#" class="card" style="padding:12px 14px;gap:6px;color:#0F2E27"><div class="ch"><b style="font-size:13.5px">Jeanne Bernard</b><span class="sp"></span></div><span class="small muted">Simple · 215 000 €</span><span class="small"><span class="red">Mandat échu</span></span></a>
+</div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

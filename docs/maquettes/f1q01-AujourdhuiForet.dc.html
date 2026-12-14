@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Thème Forêt · Aujourd’hui</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/46a79e47537e8e6ea61fe9b528464f9e">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1180px">
+  <dc-import name="f00-NavForet" active="aujourdhui" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="titlerow">
+        <div style="display:flex;flex-direction:column;gap:2px"><span class="small muted">Lundi 14 décembre · semaine 51</span><h1>Bonjour Alex</h1></div>
+        <div class="sp"></div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:40px;height:40px;border-radius:50%;background:conic-gradient(#1B6E43 0 27%,#E2DACB 0)"></div><div style="display:flex;flex-direction:column;line-height:1.2"><b>3 sur 11 faits</b><span class="small muted">Fin du dernier rendez-vous vers 18 h 15</span></div></div>
+      </div>
+      <nav class="tabs" aria-label="Ma journée">
+        <button class="tab on">À rappeler <span class="n r">8</span></button>
+        <button class="tab">Nouvelles demandes <span class="n" style="background:#F1FBC9;color:#0F2E27">2</span></button>
+        <button class="tab">Tâches <span class="n">5</span></button>
+        <button class="tab">Alertes <span class="n r">2</span><span class="n">7</span></button>
+        <button class="tab">Biens à proposer <span class="n">3</span></button>
+      </nav>
+    </header>
+    <div class="content">
+      <div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <section class="card" style="background:#0F2E27;border-color:#0F2E27;color:#fff;flex-direction:row;align-items:center;gap:20px">
+            <div style="display:flex;flex-direction:column;gap:6px;flex:1">
+              <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#D4F25A">Maintenant · dans 25 min</span>
+              <a href="#" style="color:#fff;font-family:Bricolage Grotesque,sans-serif;font-size:20px;font-weight:800">Estimation chez Léa Fausse ›</a>
+              <span style="color:#C6D3C3">11 h 00 – 12 h 00 · 80 avenue du Test, Rennes</span>
+              <div style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:13px;color:#DCE6DA"><span class="check" style="border-color:#55635C;background:transparent"></span>À préparer : imprimer le mandat de vente</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px"><button class="btn p">Appeler</button><button class="btn" style="background:#1E4A3F;border-color:#3D6A5D;color:#fff">Itinéraire</button></div>
+          </section>
+          <section class="card p0" aria-label="À rappeler">
+            <div class="ch" style="padding:16px 22px;border-bottom:1px solid #ECE5D8"><h3>À rappeler</h3><span class="meta">8 relances · la plus urgente en premier</span><span class="sp"></span><div class="seg"><button class="on">Tous</button><button>Vendeurs</button><button>Acquéreurs</button></div></div>
+            <div class="row"><div class="av vd">LF</div><div class="grow"><span class="t1">Léa Fausse <span class="chip r" style="margin-left:6px">Retard 2 j</span></span><span class="t2">Retour sur l'avis de valeur · dernier échange il y a 8 jours, rendez-vous</span></div><button class="btn s g">Reporter</button><button class="btn s">Consigner</button><button class="btn s p">Appeler</button></div>
+            <div class="row hl"><div class="av aq">TM</div><div class="grow"><span class="t1">Thomas Moreau</span><span class="t2">Après la visite du T3 rue des Lilas · il y a 1 jour, visite</span></div><button class="btn s g">Demain</button><button class="btn s g">Dans 3 j</button><button class="btn s g">Lundi</button><button class="btn s">Fait</button><button class="btn s p">Appeler</button></div>
+            <div class="row"><div class="av vd">JB</div><div class="grow"><span class="t1">Jeanne Bernard</span><span class="t2">Compte rendu de la quinzaine · il y a 15 jours, message</span></div><button class="btn s">Consigner</button><button class="btn s p">Appeler</button></div>
+            <div class="row"><div class="av aq">SN</div><div class="grow"><span class="t1">Sami Nouri</span><span class="t2">Accord de prêt attendu · il y a 6 jours, appel</span></div><button class="btn s">Consigner</button><button class="btn s p">Appeler</button></div>
+            <div class="row"><div class="av">MR</div><div class="grow"><span class="t1">Marc Roux</span><span class="t2">Veille : vente dans sa rue · jamais contacté</span></div><button class="btn s">Consigner</button><button class="btn s" disabled style="opacity:.5">Pas d'accord d'appel</button></div>
+            <div class="row" style="justify-content:center"><button class="btn g">Afficher les 3 autres</button></div>
+          </section>
+          <p class="small muted" style="text-align:center">Dernier export de vos données : il y a 3 jours · <a href="#">Exporter</a></p>
+        </div>
+        <aside style="display:flex;flex-direction:column;gap:20px">
+          <section class="card"><div class="ch"><h3>Mes 3 actions du jour</h3></div>
+            <div style="display:flex;gap:10px;align-items:center"><span class="check on"></span><span style="text-decoration:line-through;color:#55635C">Rappeler le notaire de la vente Nouri</span></div>
+            <div style="display:flex;gap:10px;align-items:center"><span class="check"></span><span>Signer le mandat Fausse</span></div>
+            <div style="display:flex;gap:10px;align-items:center"><span class="check"></span><span class="muted">Ex. : boiter la rue des Lilas</span></div>
+          </section>
+          <section class="card"><div class="ch"><h3>Agenda du jour</h3><span class="sp"></span><a href="#" class="small">Semaine ›</a></div>
+            <div style="display:flex;flex-direction:column;gap:0">
+              <div style="display:flex;gap:12px;padding:8px 0;opacity:.5"><b style="width:46px">9 h 00</b><div style="display:flex;flex-direction:column"><span>Visite T3 rue des Lilas</span><span class="small muted">45 min · Thomas Moreau</span></div></div>
+              <div style="height:2px;background:#BF3317;border-radius:2px;margin:4px 0;position:relative"><span style="position:absolute;left:0;top:-4px;width:10px;height:10px;border-radius:50%;background:#BF3317"></span></div>
+              <div style="display:flex;gap:12px;padding:8px 0"><b style="width:46px">11 h 00</b><div style="display:flex;flex-direction:column"><span style="font-weight:600">Estimation · Léa Fausse</span><span class="small muted">1 h · avenue du Test</span></div></div>
+              <div style="display:flex;gap:12px;padding:8px 0"><b style="width:46px">14 h 30</b><div style="display:flex;flex-direction:column"><span style="font-weight:600">Prospection · porte-à-porte</span><span class="small muted">2 h · quartier Thabor</span></div></div>
+              <div style="display:flex;gap:12px;padding:8px 0"><b style="width:46px">17 h 30</b><div style="display:flex;flex-direction:column"><span style="font-weight:600">Compromis Bernard → Lemoine</span><span class="small muted">45 min · étude Me Garnier</span></div></div>
+            </div>
+          </section>
+          <div class="note">Pourquoi ce découpage : le haut de page répond à « qu'est-ce qui m'attend tout de suite », les onglets rangent les cinq listes qui s'empilaient. Le chiffre de chaque onglet remplace les compteurs de l'en-tête.</div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

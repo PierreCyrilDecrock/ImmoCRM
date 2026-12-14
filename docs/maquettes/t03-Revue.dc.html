@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Revue du vendredi · étape Pipelines</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1000px">
+  <dc-import name="Nav" active="revue" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><div style="display:flex;flex-direction:column;gap:2px"><span class="small muted">Semaine 51 · 20 minutes</span><h1>Revue du vendredi</h1></div><div class="sp"></div><button class="btn g">Revues passées</button><button class="btn">‹ Chiffres</button><button class="btn p">Retards ›</button></div>
+      <div class="steps"><div class="st ok"><b>✓</b>Chiffres · 3 min</div><div class="ln"></div><div class="st on"><b>2</b>Pipelines · 8 min</div><div class="ln"></div><div class="st"><b>3</b>Retards · 4 min</div><div class="ln"></div><div class="st"><b>4</b>Hygiène · 2 min</div><div class="ln"></div><div class="st"><b>5</b>Prospection · 3 min</div></div></header>
+    <div class="content" style="max-width:1040px">
+      <div class="card" style="flex-direction:row;align-items:center;gap:16px"><b>11 dossiers sur 19 passés en revue</b><div class="bar" style="flex:1"><i style="width:58%"></i></div><div class="seg"><button class="on">Vendeurs</button><button>Acquéreurs</button><button>Ventes</button></div></div>
+      <section class="card p0"><div class="ch" style="padding:14px 22px;border-bottom:1px solid #EEF0F3"><h3>Demandent un geste</h3><span class="meta">d'abord</span></div>
+        <div class="row"><div class="av vd">AG</div><div class="grow"><span class="t1">Anne Guérin · Découverte</span><span class="t2"><span class="chip a" style="height:20px">Rien de prévu</span> dernier échange il y a 3 semaines</span></div><button class="btn s g">Rien à faire</button><button class="btn s">Ouvrir la fiche</button><button class="btn s p">Prévoir une action</button></div>
+        <div class="row"><div class="av vd">LF</div><div class="grow"><span class="t1">Léa Fausse · Estimation</span><span class="t2"><span class="chip r" style="height:20px">Action en retard</span> relance du 12 déc.</span></div><button class="btn s g">Rien à faire</button><button class="btn s">Ouvrir la fiche</button><button class="btn s p">Prévoir une action</button></div>
+        <div class="row"><div class="av vd">RH</div><div class="grow"><span class="t1">Rose Hamon · Suivi</span><span class="t2"><span class="chip a" style="height:20px">Sans échange depuis 15 j</span></span></div><button class="btn s g">Rien à faire</button><button class="btn s">Ouvrir la fiche</button><button class="btn s p">Prévoir une action</button></div></section>
+      <section class="card p0"><div class="ch" style="padding:14px 22px;border-bottom:1px solid #EEF0F3"><h3>Déjà revus</h3></div>
+        <div class="row"><span class="check on"></span><div class="grow"><span class="t1">Camille Martin · Estimation</span><span class="t2">Signature jeu. 17 déc.</span></div></div>
+        <div class="row" style="justify-content:center"><button class="btn g">Afficher les 10 autres</button></div></section>
+      <div class="note">Étape 5 · Prospection : plan de la semaine suivante, « Ajouter un créneau » (pige, porte-à-porte, boitage, appels, réseaux ; jour, heure, durée), « Bloquer » crée les rendez-vous, puis la note de la semaine et « Terminer la revue ».</div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

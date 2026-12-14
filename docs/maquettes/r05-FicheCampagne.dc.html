@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche campagne · bilan</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="campagnes" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head"><div class="crumb"><a href="#">Campagnes</a> › Thabor, décembre</div><div class="titlerow"><div style="display:flex;flex-direction:column;gap:4px"><span class="small muted">Porte-à-porte · zone Thabor · depuis le 7 déc.</span><h1>Thabor, décembre</h1></div><div class="sp"></div><button class="btn">Modifier</button><button class="btn p lg">Mode terrain</button></div>
+      <nav class="tabs"><button class="tab on">Bilan</button><button class="tab">Rues <span class="n">3</span></button><button class="tab">Contacts <span class="n">4</span></button><button class="tab">Notes</button></nav></header>
+    <div class="content">
+      <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px"><div class="kpi"><span class="v">86</span><span class="l">Portes frappées</span></div><div class="kpi"><span class="v">4</span><span class="l">Contacts créés</span></div><div class="kpi"><span class="v">4,7 %</span><span class="l">Taux de retour</span></div><div class="kpi"><span class="v">1</span><span class="l">Estimation</span></div><div class="kpi"><span class="v">0</span><span class="l">Mandat</span></div></div>
+      <div class="g2">
+        <section class="card"><h3>Résultat des portes</h3><div style="display:flex;flex-direction:column;gap:10px" class="small"><div class="ch"><span style="width:120px">Absent</span><div class="bar" style="flex:1"><i style="width:62%;background:#9AA0AC"></i></div><b>53</b></div><div class="ch"><span style="width:120px">Pas intéressé</span><div class="bar" style="flex:1"><i style="width:24%;background:#6C8BD8"></i></div><b>21</b></div><div class="ch"><span style="width:120px">À revoir</span><div class="bar" style="flex:1"><i style="width:9%;background:#E0882E"></i></div><b>8</b></div><div class="ch"><span style="width:120px">Contact créé</span><div class="bar" style="flex:1"><i style="width:5%"></i></div><b>4</b></div></div></section>
+        <section class="card"><div class="ch"><h3>Contacts de la campagne</h3><span class="sp"></span><button class="btn s">Rattacher un contact</button></div>
+          <div class="ch"><div class="av">HV</div><b style="flex:1">Hélène Vasseur</b><span class="small muted">14 rue de Paris</span></div><div class="ch"><div class="av">GT</div><b style="flex:1">Gilles Tessier</b><span class="small muted">3 rue des Lilas · estimation</span></div><div class="ch"><div class="av">MD</div><b style="flex:1">Marie Daniel</b><span class="small muted">22 rue de Paris</span></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

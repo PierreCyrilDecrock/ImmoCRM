@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche bien · Acquéreurs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:980px">
+  <dc-import name="Nav" active="biens" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="crumb"><a href="#">Biens</a> › 12 rue des Lilas <span style="flex:1"></span><span>3 sur 20</span><button class="btn s g" aria-label="Précédent">‹</button><button class="btn s g" aria-label="Suivant">›</button></div>
+      <div class="titlerow">
+        <div style="width:88px;height:64px;border-radius:10px;background:#D8DEE9"></div>
+        <div style="display:flex;flex-direction:column;gap:4px"><h1>12 rue des Lilas, Rennes</h1><div style="display:flex;gap:8px;align-items:center"><span class="chip b">En mandat exclusif</span><span class="muted">T4 · 86 m² · <b style="color:#151821">289 000 €</b></span><a href="#" class="small">Copier l'adresse</a></div></div>
+        <div class="sp"></div><button class="btn">Itinéraire</button><button class="btn">Ouvrir le mandat</button><button class="btn d">Consigner un échange</button><button class="btn g" aria-label="Plus d'actions">•••</button>
+      </div>
+      <nav class="tabs"><button class="tab">Vue d'ensemble</button><button class="tab">Activité</button><button class="tab on">Acquéreurs <span class="n">5</span></button><button class="tab">Tâches <span class="n">4</span></button><button class="tab">Détails et photos</button></nav>
+    </header>
+    <div class="content">
+      <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><h3>Acquéreurs correspondants</h3><span class="meta">Marge au-dessus du budget : 5 % (Réglages)</span></div>
+        <div class="row"><div class="av aq">KL</div><div class="grow"><span class="t1">Karim Lefèvre · 86 %</span><span class="t2">Budget 300 k€ ✓ · secteur Centre ✓ · 80 m² min. ✓ · 3 chambres ✗</span></div><button class="btn s">Refuser</button><button class="btn s p">Proposer</button></div>
+        <div class="row"><div class="av aq">EB</div><div class="grow"><span class="t1">Élise Brun · 78 %</span><span class="t2">Budget 280 k€ ~ (+3 %) · secteur ✓ · surface ✓</span></div><button class="btn s">Refuser</button><button class="btn s p">Proposer</button></div></section>
+      <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><h3>Déjà proposé</h3></div>
+        <div class="row"><div class="av aq">TM</div><div class="grow"><span class="t1">Thomas Moreau</span><span class="t2">Proposé le 2 déc. · visité le 14 déc. · intéressé, deuxième visite</span></div><span class="chip v">Visité</span><button class="btn s">Ouvrir le projet</button></div>
+        <div class="row"><div class="av aq">LP</div><div class="grow"><span class="t1">Lucie Petit</span><span class="t2">Proposé le 3 déc. · a décliné : pas de stationnement</span></div><span class="chip">Refusé</span></div></section>
+      <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><h3>Demandes reçues pour ce bien</h3></div>
+        <div class="row"><div class="av">SB</div><div class="grow"><span class="t1">Sophie Blanc</span><span class="t2">SeLoger · reçue il y a 2 h · pas encore qualifiée</span></div><button class="btn s p">Qualifier</button></div></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

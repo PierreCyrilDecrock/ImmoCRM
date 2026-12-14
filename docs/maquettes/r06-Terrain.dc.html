@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mode terrain</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:860px">
+  <dc-import name="Nav" active="campagnes" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="crumb"><a href="#">Thabor, décembre</a> › Terrain</div><div class="titlerow"><h1>rue de Paris · côté pair</h1><div class="sp"></div><button class="btn">Changer de rue</button><button class="btn">Terminer</button></div></header>
+    <div class="content" style="max-width:900px;align-self:center">
+      <div class="card" style="align-items:center;gap:22px;padding:36px">
+        <span class="eyebrow">Porte suivante</span>
+        <div style="display:flex;align-items:center;gap:18px"><button class="btn lg" aria-label="Numéro précédent">−</button><div style="font-family:Manrope,sans-serif;font-size:64px;font-weight:800;min-width:140px;text-align:center">24</div><button class="btn lg" aria-label="Numéro suivant">+</button></div>
+        <div class="seg"><button>Impair</button><button class="on">Pair</button></div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%">
+          <button class="btn" style="min-height:84px;font-size:16px">Absent</button><button class="btn" style="min-height:84px;font-size:16px">Pas intéressé</button><button class="btn" style="min-height:84px;font-size:16px">À revoir</button><button class="btn p" style="min-height:84px;font-size:16px">Contact créé</button>
+        </div>
+      </div>
+      <section class="card p0"><div class="ch" style="padding:14px 22px;border-bottom:1px solid #EEF0F3"><h3>Dernières portes</h3><span class="sp"></span><button class="btn s g">Annuler la dernière porte</button></div>
+        <div class="row"><b style="width:40px">22</b><span class="grow">Absent</span><span class="small muted">il y a 1 min</span></div>
+        <div class="row"><b style="width:40px">20</b><span class="grow">À revoir · revenir samedi</span><span class="small muted">il y a 3 min</span></div>
+        <div class="row"><b style="width:40px">18</b><span class="grow">Contact créé · Marie Daniel</span><span class="small muted">il y a 6 min</span></div></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

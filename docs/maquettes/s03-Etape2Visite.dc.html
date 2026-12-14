@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Étape 2 · variante Visite</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px;position:relative">
+  <dc-import name="Nav" active="contacts" hint-size="256px,100%"></dc-import>
+  <main class="main"><header class="head nb"><div class="crumb"><a href="#">Contacts</a> › Camille Martin</div><div class="titlerow"><h1>Camille Martin</h1></div></header><div class="content"><div class="card" style="height:520px"></div></div></main>
+  <div class="overlay"></div>
+  <div style="position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:56px">
+    <section class="modal" style="width:760px" aria-label="Consigner un échange">
+      <div style="display:flex;flex-direction:column;gap:16px;padding:22px 28px 18px;border-bottom:1px solid #E3E5EA">
+        <div class="ch"><h2 style="font-size:20px;font-weight:800">Consigner un échange</h2><span class="sp"></span><span class="small muted">Brouillon gardé sur cet appareil</span><button class="btn s g" aria-label="Fermer">✕</button></div>
+        <div class="steps"><div class="st ok"><b>✓</b>Qui et quoi</div><div class="ln"></div><div class="st on"><b>2</b>Ce qui s'est dit</div><div class="ln"></div><div class="st"><b>3</b>Et ensuite</div></div>
+      </div>
+      <div style="padding:22px 28px;display:flex;flex-direction:column;gap:18px">
+        <div class="note" style="border-style:solid;background:#F3F4F6">Visite avec <b>Thomas Moreau</b> · T4 12 rue des Lilas · aujourd'hui 9 h 00 · <a href="#">Modifier</a></div>
+        <div class="field"><span class="lab">Intérêt de l'acquéreur</span>
+          <div class="pick"><button>Aucun</button><button>Faible</button><button class="on">Intéressé</button><button>Très intéressé</button><button>Veut faire une offre</button></div></div>
+        <div class="g2" style="gap:14px">
+          <div class="field"><label>Points positifs</label><textarea class="in" style="min-height:96px">Luminosité, cuisine refaite, proche école</textarea></div>
+          <div class="field"><label>Points négatifs</label><textarea class="in" style="min-height:96px">Pas de stationnement, 3e sans ascenseur</textarea></div>
+        </div>
+        <div class="field"><span class="lab">Suite envisagée</span>
+          <div class="pick"><button class="on">Deuxième visite</button><button>Réfléchit</button><button>Offre</button><button>Ne donne pas suite</button></div></div>
+        <div class="field"><label>Note libre (facultatif)</label><div class="in muted">Impressions, objections…</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:16px 28px;border-top:1px solid #E3E5EA;background:#FAFAFB;border-radius:0 0 18px 18px"><button class="btn g">‹ Retour</button><span style="flex:1"></span><button class="btn p lg">Continuer</button></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
