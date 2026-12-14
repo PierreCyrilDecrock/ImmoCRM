@@ -1,8 +1,13 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { COULEURS_ORIGINE } from './couleurs'
 import {
   APPARENCE_PAR_DEFAUT,
+  arrondi,
   avecTheme,
+  FAMILLE_TITRES_ORIGINE,
+  familleTitres,
+  LARGEUR_ORDINATEUR,
   feuilleDuTheme,
   ID_STANDARD,
   lireApparenceCompte,
@@ -11,12 +16,14 @@ import {
   nouveauTheme,
   resumeTheme,
   sansTheme,
+  TAILLES_TEXTE_ORDINATEUR,
   THEME_STANDARD,
   themeChoisi,
   tousLesThemes,
   validerNomTheme,
   variablesApercu,
   variablesFormes,
+  variablesFormesOrdinateur,
   versColonne,
   type Theme,
 } from './themes'
@@ -142,13 +149,49 @@ describe('variables CSS', () => {
     expect(variables['--text-base']).toBe('1.125rem')
     expect(variables['--text-titre']).toBe('1.9688rem')
     expect(variables['--font-sans']).toContain('Atkinson Hyperlegible Next Variable')
-    expect(variables['--radius-lg']).toBe('0.75rem')
+    expect(variables['--radius-lg']).toBe('0.625rem')
+  })
+
+  it('garde Manrope pour les titres avec Inter, la police choisie sinon', () => {
+    expect(familleTitres('inter')).toBe(FAMILLE_TITRES_ORIGINE)
+    expect(familleTitres('inter')).toContain('Manrope Variable')
+    expect(variablesFormes(ARDOISE)['--font-titre']).toContain(
+      'Atkinson Hyperlegible Next Variable',
+    )
+    expect(variablesFormes(THEME_STANDARD)['--font-titre']).toBe(FAMILLE_TITRES_ORIGINE)
+  })
+
+  it('met le texte à 14 px sur ordinateur, à l’échelle du thème', () => {
+    expect(variablesFormesOrdinateur(THEME_STANDARD)).toEqual({
+      '--text-base': '0.875rem',
+      '--text-sm': '0.8125rem',
+    })
+    expect(variablesFormesOrdinateur(ARDOISE)['--text-base']).toBe('0.9844rem')
+    expect(variablesApercu(ARDOISE, false, true)['--text-base']).toBe('0.9844rem')
+    expect(variablesApercu(ARDOISE, false)['--text-base']).toBe('1.125rem')
+  })
+
+  it('reprend les tailles de l’ordinateur de src/index.css', () => {
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
+    const debut = css.indexOf(`@media (min-width: ${LARGEUR_ORDINATEUR}px) {`)
+    expect(debut).toBeGreaterThan(-1)
+    const bloc = css.slice(debut, css.indexOf('}', debut))
+    for (const [nom, rem] of Object.entries(TAILLES_TEXTE_ORDINATEUR)) {
+      expect(bloc).toContain(`--text-${nom}: ${rem}rem;`)
+    }
+  })
+
+  it('reprend les arrondis « Doux » de src/index.css', () => {
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
+    for (const [nom, rem] of Object.entries(arrondi('doux').rayons)) {
+      expect(css).toContain(`--radius-${nom}: ${rem}rem;`)
+    }
   })
 
   it('pose toutes les couleurs d’un mode dans l’aperçu', () => {
     const variables = variablesApercu(ARDOISE, false)
     expect(variables['--accent']).toBe('#0b6e69')
-    expect(variables['--danger']).toBe('#b42a18')
+    expect(variables['--danger']).toBe('#b42318')
     expect(variables['--fond']).toBe(COULEURS_ORIGINE.clair.fond)
   })
 
@@ -160,6 +203,7 @@ describe('variables CSS', () => {
     const feuille = feuilleDuTheme(ARDOISE)
     expect(feuille).toContain('--font-sans:')
     expect(feuille).toContain('--accent:#0b6e69;')
+    expect(feuille).toContain('@media (min-width: 1024px){:root{--text-base:0.9844rem;')
     // Le sombre est celui d'origine : pas de règle pour lui.
     expect(feuille).not.toContain('prefers-color-scheme')
   })

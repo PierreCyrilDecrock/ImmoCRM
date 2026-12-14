@@ -84,7 +84,9 @@ export default function Page({
   const aActions = actions !== undefined && actions !== false && actions !== null
 
   return (
-    <div className={`mx-auto flex w-full ${largeur} flex-col gap-5 px-4 pt-4 pb-8 md:px-8 md:pt-8`}>
+    <div
+      className={`mx-auto flex w-full ${largeur} flex-col gap-5 px-4 pt-4 pb-8 md:px-8 md:pt-8 lg:px-10 lg:pt-10 lg:pb-10`}
+    >
       <header>
         {(retour !== undefined || finRetour !== undefined) && (
           <div className="flex min-h-11 items-center gap-2">

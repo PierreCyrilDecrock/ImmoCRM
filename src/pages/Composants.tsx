@@ -32,6 +32,7 @@ import Volet from '../components/Volet'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
 import BlocJournee from '../features/aujourdhui/BlocJournee'
 import ExemplesHistorique from '../features/activites/ExemplesHistorique'
+import ExemplesNouvelleInterface from '../features/design/ExemplesNouvelleInterface'
 import { jaugeTemperature, TEMPERATURES_FICHE } from '../features/contacts/fiche-contact'
 import JaugeTemperature from '../features/contacts/JaugeTemperature'
 import PuceTemperature from '../features/contacts/PuceTemperature'
@@ -81,6 +82,10 @@ export default function Composants() {
 
   return (
     <Page titre="Composants de l'interface" retour={{ vers: '/plus', libelle: 'Plus' }}>
+      <Carte titre="Nouvelle interface (étape H.1)">
+        <ExemplesNouvelleInterface />
+      </Carte>
+
       <Carte titre="Boutons">
         <div className="flex flex-wrap gap-3">
           <Bouton>Principal</Bouton>

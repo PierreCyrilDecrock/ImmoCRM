@@ -2,8 +2,8 @@ import Icone from '../../components/Icone'
 import type { TeinteRole } from './ligne-contact'
 
 const COULEURS: Record<TeinteRole, string> = {
-  vendeur: 'bg-accent-doux text-accent-fort',
-  acquereur: 'bg-succes-doux text-succes',
+  vendeur: 'bg-vendeur-doux text-vendeur',
+  acquereur: 'bg-acquereur-doux text-acquereur',
   prospect: 'bg-creux text-encre-douce',
 }
 
@@ -18,8 +18,8 @@ type Props = {
 
 /**
  * Les initiales d'un contact dans une pastille ronde de 40 px, colorée selon son rôle :
- * vendeur en bleu doux, acquéreur en vert doux, les autres en gris. Purement décoratives :
- * le nom et le rôle sont lus ailleurs dans la ligne.
+ * vendeur en bleu nuit, acquéreur en orange brûlé (couleurs qui portent un sens, étape H.1),
+ * les autres en gris. Purement décoratives : le nom et le rôle sont lus ailleurs dans la ligne.
  */
 export default function InitialesRole({ initiales, teinte, role }: Props) {
   return (

@@ -8,7 +8,14 @@ type Props<V extends string> = {
    * `precision` : ce que le libellé ne dit pas (« jusqu'à dimanche ») ; lue avec le nom de
    * l'onglet, et montrée en info-bulle au survol (ordinateur).
    */
-  options: readonly { valeur: V; libelle: string; compteur?: number | null; precision?: string }[]
+  options: readonly {
+    valeur: V
+    libelle: string
+    compteur?: number | null
+    precision?: string
+    /** Le compteur signale un retard : en rouge (onglets soulignés et segmentés). */
+    retard?: boolean
+  }[]
   valeur: V
   onChange: (valeur: V) => void
   /**
@@ -55,15 +62,22 @@ function classesOnglet(forme: keyof typeof CLASSES_GROUPE, actif: boolean): stri
 }
 
 /** Le compteur qui suit un libellé ; rien s'il n'est pas (encore) connu. */
-function compteur(valeur: number | null | undefined, actif: boolean, surPastille: boolean) {
+function compteur(
+  valeur: number | null | undefined,
+  actif: boolean,
+  surPastille: boolean,
+  retard = false,
+) {
   if (valeur === undefined || valeur === null) return null
   const couleurs = surPastille
     ? actif
       ? 'text-fond'
       : 'text-encre-douce'
-    : actif
-      ? 'bg-encre text-fond'
-      : 'bg-bord text-encre-douce'
+    : retard && valeur > 0
+      ? 'bg-danger-doux text-danger'
+      : actif
+        ? 'bg-encre text-fond'
+        : 'bg-bord text-encre-douce'
   return (
     <span
       className={`text-xs font-semibold tabular-nums ${surPastille ? '' : 'rounded-full px-2'} ${couleurs}`}
@@ -166,7 +180,10 @@ export default function Onglets<V extends string>({
                   {option.precision !== undefined && (
                     <span className="sr-only">, {option.precision}</span>
                   )}
-                  {compteur(option.compteur, actif, false)}
+                  {compteur(option.compteur, actif, false, option.retard)}
+                  {option.retard === true && (option.compteur ?? 0) > 0 && (
+                    <span className="sr-only">, en retard</span>
+                  )}
                 </>
               )}
             </button>

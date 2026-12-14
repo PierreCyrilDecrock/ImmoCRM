@@ -21,7 +21,7 @@ export function rolesDuContact(contact: Pick<Contact, 'roles'>): string {
 export type TeinteRole = 'vendeur' | 'acquereur' | 'prospect'
 
 /**
- * La teinte des initiales : vendeur (bleu doux), sinon acquéreur (vert doux), sinon gris
+ * La teinte des initiales : vendeur (bleu nuit), sinon acquéreur (orange brûlé), sinon gris
  * (prospect, notaire, prescripteur, autre, ou relance sans contact). Un contact à la fois
  * vendeur et acquéreur prend la teinte vendeur : c'est le mandat qui se gagne. La même
  * fonction sert à l'accueil (relances) et à la liste des contacts.
