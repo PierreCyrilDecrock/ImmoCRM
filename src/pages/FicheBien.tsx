@@ -1,3 +1,4 @@
+import { adresseBiensMemorisee } from '../features/biens/liste-biens'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import BarreActionsFiche from '../components/BarreActionsFiche'
@@ -89,7 +90,10 @@ type Etat =
   /** `prix` : l'historique, le plus récent d'abord ; `null` s'il n'a pas pu être lu. */
   | { phase: 'pret'; bien: Bien; prix: PrixBien[] | null }
 
-const RETOUR = { vers: '/biens', libelle: 'Biens' }
+/** « ‹ Biens » ramène à l'onglet laissé (Biens ou Archivés), avec ses filtres gardés. */
+function retourListe() {
+  return { vers: adresseBiensMemorisee(), libelle: 'Biens' }
+}
 
 /** Nombre de tâches à venir montrées dans l'onglet Activité (les autres sont dans Tâches). */
 const TACHES_DANS_ACTIVITE = 3
@@ -218,7 +222,7 @@ export default function FicheBien() {
 
   if (etat.phase !== 'pret') {
     return (
-      <Page fiche titre={titreChargement} retour={RETOUR}>
+      <Page fiche titre={titreChargement} retour={retourListe()}>
         {etat.phase === 'chargement' ? (
           <EtatChargement silhouettes="fiche" />
         ) : (
@@ -639,7 +643,7 @@ export default function FicheBien() {
       <Page
         fiche
         titre={bien.adresse}
-        retour={RETOUR}
+        retour={retourListe()}
         enTete={null}
         finRetour={
           parcours !== null && (
@@ -695,7 +699,7 @@ export default function FicheBien() {
     <Page
       fiche
       titre={bien.adresse}
-      retour={RETOUR}
+      retour={retourListe()}
       enTete={
         <div className="flex flex-col gap-2">
           <div className="flex items-start gap-3">

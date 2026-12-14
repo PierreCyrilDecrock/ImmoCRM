@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import EtatChargement from '../../components/EtatChargement'
 import EtatVide from '../../components/EtatVide'
 import LigneListe from '../../components/LigneListe'
@@ -12,7 +12,6 @@ import { formaterPrix } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
 import { nomComplet } from '../contacts/contacts'
 import {
-  lireMandatsActifs,
   lirePageMandatsTermines,
   MAX_MANDATS_ACTIFS,
   TAILLE_PAGE_MANDATS,
@@ -26,15 +25,10 @@ import {
 } from './regles-mandat'
 import GestesMandat from './GestesMandat'
 import PastilleRepere from './PastilleRepere'
-import { lireSuiviMandats, type SuiviLu } from './suivi-mandats'
+import { useMandatsActifs } from './lecture-mandats-actifs'
 import { gestesMandat } from './suivi-vendeur'
 
 type Vue = 'actifs' | 'termines'
-
-type EtatActifs =
-  | { phase: 'chargement' }
-  | { phase: 'erreur'; message: string }
-  | { phase: 'pret'; mandats: MandatAffiche[]; tronque: boolean }
 
 const lireTermines: LecteurPage<MandatAffiche> = (_cle, debut, compter) =>
   lirePageMandatsTermines(exigerSupabase(), { debut, compter })
@@ -61,34 +55,8 @@ function detailMandat({ mandat, contact }: MandatAffiche): string {
 export default function ListeMandats() {
   const aujourdhui = dateDuJour()
   const [vue, setVue] = useState<Vue>('actifs')
-  const [actifs, setActifs] = useState<EtatActifs>({ phase: 'chargement' })
-  const [suivis, setSuivis] = useState<Map<string, SuiviLu>>(new Map())
+  const { etat: actifs, suivis } = useMandatsActifs(false)
   const termines = useListePaginee('termines', lireTermines, TAILLE_PAGE_MANDATS)
-
-  useEffect(() => {
-    let actif = true
-    void (async () => {
-      const client = exigerSupabase()
-      const resultat = await lireMandatsActifs(client)
-      if (!actif) return
-      if (!resultat.ok) {
-        setActifs({ phase: 'erreur', message: resultat.erreur.message })
-        return
-      }
-      setActifs({ phase: 'pret', ...resultat.donnees })
-      // Le suivi vient ensuite : la liste s'affiche sans l'attendre. Sans lui, la troisième
-      // ligne reste vide.
-      const suivi = await lireSuiviMandats(
-        client,
-        resultat.donnees.mandats.map((affiche) => affiche.id),
-        dateDuJour(),
-      )
-      if (actif && suivi.ok) setSuivis(suivi.donnees)
-    })()
-    return () => {
-      actif = false
-    }
-  }, [])
 
   function ligneActive(affiche: MandatAffiche) {
     const { mandat, bien } = affiche
