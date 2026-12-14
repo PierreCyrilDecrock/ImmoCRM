@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { bienEssai } from './bien-essai'
+import { FILTRES_BIENS_VIDES } from './filtres'
 import {
+  adresseBiens,
+  AUTRES_STATUTS,
   cheminVueBiens,
+  filtresDuMenu,
+  lireAffichageBiens,
+  pastilleDuStatut,
+  resumeCarteBien,
+  statutDeCarte,
   ligneBien,
   prixDeListe,
   typeCourt,
@@ -102,10 +110,84 @@ describe('vues de la page Biens', () => {
     expect(vueBiensLue('mandats')).toBe('mandats')
     expect(vueBiensLue(null)).toBe('biens')
     expect(vueBiensLue('autre')).toBe('biens')
+    expect(vueBiensLue('archives')).toBe('archives')
   })
 
   it('donne l’adresse de chaque vue', () => {
     expect(cheminVueBiens('mandats')).toBe('/biens?vue=mandats')
     expect(cheminVueBiens('biens')).toBe('/biens')
+    expect(cheminVueBiens('archives')).toBe('/biens?vue=archives')
+  })
+})
+
+describe('cartes de la vue Biens', () => {
+  const t4 = bienEssai({ type: 'appartement', pieces: 4, surface: 86 })
+
+  it('ajoute la nature du mandat en cours au résumé', () => {
+    expect(lisible(resumeCarteBien(t4, { type: 'exclusif', date_fin: '2027-03-14' }))).toBe(
+      'T4 · 86 m² · exclusif',
+    )
+    expect(lisible(resumeCarteBien(t4, { type: 'semi_exclusif', date_fin: null }))).toBe(
+      'T4 · 86 m² · semi-exclusif',
+    )
+  })
+
+  it('se passe du mandat quand le bien n’en a pas', () => {
+    expect(lisible(resumeCarteBien(t4, undefined))).toBe('T4 · 86 m²')
+  })
+
+  it('signale un mandat échu en rouge', () => {
+    const enMandat = bienEssai({ statut: 'en_mandat' })
+    expect(
+      statutDeCarte(enMandat, { type: 'simple', date_fin: '2026-12-12' }, '2026-12-14'),
+    ).toEqual({
+      libelle: 'Mandat échu',
+      genre: 'danger',
+    })
+  })
+
+  it('garde le statut du bien tant que le mandat court', () => {
+    const enMandat = bienEssai({ statut: 'en_mandat' })
+    expect(
+      statutDeCarte(enMandat, { type: 'simple', date_fin: '2026-12-14' }, '2026-12-14').libelle,
+    ).toBe('En mandat')
+    expect(statutDeCarte(enMandat, undefined, '2026-12-14').libelle).toBe('En mandat')
+    expect(statutDeCarte(bienEssai({ statut: 'vendu' }), undefined, '2026-12-14').genre).toBe(
+      'fort',
+    )
+  })
+})
+
+describe('filtres de la vue Biens', () => {
+  it('trouve la pastille d’un statut, ou aucune pour un statut du menu', () => {
+    expect(pastilleDuStatut('')).toBe('')
+    expect(pastilleDuStatut('en_mandat')).toBe('en_mandat')
+    expect(pastilleDuStatut('repere')).toBeNull()
+  })
+
+  it('range dans le menu les statuts sans pastille', () => {
+    expect(AUTRES_STATUTS.map((s) => s.valeur)).toEqual(['repere', 'en_veille', 'retire'])
+  })
+
+  it('compte les filtres du menu sans les pastilles', () => {
+    expect(filtresDuMenu(FILTRES_BIENS_VIDES)).toBe(0)
+    expect(filtresDuMenu({ ...FILTRES_BIENS_VIDES, statut: 'en_mandat' })).toBe(0)
+    expect(filtresDuMenu({ ...FILTRES_BIENS_VIDES, statut: 'en_veille', type: 'maison' })).toBe(2)
+    expect(filtresDuMenu({ ...FILTRES_BIENS_VIDES, prixMin: '200000', prixMax: 'abc' })).toBe(1)
+  })
+
+  it('garde les cartes par défaut, le tableau s’il a été choisi', () => {
+    expect(lireAffichageBiens(null)).toBe('cartes')
+    expect(lireAffichageBiens('tableau')).toBe('tableau')
+    expect(lireAffichageBiens('autre')).toBe('cartes')
+  })
+})
+
+describe('retour de la fiche vers la page Biens', () => {
+  it('garde l’onglet, rien d’autre', () => {
+    expect(adresseBiens('?vue=archives')).toBe('/biens?vue=archives')
+    expect(adresseBiens('?vue=mandats&tuile=echus')).toBe('/biens?vue=mandats')
+    expect(adresseBiens('')).toBe('/biens')
+    expect(adresseBiens('?vue=inconnue')).toBe('/biens')
   })
 })

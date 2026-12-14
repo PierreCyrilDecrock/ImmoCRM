@@ -199,6 +199,40 @@ export async function listerMandatsLies(
   return page.ok ? { ok: true, donnees: page.donnees.lignes } : page
 }
 
+/** Le nombre de mandats en cours (compteur de l'onglet Mandats) : une lecture comptée. */
+export async function compterMandatsActifs(client: SupabaseClient): Promise<Resultat<number>> {
+  const page = await listerPage(client, 'mandats', {
+    filtres: [{ colonne: 'etat', genre: 'egal', valeur: 'actif' }],
+    tri: [{ colonne: 'id' }],
+    debut: 0,
+    taille: 1,
+    compter: true,
+  })
+  if (!page.ok) return page
+  return { ok: true, donnees: page.donnees.total ?? page.donnees.lignes.length }
+}
+
+/**
+ * Les mandats en cours d'une liste de biens (cartes de la vue Biens : « exclusif », « Mandat
+ * échu ») : une lecture pour toute la page.
+ */
+export async function listerMandatsActifsDesBiens(
+  client: SupabaseClient,
+  bienIds: readonly string[],
+): Promise<Resultat<Mandat[]>> {
+  if (bienIds.length === 0) return { ok: true, donnees: [] }
+  const page = await listerPage(client, 'mandats', {
+    filtres: [
+      { colonne: 'bien_id', genre: 'parmi', valeur: [...bienIds] },
+      { colonne: 'etat', genre: 'egal', valeur: 'actif' },
+    ],
+    tri: [{ colonne: 'id' }],
+    debut: 0,
+    taille: bienIds.length,
+  })
+  return page.ok ? { ok: true, donnees: page.donnees.lignes } : page
+}
+
 /** Le mandat actif d'un bien, s'il en a un. */
 export async function mandatActifDuBien(
   client: SupabaseClient,
