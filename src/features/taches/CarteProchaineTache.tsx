@@ -15,6 +15,13 @@ type Props = {
   detail?: string
   /** Dans une colonne étroite (profil d'une fiche sur ordinateur) : « C'est fait » sous le texte. */
   compacte?: boolean
+  /**
+   * Vue d'ensemble de la fiche Contact (maquette c02, étape H.8), dès la tablette : la carte
+   * sur fond bleu clair, le motif de la tâche sous le titre, et les gestes en toutes lettres
+   * à droite (Demain, Dans 3 j, Lundi, Autre date, puis « C'est fait » en bleu). Au téléphone,
+   * la carte reste la forme habituelle (case ronde, Reporter replié).
+   */
+  etendue?: boolean
   /** La tâche est en train d'être enregistrée : les gestes attendent. */
   occupee: boolean
   /** La case ronde et « C'est fait » : la boucle de relance si un contact est lié, sinon close. */
@@ -38,6 +45,7 @@ export default function CarteProchaineTache({
   libelle,
   detail,
   compacte = false,
+  etendue = false,
   occupee,
   onFait,
   onReporter,
@@ -47,6 +55,58 @@ export default function CarteProchaineTache({
   const horaire = horaireTache(tache)
   // L'éclair et la boucle, avec leur mot (règle 17), à la suite du jour.
   const marques = marquesTache(tache, aujourdhui)
+  if (etendue) {
+    return (
+      <section
+        aria-label={libelle}
+        className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 ring-1 ring-accent md:flex-row md:items-center md:gap-4 md:p-5"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="text-xs font-semibold tracking-wide text-accent-fort uppercase">
+            {libelle}
+          </p>
+          <p className="text-base font-bold break-words text-encre">
+            {tache.titre}
+            <span className="font-normal text-encre-douce"> · </span>
+            <span className={enRetard ? 'text-danger' : ''}>
+              {libelleJour(tache.echeance, aujourdhui)}
+              {enRetard && ' · en retard'}
+            </span>
+            {horaire !== '' && <span>, {horaire}</span>}
+          </p>
+          {tache.motif !== '' && (
+            <p className="text-sm break-words text-encre-douce">Motif : {tache.motif}</p>
+          )}
+          {detail !== undefined && detail !== '' && (
+            <p className="text-sm break-words text-encre-douce">{detail}</p>
+          )}
+          {marques.length > 0 && (
+            <p className="text-sm text-encre-douce">
+              {marques.map((marque, rang) => (
+                <span key={marque.genre}>
+                  {rang > 0 && <span aria-hidden="true"> · </span>}
+                  <MarqueTache marque={marque} />
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ReportsRapides
+            aujourdhui={aujourdhui}
+            titre={tache.titre}
+            libellesCourts
+            desactive={occupee}
+            onReporter={onReporter}
+            onAutreDate={onAutreDate}
+          />
+          <Bouton icone="succes" disabled={occupee} onClick={onFait}>
+            C’est fait
+          </Bouton>
+        </div>
+      </section>
+    )
+  }
   return (
     <div className="flex flex-col gap-2 rounded-2xl bg-surface p-2 pr-3 ring-1 ring-bord">
       <div className="flex items-center gap-1">

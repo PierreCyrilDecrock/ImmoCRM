@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import BarreActionsFiche from '../components/BarreActionsFiche'
 import Bouton from '../components/Bouton'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import Message from '../components/Message'
 import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
+import AlerteDoublons from '../features/contacts/AlerteDoublons'
 import {
   brouillonDepuis,
   lireContact,
@@ -14,9 +17,18 @@ import {
   type BrouillonContact,
   type Contact,
   type ErreursContact,
+  type ValeursContact,
 } from '../features/contacts/contacts'
+import { chercherDoublons, doublonsAVerifier } from '../features/contacts/doublons'
 import FormulaireContact from '../features/contacts/FormulaireContact'
+import {
+  idSection,
+  SECTIONS_CONTACT,
+  sectionDemandee,
+  type SectionContact,
+} from '../features/contacts/sections-contact'
 import { brouillonModifie } from '../lib/brouillon'
+import { useTailleEcran } from '../lib/ecran'
 import { exigerSupabase } from '../lib/supabase'
 
 type Etat =
@@ -24,11 +36,33 @@ type Etat =
   | { phase: 'erreur'; message: string }
   | { phase: 'pret'; contact: Contact; recommandePar: Contact | null }
 
-/** Formulaire complet d'un contact, ouvert depuis sa fiche. */
+const ID_FORMULAIRE = 'formulaire-contact'
+
+/** Amène une section à l'écran (sommaire, ancre de l'adresse) et y met le curseur. */
+function allerA(section: SectionContact) {
+  const element = document.getElementById(idSection(section))
+  if (element === null) return
+  const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  element.scrollIntoView({ block: 'start', behavior: reduit ? 'auto' : 'smooth' })
+  element.querySelector<HTMLElement>('input, select, textarea, button')?.focus({
+    preventScroll: true,
+  })
+}
+
+/**
+ * Modifier un contact (maquette c04, étape H.8) : le formulaire complet en six sections
+ * (Identité, Coordonnées, Rôles et suivi, Origine, Consentement, À savoir), avec un sommaire
+ * ancré à gauche sur ordinateur et en pastilles sur tablette ; Annuler et Enregistrer à droite
+ * du titre, et collés en bas de l'écran au téléphone. Mêmes règles qu'avant (`preparerContact` :
+ * téléphones français, courriels, dates) ; si le nom, un téléphone ou un courriel change, les
+ * fiches qui se ressemblent sont signalées avant d'enregistrer (« Enregistrer quand même »).
+ */
 export default function ModifierContact() {
   const { id = '' } = useParams()
   const naviguer = useNavigate()
+  const location = useLocation()
   const { notifier } = useNotifications()
+  const taille = useTailleEcran()
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [brouillon, setBrouillon] = useState<BrouillonContact | null>(null)
   // Le brouillon tel qu'à l'ouverture, pour savoir s'il y a quelque chose à enregistrer.
@@ -36,7 +70,11 @@ export default function ModifierContact() {
   const [erreurs, setErreurs] = useState<ErreursContact>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
-  const retour = { vers: `/contacts/${id}`, libelle: 'Fiche' }
+  // Les fiches qui ressemblent à la saisie, et les valeurs pour lesquelles on les a cherchées.
+  const [doublons, setDoublons] = useState<{ fiches: Contact[]; valeurs: ValeursContact } | null>(
+    null,
+  )
+  const retour = `/contacts/${id}`
 
   useEffect(() => {
     let actif = true
@@ -67,6 +105,14 @@ export default function ModifierContact() {
     }
   }, [id])
 
+  // « Enregistrer son accord » mène à `…/modifier#consentement` : la section, une fois lue.
+  const pret = etat.phase === 'pret'
+  useEffect(() => {
+    if (!pret) return
+    const section = sectionDemandee(location.hash)
+    if (section !== null) window.requestAnimationFrame(() => allerA(section))
+  }, [pret, location.hash])
+
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
     if (brouillon === null) return
@@ -84,19 +130,37 @@ export default function ModifierContact() {
     }
     setEnvoi(true)
     setEchec(null)
-    const resultat = await modifierContact(exigerSupabase(), id, preparation.valeurs)
+    const client = exigerSupabase()
+    const avant = initial === null ? null : preparerContact(initial)
+    // Les doublons déjà montrés pour cette même saisie : « Enregistrer quand même ».
+    const dejaMontres =
+      doublons !== null && !brouillonModifie(doublons.valeurs, preparation.valeurs)
+    if (
+      !dejaMontres &&
+      (avant === null || !avant.ok || doublonsAVerifier(avant.valeurs, preparation.valeurs))
+    ) {
+      const controle = await chercherDoublons(client, preparation.valeurs, id)
+      // Un échec de la recherche n'empêche pas d'enregistrer : la vérification est une aide.
+      if (controle.ok && controle.donnees.length > 0) {
+        setEnvoi(false)
+        setDoublons({ fiches: controle.donnees, valeurs: preparation.valeurs })
+        window.scrollTo({ top: 0 })
+        return
+      }
+    }
+    const resultat = await modifierContact(client, id, preparation.valeurs)
     setEnvoi(false)
     if (!resultat.ok) {
       setEchec(`L'enregistrement a échoué. ${resultat.erreur.message}`)
       return
     }
     notifier('succes', 'Contact enregistré')
-    void naviguer(retour.vers)
+    void naviguer(retour)
   }
 
-  if (etat.phase === 'chargement' || brouillon === null) {
+  if (etat.phase !== 'pret' || brouillon === null) {
     return (
-      <Page titre="Modifier le contact" retour={retour}>
+      <Page titre="Modifier le contact" retour={{ vers: retour, libelle: 'Fiche' }}>
         {etat.phase === 'erreur' ? (
           <Message genre="erreur">La fiche n'a pas pu être ouverte. {etat.message}</Message>
         ) : (
@@ -105,44 +169,115 @@ export default function ModifierContact() {
       </Page>
     )
   }
-  if (etat.phase === 'erreur') {
-    return (
-      <Page titre="Modifier le contact" retour={retour}>
-        <Message genre="erreur">La fiche n'a pas pu être ouverte. {etat.message}</Message>
-      </Page>
-    )
+
+  const nom = nomComplet(etat.contact)
+  const modifie = brouillonModifie(initial, brouillon)
+  const forcer = doublons !== null && !brouillonModifie(doublons.valeurs, preparerValeurs())
+  const libelleEnregistrer = envoi
+    ? 'Enregistrement…'
+    : forcer
+      ? 'Enregistrer quand même'
+      : 'Enregistrer'
+
+  /** Les valeurs de la saisie en cours, si elle est valable (pour « Enregistrer quand même »). */
+  function preparerValeurs(): ValeursContact | null {
+    if (brouillon === null) return null
+    const preparation = preparerContact(brouillon)
+    return preparation.ok ? preparation.valeurs : null
   }
 
-  return (
-    <Page titre={`Modifier ${nomComplet(etat.contact)}`} retour={retour}>
-      <form
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(evenement) => void enregistrer(evenement)}
+  const boutons = (
+    <>
+      <Bouton variante="secondaire" onClick={() => void naviguer(retour)}>
+        Annuler
+      </Bouton>
+      {/* Règle 2 : « Enregistrer » ne passe au bleu qu'une fois quelque chose modifié. */}
+      <Bouton
+        type="submit"
+        form={ID_FORMULAIRE}
+        variante={modifie ? 'principal' : 'secondaire'}
+        disabled={envoi}
       >
-        <FormulaireContact
-          brouillon={brouillon}
-          erreurs={erreurs}
-          onChange={setBrouillon}
-          idContact={id}
-          recommandePar={etat.recommandePar}
+        {libelleEnregistrer}
+      </Bouton>
+    </>
+  )
+
+  return (
+    <Page
+      titre={`Modifier ${nom}`}
+      enTete={
+        <EnTetePage
+          fil={[
+            { libelle: 'Contacts', vers: '/contacts' },
+            { libelle: nom, vers: retour },
+            { libelle: 'Modifier' },
+          ]}
+          titre={`Modifier ${nom}`}
+          {...(taille === 'telephone' ? {} : { autresActions: boutons })}
         />
-        {echec !== null && <Message genre="erreur">{echec}</Message>}
-        <div className="flex flex-col gap-2 md:flex-row-reverse md:justify-start">
-          {/* Règle 2 : « Enregistrer » ne passe au bleu qu'une fois quelque chose modifié. */}
-          <Bouton
-            type="submit"
-            variante={brouillonModifie(initial, brouillon) ? 'principal' : 'secondaire'}
-            pleineLargeur
-            disabled={envoi}
-          >
-            {envoi ? 'Enregistrement…' : 'Enregistrer'}
-          </Bouton>
-          <Bouton variante="secondaire" pleineLargeur onClick={() => void naviguer(retour.vers)}>
-            Annuler
-          </Bouton>
-        </div>
-      </form>
+      }
+    >
+      {taille === 'tablette' && (
+        <nav aria-label="Sections du formulaire" className="flex flex-wrap gap-2">
+          {SECTIONS_CONTACT.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => allerA(section.id)}
+              className="inline-flex min-h-11 items-center rounded-full bg-surface px-3.5 text-sm font-medium text-encre ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {section.libelle}
+            </button>
+          ))}
+        </nav>
+      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
+        {taille === 'ordinateur' && (
+          <nav aria-label="Sections du formulaire" className="sticky top-10">
+            <ul className="flex flex-col gap-0.5 border-l border-bord">
+              {SECTIONS_CONTACT.map((section) => (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    onClick={() => allerA(section.id)}
+                    className="-ml-px flex min-h-11 w-full items-center border-l-2 border-transparent px-3 text-left text-sm font-medium text-encre-douce hover:border-bord-fort hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    {section.libelle}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <form
+          id={ID_FORMULAIRE}
+          noValidate
+          className="flex min-w-0 flex-col gap-4"
+          onSubmit={(evenement) => void enregistrer(evenement)}
+        >
+          {doublons !== null && forcer && (
+            <AlerteDoublons
+              doublons={doublons.fiches}
+              valeurs={doublons.valeurs}
+              forcer="Enregistrer quand même"
+            />
+          )}
+          <FormulaireContact
+            brouillon={brouillon}
+            erreurs={erreurs}
+            onChange={setBrouillon}
+            idContact={id}
+            recommandePar={etat.recommandePar}
+          />
+          {echec !== null && <Message genre="erreur">{echec}</Message>}
+        </form>
+      </div>
+      {taille === 'telephone' && (
+        <BarreActionsFiche libelle="Enregistrer les modifications">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">{boutons}</div>
+        </BarreActionsFiche>
+      )}
     </Page>
   )
 }

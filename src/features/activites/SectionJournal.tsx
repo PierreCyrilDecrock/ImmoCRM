@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Carte from '../../components/Carte'
 import Icone from '../../components/Icone'
@@ -52,6 +52,8 @@ type Props = FicheOrigine & {
    * chaque carte le seul bien (ou la seule personne) de la fiche, et le dit une fois.
    */
   lies?: { contacts?: readonly Contact[]; biens?: readonly Bien[] }
+  /** À droite du titre « Historique » : « Écrire un message » (fiche Contact, étape H.8). */
+  actionEnTete?: ReactNode
 }
 
 /** Lit une page du fil décrit par la clé (critère, numéro de relecture). */
@@ -111,7 +113,7 @@ export default function SectionJournal(props: Props) {
     : null
 
   return (
-    <Carte titre={historique ? 'Historique' : 'Journal'}>
+    <Carte titre={historique ? 'Historique' : 'Journal'} action={props.actionEnTete}>
       <div className="flex flex-col gap-4">
         {!historique && (
           <div>
@@ -179,6 +181,9 @@ export default function SectionJournal(props: Props) {
                 suiteEnCours={fil.suiteEnCours}
                 erreurSuite={fil.erreurSuite}
                 chargerSuite={fil.chargerSuite}
+                {...(historique
+                  ? { libelle: 'Afficher les échanges plus anciens', automatique: false }
+                  : {})}
               />
             </div>
           </div>

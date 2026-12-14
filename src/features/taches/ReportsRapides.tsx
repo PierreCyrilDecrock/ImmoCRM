@@ -30,6 +30,11 @@ type Props = {
    * montant du bas sur téléphone, dans un petit menu près du bouton ailleurs.
    */
   replie?: boolean
+  /**
+   * En rangée : « Dans 3 j » et « Autre date » en toutes lettres (Vue d'ensemble de la fiche
+   * Contact, maquette c02, étape H.8) au lieu de « Dans 3 jours » et du calendrier seul.
+   */
+  libellesCourts?: boolean
 }
 
 const CLASSES_BOUTON =
@@ -62,6 +67,7 @@ function RangeeReports({
   onAutreDate,
   auSurvol = false,
   avecLibelle = false,
+  libellesCourts = false,
 }: Props) {
   return (
     <div
@@ -86,7 +92,7 @@ function RangeeReports({
             aria-label={`${report.libelle}, ${jour}`}
             className={CLASSES_BOUTON}
           >
-            {report.libelle}
+            {libellesCourts && report.valeur === 'trois_jours' ? 'Dans 3 j' : report.libelle}
           </button>
         )
       })}
@@ -96,9 +102,9 @@ function RangeeReports({
         onClick={onAutreDate}
         title="Reporter à une autre date"
         aria-label="Autre date"
-        className={`${CLASSES_BOUTON} w-11 px-0`}
+        className={libellesCourts ? CLASSES_BOUTON : `${CLASSES_BOUTON} w-11 px-0`}
       >
-        <Icone nom="calendrier" className="size-5" />
+        {libellesCourts ? 'Autre date' : <Icone nom="calendrier" className="size-5" />}
       </button>
     </div>
   )

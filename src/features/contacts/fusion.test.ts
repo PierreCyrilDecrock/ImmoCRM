@@ -4,6 +4,7 @@ import { contactEssai } from './contact-essai'
 import {
   conflitsFusion,
   fusionnerContacts,
+  lignesFusion,
   preparerFusion,
   reunirConsentement,
   valeurBloc,
@@ -249,5 +250,52 @@ describe('fusionnerContacts', () => {
         { p_garde: ID_GARDE, p_absorbe: ID_ABSORBE, p_valeurs: valeurs },
       ],
     ])
+  })
+})
+
+describe('lignesFusion', () => {
+  it('propose un choix là où les fiches se contredisent, et réunit les listes', () => {
+    const garde = contactEssai({
+      id: 'a',
+      prenom: 'Camille',
+      nom: 'Fictif',
+      telephones: ['+33639980001'],
+      courriels: [],
+      temperature: 'chaud',
+      source: 'boitage',
+      source_detail: '',
+      roles: ['vendeur'],
+    })
+    const absorbe = contactEssai({
+      id: 'b',
+      prenom: 'C.',
+      nom: 'Fictif',
+      telephones: ['+33639980001'],
+      courriels: ['camille.fictif@exemple.invalid'],
+      temperature: 'tiede',
+      source: 'boitage',
+      source_detail: '',
+      roles: ['acquereur'],
+    })
+    const lignes = lignesFusion(garde, absorbe)
+    const mode = (cle: string) => lignes.find((ligne) => ligne.cle === cle)?.mode
+    expect(mode('identite')).toBe('choix')
+    expect(mode('temperature')).toBe('choix')
+    expect(mode('telephones')).toBe('unique')
+    expect(mode('courriels')).toBe('unique')
+    expect(mode('source')).toBe('unique')
+    expect(mode('roles')).toBe('reunis')
+    expect(lignes.find((ligne) => ligne.cle === 'courriels')?.valeurs).toEqual([
+      '',
+      'camille.fictif@exemple.invalid',
+    ])
+  })
+
+  it('laisse de côté les champs vides des deux côtés', () => {
+    const vide = contactEssai({ id: 'a', etiquettes: [], notes: '' })
+    const autre = contactEssai({ id: 'b', etiquettes: [], notes: '' })
+    const cles = lignesFusion(vide, autre).map((ligne) => ligne.cle)
+    expect(cles).not.toContain('etiquettes')
+    expect(cles).not.toContain('notes')
   })
 })

@@ -61,6 +61,92 @@ export function conflitsFusion(garde: Contact, absorbe: Contact): BlocFusion[] {
   })
 }
 
+/**
+ * Comment la fiche réunie prend la valeur d'un champ (tableau de la fusion, maquette c05) :
+ * `choix` : les deux fiches se contredisent, on choisit la ligne (`bloc`) ; `unique` : une
+ * seule valeur, ou la même des deux côtés, elle est gardée ; `reunis` : les deux sont gardées
+ * (téléphones, courriels, rôles, étiquettes, notes) ; `prudence` : la règle de prudence du
+ * consentement décide (`reunirConsentement`).
+ */
+export type ModeLigneFusion = 'choix' | 'unique' | 'reunis' | 'prudence'
+
+export type LigneFusion = {
+  cle: string
+  champ: string
+  /** La valeur sur la fiche gardée, puis sur l'autre ; vide si elle n'est pas renseignée. */
+  valeurs: readonly [string, string]
+  mode: ModeLigneFusion
+  /** Pour `choix` : la rubrique dont on choisit la valeur. */
+  bloc?: BlocFusion
+}
+
+/**
+ * Le tableau champ par champ de la fusion : chaque champ renseigné sur au moins une des deux
+ * fiches, ses deux valeurs, et comment la fiche réunie la prend. Les champs vides des deux
+ * côtés n'y sont pas.
+ */
+export function lignesFusion(garde: Contact, absorbe: Contact): LigneFusion[] {
+  const conflits = conflitsFusion(garde, absorbe)
+  const bloc = (cle: BlocFusion, champ: string): LigneFusion => ({
+    cle,
+    champ,
+    valeurs: [valeurBloc(garde, cle), valeurBloc(absorbe, cle)],
+    mode: conflits.includes(cle) ? 'choix' : 'unique',
+    bloc: cle,
+  })
+  const liste = (
+    cle: string,
+    champ: string,
+    valeur: (contact: Contact) => readonly string[],
+  ): LigneFusion => {
+    const a = valeur(garde)
+    const b = valeur(absorbe)
+    const memes = a.length === b.length && a.every((element, rang) => element === b[rang])
+    return {
+      cle,
+      champ,
+      valeurs: [a.join(', '), b.join(', ')],
+      mode: memes || a.length === 0 || b.length === 0 ? 'unique' : 'reunis',
+    }
+  }
+  const accord = (contact: Contact) =>
+    [
+      resumeAccord(contact),
+      contact.client_existant ? 'client existant' : '',
+      contact.opposition_demarchage ? 's’oppose au démarchage' : '',
+    ]
+      .filter(Boolean)
+      .join(', ')
+  const lignes: LigneFusion[] = [
+    bloc('identite', 'Nom'),
+    liste('telephones', 'Téléphones', (contact) => contact.telephones.map(formaterTelephone)),
+    liste('courriels', 'Courriels', (contact) => contact.courriels),
+    bloc('adresse', 'Adresse'),
+    liste('roles', 'Rôles', (contact) =>
+      contact.roles.map((role) => ROLES.find((option) => option.valeur === role)?.libelle ?? role),
+    ),
+    bloc('source', 'Source'),
+    bloc('temperature', 'Température'),
+    liste('etiquettes', 'Étiquettes', (contact) => contact.etiquettes),
+    {
+      cle: 'accord',
+      champ: 'Accord pour être appelé',
+      valeurs: [accord(garde), accord(absorbe)],
+      mode: accord(garde) === accord(absorbe) ? 'unique' : 'prudence',
+    },
+    {
+      cle: 'notes',
+      champ: 'Notes',
+      valeurs: [garde.notes, absorbe.notes],
+      mode:
+        garde.notes === '' || absorbe.notes === '' || garde.notes === absorbe.notes
+          ? 'unique'
+          : 'reunis',
+    },
+  ]
+  return lignes.filter((ligne) => ligne.valeurs[0] !== '' || ligne.valeurs[1] !== '')
+}
+
 const MEME_TEXTE = new Intl.Collator('fr', { sensitivity: 'base' })
 
 function reunir(a: readonly string[], b: readonly string[]): string[] {

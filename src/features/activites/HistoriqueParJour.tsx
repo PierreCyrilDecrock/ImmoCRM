@@ -38,7 +38,8 @@ type Props = {
 /**
  * L'historique d'une fiche (étape D.6) : les activités groupées par jour (« Jeudi 13 novembre
  * · il y a 8 jours »), chacune en carte avec son dessin, son heure, son résultat en pastille
- * (« Pas de réponse », « Intéressé ») et son texte. Toucher une carte l'ouvre pour la corriger.
+ * (« Pas de réponse », « Intéressé ») et son texte. Toucher une carte (« Corriger ») l'ouvre
+ * pour la corriger ou la retirer du journal.
  */
 export default function HistoriqueParJour({
   activites,
@@ -89,6 +90,10 @@ export default function HistoriqueParJour({
                           )}
                           <span className="ml-auto text-sm text-encre-douce tabular-nums">
                             {horaireActivite(activite)}
+                          </span>
+                          {/* Toute la carte s'ouvre ; le mot dit ce qu'elle permet (étape H.8). */}
+                          <span className="text-sm font-semibold text-accent" aria-hidden="true">
+                            Corriger
                           </span>
                         </span>
                         {liens.length > 0 && (

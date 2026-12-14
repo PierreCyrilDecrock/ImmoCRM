@@ -23,6 +23,8 @@ type Props = {
   onChangement: () => void
   /** Dans une colonne étroite (profil de la fiche sur ordinateur) : les gestes sous le texte. */
   compacte?: boolean
+  /** Vue d'ensemble de la fiche, dès la tablette : la carte bleue et ses gestes en toutes lettres. */
+  etendue?: boolean
 }
 
 type Etat =
@@ -41,6 +43,7 @@ export default function ProchaineAction({
   version,
   onChangement,
   compacte = false,
+  etendue = false,
 }: Props) {
   const { notifier } = useNotifications()
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
@@ -99,6 +102,7 @@ export default function ProchaineAction({
           aujourdhui={aujourdhui}
           libelle="Prochaine action"
           compacte={compacte}
+          etendue={etendue}
           occupee={actions.occupee === tache.id}
           onFait={() => setBoucle(true)}
           onReporter={(date) => void actions.reporter(tache, date, aujourdhui)}

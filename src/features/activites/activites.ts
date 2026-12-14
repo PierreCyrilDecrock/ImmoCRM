@@ -468,6 +468,26 @@ export async function lireDernierEchange(
 }
 
 /**
+ * Les derniers échanges d'un contact (Vue d'ensemble de la fiche, étape H.8) : les `nombre`
+ * plus récentes activités liées à lui, du plus récent au plus ancien, comme l'historique.
+ * Une seule lecture bornée, plus celle des fiches liées.
+ */
+export async function lireDerniersEchanges(
+  client: SupabaseClient,
+  contactId: string,
+  nombre: number,
+): Promise<Resultat<ActiviteAffichee[]>> {
+  const page = await listerPage(client, 'activites', {
+    filtres: [filtreLien({ contactId })],
+    tri: TRI_JOURNAL,
+    debut: 0,
+    taille: nombre,
+  })
+  if (!page.ok) return page
+  return completerActivites(client, page.donnees.lignes)
+}
+
+/**
  * Tout le journal d'un contact, y compris les activités retirées (export : la base les
  * conserve, la personne doit pouvoir les connaître). Lu par pages de 500.
  */

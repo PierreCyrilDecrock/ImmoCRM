@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
 import FenetreModale from '../../components/FenetreModale'
-import MenuActions, { type ElementMenu } from '../../components/MenuActions'
+import type { ElementMenu } from '../../components/MenuActions'
 import { useNotifications } from '../../components/notifications-contexte'
 import { exigerSupabase } from '../../lib/supabase'
 import { telechargerTexte } from '../../lib/telechargement'
@@ -18,11 +18,16 @@ type Props = {
 }
 
 /**
- * Le menu « … » de la fiche Contact : les actions rares, rangées hors de la vue. Fusionner
- * avec une autre fiche, exporter ses données (droit d'accès), archiver ou restaurer, et
- * supprimer définitivement (droit à l'effacement). Une fiche fusionnée ne garde que l'export.
+ * Le menu « … » de la fiche Contact (en-tête, étape H.8) : les actions rares, rangées hors de
+ * la vue. Modifier, fusionner avec une autre fiche, exporter la fiche (droit d'accès),
+ * archiver ou restaurer, et supprimer définitivement en deux confirmations (droit à
+ * l'effacement). Une fiche fusionnée ne garde que l'export. Rend les éléments du menu, à
+ * passer à `EnTetePage`, et les fenêtres qu'ils ouvrent, à placer dans la page.
  */
-export default function MenuContact({ contact, onChange }: Props) {
+export function useMenuContact({ contact, onChange }: Props): {
+  elements: ElementMenu[]
+  fenetres: ReactNode
+} {
   const { notifier } = useNotifications()
   const naviguer = useNavigate()
   const [ouverte, setOuverte] = useState<'fusion' | 'archivage' | 'suppression' | null>(null)
@@ -61,6 +66,15 @@ export default function MenuContact({ contact, onChange }: Props) {
   }
 
   const elements: ElementMenu[] = [
+    ...(fusionnee
+      ? []
+      : [
+          {
+            libelle: 'Modifier',
+            icone: 'modifier' as const,
+            onChoisir: () => void naviguer(`/contacts/${contact.id}/modifier`),
+          },
+        ]),
     ...(fusionnee || archive
       ? []
       : [
@@ -71,7 +85,7 @@ export default function MenuContact({ contact, onChange }: Props) {
           },
         ]),
     {
-      libelle: exportEnCours ? 'Préparation du fichier…' : 'Exporter ses données',
+      libelle: exportEnCours ? 'Préparation du fichier…' : 'Exporter la fiche',
       icone: 'document',
       onChoisir: () => void exporter(),
       desactive: exportEnCours,
@@ -100,10 +114,8 @@ export default function MenuContact({ contact, onChange }: Props) {
         ]),
   ]
 
-  return (
+  const fenetres = (
     <>
-      <MenuActions libelle="Autres actions sur la fiche" elements={elements} />
-
       {/* La fenêtre n'existe que le temps du choix : la recherche repart vide à chaque fois. */}
       {ouverte === 'fusion' && (
         <FenetreModale
@@ -159,4 +171,5 @@ export default function MenuContact({ contact, onChange }: Props) {
       </FenetreModale>
     </>
   )
+  return { elements, fenetres }
 }

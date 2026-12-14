@@ -2,36 +2,115 @@ import { describe, expect, it } from 'vitest'
 import { activiteEssai } from '../activites/activite-essai'
 import {
   dernierEchangeCourt,
-  ligneAccord,
+  dernierEchangeEnTete,
+  ligneAccordFiche,
+  ligneProjetEnCours,
   ongletAffiche,
-  ongletsContact,
+  ONGLETS_CONTACT,
   jaugeTemperature,
   puceTemperatureFiche,
 } from './fiche-contact'
 
 describe('onglets de la fiche', () => {
-  it('garde les mêmes onglets partout, plus « Infos » après Activité sans colonne de profil', () => {
-    expect(ongletsContact('ordinateur')).toEqual(['activite', 'projets', 'taches', 'biens'])
-    expect(ongletsContact('telephone')).toEqual(['activite', 'infos', 'projets', 'taches', 'biens'])
-    expect(ongletsContact('tablette')).toEqual(ongletsContact('telephone'))
+  it('ouvre sur la Vue d’ensemble, puis Activité, Projets, Tâches, Biens, sur tous les écrans', () => {
+    expect(ONGLETS_CONTACT).toEqual(['vue', 'activite', 'projets', 'taches', 'biens'])
   })
 
-  it('suit l’adresse, et mène « Infos » à « Activité » sur grand écran', () => {
-    expect(ongletAffiche('projets', 'ordinateur')).toBe('projets')
-    expect(ongletAffiche(null, 'telephone')).toBe('activite')
-    expect(ongletAffiche('n’importe quoi', 'ordinateur')).toBe('activite')
-    expect(ongletAffiche('biens', 'telephone')).toBe('biens')
-    expect(ongletAffiche('infos', 'ordinateur')).toBe('activite')
-    expect(ongletAffiche('infos', 'tablette')).toBe('infos')
+  it('suit l’adresse, et mène l’ancien onglet « Infos » à la Vue d’ensemble', () => {
+    expect(ongletAffiche('projets')).toBe('projets')
+    expect(ongletAffiche(null)).toBe('vue')
+    expect(ongletAffiche('n’importe quoi')).toBe('vue')
+    expect(ongletAffiche('infos')).toBe('vue')
+    expect(ongletAffiche('activite')).toBe('activite')
   })
 })
 
-describe('phrases du profil', () => {
-  it('dit depuis quand le contact accepte d’être appelé', () => {
-    expect(ligneAccord({ accord_appel_date: '2026-03-02' })).toBe(
-      'Accepte d’être appelé depuis le 2 mars 2026',
+describe('en-tête et Vue d’ensemble (étape H.8)', () => {
+  it('dit depuis quand dure le silence', () => {
+    expect(dernierEchangeEnTete({ date_activite: '2026-12-06' }, '2026-12-14')).toBe(
+      'Dernier échange il y a 8 jours',
     )
-    expect(ligneAccord({ accord_appel_date: null })).toBe('Accepte d’être appelé')
+    expect(dernierEchangeEnTete({ date_activite: '2026-12-13' }, '2026-12-14')).toBe(
+      'Dernier échange hier',
+    )
+    expect(dernierEchangeEnTete({ date_activite: '2026-12-14' }, '2026-12-14')).toBe(
+      "Dernier échange aujourd'hui",
+    )
+    expect(dernierEchangeEnTete(null, '2026-12-14')).toBe('Jamais contacté')
+  })
+
+  const sansConsentement = {
+    accord_appel: 'inconnu',
+    accord_appel_date: null,
+    opposition_demarchage: false,
+    opposition_demarchage_date: null,
+  }
+
+  it('résume l’accord pour être appelé en une ligne', () => {
+    expect(
+      ligneAccordFiche(
+        { ...sansConsentement, accord_appel: 'oui', accord_appel_date: '2026-10-02' },
+        '2026-12-14',
+      ),
+    ).toEqual({ permis: true, texte: 'Accord pour être appelé · noté le 2 oct.' })
+    expect(ligneAccordFiche({ ...sansConsentement, accord_appel: 'oui' }, '2026-12-14')).toEqual({
+      permis: true,
+      texte: 'Accord pour être appelé',
+    })
+    expect(ligneAccordFiche(sansConsentement, '2026-12-14')).toEqual({
+      permis: false,
+      texte: 'Accord pour être appelé : pas demandé',
+    })
+    expect(
+      ligneAccordFiche(
+        { ...sansConsentement, accord_appel: 'non', accord_appel_date: '2026-11-20' },
+        '2026-12-14',
+      ),
+    ).toEqual({ permis: false, texte: 'Refuse d’être appelé · noté le 20 nov.' })
+  })
+
+  it('fait passer l’opposition au démarchage avant l’accord', () => {
+    expect(
+      ligneAccordFiche(
+        {
+          accord_appel: 'oui',
+          accord_appel_date: '2026-10-02',
+          opposition_demarchage: true,
+          opposition_demarchage_date: '2025-03-01',
+        },
+        '2026-12-14',
+      ),
+    ).toEqual({ permis: false, texte: 'S’oppose au démarchage · noté le 1 mars 2025' })
+  })
+
+  it('écrit l’étape, son ancienneté et ce qu’il faut pour passer à la suivante', () => {
+    expect(
+      ligneProjetEnCours({
+        etape: 'Estimation',
+        anciennete: '12 j',
+        passage: {
+          suivante: 'Suivi',
+          criteres: [{ libelle: 'Avis de valeur remis', acquis: true }],
+        },
+      }),
+    ).toBe('Estimation · 12 j · pour passer à Suivi : avis de valeur remis\u00a0✓')
+    expect(
+      ligneProjetEnCours({
+        etape: 'Découverte',
+        anciennete: '3 j',
+        passage: {
+          suivante: 'Estimation',
+          criteres: [
+            { libelle: 'Motif de la vente', acquis: true },
+            { libelle: 'Délai souhaité', acquis: false },
+            { libelle: 'Source du contact', acquis: false },
+          ],
+        },
+      }),
+    ).toBe(
+      'Découverte · 3 j · pour passer à Estimation : motif de la vente\u00a0✓ · manque : délai souhaité, source du contact',
+    )
+    expect(ligneProjetEnCours({ etape: 'Mandat', anciennete: '', passage: null })).toBe('Mandat')
   })
 })
 

@@ -14,6 +14,8 @@ type Props = {
   teinte: TeinteRole
   /** Le rôle en clair, en bulle au survol (la couleur ne le dit pas seule). */
   role?: string
+  /** `grande` : en tête de la fiche (12 px de plus au téléphone, 64 px dès la tablette). */
+  taille?: 'normale' | 'grande'
 }
 
 /**
@@ -21,12 +23,14 @@ type Props = {
  * vendeur en bleu nuit, acquéreur en orange brûlé (couleurs qui portent un sens, étape H.1),
  * les autres en gris. Purement décoratives : le nom et le rôle sont lus ailleurs dans la ligne.
  */
-export default function InitialesRole({ initiales, teinte, role }: Props) {
+export default function InitialesRole({ initiales, teinte, role, taille = 'normale' }: Props) {
   return (
     <span
       aria-hidden="true"
       title={role}
-      className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${COULEURS[teinte]}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${
+        taille === 'grande' ? 'size-13 text-lg md:size-16 md:text-xl' : 'size-10 text-sm'
+      } ${COULEURS[teinte]}`}
     >
       {initiales === '' ? <Icone nom="telephone" className="size-4" /> : initiales}
     </span>
