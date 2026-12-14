@@ -3,13 +3,6 @@ import { fauxClient } from '../../lib/faux-client'
 import { contactEssai } from '../contacts/contact-essai'
 import { DELAIS_PAR_DEFAUT } from '../relances/delais'
 import {
-  brouillonCompteRendu,
-  choisirContact,
-  enregistrerCompteRendu,
-  preparerCompteRendu,
-  prochaineProposeeCompteRendu,
-} from './compte-rendu-express'
-import {
   AVANCEE_VIDE,
   brouillonContactExpress,
   enregistrerContactExpress,
@@ -168,110 +161,6 @@ describe('nouveau contact express', () => {
     expect(resultat).toEqual(
       expect.objectContaining({ ok: false, avancee: { contact, note: true } }),
     )
-    expect(appels.filter((appel) => appel[0] === 'from').map((appel) => appel[1])).toEqual([
-      'taches',
-    ])
-  })
-})
-
-describe('compte rendu express', () => {
-  const contact = contactEssai({ temperature: 'froid' })
-  const contexte = { ...CONTEXTE, heure: '11:30' }
-
-  it('propose une relance au rythme du contact, ou un rappel le lendemain d’une visite', () => {
-    expect(
-      prochaineProposeeCompteRendu({ contact, type: 'appel' }, AUJOURDHUI, DELAIS_PAR_DEFAUT),
-    ).toEqual({
-      titre: 'Relancer Camille Fictif',
-      echeance: '2027-02-18',
-    })
-    expect(
-      prochaineProposeeCompteRendu({ contact, type: 'visite' }, AUJOURDHUI, DELAIS_PAR_DEFAUT),
-    ).toEqual({
-      titre: 'Rappeler Camille Fictif après la visite',
-      echeance: '2026-11-19',
-    })
-  })
-
-  it('ne propose pas une seconde action quand le contact en a déjà une', () => {
-    const occupe = contactEssai({ prochaine_action_le: '2026-11-20' })
-    expect(brouillonCompteRendu(occupe).prochaine.mode).toBe('deja_prevue')
-    expect(choisirContact(brouillonCompteRendu(occupe), contact).prochaine.mode).toBe('planifier')
-  })
-
-  it('demande le contact', () => {
-    expect(preparerCompteRendu(brouillonCompteRendu(), contexte)).toEqual({
-      ok: false,
-      erreurs: { contact: 'Choisissez le contact.' },
-    })
-  })
-
-  it('prépare le compte rendu et la relance', () => {
-    const resultat = preparerCompteRendu(
-      { ...brouillonCompteRendu(contact), resultat: 'joint', compteRendu: 'Rappelle en janvier' },
-      contexte,
-    )
-    expect(resultat).toEqual({
-      ok: true,
-      valeurs: {
-        activite: expect.objectContaining({
-          type: 'appel',
-          resultat: 'joint',
-          compte_rendu: 'Rappelle en janvier',
-          date_activite: AUJOURDHUI,
-          heure: '11:30',
-          contact_id: contact.id,
-        }),
-        tache: expect.objectContaining({
-          titre: 'Relancer Camille Fictif',
-          echeance: '2027-02-18',
-          categorie: 'relance',
-          contact_id: contact.id,
-        }),
-      },
-    })
-  })
-
-  it('garde le compte rendu structuré d’une visite', () => {
-    const resultat = preparerCompteRendu(
-      {
-        ...brouillonCompteRendu(contact),
-        type: 'visite',
-        visite: {
-          pointsPositifs: 'Lumineux',
-          pointsNegatifs: 'Bruit',
-          interet: 'fort',
-          suite: 'offre',
-        },
-      },
-      contexte,
-    )
-    expect(resultat.ok && resultat.valeurs.activite).toEqual(
-      expect.objectContaining({
-        type: 'visite',
-        visite_points_positifs: 'Lumineux',
-        visite_points_negatifs: 'Bruit',
-        visite_interet: 'fort',
-        visite_suite: 'offre',
-      }),
-    )
-  })
-
-  it('une note sans texte est refusée', () => {
-    const resultat = preparerCompteRendu(
-      { ...brouillonCompteRendu(contact), type: 'note' },
-      contexte,
-    )
-    expect(resultat.ok).toBe(false)
-    if (!resultat.ok) expect(resultat.erreurs.compteRendu).toBeDefined()
-  })
-
-  it('après un échec de la tâche, ne réécrit pas le compte rendu', async () => {
-    const preparation = preparerCompteRendu(brouillonCompteRendu(contact), contexte)
-    if (!preparation.ok) throw new Error('préparation refusée')
-    const { client, appels } = fauxClient({ data: null, error: { message: 'erreur' }, status: 500 })
-    const resultat = await enregistrerCompteRendu(client, preparation.valeurs, true)
-    expect(resultat).toEqual(expect.objectContaining({ ok: false, activiteCreee: true }))
     expect(appels.filter((appel) => appel[0] === 'from').map((appel) => appel[1])).toEqual([
       'taches',
     ])

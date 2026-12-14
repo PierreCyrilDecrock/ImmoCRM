@@ -60,8 +60,10 @@ import CarteMandat from '../features/mandats/CarteMandat'
 import CarteMandatProfil from '../features/mandats/CarteMandatProfil'
 import { useMandatsLies } from '../features/mandats/mandats-lies'
 import SectionProjetsVendeurs from '../features/projets/SectionProjetsVendeurs'
-import ConsignerEchange from '../features/saisie/ConsignerEchange'
-import { champConsigner, placerCurseur } from '../features/saisie/curseur-consigner'
+import { lienDeFiche } from '../features/liens/fiche-origine'
+import InviteEchange from '../features/saisie/InviteEchange'
+import { useFenetreEchange } from '../features/saisie/fenetre-echange'
+import { brouillonEnAttente, ficheEchange } from '../features/saisie/echange'
 import { ficheDeBien } from '../features/saisie/fiches-consultees'
 import { useConsultation } from '../features/saisie/recents'
 import ProchaineTacheFiche from '../features/taches/ProchaineTacheFiche'
@@ -142,10 +144,10 @@ export default function FicheBien() {
   const [versionProprietaires, setVersionProprietaires] = useState(0)
   const [versionPhotos, setVersionPhotos] = useState(0)
   const [compteurs, setCompteurs] = useState<CompteursBien | null>(null)
-  // « Consigner » de la barre du bas : le curseur ira dans le texte du compte rendu.
-  const [focusConsigner, setFocusConsigner] = useState(false)
   const [cartes] = useState(() => cartesDeLAppareil(navigator.userAgent))
   const toutRelire = () => setVersion((v) => v + 1)
+  // « Consigner un échange » : la fenêtre en trois étapes (étape H.4).
+  const echange = useFenetreEchange(toutRelire)
   useConsultation(etat.phase === 'pret' ? ficheDeBien(etat.bien) : null)
   // Le mandat du bien : bandeau « Diffusion bloquée », carte du profil (mandat en cours) et
   // carte de l'onglet Acquéreurs (avec l'historique des mandats).
@@ -470,16 +472,12 @@ export default function FicheBien() {
         return (
           <>
             {!archive && (
-              <ConsignerEchange
-                // Un autre bien (bien suivant) repart d'un bloc vide, ou de son brouillon.
-                key={bien.id}
-                fiche={{ bien }}
-                contacts={lesProprietaires}
-                version={version}
-                onEnregistre={toutRelire}
-                demandeFocus={focusConsigner}
-                onFocusDonne={() => setFocusConsigner(false)}
-                repliable={!ordinateur}
+              <InviteEchange
+                contact={lesProprietaires[0] ?? null}
+                brouillon={brouillonEnAttente(ficheEchange(lienDeFiche({ bien })))}
+                onOuvrir={(type) =>
+                  echange.ouvrir({ fiche: { bien }, contacts: lesProprietaires, type })
+                }
               />
             )}
             <SectionTaches
@@ -688,6 +686,7 @@ export default function FicheBien() {
           {ongletsFiche}
         </div>
         {confirmationArchivage}
+        {echange.fenetre}
       </Page>
     )
   }
@@ -756,20 +755,13 @@ export default function FicheBien() {
             onClick={
               archive
                 ? undefined
-                : () => {
-                    // Déjà affiché : le curseur y va dans le geste même (clavier de l'iPhone).
-                    const champ = champConsigner()
-                    if (champ !== null) placerCurseur(champ)
-                    else {
-                      choisirOnglet('activite')
-                      setFocusConsigner(true)
-                    }
-                  }
+                : () => echange.ouvrir({ fiche: { bien }, contacts: lesProprietaires })
             }
           />
         </BarreActionsFiche>
       )}
       {confirmationArchivage}
+      {echange.fenetre}
     </Page>
   )
 }

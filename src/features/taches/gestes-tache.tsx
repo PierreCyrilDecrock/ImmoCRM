@@ -2,21 +2,22 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { TypeActivite } from '../activites/activites'
 import FenetreMessage from '../messages/FenetreMessage'
-import BoucleRelance from '../relances/BoucleRelance'
+import FenetreEchange from '../saisie/FenetreEchange'
 import { useActionsTache } from './actions-tache'
 import FormulaireTache from './FormulaireTache'
 import ReportTache from './ReportTache'
 import type { TacheAffichee } from './taches'
 
 /**
- * Les gestes sur une tâche affichée et les fenêtres qu'ils ouvrent : cocher (boucle de
- * relance si la tâche est liée à un contact, sinon faite en un geste), reporter, ouvrir pour
+ * Les gestes sur une tâche affichée et les fenêtres qu'ils ouvrent : cocher (la fenêtre
+ * « Consigner un échange », ouverte à l'étape 2, si la tâche est liée à un contact ; sinon
+ * faite en un geste), reporter, ouvrir pour
  * modifier, rouvrir. Commun à la liste des tâches et aux blocs de l'écran Aujourd'hui.
  * L'écran qui s'en sert affiche `fenetres` une fois, sous sa liste.
  *
  * Écrire (étape 2.8) ouvre la fenêtre de message, avec le modèle adapté à la tâche ; si le
- * message fait la tâche (avis de valeur…), « Consigner et faire la tâche » ouvre la boucle de
- * relance préremplie avec le message.
+ * message fait la tâche (avis de valeur…), « Consigner et faire la tâche » ouvre la fenêtre
+ * « Consigner un échange » préremplie avec le message.
  *
  * La tâche « Compte rendu au vendeur » d'un mandat (étape 2.2) s'ouvre, et se coche, sur la
  * préparation du compte rendu : c'est l'envoi consigné qui la clôt et prévoit la suivante.
@@ -125,16 +126,14 @@ export function useGestesTache(options: {
       )}
 
       {aBoucler !== null && aBoucler.contact !== null && (
-        <BoucleRelance
-          tache={aBoucler.tache}
-          contact={aBoucler.contact}
-          aujourdhui={aujourdhui}
+        <FenetreEchange
+          tache={aBoucler}
           prerempli={prerempli ?? undefined}
           onFermer={() => {
             setABoucler(null)
             setPrerempli(null)
           }}
-          onChangement={onChangement}
+          onEnregistre={onChangement}
         />
       )}
     </>

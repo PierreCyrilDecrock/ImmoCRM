@@ -21,36 +21,34 @@ Une seule question chaque matin : **qui dois-je contacter aujourd'hui, et pourqu
 
 ## Après chaque échange — 30 secondes
 
-C'est le seul effort de saisie demandé.
+C'est le seul effort de saisie demandé. Une seule fenêtre, **« Consigner un échange »**, en trois étapes courtes ; chacune tient sur l'écran sans défiler (en plein écran sur téléphone). **Entrée** passe à l'étape suivante, **‹ Retour** revient sans rien perdre.
 
-**Depuis la fiche — le plus simple.** En haut de l'onglet **Activité** d'une fiche (contact, bien, projet de vente ou d'achat), le bloc **« Consigner un échange »**, sans fenêtre. Sur téléphone et tablette, il attend replié en un seul champ, **« Consigner un échange avec Camille… »** : le toucher (ou toucher **« Consigner »** dans la barre du bas, sur téléphone) le déplie, le curseur dans le texte et le clavier ouvert. Sur ordinateur, il est toujours déplié. Chaque groupe de choix porte son nom :
+**Pour l'ouvrir :**
 
-1. **« Type d'échange »** : Appel (déjà choisi), Rendez-vous, Visite, Message, Note ; « Autre › » pour un courriel, une estimation, un porte-à-porte, un document envoyé.
-2. **« Qu'avez-vous échangé avec Camille ? »** : écrire, ou dicter avec le micro du clavier.
-3. **« Résultat de l'appel »**, pour un appel : Joint, Messagerie, Pas de réponse, À rappeler.
-4. Si l'échange répond à une relance du jour ou en retard, la case **« Marquer comme faite « Relancer … » »** est cochée : la relance sera close. La décocher si ce n'est pas le cas.
-5. **« Ensuite »** : la prochaine action est déjà proposée à la date que donne la température (chaud : 1 semaine, tiède : 1 mois, froid : 3 mois, veille : 6 mois ; après une visite, le lendemain). Un toucher sur **2 jours, 1 semaine, 1 mois…** change la date ; **« Modifier »** change le titre ou choisit un autre jour ; **« Ne rien prévoir »** reste possible. Si une autre tâche est déjà prévue, elle est rappelée, et « Ajouter une relance quand même » en ajoute une.
-6. **« Enregistrer »** (ou **⌘ Entrée**, **Ctrl Entrée** sur PC) : il reste blanc tant que rien n'est écrit et passe au bleu dès la première lettre. L'échange apparaît en haut de l'**Historique**, la prochaine action et « Dernier échange » de la fiche se mettent à jour, et le bloc se vide pour le suivant ; sur téléphone et tablette, il se replie et l'écran remonte jusqu'à lui, l'échange noté juste dessous. **« Replier »** le referme sans enregistrer (le texte commencé est gardé).
+- **Depuis la fiche** (contact, bien, projet de vente ou d'achat) : dans l'onglet **Activité**, le champ **« Consigner un échange avec Camille… »** (ou une de ses pastilles Appel, Rendez-vous, Visite, Message, Note) ; sur téléphone, **« Consigner »** dans la barre du bas. La personne est déjà choisie.
+- **De n'importe où** : **« Consigner »** dans la navigation (ou la touche **E**). La fiche consultée à l'instant est proposée d'emblée.
+- **En cochant une tâche** liée à un contact (dans Tâches, dans une fiche, ou « Consigner » d'une relance d'Aujourd'hui) : la fenêtre s'ouvre directement à l'étape 2, la relance prête à être close.
 
-Pour une **visite**, choisir Visite : les champs du compte rendu (points positifs et négatifs, intérêt, suite) s'ajoutent, et le rappel de l'acquéreur est proposé pour le lendemain.
+**Étape 1 — Qui et quoi.** **« Avec qui »** : la personne de la fiche, un autre propriétaire ou le co-acquéreur d'un toucher, **« Autre contact… »** avec sa loupe ; sur un bien, **« Sans contact »** note une remarque sur le bien seul. **« Lié à »** : le projet en cours (choisi d'office s'il n'y en a qu'un), le bien seul, ou rien. **« Type »** : Appel, Rendez-vous, Visite, Message, Courriel, Estimation, Porte-à-porte, Document envoyé, Note. Puis la date, l'heure et la durée : maintenant par défaut, jamais dans le futur (pour une action à venir, créer une tâche).
 
-Depuis la fiche d'un **bien** ou d'un **projet**, un groupe **« Avec »** vient d'abord : la personne de l'échange, déjà choisie (le premier propriétaire du bien, le vendeur, l'acquéreur), une autre d'un toucher (un autre propriétaire, le co-acquéreur) ou par **« Autre contact »** (avec sa loupe). L'échange et la prochaine action sont alors liés aussi au bien ou au projet ; seule une relance de ce bien ou de ce projet est proposée à la clôture. Sur un bien, **« Sans contact »** note une remarque sur le bien seul (rien n'est prévu ensuite).
+**Étape 2 — Ce qui s'est dit.** Pour un appel, **« Résultat de l'appel »** : Joint, Messagerie, Pas de réponse, À rappeler. Puis **« Qu'avez-vous échangé avec Camille ? »** : écrire, ou dicter avec le micro du clavier. Si l'échange répond à une relance du jour ou en retard, la case **« Marquer comme faite la relance … »** est cochée : la relance sera close. La décocher si ce n'est pas le cas.
 
-Un texte commencé et pas enregistré n'est pas perdu : en quittant la fiche, il reste sur l'appareil (deux semaines) et revient au retour, le bloc déjà déplié, avec « Brouillon non enregistré du …, repris ici » et un bouton « Effacer ».
+Pour une **visite**, l'étape 2 demande l'intérêt, les points positifs et négatifs et la suite ; la réaction au bien du projet d'achat est mise à jour.
 
-Sous le bloc : **« À venir »** (les tâches du contact, la plus proche d'abord, en rouge si en retard ; la case ouvre le compte rendu habituel ; sur la fiche d'un contact, la prochaine action n'y est pas répétée, et deux tâches suivent sur téléphone et tablette, trois sur ordinateur), puis **« Historique »**, jour par jour (« Jeudi 13 novembre · il y a 8 jours »), chaque échange en carte avec son heure, son résultat en pastille (« Pas de réponse », « Intéressé ») et son texte. Toucher une carte pour la corriger. Quand la fiche n'a qu'un bien (ou un seul propriétaire), son adresse (ou son nom) n'est plus répétée sur chaque carte : une ligne grise sous « Historique » le dit une fois (« Liés à 80 avenue du Test, sauf mention. ») ; seul un échange sur un autre bien le montre. Le Journal (Pilotage) garde tout.
+**Étape 3 — Et ensuite.** La prochaine action est déjà proposée à la date que donne la température (chaud : 1 semaine, tiède : 1 mois, froid : 3 mois, veille : 6 mois ; après une visite, le lendemain). Un toucher sur **Demain, 2 jours, 1 semaine, 1 mois…** change la date ; **« Modifier »** change le titre ou choisit un autre jour. Si une autre tâche est déjà prévue, elle est rappelée (**« Déjà prévu »**), et « Ajouter une relance quand même » en ajoute une. **« Ne rien prévoir »** se confirme : c'est un choix, pas un oubli. La température se change ici d'un toucher. Le cadre **« Ce qui sera enregistré »** résume tout avant d'enregistrer.
 
-**Ailleurs que dans la fiche :**
+**« Enregistrer l'échange »** (ou **⌘ Entrée**, **Ctrl Entrée** sur PC) : l'échange apparaît en haut de l'**Historique**, la relance est close, la prochaine action et « Dernier échange » de la fiche se mettent à jour.
 
-- **Un appel prévu** : dans À rappeler, le bouton rond « Appeler » compose le numéro puis ouvre l'écran de compte rendu. « Consigner » ou « Fait » (ligne dépliée, glissée, ou au survol sur ordinateur) l'ouvre sans appeler.
-- **Un échange imprévu, sans ouvrir la fiche** : bouton **« + »** (en bas à droite ; sur ordinateur, **« Consigner »** en haut de la colonne de gauche, ou la touche **E**) → Consigner un échange. La fiche consultée à l'instant est proposée d'emblée.
+Une saisie commencée n'est pas perdue : fermer la fenêtre la garde sur l'appareil deux semaines (**« Brouillon gardé sur cet appareil »**) ; en rouvrant au même endroit, elle revient à l'étape où on l'avait laissée, avec un bouton « Effacer ».
+
+Dans l'onglet Activité, sous le champ : **« À venir »** (les tâches du contact, la plus proche d'abord, en rouge si en retard ; la case ouvre la fenêtre à l'étape 2 ; sur la fiche d'un contact, la prochaine action n'y est pas répétée), puis **« Historique »**, jour par jour (« Jeudi 13 novembre · il y a 8 jours »), chaque échange en carte avec son heure, son résultat en pastille (« Pas de réponse », « Intéressé ») et son texte. Toucher une carte pour la corriger. Quand la fiche n'a qu'un bien (ou un seul propriétaire), son adresse (ou son nom) n'est plus répétée sur chaque carte : une ligne grise sous « Historique » le dit une fois (« Liés à 80 avenue du Test, sauf mention. ») ; seul un échange sur un autre bien le montre. Le Journal (Pilotage) garde tout.
+
+**Ailleurs :**
+
+- **Un appel prévu** : dans À rappeler, le bouton rond « Appeler » compose le numéro puis ouvre la fenêtre à l'étape 2. « Consigner » ou « Fait » (ligne dépliée, glissée, ou au survol sur ordinateur) l'ouvre sans appeler.
 - **Une nouvelle personne** : sur la page Contacts, le « + » ouvre directement Nouveau contact (ailleurs : « + » → Nouveau contact, ou la touche **C**) : prénom, nom, téléphone, source, température, une note ; la prochaine action proposée tient en une ligne (« Modifier » pour la changer). Une fiche qui ressemble est signalée avant la création.
 
-Ces écrans suivent les mêmes trois temps : **le résultat**, **le compte rendu**, **la prochaine action** proposée selon la température. « Ne rien prévoir » se confirme : c'est un choix, pas un oubli.
-
-Après une visite, cocher la visite : le compte rendu (points positifs et négatifs, intérêt, suite) se range sur les fiches de l'acquéreur, du bien et du projet, et un rappel de l'acquéreur est proposé pour le lendemain.
-
-Avant d'appeler quelqu'un pour la première fois, noter son **accord pour être appelé** sur sa fiche : sans lui, le bouton Appeler est bloqué.
+Avant d'appeler quelqu'un pour la première fois, noter son **accord pour être appelé** sur sa fiche : sans lui, le bouton Appeler est bloqué, et la fenêtre le rappelle avant de proposer un nouvel appel.
 
 ## Sur ordinateur, sans la souris
 
@@ -58,7 +56,7 @@ Tout se fait au clavier, et l'élément atteint porte toujours un contour bleu. 
 
 1. Sur **Aujourd'hui**, **Tab** jusqu'au compteur **« 5 à rappeler »**, puis **Entrée** : l'écran descend au bloc À rappeler, le clavier posé sur son titre.
 2. **Tab** jusqu'à la relance voulue, **Entrée** : sa fiche s'ouvre.
-3. **Tab** jusqu'au champ **« Qu'avez-vous échangé avec … ? »**, écrire ; **Tab** puis **Espace** pour choisir le résultat (Joint, Messagerie…).
+3. Dans l'onglet Activité, **Entrée** sur le champ **« Consigner un échange avec … »** : la fenêtre s'ouvre. **Entrée** passe chaque étape ; à l'étape 2, choisir le résultat (Joint, Messagerie…) puis écrire.
 4. **⌘ Entrée** (Ctrl Entrée sur PC) enregistre : la relance est close et la suivante proposée à la date que donne la température.
 5. Revenir : **Maj Tab** jusqu'à l'entrée **Aujourd'hui** de la colonne, ou le retour du navigateur.
 
