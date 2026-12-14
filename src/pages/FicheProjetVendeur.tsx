@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import BarreActionsFiche from '../components/BarreActionsFiche'
 import BarreEtapes from '../components/BarreEtapes'
 import Bouton from '../components/Bouton'
@@ -7,22 +7,26 @@ import Carte from '../components/Carte'
 import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
 import FenetreModale from '../components/FenetreModale'
-import Icone from '../components/Icone'
 import Information from '../components/Information'
 import LienAction from '../components/LienAction'
-import MenuActions from '../components/MenuActions'
+import EnTetePage from '../components/EnTetePage'
+import LienBouton from '../components/LienBouton'
+import type { ElementMenu } from '../components/MenuActions'
+import Onglets from '../components/Onglets'
 import Message from '../components/Message'
-import NavigationFiche from '../components/NavigationFiche'
 import { useNotifications } from '../components/notifications-contexte'
-import OngletsFiche from '../components/OngletsFiche'
 import Page from '../components/Page'
 import SectionJournal from '../features/activites/SectionJournal'
 import { cartesDeLAppareil } from '../features/aujourdhui/journee'
-import { libelleSource, nomComplet } from '../features/contacts/contacts'
+import { libelleType } from '../features/biens/biens'
+import DerniersEchanges from '../features/contacts/DerniersEchanges'
+import { nomComplet } from '../features/contacts/contacts'
 import { estPortable, lienSms } from '../features/contacts/telephone'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursFiche, type CompteursFiche } from '../features/liens/compteurs-fiche'
+import { CarteBienProjet, CarteContactsProjet } from '../features/liens/CartesProjet'
 import {
+  anciensOngletsProjet,
   enTeteProjetVendeur,
   LIBELLES_ONGLETS_PROJET,
   ongletsProjet,
@@ -32,12 +36,12 @@ import {
   videTachesProjet,
   type OngletProjet,
 } from '../features/liens/fiche-projet'
-import LiensProjet from '../features/liens/LiensProjet'
 import { useSuiteProjet } from '../features/liens/suite-projet'
 import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
 import CarteMandat from '../features/mandats/CarteMandat'
 import { useMandatsLies } from '../features/mandats/mandats-lies'
 import { useChangementEtape } from '../features/projets/changement-etape'
+import { lignesLeProjet } from '../features/projets/fiche-projet-vendeur'
 import FormulaireProjetVendeur from '../features/projets/FormulaireProjetVendeur'
 import {
   aideEtapeSuivante,
@@ -78,6 +82,7 @@ import {
   useTitreChargement,
 } from '../lib/fiche'
 import { formaterPrix } from '../lib/nombres'
+import { cleDeLEtat } from '../lib/parcours'
 import { exigerSupabase } from '../lib/supabase'
 
 type Etat =
@@ -85,25 +90,26 @@ type Etat =
   | { phase: 'erreur'; message: string }
   | { phase: 'pret'; affiche: ProjetVendeurAffiche }
 
-const RETOUR = { vers: '/projets', libelle: 'Projets' }
+const RETOUR = { vers: '/projets?onglet=vendeurs', libelle: 'Projets' }
 
 /** Nombre de tâches à venir montrées dans l'onglet Activité (les autres sont dans Tâches). */
 const TACHES_DANS_ACTIVITE = 3
 
 const ONGLETS = ongletsProjet('vendeur')
+const ANCIENS_ONGLETS = anciensOngletsProjet('vendeur')
 
 const prix = (montant: number | null) => (montant === null ? null : formaterPrix(montant))
 
 /**
- * Fiche d'un projet de vente (étapes D.7 et E.7), pleine page sur tous les écrans. La
- * question de la fiche est « qu'est-ce qui manque pour avancer ? » : en haut, le bien en
- * titre (« Projet de vente · vendeur » au-dessus, Modifier et le menu « … »), puis la frise
- * des étapes (l'étape en cours, écrite là seulement, avec son ancienneté), les critères pour
- * passer à la suivante et le bouton « Passer à … ». « À recontacter » et « Perdu » sont dans
- * le menu « … ». Dessous, vendeur et bien, la prochaine action, puis les onglets Activité,
- * Tâches, Détails (touches 1 à 3). Sur ordinateur, depuis le pipeline, « 2 sur 5 » et deux
- * flèches (K, J). Sur téléphone, vendeur et bien sont en tête de Détails, et Appeler, SMS et
- * Consigner en bas de l'écran.
+ * Fiche d'un projet de vente (étape H.12, maquette p02). En-tête sur toute la largeur : le
+ * fil « Projets › Vendeurs › vendeur » et, depuis le pipeline sur ordinateur, « 2 sur 3 dans
+ * « Estimation » » avec deux flèches (K, J) ; « Projet de vente · vendeur » au-dessus du bien
+ * en titre ; Appeler, « Consigner un échange » (le bouton bleu) et le menu « … » (À
+ * recontacter…, Perdu…, Remettre dans le pipeline, Modifier le projet, Archiver). Dessous, la
+ * frise des étapes avec la durée de l'étape en cours, « Pour passer à Suivi : » et ses
+ * critères, « Passer à Suivi ». Puis les onglets, gardés dans l'adresse (touches 1 à 4) : Vue
+ * d'ensemble (prochaine action, contact, bien, le projet, derniers échanges), Activité,
+ * Tâches, Détails et notes. Au téléphone, Appeler, SMS et Consigner sont en bas de l'écran.
  */
 export default function FicheProjetVendeur() {
   const { id = '' } = useParams()
@@ -142,7 +148,8 @@ export default function FicheProjetVendeur() {
   // Le mandat du projet : bandeau « Diffusion bloquée » et carte dans l'onglet Détails.
   const mandats = useMandatsLies({ projetId: id }, version)
 
-  const [onglet, choisirOnglet] = useOngletFiche(ONGLETS)
+  const location = useLocation()
+  const [onglet, choisirOnglet] = useOngletFiche(ONGLETS, ANCIENS_ONGLETS)
   // Le parcours de la colonne du pipeline d'où l'on vient.
   const parcours = useParcoursFiche({
     domaine: 'projets-vendeurs',
@@ -208,9 +215,11 @@ export default function FicheProjetVendeur() {
   const aide = actif ? aideEtapeSuivante(projet, contact?.source ?? null) : null
   const origine = { lien: { genre: 'vendeur' as const, id: projet.id }, contact, bien }
   const titre = bien === null ? 'Projet de vente' : `Vente — ${bien.adresse}`
+  const vendeur = contact === null ? null : nomComplet(contact)
+  // « Maison, 80 avenue du Test » : le type du bien devant son adresse (maquette p02).
   const enTete = enTeteProjetVendeur(
-    bien?.adresse ?? null,
-    contact === null ? null : nomComplet(contact),
+    bien === null ? null : `${libelleType(bien.type)}, ${bien.adresse}`,
+    vendeur,
   )
   const pastille = pastilleEtatProjet({
     etat: projet.etat,
@@ -220,6 +229,20 @@ export default function FicheProjetVendeur() {
   })
   const appel = appelFiche(contact === null ? [] : [contact], 'contact introuvable')
   const portable = contact?.telephones.find(estPortable) ?? contact?.telephones[0]
+  const horsDuPipeline = (projet.etat === 'a_recontacter' || projet.etat === 'perdu') && !archive
+  // « 2 sur 3 dans « Estimation » » : la colonne du pipeline d'où l'on vient.
+  const colonne = cleDeLEtat(location.state)
+  const position =
+    parcours === null
+      ? null
+      : colonne !== null && estEtapeVendeur(colonne)
+        ? `${parcours.position} dans « ${libelleEtape(colonne)} »`
+        : parcours.position
+
+  function modifier(info?: InfoRenseignable) {
+    setChamp(info)
+    setModification(true)
+  }
 
   async function reprendre() {
     setEnvoi(true)
@@ -306,23 +329,10 @@ export default function FicheProjetVendeur() {
     </>
   )
 
-  const modifier = archive ? null : (
-    <Bouton
-      variante="secondaire"
-      onClick={() => {
-        setChamp(undefined)
-        setModification(true)
-      }}
-    >
-      <Icone nom="modifier" className="size-5 md:hidden" />
-      <span className="max-md:sr-only">Modifier</span>
-    </Bouton>
-  )
-  // Les gestes rares : sortir du pipeline (projet en cours), archiver.
-  const menu = archive ? null : (
-    <MenuActions
-      libelle="Autres actions sur le projet"
-      elements={[
+  // Le menu « … » (maquette p02) : sortir du pipeline ou y revenir, modifier, archiver.
+  const menu: ElementMenu[] = archive
+    ? []
+    : [
         ...(actif
           ? [
               {
@@ -333,27 +343,23 @@ export default function FicheProjetVendeur() {
               { libelle: 'Perdu…', icone: 'fermer' as const, onChoisir: () => setSortie('perdu') },
             ]
           : []),
+        ...(horsDuPipeline
+          ? [
+              {
+                libelle: 'Remettre dans le pipeline',
+                icone: 'retablir' as const,
+                desactive: envoi,
+                onChoisir: () => void reprendre(),
+              },
+            ]
+          : []),
+        { libelle: 'Modifier le projet', icone: 'modifier', onChoisir: () => modifier() },
         { libelle: 'Archiver', icone: 'archiver', onChoisir: () => setArchivage(true) },
-      ]}
-    />
-  )
-
-  // Le type de projet et le vendeur, avec l'état d'un projet hors du pipeline ; puis le bien.
-  const identite = (
-    <div className="flex min-w-0 flex-col gap-1">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
-        {pastille !== null && <Etiquette genre={pastille.genre}>{pastille.texte}</Etiquette>}
-        <span>{enTete.surtitre}</span>
-      </p>
-      <h1 className="text-titre-fiche leading-tight font-bold tracking-tight break-words text-encre md:text-titre">
-        {enTete.titre}
-      </h1>
-    </div>
-  )
+      ]
 
   // La frise des étapes, ce qu'il faut pour la suivante et le bouton qui y fait passer.
   const etapes = dansLePipeline && (
-    <Carte>
+    <div className="rounded-2xl bg-creux/60 p-4 ring-1 ring-bord md:p-5">
       <BarreEtapes
         etapes={etatsEtapes(ETAPES_VENDEUR, projet.etape, projet.etat === 'gagne')}
         anciennete={
@@ -385,16 +391,14 @@ export default function FicheProjetVendeur() {
           archive
             ? undefined
             : (info) => {
-                if (!estRenseignable(info)) return
-                setChamp(info)
-                setModification(true)
+                if (estRenseignable(info)) modifier(info)
               }
         }
       />
-    </Carte>
+    </div>
   )
 
-  const horsPipeline = (projet.etat === 'a_recontacter' || projet.etat === 'perdu') && !archive && (
+  const horsPipeline = horsDuPipeline && (
     <Carte titre="Hors du pipeline">
       <dl className="divide-y divide-bord">
         <Information nom="Étape atteinte">{libelleEtape(projet.etape)}</Information>
@@ -415,42 +419,86 @@ export default function FicheProjetVendeur() {
     </Carte>
   )
 
-  const liens = (
-    <LiensProjet
-      titre="Vendeur et bien"
-      contact={{
-        role: 'Vendeur',
-        fiche: contact,
-        detail:
-          contact === null
-            ? undefined
-            : `Source : ${libelleSource(contact.source) ?? 'non précisée'}`,
-      }}
-      bien={bien === null ? undefined : { role: 'Bien', fiche: bien }}
-      cartes={cartes}
-    />
-  )
-
-  const prochaineAction = (
-    <ProchaineTacheFiche
-      fiche={{ projet: origine }}
-      version={version}
-      onChangement={toutRelire}
-      libelle="Prochaine action"
-      vide={ALERTE_PROJET}
-      alerte={actif}
-      // Rien pour ce projet mais une action ailleurs : pas d'orange, « À venir » le dit en gris.
-      masquerSiVide={suite.forme !== 'alerte'}
-      libelleCreer={PLANIFIER_PROJET}
-      lectureSeule={archive}
-    />
-  )
+  const prochaineAction =
+    suite.forme === 'phrase' ? (
+      // Rien pour ce projet, mais le contact a une action ailleurs : une phrase grise.
+      <Carte titre="Prochaine action">
+        <p className="text-sm text-encre-douce">{suite.phrase}</p>
+      </Carte>
+    ) : (
+      <ProchaineTacheFiche
+        fiche={{ projet: origine }}
+        version={version}
+        onChangement={toutRelire}
+        libelle="Prochaine action"
+        vide={ALERTE_PROJET}
+        alerte={actif}
+        masquerSiVide={suite.forme !== 'alerte'}
+        libelleCreer={PLANIFIER_PROJET}
+        etendue={!telephone}
+        lectureSeule={archive}
+      />
+    )
   const ligneDates = (
     <p className="text-sm text-encre-douce">{ligneDatesFiche(projet, aujourdhui, true)}</p>
   )
+  const leProjet = lignesLeProjet(projet, contact, aujourdhui)
 
   function contenuOnglet(choisi: OngletProjet): ReactNode {
     switch (choisi) {
+      case 'vue':
+      case 'biens':
+      case 'recherche':
+        return (
+          <>
+            {telephone && prochaineAction}
+            <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {!telephone && prochaineAction}
+              <CarteContactsProjet contact={contact} />
+              {bien !== null ? (
+                <CarteBienProjet bien={bien} cartes={cartes} />
+              ) : (
+                <Carte titre="Bien">
+                  <p className="text-sm text-encre-douce">Bien introuvable.</p>
+                </Carte>
+              )}
+            </div>
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <Carte
+                titre="Le projet"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => choisirOnglet('details')}
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    Détails ›
+                  </button>
+                }
+              >
+                {leProjet.length === 0 ? (
+                  <p className="text-sm text-encre-douce">
+                    Rien de noté pour l'instant : le motif, le délai et l'estimation se notent avec
+                    « Modifier le projet », dans le menu « … ».
+                  </p>
+                ) : (
+                  <dl className="divide-y divide-bord">
+                    {leProjet.map(([nom, valeur]) => (
+                      <Information key={nom} nom={nom}>
+                        {valeur}
+                      </Information>
+                    ))}
+                  </dl>
+                )}
+              </Carte>
+              <DerniersEchanges
+                lien={{ projetVendeurId: projet.id }}
+                version={version}
+                onToutVoir={() => choisirOnglet('activite')}
+              />
+            </div>
+          </>
+        )
       case 'activite':
         return (
           <>
@@ -467,7 +515,7 @@ export default function FicheProjetVendeur() {
               onChangement={toutRelire}
               titre="À venir"
               limite={TACHES_DANS_ACTIVITE}
-              // La prochaine action, montrée au-dessus des onglets, n'est pas répétée.
+              // La prochaine action est dans la Vue d'ensemble : elle n'est pas répétée.
               sansLaPremiere
               onVoirTout={() => choisirOnglet('taches')}
               vide={videTachesProjet(suite, 'a_venir', archive)}
@@ -491,11 +539,9 @@ export default function FicheProjetVendeur() {
             libelleAjout={PLANIFIER_PROJET}
           />
         )
-      case 'biens':
       case 'details':
         return (
           <>
-            {telephone && liens}
             {(projet.etat === 'gagne' ||
               (mandats.phase === 'pret' &&
                 (mandats.actif !== null || mandats.termines.length > 0))) && (
@@ -507,11 +553,20 @@ export default function FicheProjetVendeur() {
                 lectureSeule={archive}
               />
             )}
-            <Carte titre="Le projet">
+            <Carte
+              titre="Le projet"
+              action={
+                archive ? undefined : (
+                  <Bouton variante="discret" icone="modifier" onClick={() => modifier()}>
+                    Modifier
+                  </Bouton>
+                )
+              }
+            >
               {renseignees.length === 0 && projet.notes === '' ? (
                 <p className="text-sm text-encre-douce">
-                  Rien de noté pour l'instant. Touchez « Modifier » pour ajouter le motif, le délai,
-                  le prix espéré ou la concurrence.
+                  Rien de noté pour l'instant. « Modifier » ajoute le motif, le délai, le prix
+                  espéré ou la concurrence.
                 </p>
               ) : (
                 <dl className="divide-y divide-bord">
@@ -534,27 +589,10 @@ export default function FicheProjetVendeur() {
     }
   }
 
-  const compteurDe: Record<OngletProjet, number | null | undefined> = {
+  const compteurDe: Partial<Record<OngletProjet, number | null | undefined>> = {
     activite: compteurs?.activites,
     taches: compteurs?.taches,
-    biens: undefined,
-    details: undefined,
   }
-  const ongletsFiche = (
-    <OngletsFiche
-      id="onglets-fiche-projet"
-      libelle="Rubriques du projet"
-      options={ONGLETS.map((valeur) => ({
-        valeur,
-        libelle: LIBELLES_ONGLETS_PROJET[valeur],
-        compteur: compteurDe[valeur],
-      }))}
-      valeur={onglet}
-      onChange={choisirOnglet}
-    >
-      {contenuOnglet(onglet)}
-    </OngletsFiche>
-  )
 
   const fenetres = (
     <>
@@ -605,48 +643,93 @@ export default function FicheProjetVendeur() {
     </>
   )
 
-  // Pleine page sur tous les écrans : l'en-tête, la frise des étapes en premier, puis le reste
-  // et les onglets dessous. Pas de colonne de profil : la frise a toute la largeur.
   return (
     <Page
       fiche
       titre={titre}
-      retour={RETOUR}
-      finRetour={
-        parcours !== null && (
-          <NavigationFiche
-            position={parcours.position}
-            quoi="la colonne du pipeline"
-            enCours={parcours.enCours}
-            onPrecedent={parcours.onPrecedent}
-            onSuivant={parcours.onSuivant}
-          />
-        )
-      }
       enTete={
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">{identite}</div>
-          <div className="flex shrink-0 gap-2">
-            {modifier}
-            {menu}
-          </div>
-        </div>
+        <EnTetePage
+          fil={[
+            { libelle: 'Projets', vers: '/projets' },
+            { libelle: 'Vendeurs', vers: RETOUR.vers },
+            { libelle: vendeur ?? 'Projet de vente' },
+          ]}
+          {...(parcours === null || position === null
+            ? {}
+            : {
+                parcours: {
+                  position,
+                  quoi: 'la colonne du pipeline',
+                  enCours: parcours.enCours,
+                  ...(parcours.onPrecedent === undefined
+                    ? {}
+                    : { onPrecedent: parcours.onPrecedent }),
+                  ...(parcours.onSuivant === undefined ? {} : { onSuivant: parcours.onSuivant }),
+                },
+              })}
+          surtitre={
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {pastille !== null && <Etiquette genre={pastille.genre}>{pastille.texte}</Etiquette>}
+              <span>{enTete.surtitre}</span>
+            </span>
+          }
+          titre={enTete.titre}
+          {...(telephone
+            ? {}
+            : {
+                autresActions: (
+                  <LienBouton
+                    icone="telephone"
+                    variante="secondaire"
+                    href={appel.lien}
+                    aria-label={appel.annonce}
+                  >
+                    Appeler
+                  </LienBouton>
+                ),
+                ...(archive
+                  ? {}
+                  : {
+                      action: (
+                        <Bouton
+                          icone="journal"
+                          onClick={() => echange.ouvrir({ fiche: { projet: origine } })}
+                        >
+                          Consigner un échange
+                        </Bouton>
+                      ),
+                    }),
+              })}
+          {...(menu.length === 0
+            ? {}
+            : { menu: { libelle: 'Autres actions sur le projet', elements: menu } })}
+        >
+          {etapes}
+          <Onglets
+            libelle="Rubriques du projet"
+            forme="soulignee"
+            options={ONGLETS.map((valeur) => ({
+              valeur,
+              libelle: LIBELLES_ONGLETS_PROJET[valeur],
+              compteur: compteurDe[valeur],
+            }))}
+            valeur={onglet}
+            onChange={choisirOnglet}
+            panneau="onglets-fiche-projet"
+          />
+        </EnTetePage>
       }
     >
       {message}
-      {etapes}
       {horsPipeline}
-      {telephone ? (
-        prochaineAction
-      ) : (
-        <div
-          className={`grid items-start gap-4 ${suite.forme === 'phrase' ? '' : 'lg:grid-cols-2'}`}
-        >
-          {liens}
-          {prochaineAction}
-        </div>
-      )}
-      {ongletsFiche}
+      <div
+        id="onglets-fiche-projet"
+        role="tabpanel"
+        aria-labelledby={`onglets-fiche-projet-${onglet}`}
+        className="flex min-w-0 flex-col gap-4"
+      >
+        {contenuOnglet(onglet)}
+      </div>
       {telephone && (
         <BarreActionsFiche libelle={`Actions sur ${titre}`}>
           <div className="flex flex-[2]">

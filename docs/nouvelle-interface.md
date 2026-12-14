@@ -221,7 +221,7 @@ La refonte change l'interface, pas le périmètre. Les maquettes montrent quelqu
 | Écarter un bien correspondant sur un projet d'achat | p03, bouton « Écarter » | Non construite : le bouton n'apparaît pas |
 | Refuser un acquéreur correspondant sur la fiche d'un bien (le même geste, vu du bien) | b04, bouton « Refuser » | Non construite : le bouton n'apparaît pas |
 | Tri de la liste des contacts par prochaine action | c01, « Tri : prochaine action » | **Construit à l'étape H.7**, à la demande du prompt de l'étape : tri prochaine action, nom ou dernier échange sur ordinateur ; le téléphone et la tablette gardent l'ordre A à Z |
-| Filtres Température, Source et « Sans action seulement » des projets | p01 | Non construits : les filtres n'apparaissent pas |
+| Filtres Température, Source et « Sans action seulement » des projets | p01 | **Construits à l'étape H.12**, à la demande du prompt de l'étape : ils portent sur les projets déjà lus (température et source du contact), sans lecture de plus |
 
 **Écart avec le plan, relevé à la lecture du code : « Annuler la dernière porte » existe déjà.** Le plan la range parmi les nouveautés non construites, mais le mode terrain l'offre aujourd'hui (`src/pages/Terrain.tsx` : « Annuler la porte 22 », qui retire la dernière porte enregistrée ; le guide d'utilisation la décrit). Par la règle « Rien ne disparaît », elle est **gardée** dans le mode terrain (r06), à l'étape H.14. Le plan et l'avancement sont corrigés en ce sens.
 

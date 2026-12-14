@@ -170,7 +170,7 @@ export default function VueEnsembleContact({
       </div>
 
       <DerniersEchanges
-        contactId={contact.id}
+        lien={{ contactId: contact.id }}
         version={version}
         onToutVoir={() => onOnglet('activite')}
       />

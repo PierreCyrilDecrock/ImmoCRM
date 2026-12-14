@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  anciensOngletsProjet,
   enTeteProjetAcquereur,
   enTeteProjetVendeur,
   ongletsProjet,
+  rechercheEnBref,
   pastilleEtatProjet,
   phraseRienDePrevu,
   PLANIFIER_PROJET,
@@ -12,9 +14,14 @@ import {
 } from './fiche-projet'
 
 describe('ongletsProjet', () => {
-  it('ajoute « Biens proposés » au projet d’achat', () => {
-    expect(ongletsProjet('vendeur')).toEqual(['activite', 'taches', 'details'])
-    expect(ongletsProjet('acquereur')).toEqual(['activite', 'biens', 'taches', 'details'])
+  it('ouvre sur la Vue d’ensemble ; le projet d’achat a « Biens proposés » et « Sa recherche »', () => {
+    expect(ongletsProjet('vendeur')).toEqual(['vue', 'activite', 'taches', 'details'])
+    expect(ongletsProjet('acquereur')).toEqual(['vue', 'activite', 'biens', 'taches', 'recherche'])
+  })
+
+  it('mène les onglets d’avant à leur nouvelle place', () => {
+    expect(anciensOngletsProjet('acquereur')).toEqual({ details: 'recherche' })
+    expect(anciensOngletsProjet('vendeur').biens).toBe('vue')
   })
 })
 
@@ -38,9 +45,27 @@ describe('en-tête d’une fiche projet', () => {
       titre: 'Dominique Essai',
     })
     expect(enTeteProjetAcquereur('Dominique Essai', 'Camille Fictif').surtitre).toBe(
-      'Projet d’achat · avec Camille Fictif',
+      'Projet d’achat · co-acquéreur : Camille Fictif',
     )
     expect(enTeteProjetAcquereur(null, null).titre).toBe('Projet d’achat')
+    expect(enTeteProjetAcquereur('Dominique Essai', null, 'T4 Villefictive, 300 k€').titre).toBe(
+      'Dominique Essai · T4 Villefictive, 300 k€',
+    )
+  })
+
+  it('dit la recherche en bref : type, premier secteur, budget', () => {
+    expect(
+      rechercheEnBref({
+        types: ['Appartement'],
+        secteurs: ['Villefictive', 'Essai-sur-Mer'],
+        budgetMax: '300 k€',
+      }),
+    ).toBe('Appartement Villefictive, 300 k€')
+    expect(rechercheEnBref({ types: ['Maison', 'Terrain'], secteurs: [], budgetMax: null })).toBe(
+      'Maison ou Terrain',
+    )
+    expect(rechercheEnBref({ types: [], secteurs: [], budgetMax: '200 k€' })).toBe('200 k€')
+    expect(rechercheEnBref({ types: [], secteurs: [], budgetMax: null })).toBe('')
   })
 })
 

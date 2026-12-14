@@ -1,9 +1,13 @@
 import { useEffect } from 'react'
 import TableauPipeline from '../../components/TableauPipeline'
+import { CARTES_PAR_COLONNE } from '../../components/tableau-pipeline'
 import { memoriserParcours } from '../../lib/parcours'
 import { nomComplet } from '../contacts/contacts'
 import { montantAcquereur, totalColonne } from '../projets/carte-pipeline'
 import CarteProjetAcquereur from './CarteProjetAcquereur'
+import { projetAcquereurEnLigne } from './en-ligne-acquereur'
+import type { VuePipeline } from '../projets/onglet-projets'
+import TableauEtape from '../projets/TableauEtape'
 import {
   estEtapeAcquereur,
   ETAPES_ACQUEREUR,
@@ -17,14 +21,20 @@ type Props = {
   aujourdhui: string
   onDeposer: (affiche: ProjetAcquereurAffiche, cible: EtapeAcquereur) => void
   enCours: string | null
+  /** Colonnes ou Liste (tablette et ordinateur). */
+  vue: VuePipeline
 }
 
-/** Le pipeline acquéreur : une colonne par étape (liste groupée sur téléphone). */
+/**
+ * Le pipeline acquéreur : une colonne par étape (au plus six cartes, puis « + N autres »), ou
+ * un tableau par étape (vue Liste) ; liste groupée sur téléphone.
+ */
 export default function TableauPipelineAcquereur({
   projets,
   aujourdhui,
   onDeposer,
   enCours,
+  vue,
 }: Props) {
   const colonnes = grouperParEtapeAcquereur(projets).map(({ etape, projets: dansEtape }) => {
     const { libelle, critere } = ETAPES_ACQUEREUR.find((e) => e.valeur === etape) ?? {
@@ -60,6 +70,17 @@ export default function TableauPipelineAcquereur({
         if (affiche.projet.etat === 'actif') onDeposer(affiche, cible)
       }}
       enCours={enCours}
+      vue={vue}
+      maxParColonne={CARTES_PAR_COLONNE}
+      tableauEtape={(colonne) => (
+        <TableauEtape
+          etape={colonne.libelle}
+          lignes={colonne.projets.map((affiche) => ({
+            id: affiche.id,
+            ...projetAcquereurEnLigne(affiche, aujourdhui),
+          }))}
+        />
+      )}
     />
   )
 }

@@ -32,6 +32,8 @@ type Props = {
   /** Projet hors du pipeline ou archivé : la sélection se consulte seulement. */
   lectureSeule: boolean
   onChangement: () => void
+  /** Le titre de la rubrique (« Sélection » sur l'onglet Biens proposés, étape H.12). */
+  titre?: string
 }
 
 /**
@@ -39,7 +41,13 @@ type Props = {
  * l'acquéreur à chaque bien (intéressé, à visiter, refusé avec la raison), l'ajout d'un bien
  * et la planification d'une visite.
  */
-export default function BiensProposes({ projetId, proposes, lectureSeule, onChangement }: Props) {
+export default function BiensProposes({
+  projetId,
+  proposes,
+  lectureSeule,
+  onChangement,
+  titre = 'Biens proposés',
+}: Props) {
   const { notifier } = useNotifications()
   const [ajout, setAjout] = useState(false)
   const [occupe, setOccupe] = useState<string | null>(null)
@@ -91,7 +99,7 @@ export default function BiensProposes({ projetId, proposes, lectureSeule, onChan
   }
 
   return (
-    <Carte titre={`Biens proposés${proposes.length === 0 ? '' : ` · ${proposes.length}`}`}>
+    <Carte titre={`${titre}${proposes.length === 0 ? '' : ` · ${proposes.length}`}`}>
       {proposes.length === 0 ? (
         <p className="text-sm text-encre-douce">
           Aucun bien proposé. Les biens envoyés à l'acquéreur s'ajoutent ici, avec sa réaction.

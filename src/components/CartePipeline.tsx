@@ -35,6 +35,11 @@ type Props = {
    * n'est affiché.
    */
   action: Ligne
+  /**
+   * Aucune action prévue, ni pour le projet ni pour son contact : « ! » au bout du titre
+   * (maquette p01), en plus de la ligne « Aucune action prévue ».
+   */
+  sansAction?: boolean
   /** Fourni sur tablette et ordinateur : la poignée permet de glisser la carte. */
   onSaisir?: (evenement: PointerEvent<HTMLButtonElement>) => void
   /** La carte est en train d'être glissée, ou enregistrée. */
@@ -63,11 +68,22 @@ export default function CartePipeline({
   details,
   etape,
   action,
+  sansAction = false,
   onSaisir,
   estompee = false,
   etat,
   titreFiche,
 }: Props) {
+  // « ! » : un projet sans aucune action prévue, lu « aucune action prévue » avec l'action.
+  const repere = sansAction && (
+    <span
+      aria-hidden="true"
+      title="Aucune action prévue"
+      className="inline-flex size-5 shrink-0 items-center justify-center self-center rounded-full bg-alerte-doux text-xs font-bold text-alerte"
+    >
+      !
+    </span>
+  )
   return (
     <div
       className={`relative rounded-xl bg-surface ring-1 ring-bord ${estompee ? 'opacity-40' : ''}`}
@@ -80,7 +96,10 @@ export default function CartePipeline({
         <span
           className={`flex flex-wrap items-baseline justify-between gap-x-2 ${onSaisir === undefined ? '' : 'pr-8'}`}
         >
-          <span className="font-semibold text-encre">{titre}</span>
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="font-semibold text-encre">{titre}</span>
+            {repere}
+          </span>
           {sousTitre === '' && temperature}
         </span>
         {sousTitre !== '' && (
