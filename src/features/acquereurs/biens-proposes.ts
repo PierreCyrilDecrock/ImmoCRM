@@ -11,6 +11,7 @@ import {
 } from '../../lib/donnees'
 import { estDateValide, estHeureValide } from '../../lib/dates'
 import { adresseBien, type Bien } from '../biens/biens'
+import type { VisiteDuBien } from '../biens/fiche-bien'
 import type { Contact } from '../contacts/contacts'
 import type { CompteRenduVisite } from '../activites/activites'
 import { LONGUEURS_MAX_TACHE, type Tache } from '../taches/taches'
@@ -79,6 +80,38 @@ export type PropositionDuBien = {
   propose: BienPropose
   projet: ProjetAcquereur | null
   contact: Contact | null
+}
+
+/** Le nombre de visites d'un bien lues pour sa fiche (les plus récentes). */
+export const VISITES_LUES = 200
+
+/**
+ * Les visites consignées au journal d'un bien, les plus récentes d'abord : la fiche y lit
+ * qui l'a déjà visité (« visité le 14 déc. », onglet Acquéreurs, étape H.10). Une lecture
+ * bornée.
+ */
+export async function listerVisitesDuBien(
+  client: SupabaseClient,
+  bienId: string,
+): Promise<Resultat<VisiteDuBien[]>> {
+  const page = await listerPage(client, 'activites', {
+    filtres: [
+      { colonne: 'bien_id', genre: 'egal', valeur: bienId },
+      { colonne: 'type', genre: 'egal', valeur: 'visite' },
+    ],
+    tri: [{ colonne: 'date_activite', croissant: false }, { colonne: 'id' }],
+    debut: 0,
+    taille: VISITES_LUES,
+  })
+  if (!page.ok) return page
+  return {
+    ok: true,
+    donnees: page.donnees.lignes.map(({ date_activite, projet_acquereur_id, contact_id }) => ({
+      date_activite,
+      projet_acquereur_id,
+      contact_id,
+    })),
+  }
 }
 
 /**

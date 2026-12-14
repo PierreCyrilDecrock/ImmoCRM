@@ -17,6 +17,15 @@ describe('ongletDemande', () => {
     expect(ongletDemande(null, onglets)).toBe('activite')
     expect(ongletDemande('infos', onglets)).toBe('activite')
   })
+
+  it('mène un ancien nom d’onglet à celui qui l’a remplacé', () => {
+    const onglets = ['vue', 'acquereurs', 'details'] as const
+    const anciens = { projets: 'acquereurs' } as const
+    expect(ongletDemande('projets', onglets, anciens)).toBe('acquereurs')
+    expect(ongletDemande('details', onglets, anciens)).toBe('details')
+    // Un nom hérité de l'objet (« constructor ») n'est pas un ancien onglet.
+    expect(ongletDemande('constructor', onglets, anciens)).toBe('vue')
+  })
 })
 
 describe('raccourciFiche', () => {

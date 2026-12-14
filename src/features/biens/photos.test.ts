@@ -3,6 +3,7 @@ import { fauxClient } from '../../lib/faux-client'
 import {
   cheminsPhoto,
   deplacerPhoto,
+  glisserPhoto,
   enregistrerPhoto,
   ESPACE_GRATUIT,
   lireEspacePhotos,
@@ -34,6 +35,22 @@ describe('placesRestantes', () => {
     expect(placesRestantes(17)).toBe(3)
     expect(placesRestantes(20)).toBe(0)
     expect(placesRestantes(25)).toBe(0)
+  })
+})
+
+describe('glisserPhoto', () => {
+  const ids = ['a', 'b', 'c', 'd']
+
+  it('pose la photo glissée à la place de celle visée', () => {
+    expect(glisserPhoto(ids, 'd', 'a')).toEqual(['d', 'a', 'b', 'c'])
+    expect(glisserPhoto(ids, 'a', 'c')).toEqual(['b', 'c', 'a', 'd'])
+    expect(glisserPhoto(ids, 'b', 'c')).toEqual(['a', 'c', 'b', 'd'])
+  })
+
+  it('ne change rien sur elle-même ou avec une photo inconnue', () => {
+    expect(glisserPhoto(ids, 'b', 'b')).toEqual(ids)
+    expect(glisserPhoto(ids, 'x', 'a')).toEqual(ids)
+    expect(glisserPhoto(ids, 'a', 'x')).toEqual(ids)
   })
 })
 

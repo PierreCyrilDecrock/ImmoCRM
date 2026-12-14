@@ -37,10 +37,17 @@ export const GRILLE_FICHE =
 
 /**
  * L'onglet à montrer d'après l'adresse (`?onglet=projets`) : celui demandé s'il fait partie
- * des onglets de la fiche à cette taille d'écran, sinon le premier.
+ * des onglets de la fiche à cette taille d'écran, sinon le premier. `anciens` : les noms
+ * d'onglets d'avant une refonte et l'onglet qui les remplace (`projets` → `acquereurs`).
  */
-export function ongletDemande<V extends string>(demande: string | null, onglets: readonly V[]): V {
-  const trouve = onglets.find((onglet) => onglet === demande)
+export function ongletDemande<V extends string>(
+  demande: string | null,
+  onglets: readonly V[],
+  anciens: Readonly<Record<string, V>> = {},
+): V {
+  // Un ancien nom d'onglet, gardé dans un favori, mène à l'onglet qui l'a remplacé.
+  const nom = demande !== null && Object.hasOwn(anciens, demande) ? anciens[demande] : demande
+  const trouve = onglets.find((onglet) => onglet === nom)
   // Une fiche a toujours au moins un onglet.
   return trouve ?? (onglets[0] as V)
 }
@@ -94,10 +101,13 @@ export function ligneDatesFiche(
  * l'historique (le retour du navigateur ramène à l'onglet d'avant), et le parcours de la
  * liste (`state`) suit la fiche d'un onglet à l'autre.
  */
-export function useOngletFiche<V extends string>(onglets: readonly V[]): [V, (suivant: V) => void] {
+export function useOngletFiche<V extends string>(
+  onglets: readonly V[],
+  anciens?: Readonly<Record<string, V>>,
+): [V, (suivant: V) => void] {
   const location = useLocation()
   const [parametres, setParametres] = useSearchParams()
-  const onglet = ongletDemande(parametres.get('onglet'), onglets)
+  const onglet = ongletDemande(parametres.get('onglet'), onglets, anciens)
 
   function choisir(suivant: V) {
     if (suivant === onglet) return

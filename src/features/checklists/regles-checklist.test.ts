@@ -6,6 +6,7 @@ import {
   brouillonLigne,
   brouillonLigneModele,
   delaiLigne,
+  delaiLigneCourt,
   deplacerLigne,
   diffusionPossibleLe,
   etatLigne,
@@ -363,5 +364,23 @@ describe('ordre et délais de la checklist', () => {
   it('repère la mention d’agent commercial manquante', () => {
     expect(mentionManquante('  ')).toBe(true)
     expect(mentionManquante(MENTION)).toBe(false)
+  })
+})
+
+describe('delaiLigneCourt', () => {
+  const ligne = (echeance_le: string | null, faite_le: string | null = null) => ({
+    echeance_le,
+    faite_le,
+  })
+
+  it('dit le délai d’une ligne à faire en quelques mots', () => {
+    expect(delaiLigneCourt(ligne('2026-12-15'), '2026-12-14')).toBe('dans 1 j')
+    expect(delaiLigneCourt(ligne('2026-12-14'), '2026-12-14')).toBe('aujourd’hui')
+    expect(delaiLigneCourt(ligne('2026-12-12'), '2026-12-14')).toBe('en retard de 2 j')
+  })
+
+  it('ne dit rien d’une ligne faite ou sans date', () => {
+    expect(delaiLigneCourt(ligne('2026-12-15', '2026-12-13'), '2026-12-14')).toBeNull()
+    expect(delaiLigneCourt(ligne(null), '2026-12-14')).toBeNull()
   })
 })

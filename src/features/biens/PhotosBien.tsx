@@ -8,10 +8,12 @@ import { formaterDate } from '../../lib/dates'
 import { compresserPhoto } from '../../lib/image'
 import { accorder, formaterPoids } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
+import { useSurvolPossible } from '../../lib/ecran'
 import { useSession } from '../connexion/session-contexte'
 import {
   deplacerPhoto,
   enregistrerPhoto,
+  glisserPhoto,
   listerPhotosBien,
   mettreEnTete,
   ordonnerPhotos,
@@ -48,18 +50,25 @@ async function chargerPhotos(
 }
 
 /**
- * Carte « Photos » de la fiche d'un bien : ajout depuis l'appareil photo ou la galerie
- * (chaque photo est compressée avant l'envoi), choix de la photo principale, ordre,
- * suppression. Les images s'affichent par des adresses temporaires.
+ * Carte « Photos » de la fiche d'un bien (onglet « Détails et photos », maquette b05) : ajout
+ * depuis l'appareil photo ou la galerie (chaque photo est compressée avant l'envoi, 20 au
+ * plus), choix de la photo principale, ordre, suppression. Avec une souris, une photo se
+ * glisse sur une autre pour prendre sa place (glisser-déposer du navigateur, sans
+ * bibliothèque) ; partout, la fenêtre d'une photo garde « Avancer » et « Reculer » (doigt,
+ * clavier). Les images s'affichent par des adresses temporaires.
  */
 export default function PhotosBien({
   bienId,
   onChangement,
+  lectureSeule = false,
 }: {
   bienId: string
   /** Appelé après un ajout, un changement d'ordre ou une suppression (photo principale). */
   onChangement?: () => void
+  /** Fiche archivée : les photos se regardent, sans ajout ni rangement. */
+  lectureSeule?: boolean
 }) {
+  const survol = useSurvolPossible()
   const { notifier } = useNotifications()
   const { session } = useSession()
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
@@ -71,6 +80,9 @@ export default function PhotosBien({
   const [grande, setGrande] = useState<{ id: string; adresse: string } | null>(null)
   const [confirmation, setConfirmation] = useState(false)
   const [action, setAction] = useState(false)
+  // La photo qu'on glisse à la souris, et celle au-dessus de laquelle elle passe.
+  const [glissee, setGlissee] = useState<string | null>(null)
+  const [visee, setVisee] = useState<string | null>(null)
   const champAppareil = useRef<HTMLInputElement>(null)
   const champGalerie = useRef<HTMLInputElement>(null)
   /** Adresses locales créées pour les photos tout juste ajoutées : à libérer en quittant. */
@@ -220,6 +232,8 @@ export default function PhotosBien({
   }
 
   const ids = photos.map((photo) => photo.id)
+  // Glisser pour ranger : avec une souris, à partir de deux photos.
+  const rangeable = survol && !lectureSeule && !action && photos.length > 1
   const adresseOuverte =
     photoOuverte === null
       ? undefined
@@ -242,9 +256,42 @@ export default function PhotosBien({
             </p>
           ) : (
             <>
-              <ul className="grid grid-cols-3 gap-2 md:grid-cols-4">
+              <ul className="grid grid-cols-3 gap-2 md:grid-cols-4 xl:grid-cols-6">
                 {photos.map((photo, rang) => (
-                  <li key={photo.id}>
+                  <li
+                    key={photo.id}
+                    draggable={rangeable}
+                    onDragStart={(evenement) => {
+                      evenement.dataTransfer.effectAllowed = 'move'
+                      setGlissee(photo.id)
+                    }}
+                    onDragOver={(evenement) => {
+                      if (glissee === null) return
+                      evenement.preventDefault()
+                      if (visee !== photo.id) setVisee(photo.id)
+                    }}
+                    onDragLeave={() =>
+                      setVisee((actuelle) => (actuelle === photo.id ? null : actuelle))
+                    }
+                    onDrop={(evenement) => {
+                      evenement.preventDefault()
+                      const depart = glissee
+                      setGlissee(null)
+                      setVisee(null)
+                      if (depart !== null && depart !== photo.id) {
+                        void ordonner(glisserPhoto(ids, depart, photo.id))
+                      }
+                    }}
+                    onDragEnd={() => {
+                      setGlissee(null)
+                      setVisee(null)
+                    }}
+                    className={`rounded-lg ${
+                      visee === photo.id && glissee !== photo.id
+                        ? 'ring-2 ring-accent ring-offset-2'
+                        : ''
+                    } ${glissee === photo.id ? 'opacity-50' : ''} ${rangeable ? 'cursor-grab' : ''}`}
+                  >
                     <button
                       type="button"
                       onClick={() => ouvrir(photo)}
@@ -256,6 +303,7 @@ export default function PhotosBien({
                           src={vignettes.get(photo.chemin_vignette)}
                           alt=""
                           loading="lazy"
+                          draggable={false}
                           className="size-full object-cover"
                         />
                       )}
@@ -269,8 +317,12 @@ export default function PhotosBien({
                 ))}
               </ul>
               <p className="text-sm text-encre-douce">
-                {photos.length} sur {PLAFOND_PHOTOS} photos. Touchez une photo pour l'agrandir, la
-                déplacer, la choisir comme photo principale ou la supprimer.
+                {photos.length} sur {PLAFOND_PHOTOS} photos ·{' '}
+                {rangeable
+                  ? 'glissez une photo pour la ranger, la première est la photo principale. Touchez-en une pour l’agrandir, la choisir comme principale ou la supprimer.'
+                  : lectureSeule
+                    ? 'la première est la photo principale.'
+                    : 'la première est la photo principale. Touchez une photo pour l’agrandir, la déplacer, la choisir comme principale ou la supprimer.'}
               </p>
             </>
           )}
@@ -281,7 +333,7 @@ export default function PhotosBien({
             </p>
           )}
 
-          {places > 0 ? (
+          {lectureSeule ? null : places > 0 ? (
             <div className="flex flex-col gap-2 md:flex-row">
               <Bouton
                 variante="secondaire"
@@ -331,7 +383,7 @@ export default function PhotosBien({
           titre={`Photo ${rangOuverte + 1} sur ${photos.length}`}
           onFermer={fermer}
           pied={
-            confirmation ? (
+            lectureSeule ? undefined : confirmation ? (
               <>
                 <Bouton
                   variante="danger"
@@ -391,7 +443,8 @@ export default function PhotosBien({
                 La photo sera effacée pour de bon : elle ne pourra pas être restaurée.
               </Message>
             ) : (
-              photos.length > 1 && (
+              photos.length > 1 &&
+              !lectureSeule && (
                 <div className="grid grid-cols-2 gap-2">
                   <Bouton
                     variante="secondaire"
