@@ -9,6 +9,7 @@ import EtatChargement from '../components/EtatChargement'
 import Information from '../components/Information'
 import LienBouton from '../components/LienBouton'
 import Message from '../components/Message'
+import EnTetePage from '../components/EnTetePage'
 import Page from '../components/Page'
 import Volet from '../components/Volet'
 import { useNotifications } from '../components/notifications-contexte'
@@ -38,7 +39,13 @@ import {
   texteCompteRendu,
   type CanalCompteRendu,
 } from '../features/mandats/suivi-vendeur'
-import { ajouterJours, dateDuJour, ecartJours, formaterDate } from '../lib/dates'
+import {
+  ajouterJours,
+  dateDuJour,
+  ecartJours,
+  formaterDate,
+  formaterDateCourte,
+} from '../lib/dates'
 import { useTailleEcran } from '../lib/ecran'
 import { accorder } from '../lib/nombres'
 import { copierTexte } from '../lib/presse-papiers'
@@ -103,7 +110,9 @@ function modeleCompteRendu(modeles: readonly ModeleMessage[]): ModeleMessage | n
 }
 
 /**
- * Compte rendu au vendeur (étape 2.2). À l'ouverture, le CRM prépare le texte : visites
+ * Compte rendu au vendeur (étape 2.2 ; nouvelle interface, maquette b08, étape H.11 :
+ * « Compte rendu à Jeanne Bernard », le texte à gauche, « Ce que le texte reprend » à droite,
+ * « Déjà envoyé ? Consigner l'envoi » dans l'en-tête). À l'ouverture, le CRM prépare le texte : visites
  * depuis le dernier compte rendu (ou le début du mandat), retours des visiteurs tirés de
  * leurs comptes rendus, visites prévues, demandes reçues, évolution proposée. On le relit,
  * on le corrige, puis on l'envoie depuis l'application de SMS ou de messagerie du téléphone ;
@@ -236,47 +245,44 @@ export default function CompteRenduVendeur() {
     donnees.visites.length === 0 ? 'Aucune visite' : accorder(donnees.visites.length, 'visite'),
     donnees.demandes === 0 ? 'aucune demande' : accorder(donnees.demandes, 'demande'),
   ].join(' · ')
+  const depuis = formaterDateCourte(donnees.periode.jour, aujourdhui)
+  const debutMandat = mandat.date_debut ?? mandat.date_signature
 
   const contenuResume = (
     <>
       <dl className="divide-y divide-bord">
-        <Information nom="Période">
-          Depuis le {formaterDate(donnees.periode.jour)}
-          <span className="block text-sm text-encre-douce">
-            {donnees.dernier === null ? 'Début du mandat' : 'Dernier compte rendu envoyé'}
-          </span>
+        <Information nom="Début du mandat">
+          {formaterDateCourte(debutMandat, aujourdhui)}
         </Information>
         <Information nom="Visites">
-          {donnees.visites.length === 0 ? 'Aucune' : accorder(donnees.visites.length, 'visite')}
+          {donnees.visites.length === 0 ? 'Aucune' : accorder(donnees.visites.length, 'visite')}{' '}
+          {donnees.dernier === null ? 'depuis le début du mandat' : `depuis le ${depuis}`}
           {donnees.visitesPrevues > 0 && (
             <span className="block text-sm text-encre-douce">
               {accorder(donnees.visitesPrevues, 'autre prévue', 'autres prévues')}
             </span>
           )}
         </Information>
-        <Information nom="Demandes reçues">
+        <Information nom="Demandes">
           {donnees.demandes === 0 ? 'Aucune' : donnees.demandes}
         </Information>
-        <Information nom="Vendeur">
-          {contact === null ? (
-            <span className="text-encre-douce">Inconnu : rattachez le mandat à un projet</span>
+        <Information nom="Retours">
+          {donnees.visites.length === 0 ? (
+            <span className="text-encre-douce">Aucun retour de visite</span>
           ) : (
-            nomComplet(contact)
+            <ul className="flex flex-col gap-1 text-sm break-words">
+              {donnees.visites.map((visite, rang) => (
+                <li key={`${visite.date_activite}-${visite.heure}-${rang}`}>
+                  {retourVisite(visite)}
+                </li>
+              ))}
+            </ul>
           )}
         </Information>
       </dl>
-      {donnees.visites.length > 0 && (
-        <>
-          <h3 className="mt-3 text-sm font-semibold text-encre-douce">Retours des visiteurs</h3>
-          <ul className="mt-1 flex flex-col gap-1 text-sm break-words text-encre">
-            {donnees.visites.map((visite, rang) => (
-              <li key={`${visite.date_activite}-${visite.heure}-${rang}`}>
-                {retourVisite(visite)}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <p className="mt-3 rounded-lg bg-creux p-3 text-sm text-encre-douce">
+        Relisez puis corrigez librement : rien n’est envoyé par le CRM.
+      </p>
     </>
   )
 
@@ -311,29 +317,77 @@ export default function CompteRenduVendeur() {
     />
   )
 
+  const titre =
+    contact === null ? 'Compte rendu au vendeur' : `Compte rendu à ${nomComplet(contact)}`
+  const numero = mandat.numero.trim()
+  const sousTitre = [
+    bien === null ? 'Bien introuvable' : adresseBien(bien),
+    donnees.dernier === null
+      ? 'premier compte rendu'
+      : `dernier compte rendu le ${formaterDateCourte(dateDuJour(new Date(donnees.dernier.envoye_le)), aujourdhui)}`,
+    donnees.tache === null
+      ? null
+      : `prévu ${donnees.tache.echeance <= aujourdhui ? 'aujourd’hui' : `le ${formaterDateCourte(donnees.tache.echeance, aujourdhui)}`}`,
+  ]
+    .filter((morceau): morceau is string => morceau !== null)
+    .join(' · ')
+
+  // « Déjà envoyé ? Consigner l'envoi » : pour un message parti sans passer par ici.
+  const dejaEnvoye = enCours && (
+    <Bouton
+      variante="discret"
+      icone="succes"
+      disabled={!consignable}
+      onClick={() => void consigner()}
+    >
+      {envoi ? 'Consignation…' : 'Déjà envoyé ? Consigner l’envoi'}
+    </Bouton>
+  )
+
   return (
-    <Page fiche titre="Compte rendu au vendeur" retour={retour}>
-      <p className="text-sm text-encre-douce">
-        {bien === null ? 'Bien introuvable' : adresseBien(bien)}
-        {donnees.tache !== null &&
-          ` · prévu ${donnees.tache.echeance <= aujourdhui ? 'aujourd’hui' : `le ${formaterDate(donnees.tache.echeance)}`}`}
-      </p>
+    <Page
+      fiche
+      titre={titre}
+      enTete={
+        <EnTetePage
+          fil={[
+            { libelle: 'Mandats', vers: '/biens?vue=mandats' },
+            { libelle: numero === '' ? 'Mandat' : `n° ${numero}`, vers: retour.vers },
+            { libelle: 'Compte rendu' },
+          ]}
+          titre={titre}
+          sousTitre={sousTitre}
+          {...(telephoneSeul || !enCours ? {} : { autresActions: dejaEnvoye })}
+        />
+      }
+    >
       {!enCours && (
         <Message genre="info">
           Ce mandat est terminé : il n'y a plus de compte rendu à envoyer.
         </Message>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-3">
+      {contact === null && (
+        <Message genre="info">
+          Le vendeur n’est pas connu : rattachez le mandat à un projet de vente pour lui écrire
+          d’ici. Le texte peut être copié.
+        </Message>
+      )}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
+        <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4 ring-1 ring-bord md:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 className="text-lg font-bold tracking-tight text-encre">Texte à envoyer</h2>
+            {enCours && <div className="max-md:hidden">{choixCanal}</div>}
+          </div>
           <ChampTexteLong
             libelle="Texte à envoyer"
-            aide="Relisez et corrigez : rien ne part sans vous."
+            libelleMasque
+            aide="Le texte grandit avec ce que vous écrivez : relisez-le en entier."
             value={texte}
             onChange={(evenement) => {
               setTexte(evenement.target.value)
               signaler('texte')
             }}
-            rows={8}
+            rows={10}
             hauteurAuto
             erreur={
               trop
@@ -363,62 +417,42 @@ export default function CompteRenduVendeur() {
                 </p>
               )}
               {echec !== null && <Message genre="erreur">{echec}</Message>}
-              {/* Tablette et ordinateur : les gestes sous le texte, comme avant l'étape G.5. */}
-              <div className="hidden flex-col gap-3 md:flex">
-                {choixCanal}
-                <div className="flex flex-wrap gap-2">
+              {/* Tablette et ordinateur : les gestes sous le texte, à droite (maquette b08). */}
+              <div className="hidden flex-col gap-2 md:flex">
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Bouton variante="secondaire" icone="copier" onClick={() => void copier()}>
+                    Copier le texte
+                  </Bouton>
                   {lien !== null && (
                     <LienBouton
                       icone={canal === 'sms' ? 'sms' : 'courriel'}
                       href={lien}
-                      variante={ouvert ? 'secondaire' : 'principal'}
+                      variante="secondaire"
                       onClick={() => signaler('ouvrir')}
                     >
                       {canal === 'sms' ? 'Ouvrir dans Messages' : 'Ouvrir dans la messagerie'}
                     </LienBouton>
                   )}
                   <Bouton
-                    variante={lien === null && !ouvert ? 'principal' : 'secondaire'}
-                    icone="copier"
-                    onClick={() => void copier()}
-                  >
-                    Copier le texte
-                  </Bouton>
-                </div>
-                <div className="flex flex-col gap-2 rounded-lg bg-creux p-3">
-                  <p className="text-sm text-encre">
-                    {ouvert
-                      ? 'Le message est parti ? Consignez-le : il entre au journal et le prochain compte rendu est prévu dans 15 jours.'
-                      : 'Une fois le message envoyé depuis votre téléphone, consignez-le ici.'}
-                  </p>
-                  <div>
-                    <Bouton
-                      variante={ouvert ? 'principal' : 'secondaire'}
-                      icone="succes"
-                      disabled={!consignable}
-                      onClick={() => void consigner()}
-                    >
-                      {envoi ? 'Consignation…' : 'Consigner l’envoi'}
-                    </Bouton>
-                  </div>
-                </div>
-              </div>
-              {/* Téléphone : un recours si la question ne vient pas (message envoyé autrement). */}
-              {barre.mode === 'preparation' && (
-                <div className="md:hidden">
-                  <Bouton
-                    variante="sobre"
+                    variante="principal"
                     icone="succes"
                     disabled={!consignable}
                     onClick={() => void consigner()}
                   >
-                    {envoi ? 'Consignation…' : 'Déjà envoyé ? Consigner l’envoi'}
+                    {envoi ? 'Consignation…' : 'Consigner l’envoi'}
                   </Bouton>
                 </div>
-              )}
+                <p role="status" className="text-right text-sm text-encre-douce">
+                  {ouvert
+                    ? 'Le message est parti ? Consignez-le : il entre au journal et le prochain compte rendu est prévu dans 15 jours.'
+                    : 'Envoyez le message depuis votre téléphone ou votre messagerie, puis consignez-le ici.'}
+                </p>
+              </div>
+              {/* Téléphone : un recours si la question ne vient pas (message envoyé autrement). */}
+              {barre.mode === 'preparation' && <div className="md:hidden">{dejaEnvoye}</div>}
             </>
           )}
-        </div>
+        </section>
         <div className="flex flex-col gap-4">{resume}</div>
       </div>
       {enCours && (

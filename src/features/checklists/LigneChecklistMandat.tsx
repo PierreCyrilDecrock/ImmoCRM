@@ -9,8 +9,13 @@ type Props = {
   ligne: Pick<LigneChecklist, 'libelle' | 'detail' | 'note' | 'faite_le' | 'echeance_le'>
   /** Le délai relatif à droite (`delaiLigne`) ; `null` pour une ligne faite ou sans date. */
   delai: DelaiLigne | null
-  /** « Fait le 12 décembre 2026 », pour une ligne faite. */
+  /** « Fait le 12 décembre 2026 », pour une ligne faite (lu, et en info-bulle). */
   phraseFaite: string | null
+  /**
+   * « Fait le 14 déc. », à droite d'une ligne faite, en vert (maquette b07, étape H.11) ;
+   * `null` : la phrase entière sous le libellé, comme avant.
+   */
+  faiteLe?: string | null
   /** Pourquoi la ligne ne peut pas encore être cochée (`blocageLigne`). */
   raison: string | null
   /** Il manque la mention d'agent commercial : « L'ajouter » ouvre Réglages sur le champ. */
@@ -38,6 +43,7 @@ export default function LigneChecklistMandat({
   ligne,
   delai,
   phraseFaite,
+  faiteLe = null,
   raison,
   ajouterMention,
   modifiable,
@@ -68,7 +74,7 @@ export default function LigneChecklistMandat({
             >
               {ligne.libelle}
             </span>
-            {phraseFaite !== null && (
+            {phraseFaite !== null && faiteLe === null && (
               <span className="block text-sm text-encre-douce">{phraseFaite}</span>
             )}
             {ligne.detail !== '' && !faite && (
@@ -78,6 +84,14 @@ export default function LigneChecklistMandat({
               <span className="block text-sm break-words text-encre-douce">{ligne.note}</span>
             )}
           </span>
+          {faiteLe !== null && (
+            <span
+              title={phraseFaite ?? undefined}
+              className="shrink-0 text-sm font-medium whitespace-nowrap text-succes"
+            >
+              {faiteLe}
+            </span>
+          )}
           {delai !== null && (
             <span
               title={

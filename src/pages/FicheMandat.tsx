@@ -1,24 +1,33 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import BarreEtapes from '../components/BarreEtapes'
 import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
-import Icone from '../components/Icone'
 import Information from '../components/Information'
 import LienBouton from '../components/LienBouton'
 import LigneListe from '../components/LigneListe'
 import Liste from '../components/Liste'
-import MenuActions from '../components/MenuActions'
+import type { ElementMenu } from '../components/MenuActions'
 import Message from '../components/Message'
+import Onglets from '../components/Onglets'
+import { ongletDeLAdresse, parametresAvecOnglet } from '../components/onglets-page'
 import Page from '../components/Page'
+import { adresseBien } from '../features/biens/biens'
+import { lireChecklistMandat } from '../features/checklists/checklists'
 import ChecklistMiseEnVente from '../features/checklists/ChecklistMiseEnVente'
+import { avancementChecklist } from '../features/checklists/regles-checklist'
 import { nomComplet } from '../features/contacts/contacts'
+import { CLASSES_LIEN } from '../features/contacts/coordonnees'
 import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
 import CarteCompteRenduDu from '../features/mandats/CarteCompteRenduDu'
 import FenetreAvenant from '../features/mandats/FenetreAvenant'
 import FenetreClotureMandat from '../features/mandats/FenetreClotureMandat'
 import FenetreMandat from '../features/mandats/FenetreMandat'
+import PastilleRepere from '../features/mandats/PastilleRepere'
+import VisitesDuMandat from '../features/mandats/VisitesDuMandat'
 import {
   compterVisitesDuMandat,
   lireBilanPeriode,
@@ -28,33 +37,38 @@ import {
 } from '../features/mandats/comptes-rendus'
 import { lireMandatAffiche, listerAvenants, type MandatAffiche } from '../features/mandats/mandats'
 import {
+  datesMandat,
+  dureeMandat,
   etatAffiche,
   finRetractation,
   libelleNatureAvenant,
   manquesPourVisites,
+  pastilleJoursRestants,
   phraseFinMandat,
   phraseJoursRestants,
   resumeAvenant,
   resumeHonoraires,
-  sousTitreMandat,
-  surtitreMandat,
   titreFicheMandat,
-  tuileJoursRestants,
+  titreMandatFiche,
   type Avenant,
   type NatureAvenant,
-  type TuileMandat,
 } from '../features/mandats/regles-mandat'
 import {
   compteRenduAFaire,
   etatCompteRendu,
   JOURS_ENTRE_COMPTES_RENDUS,
-  quandCompteRendu,
+  quandProchainCompteRendu,
   resumeCompteRendu,
   resumePeriode,
-  tuileCompteRendu,
   type CompteRendu,
+  type EtatCompteRendu,
 } from '../features/mandats/suivi-vendeur'
-import { libelleEtape } from '../features/projets/pipeline-vendeur'
+import {
+  ETAPES_VENDEUR,
+  ancienneteFrise,
+  libelleEtape,
+  libelleEtatProjet,
+} from '../features/projets/pipeline-vendeur'
 import { useActionsTache } from '../features/taches/actions-tache'
 import ReportTache from '../features/taches/ReportTache'
 import type { Tache } from '../features/taches/taches'
@@ -64,8 +78,9 @@ import {
   type Transaction,
 } from '../features/transactions/regles-transaction'
 import { listerTransactionsLiees } from '../features/transactions/transactions'
-import { dateDuJour, formaterDate, formaterJourCourt } from '../lib/dates'
-import { listeEnFrancais } from '../lib/etapes'
+import { dateDuJour, formaterDate } from '../lib/dates'
+import { useTailleEcran } from '../lib/ecran'
+import { etatsEtapes, listeEnFrancais } from '../lib/etapes'
 import { accorder, formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
 import { useTitreChargement } from '../lib/fiche'
@@ -79,6 +94,8 @@ type Etat =
       avenants: Avenant[] | null
       /** Les ventes ouvertes sur ce mandat (la plus récente d'abord) ; `null` : non lues. */
       ventes: Transaction[] | null
+      /** L'avancement de la checklist (« 3/6 » de l'onglet) ; `null` : non lu. */
+      avancement: { faites: number; total: number } | null
       /** Le suivi du vendeur ; `null` : il n'a pas pu être lu. */
       suivi: {
         visites: number
@@ -98,35 +115,57 @@ type Fenetre =
   | { genre: 'cloture' }
   | { genre: 'reporter'; tache: Tache }
 
-const TON_TUILE: Record<TuileMandat['ton'], string> = {
-  normal: 'text-encre',
-  alerte: 'text-alerte',
-  danger: 'text-danger',
+/** Les onglets de la fiche (maquette b07), gardés dans l'adresse (`?onglet=contrat`). */
+const ONGLETS = ['mise_en_vente', 'contrat', 'visites', 'comptes_rendus', 'avenants'] as const
+type OngletMandat = (typeof ONGLETS)[number]
+const LIBELLES_ONGLETS: Record<OngletMandat, string> = {
+  mise_en_vente: 'Mise en vente',
+  contrat: 'Le contrat',
+  visites: 'Visites',
+  comptes_rendus: 'Comptes rendus',
+  avenants: 'Avenants',
 }
+const ONGLET_PAR_DEFAUT: OngletMandat = 'mise_en_vente'
+const PANNEAU = 'onglets-fiche-mandat'
 
 const RETOUR = { vers: '/biens?vue=mandats', libelle: 'Mandats' }
 
+const TON_PROCHAIN: Record<EtatCompteRendu['genre'], string> = {
+  aucun: 'text-encre',
+  a_venir: 'text-encre',
+  du: 'font-semibold text-alerte',
+  en_retard: 'font-semibold text-danger',
+}
+
 /**
- * Fiche d'un mandat (étape 2.1) : son état, le contrat (type, numéro, dates, prix,
- * honoraires, rétractation), le bien, le vendeur et le projet, et ses avenants. Un mandat en
- * cours se modifie (sauf son prix), reçoit des avenants (prix, prolongation) et se clôture
- * (vendu, expiré, résilié) ; le bien suit. En tête, la checklist de mise en vente (étape 2.5).
- *
- * Revue de design n° 3 (étape G.1) : le titre est l'adresse du bien (règle 13), le type, la fin,
- * le numéro, le vendeur et le prix l'encadrent ; au téléphone, les boutons passent sous le
- * titre. Un compte rendu au vendeur dû ou en retard monte en carte ambre sous l'en-tête
- * (règle 15) : le bouton « Compte rendu » de l'en-tête redevient blanc (règle 2).
+ * Fiche d'un mandat (étape 2.1 ; nouvelle interface, maquette b07, étape H.11). En-tête :
+ * « Mandat exclusif n° 2026-047 », son état, puis « adresse · vendeur · signé le … · fin le … »
+ * (l'adresse et le vendeur mènent à leur fiche) ; les gestes « Compte rendu au vendeur »,
+ * « Prolonger… », « Avenant de prix… » et « … » (Modifier, Clôturer). Un compte rendu dû ou en
+ * retard monte en carte ambre sous l'en-tête, quel que soit l'onglet (règle 15). Cinq onglets :
+ * Mise en vente « 3/6 » (bandeau de la rétractation, checklist par échéance, le contrat en
+ * bref, le projet de vente lié et le prochain compte rendu), Le contrat (tout le détail),
+ * Visites, Comptes rendus, Avenants. Un mandat en cours se modifie (sauf son prix), reçoit des
+ * avenants et se clôture (vendu, expiré, résilié) ; le bien suit.
  */
 export default function FicheMandat() {
   const { id = '' } = useParams()
   // Pendant la lecture : le titre de la ligne touchée, sinon « Mandat ».
   const titreChargement = useTitreChargement('Mandat')
   const aujourdhui = dateDuJour()
+  const telephone = useTailleEcran() === 'telephone'
+  const [parametres, setParametres] = useSearchParams()
+  const onglet = ongletDeLAdresse(parametres.get('onglet'), ONGLETS, ONGLET_PAR_DEFAUT)
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [version, setVersion] = useState(0)
   const [fenetre, setFenetre] = useState<Fenetre | null>(null)
   const toutRelire = () => setVersion((v) => v + 1)
   const actions = useActionsTache(toutRelire)
+
+  const choisirOnglet = (valeur: OngletMandat) =>
+    setParametres((actuels) => parametresAvecOnglet(actuels, valeur, ONGLET_PAR_DEFAUT), {
+      replace: true,
+    })
 
   useEffect(() => {
     let actif = true
@@ -134,13 +173,15 @@ export default function FicheMandat() {
       const client = exigerSupabase()
       const lu = await lireMandatAffiche(client, id)
       if (!lu.ok) return { phase: 'erreur', message: lu.erreur.message }
-      // Les avenants et le suivi du vendeur : leur absence n'empêche pas d'afficher la fiche.
-      const [avenants, visites, comptesRendus, prochain, ventes] = await Promise.all([
+      // Les avenants, la checklist et le suivi du vendeur : leur absence n'empêche pas
+      // d'afficher la fiche.
+      const [avenants, visites, comptesRendus, prochain, ventes, checklist] = await Promise.all([
         listerAvenants(client, id),
         compterVisitesDuMandat(client, lu.donnees.mandat),
         listerComptesRendus(client, id),
         tacheCompteRendu(client, id),
         listerTransactionsLiees(client, { mandatId: id }),
+        lireChecklistMandat(client, id),
       ])
       // Compte rendu dû ou en retard : la carte ambre dit ce que le texte reprendra.
       const aFaire =
@@ -161,6 +202,7 @@ export default function FicheMandat() {
         affiche: lu.donnees,
         avenants: avenants.ok ? avenants.donnees : null,
         ventes: ventes.ok ? ventes.donnees : null,
+        avancement: checklist.ok ? avancementChecklist(checklist.donnees) : null,
         suivi:
           visites.ok && comptesRendus.ok && prochain.ok
             ? {
@@ -195,88 +237,243 @@ export default function FicheMandat() {
     )
   }
 
-  const { affiche, avenants, suivi, ventes } = etat
+  const { affiche, avenants, suivi, ventes, avancement } = etat
   const { mandat, bien, projet, contact } = affiche
   const enCours = mandat.etat === 'actif' && mandat.archived_at === null
   const pastille = etatAffiche(mandat, aujourdhui)
+  const restants = enCours ? pastilleJoursRestants(mandat, aujourdhui) : null
   const manques = enCours ? manquesPourVisites(mandat) : []
   const honoraires = resumeHonoraires(mandat, formaterPrix)
-  const titre = titreFicheMandat(bien)
+  const titre = titreMandatFiche(mandat)
+  const adresse = titreFicheMandat(bien)
   const vendeur = contact === null ? null : nomComplet(contact)
   const lienCompteRendu = `/mandats/${mandat.id}/compte-rendu`
   // Le prochain compte rendu : à venir, dû aujourd'hui ou en retard (mandat en cours seulement).
-  const etatCr = etatCompteRendu(
-    enCours && suivi !== null ? (suivi.prochain?.echeance ?? null) : null,
-    aujourdhui,
-  )
+  const echeanceCr = enCours && suivi !== null ? (suivi.prochain?.echeance ?? null) : null
+  const etatCr = etatCompteRendu(echeanceCr, aujourdhui)
   const crAFaire = compteRenduAFaire(etatCr)
 
-  const modifier = enCours && (
-    <Bouton variante="secondaire" onClick={() => setFenetre({ genre: 'modifier' })}>
-      <Icone nom="modifier" className="size-5 md:hidden" />
-      <span className="max-md:sr-only">Modifier</span>
-    </Bouton>
-  )
-  const menu = enCours && (
-    <MenuActions
-      libelle="Autres actions sur le mandat"
-      elements={[
+  const ouvrirAvenant = (nature: NatureAvenant) => setFenetre({ genre: 'avenant', nature })
+  const elementsMenu: ElementMenu[] = enCours
+    ? [
+        // Au téléphone, « Prolonger… » et « Avenant de prix… » rejoignent le menu : les gestes
+        // tiennent sur une ligne sous le titre (revue n° 3, proposition 1).
+        ...(telephone
+          ? [
+              {
+                libelle: 'Prolonger le mandat…',
+                icone: 'calendrier' as const,
+                onChoisir: () => ouvrirAvenant('prolongation'),
+              },
+              {
+                libelle: 'Avenant de prix…',
+                icone: 'estimation' as const,
+                onChoisir: () => ouvrirAvenant('prix'),
+              },
+            ]
+          : []),
         {
-          libelle: 'Avenant de prix…',
-          icone: 'estimation',
-          onChoisir: () => setFenetre({ genre: 'avenant', nature: 'prix' }),
-        },
-        {
-          libelle: 'Prolonger le mandat…',
-          icone: 'calendrier',
-          onChoisir: () => setFenetre({ genre: 'avenant', nature: 'prolongation' }),
+          libelle: 'Modifier le mandat…',
+          icone: 'modifier',
+          onChoisir: () => setFenetre({ genre: 'modifier' }),
         },
         {
           libelle: 'Clôturer le mandat…',
           icone: 'fermer',
           onChoisir: () => setFenetre({ genre: 'cloture' }),
         },
-      ]}
-    />
+      ]
+    : []
+
+  const gestes = enCours ? (
+    <>
+      <LienBouton
+        icone="sms"
+        // Un seul bleu par écran (règle 2) : la carte « Compte rendu dû » porte le sien.
+        variante={crAFaire ? 'secondaire' : 'principal'}
+        vers={lienCompteRendu}
+      >
+        Compte rendu au vendeur
+      </LienBouton>
+      {!telephone && (
+        <>
+          <Bouton variante="secondaire" onClick={() => ouvrirAvenant('prolongation')}>
+            Prolonger…
+          </Bouton>
+          <Bouton variante="secondaire" onClick={() => ouvrirAvenant('prix')}>
+            Avenant de prix…
+          </Bouton>
+        </>
+      )}
+    </>
+  ) : undefined
+
+  const sousTitre = (
+    <div className="flex flex-col gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-x-2">
+      <span className="flex flex-wrap items-center gap-2">
+        <Etiquette genre={pastille.genre}>{pastille.libelle}</Etiquette>
+        {restants !== null && restants.ton !== 'neutre' && <PastilleRepere repere={restants} />}
+      </span>
+      <span className="break-words">
+        {bien === null ? (
+          adresse
+        ) : (
+          <Link to={`/biens/${bien.id}`} className={CLASSES_LIEN}>
+            {adresse}
+          </Link>
+        )}
+        {contact !== null && vendeur !== null && (
+          <>
+            {' · '}
+            <Link to={`/contacts/${contact.id}`} className={CLASSES_LIEN}>
+              {vendeur}
+            </Link>
+          </>
+        )}
+        {' · '}
+        {datesMandat(mandat, aujourdhui)}
+      </span>
+    </div>
   )
 
+  const compteurs: Record<
+    OngletMandat,
+    { compteur?: number | string | null; retard?: boolean; annonce?: string }
+  > = {
+    mise_en_vente:
+      avancement === null || avancement.total === 0
+        ? {}
+        : {
+            compteur: `${avancement.faites}/${avancement.total}`,
+            annonce: `${avancement.faites} faites sur ${avancement.total}`,
+          },
+    contrat: {},
+    visites: { compteur: suivi?.visites ?? null },
+    comptes_rendus: {
+      compteur: suivi?.comptesRendus.length ?? null,
+      retard: etatCr.genre === 'en_retard',
+    },
+    avenants: { compteur: avenants === null || avenants.length === 0 ? null : avenants.length },
+  }
+
   const enTete = (
-    <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
-          <Etiquette genre={pastille.genre}>{pastille.libelle}</Etiquette>
-          <span>{surtitreMandat(mandat, aujourdhui)}</span>
-        </p>
-        <h1
-          title={titre}
-          className="line-clamp-2 text-titre-fiche leading-tight font-bold tracking-tight break-words text-encre md:text-titre"
-        >
-          {titre}
-        </h1>
-        <p className="text-sm break-words text-encre-douce">
-          {sousTitreMandat(mandat, vendeur, formaterPrix)}
-        </p>
-      </div>
-      {enCours && (
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <LienBouton
-            icone="sms"
-            // Un seul bleu par écran (règle 2) : la carte « Compte rendu dû » porte le sien.
-            variante={crAFaire ? 'secondaire' : 'principal'}
-            vers={lienCompteRendu}
-          >
-            Compte rendu
-          </LienBouton>
-          {modifier}
-          {menu}
-        </div>
+    <EnTetePage
+      fil={[
+        { libelle: 'Mandats', vers: RETOUR.vers },
+        { libelle: mandat.numero.trim() === '' ? 'Mandat' : `n° ${mandat.numero.trim()}` },
+      ]}
+      titre={titre}
+      sousTitre={sousTitre}
+      {...(gestes === undefined ? {} : { autresActions: gestes })}
+      {...(elementsMenu.length === 0
+        ? {}
+        : { menu: { libelle: 'Autres actions sur le mandat', elements: elementsMenu } })}
+    >
+      <Onglets
+        libelle="Rubriques du mandat"
+        forme="soulignee"
+        options={ONGLETS.map((valeur) => ({
+          valeur,
+          libelle: LIBELLES_ONGLETS[valeur],
+          ...compteurs[valeur],
+        }))}
+        valeur={onglet}
+        onChange={choisirOnglet}
+        panneau={PANNEAU}
+      />
+    </EnTetePage>
+  )
+
+  // « Prochain compte rendu au vendeur : 28 déc., dans 14 jours (tous les 15 jours) ».
+  const prochainCompteRendu = enCours && suivi !== null && (
+    <p className="text-sm text-encre-douce">
+      {suivi.prochain === null ? (
+        `Un compte rendu au vendeur tous les ${JOURS_ENTRE_COMPTES_RENDUS} jours.`
+      ) : (
+        <>
+          Prochain compte rendu au vendeur :{' '}
+          <span className={TON_PROCHAIN[etatCr.genre]}>
+            {quandProchainCompteRendu(etatCr, suivi.prochain.echeance, aujourdhui)}
+          </span>{' '}
+          (tous les {JOURS_ENTRE_COMPTES_RENDUS} jours)
+        </>
       )}
-    </div>
+    </p>
+  )
+
+  const contratEnBref = (
+    <Carte titre="Le contrat, en bref">
+      <dl className="divide-y divide-bord">
+        <Information nom="Prix">{formaterPrix(mandat.prix_vente)}</Information>
+        <Information nom="Honoraires">
+          {honoraires ?? <span className="text-alerte">À compléter</span>}
+        </Information>
+        <Information nom="Signé à domicile">
+          {mandat.hors_etablissement ? 'Oui' : 'Non'}
+        </Information>
+        <Information nom="Durée">{dureeMandat(mandat)}</Information>
+      </dl>
+    </Carte>
+  )
+
+  const projetLie = (
+    <Carte titre="Projet de vente lié">
+      <div className="flex flex-col gap-3">
+        {projet === null ? (
+          <p className="text-sm text-encre-douce">
+            Aucun projet de vente lié à ce mandat.
+            {bien !== null && ' Les projets du bien sont sur sa fiche.'}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Link
+              to={`/projets/vendeurs/${projet.id}`}
+              className={`${CLASSES_LIEN} text-base font-semibold`}
+            >
+              {[vendeur, bien === null ? null : adresseBien(bien)]
+                .filter((morceau): morceau is string => morceau !== null && morceau !== '')
+                .join(' · ') || 'Projet de vente'}
+            </Link>
+            {projet.archived_at === null && (projet.etat === 'actif' || projet.etat === 'gagne') ? (
+              <BarreEtapes
+                etapes={etatsEtapes(ETAPES_VENDEUR, projet.etape, projet.etat === 'gagne')}
+                anciennete={
+                  projet.etat === 'actif' ? ancienneteFrise(projet.etape_le, aujourdhui) : undefined
+                }
+              />
+            ) : (
+              <p className="text-sm text-encre-douce">
+                {libelleEtatProjet(projet.etat)} · étape « {libelleEtape(projet.etape)} »
+              </p>
+            )}
+          </div>
+        )}
+        {ventes !== null && ventes.length > 0 && (
+          <Liste>
+            {ventes.map((vente) => (
+              <LigneListe
+                key={vente.id}
+                icone="document"
+                titre={`Vente à ${formaterPrix(vente.prix_vente)}`}
+                detail={
+                  vente.etat === 'en_cours'
+                    ? `En cours · étape « ${libelleEtapeTransaction(vente.etape)} »`
+                    : phraseIssue(vente)
+                }
+                vers={`/ventes/${vente.id}`}
+              />
+            ))}
+          </Liste>
+        )}
+        {prochainCompteRendu}
+      </div>
+    </Carte>
   )
 
   const contrat = (
     <Carte titre="Le contrat">
       <dl className="divide-y divide-bord">
+        <Information nom="Type">{titre}</Information>
         <Information nom="Numéro au registre">
           {mandat.numero.trim() === '' ? (
             <span className="text-alerte">À noter</span>
@@ -287,7 +484,9 @@ export default function FicheMandat() {
         <Information nom="Signé le">
           {formaterDate(mandat.date_signature)}
           {mandat.hors_etablissement && (
-            <span className="block text-sm text-encre-douce">Hors établissement</span>
+            <span className="block text-sm text-encre-douce">
+              Hors établissement (au domicile du vendeur)
+            </span>
           )}
         </Information>
         <Information nom="Début">
@@ -339,109 +538,37 @@ export default function FicheMandat() {
           </Information>
         )}
       </dl>
+      {enCours && (
+        <div className="mt-3">
+          <Bouton
+            variante="secondaire"
+            icone="modifier"
+            onClick={() => setFenetre({ genre: 'modifier' })}
+          >
+            Modifier le mandat
+          </Bouton>
+        </div>
+      )}
     </Carte>
   )
 
-  const liens = (
-    <Liste>
-      {bien !== null && (
-        <LigneListe
-          icone="biens"
-          titre={bien.adresse}
-          titreSurDeuxLignes
-          detail={`Bien · ${formaterPrix(bien.prix ?? mandat.prix_vente)}`}
-          vers={`/biens/${bien.id}`}
-        />
-      )}
-      {contact !== null && (
-        <LigneListe
-          icone="contacts"
-          titre={nomComplet(contact)}
-          detail="Vendeur"
-          vers={`/contacts/${contact.id}`}
-        />
-      )}
-      {projet !== null && (
-        <LigneListe
-          icone="pipelines"
-          titre="Projet de vente"
-          detail={`Étape « ${libelleEtape(projet.etape)} »`}
-          vers={`/projets/vendeurs/${projet.id}`}
-        />
-      )}
-      {(ventes ?? []).map((vente) => (
-        <LigneListe
-          key={vente.id}
-          icone="document"
-          titre={`Vente à ${formaterPrix(vente.prix_vente)}`}
-          detail={
-            vente.etat === 'en_cours'
-              ? `En cours · étape « ${libelleEtapeTransaction(vente.etape)} »`
-              : phraseIssue(vente)
-          }
-          vers={`/ventes/${vente.id}`}
-        />
-      ))}
-    </Liste>
-  )
-
-  const tuiles: TuileMandat[] = [
-    tuileJoursRestants(mandat, aujourdhui),
-    { nom: 'Visites', valeur: suivi === null ? '—' : String(suivi.visites), ton: 'normal' },
-    tuileCompteRendu(suivi === null ? null : suivi.comptesRendus.length, etatCr),
-  ]
-  const chiffres = (
-    <dl className="grid grid-cols-3 gap-2">
-      {tuiles.map((tuile) => (
-        <div
-          key={tuile.nom}
-          className={`min-w-0 rounded-lg p-2.5 shadow-xs ring-1 ring-inset sm:p-3 ${
-            tuile.ton === 'alerte' ? 'bg-alerte-doux ring-alerte/20' : 'bg-surface ring-bord'
-          }`}
-        >
-          <dt className="text-sm whitespace-nowrap text-encre-douce">{tuile.nom}</dt>
-          <dd
-            className={`text-2xl font-bold whitespace-nowrap tabular-nums ${TON_TUILE[tuile.ton]}`}
-          >
-            {tuile.valeur}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-
   const sectionComptesRendus = (
-    <Carte titre="Comptes rendus au vendeur">
+    <Carte
+      titre="Comptes rendus au vendeur"
+      action={
+        enCours &&
+        !crAFaire && (
+          <LienBouton variante="discret" icone="sms" vers={lienCompteRendu}>
+            Préparer un compte rendu
+          </LienBouton>
+        )
+      }
+    >
       {suivi === null ? (
         <p className="text-sm text-danger">Le suivi du vendeur n’a pas pu être lu.</p>
       ) : (
-        <>
-          {enCours && (
-            <p className="mb-2 text-sm text-encre-douce">
-              {suivi.prochain === null ? (
-                `Un compte rendu tous les ${JOURS_ENTRE_COMPTES_RENDUS} jours.`
-              ) : (
-                <>
-                  Prochain compte rendu :{' '}
-                  <span
-                    className={`font-semibold ${
-                      etatCr.genre === 'en_retard'
-                        ? 'text-danger'
-                        : etatCr.genre === 'du'
-                          ? 'text-alerte'
-                          : 'text-encre'
-                    }`}
-                  >
-                    {quandCompteRendu(etatCr)}
-                  </span>
-                  {/* « Aujourd’hui » et « Demain » se suffisent ; au-delà, la date. */}
-                  {(etatCr.genre === 'en_retard' ||
-                    (etatCr.genre === 'a_venir' && etatCr.jours > 1)) &&
-                    ` · ${formaterJourCourt(suivi.prochain.echeance, aujourdhui)}`}
-                </>
-              )}
-            </p>
-          )}
+        <div className="flex flex-col gap-2">
+          {prochainCompteRendu}
           {suivi.comptesRendus.length === 0 ? (
             <p className="text-sm text-encre-douce">Aucun compte rendu envoyé pour l’instant.</p>
           ) : (
@@ -465,7 +592,7 @@ export default function FicheMandat() {
               ))}
             </ul>
           )}
-        </>
+        </div>
       )}
     </Carte>
   )
@@ -496,12 +623,8 @@ export default function FicheMandat() {
         </>
       )}
       {enCours && (
-        <div className="mt-3">
-          <Bouton
-            variante="secondaire"
-            icone="ajouter"
-            onClick={() => setFenetre({ genre: 'avenant', nature: 'prix' })}
-          >
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Bouton variante="secondaire" icone="ajouter" onClick={() => ouvrirAvenant('prix')}>
             Ajouter un avenant
           </Bouton>
         </div>
@@ -509,8 +632,55 @@ export default function FicheMandat() {
     </Carte>
   )
 
+  function contenuOnglet(choisi: OngletMandat) {
+    switch (choisi) {
+      case 'mise_en_vente':
+        return (
+          <>
+            {enCours && (
+              <BandeauDiffusion mandat={mandat} aujourdhui={aujourdhui} onChangement={toutRelire} />
+            )}
+            {manques.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="min-w-0 flex-1 basis-60 text-sm text-alerte">
+                  Visites impossibles : il manque {listeEnFrancais(manques)}.
+                </p>
+                <Bouton
+                  variante="discret"
+                  icone="modifier"
+                  onClick={() => setFenetre({ genre: 'modifier' })}
+                >
+                  Compléter le mandat
+                </Bouton>
+              </div>
+            )}
+            <ChecklistMiseEnVente
+              mandat={mandat}
+              bien={bien}
+              aujourdhui={aujourdhui}
+              version={version}
+              onModifierMandat={() => setFenetre({ genre: 'modifier' })}
+              onChangement={toutRelire}
+            />
+            <div className="grid items-start gap-4 md:grid-cols-2">
+              {contratEnBref}
+              {projetLie}
+            </div>
+          </>
+        )
+      case 'contrat':
+        return contrat
+      case 'visites':
+        return <VisitesDuMandat mandat={mandat} total={suivi?.visites ?? null} version={version} />
+      case 'comptes_rendus':
+        return sectionComptesRendus
+      case 'avenants':
+        return sectionAvenants
+    }
+  }
+
   return (
-    <Page fiche titre={titre} retour={RETOUR} enTete={enTete}>
+    <Page fiche titre={titre} titreOnglet={`${titre} · ${adresse}`} enTete={enTete}>
       {crAFaire && suivi !== null && suivi.prochain !== null && (
         <CarteCompteRenduDu
           etat={etatCr}
@@ -536,32 +706,13 @@ export default function FicheMandat() {
           Ce mandat est archivé depuis le {formaterDate(mandat.archived_at)}.
         </Message>
       )}
-      {enCours && (
-        <BandeauDiffusion mandat={mandat} aujourdhui={aujourdhui} onChangement={toutRelire} />
-      )}
-      {manques.length > 0 && (
-        <p className="text-sm text-alerte">
-          Visites impossibles : il manque {listeEnFrancais(manques)}. Touchez « Modifier » pour
-          compléter.
-        </p>
-      )}
-      {chiffres}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <ChecklistMiseEnVente
-            mandat={mandat}
-            bien={bien}
-            aujourdhui={aujourdhui}
-            version={version}
-            onModifierMandat={() => setFenetre({ genre: 'modifier' })}
-          />
-          {contrat}
-          {sectionComptesRendus}
-        </div>
-        <div className="flex flex-col gap-4">
-          {liens}
-          {sectionAvenants}
-        </div>
+      <div
+        id={PANNEAU}
+        role="tabpanel"
+        aria-labelledby={`${PANNEAU}-${onglet}`}
+        className="flex min-w-0 flex-col gap-4"
+      >
+        {contenuOnglet(onglet)}
       </div>
 
       {fenetre?.genre === 'modifier' && (

@@ -17,9 +17,10 @@ type Props = {
 }
 
 /**
- * Bandeau orange d'un bien dont le mandat, signé hors établissement, est encore dans son
+ * Bandeau ambre d'un bien dont le mandat, signé hors établissement, est encore dans son
  * délai de rétractation de 14 jours : pas de diffusion avant la fin du délai. Il se lève
- * seulement en cochant « Demande expresse du vendeur », après confirmation.
+ * seulement par « Demande expresse écrite reçue » (maquette b07, étape H.11 ; avant : une case
+ * à cocher), après confirmation.
  */
 export default function BandeauDiffusion({
   mandat,
@@ -49,29 +50,27 @@ export default function BandeauDiffusion({
   return (
     <div
       role="status"
-      className="flex flex-col gap-3 rounded-xl bg-alerte-doux p-4 text-alerte ring-1 ring-alerte/20"
+      className="flex flex-col gap-3 rounded-xl bg-alerte-doux p-4 ring-1 ring-alerte/20 md:flex-row md:items-center md:gap-4"
     >
-      <div className="flex gap-3">
-        <Icone nom="alerte" className="mt-0.5 size-5 shrink-0" />
-        <div className="flex flex-col gap-1">
-          <p className="text-base font-semibold">Diffusion bloquée jusqu’au {fin} inclus</p>
+      <div className="flex min-w-0 flex-1 gap-3">
+        <Icone nom="alerte" className="mt-0.5 size-5 shrink-0 text-alerte" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-base font-semibold text-alerte">
+            Diffusion bloquée jusqu’au {fin} inclus
+          </p>
           <p className="text-sm text-encre">
-            Mandat signé hors établissement le {formaterDate(mandat.date_signature)} : le vendeur
-            peut se rétracter pendant {JOURS_RETRACTATION} jours. Pas d’annonce avant la fin du
-            délai, sauf demande expresse du vendeur.
+            Mandat signé au domicile du vendeur le {formaterDate(mandat.date_signature)} : délai de
+            rétractation de {JOURS_RETRACTATION} jours. Pas d’annonce avant, sauf demande expresse
+            écrite du vendeur.
           </p>
         </div>
       </div>
       {!lectureSeule && (
-        <label className="flex min-h-11 items-center gap-3 text-base text-encre">
-          <input
-            type="checkbox"
-            className="size-5 accent-accent"
-            checked={false}
-            onChange={() => setConfirmation(true)}
-          />
-          <span>Demande expresse du vendeur</span>
-        </label>
+        <div className="shrink-0">
+          <Bouton variante="secondaire" icone="succes" onClick={() => setConfirmation(true)}>
+            Demande expresse écrite reçue
+          </Bouton>
+        </div>
       )}
       <FenetreModale
         ouverte={confirmation}

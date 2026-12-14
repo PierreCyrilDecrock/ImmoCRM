@@ -13,9 +13,11 @@ import {
   phraseEcheance,
   phraseSansNouvelles,
   quandCompteRendu,
+  quandProchainCompteRendu,
   resumeCompteRendu,
   resumePeriode,
   retourVisite,
+  retourVisiteSansDate,
   texteCompteRendu,
   titreCompteRenduDu,
   tonCompteRendu,
@@ -130,6 +132,14 @@ describe('retourVisite', () => {
     expect(retourVisite(visite({ compte_rendu: 'Visite rapide.' }))).toBe(
       '5 décembre 2026. Visite rapide.',
     )
+  })
+
+  it('se passe de la date quand elle est déjà écrite', () => {
+    expect(
+      retourVisiteSansDate(visite({ visite_interet: 'fort', visite_points_positifs: 'Lumineux' })),
+    ).toBe('Intérêt fort. + Lumineux')
+    expect(retourVisiteSansDate(visite({ compte_rendu: 'Visite rapide.' }))).toBe('Visite rapide.')
+    expect(retourVisiteSansDate(visite())).toBe('')
   })
 })
 
@@ -280,6 +290,21 @@ describe('état du prochain compte rendu', () => {
     expect(quandCompteRendu({ genre: 'a_venir', jours: 4 })).toBe('Dans 4 jours')
     expect(quandCompteRendu({ genre: 'en_retard', jours: 3 })).toBe('En retard de 3 j')
     expect(quandCompteRendu({ genre: 'aucun' })).toBe('')
+  })
+
+  it('dit le prochain compte rendu dans la phrase de la fiche', () => {
+    const jour = '2026-12-14'
+    expect(quandProchainCompteRendu({ genre: 'du' }, jour, jour)).toBe('aujourd’hui')
+    expect(quandProchainCompteRendu({ genre: 'en_retard', jours: 3 }, '2026-12-11', jour)).toBe(
+      'en retard de 3 j',
+    )
+    expect(quandProchainCompteRendu({ genre: 'a_venir', jours: 1 }, '2026-12-15', jour)).toBe(
+      'demain',
+    )
+    expect(quandProchainCompteRendu({ genre: 'a_venir', jours: 14 }, '2026-12-28', jour)).toBe(
+      '28 déc., dans 14 jours',
+    )
+    expect(quandProchainCompteRendu({ genre: 'aucun' }, null, jour)).toBe('')
   })
 
   it('titre la carte selon l’urgence', () => {

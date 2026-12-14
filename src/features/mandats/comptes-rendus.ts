@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { appeler, compter, listerPage, type Resultat } from '../../lib/donnees'
+import { appeler, compter, listerPage, type Ligne, type Resultat } from '../../lib/donnees'
+import type { Contact } from '../contacts/contacts'
 import { lireReglagesEtSauvegardes } from '../reglages/reglages'
 import type { Tache } from '../taches/taches'
 import { lireMandatAffiche, type MandatAffiche } from './mandats'
@@ -54,6 +55,67 @@ export function compterVisitesDuMandat(
         : [{ colonne: 'date_activite' as const, genre: 'max' as const, valeur: mandat.etat_le }]),
     ],
   })
+}
+
+/** Une visite du mandat, avec le visiteur s'il est connu (onglet « Visites », étape H.11). */
+export type VisiteDuMandat = Ligne<'activites'> & { visiteur: Contact | null }
+
+/**
+ * Une page des visites faites sur le bien pendant le mandat (les mêmes que
+ * `compterVisitesDuMandat`), de la plus récente à la plus ancienne, avec leurs visiteurs (une
+ * lecture de plus, bornée à la page).
+ */
+export async function listerVisitesDuMandat(
+  client: SupabaseClient,
+  mandat: Pick<Mandat, 'bien_id' | 'date_debut' | 'date_signature' | 'etat_le'>,
+  debut: number,
+  taille: number,
+): Promise<Resultat<VisiteDuMandat[]>> {
+  const page = await listerPage(client, 'activites', {
+    filtres: [
+      { colonne: 'type', genre: 'egal', valeur: 'visite' },
+      { colonne: 'bien_id', genre: 'egal', valeur: mandat.bien_id },
+      {
+        colonne: 'date_activite',
+        genre: 'min',
+        valeur: mandat.date_debut ?? mandat.date_signature,
+      },
+      ...(mandat.etat_le === null
+        ? []
+        : [{ colonne: 'date_activite' as const, genre: 'max' as const, valeur: mandat.etat_le }]),
+    ],
+    tri: [
+      { colonne: 'date_activite', croissant: false },
+      { colonne: 'heure', croissant: false },
+      { colonne: 'id' },
+    ],
+    debut,
+    taille,
+  })
+  if (!page.ok) return page
+  const lignes = page.donnees.lignes
+  const ids = [
+    ...new Set(lignes.map((v) => v.contact_id).filter((id): id is string => id !== null)),
+  ]
+  const visiteurs = new Map<string, Contact>()
+  if (ids.length > 0) {
+    const personnes = await listerPage(client, 'contacts', {
+      archives: 'avec',
+      filtres: [{ colonne: 'id', genre: 'parmi', valeur: ids }],
+      tri: [{ colonne: 'id' }],
+      debut: 0,
+      taille: ids.length,
+    })
+    // Sans les noms, les visites restent lisibles.
+    if (personnes.ok) for (const c of personnes.donnees.lignes) visiteurs.set(c.id, c)
+  }
+  return {
+    ok: true,
+    donnees: lignes.map((visite) => ({
+      ...visite,
+      visiteur: visite.contact_id === null ? null : (visiteurs.get(visite.contact_id) ?? null),
+    })),
+  }
 }
 
 /** La tâche « Compte rendu au vendeur » à faire de ce mandat, s'il en a une. */
