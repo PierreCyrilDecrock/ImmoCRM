@@ -7,7 +7,7 @@ export default function Carte({ titre, children }: Props) {
   return (
     <section className="rounded-2xl bg-surface p-4 ring-1 ring-bord md:p-5">
       {titre !== undefined && (
-        <h2 className="mb-3 text-lg font-semibold tracking-tight text-encre">{titre}</h2>
+        <h2 className="mb-3 text-lg font-bold tracking-tight text-encre">{titre}</h2>
       )}
       {children}
     </section>

@@ -13,6 +13,7 @@ import Message from '../components/Message'
 import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
 import Volet from '../components/Volet'
+import { useTailleEcran } from '../lib/ecran'
 import ApercuTheme from '../features/apparence/ApercuTheme'
 import { useApparence } from '../features/apparence/apparence-contexte'
 import { chargerPolice } from '../features/apparence/appliquer'
@@ -237,6 +238,7 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
   const { sombre, enregistrerTheme, supprimerTheme, apparence } = useApparence()
   const { notifier } = useNotifications()
   const naviguer = useNavigate()
+  const tailleEcran = useTailleEcran()
   const [brouillon, setBrouillon] = useState<Theme>(initial)
   const [modeApercu, setModeApercu] = useState<ModeApercu>(sombre ? 'sombre' : 'clair')
   const [ouverts, setOuverts] = useState({ police: true, taille: true, arrondi: true })
@@ -346,7 +348,10 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
               />
             </div>
           </div>
-          <ApercuTheme variables={variablesApercu(brouillon, enSombre)} compact />
+          <ApercuTheme
+            variables={variablesApercu(brouillon, enSombre, tailleEcran === 'ordinateur')}
+            compact
+          />
         </section>
 
         <div className="flex flex-col gap-5">

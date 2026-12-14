@@ -8,7 +8,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
-| Fondations | H.0 à H.4 | 1 sur 5 | en cours |
+| Fondations | H.0 à H.4 | 2 sur 5 | en cours |
 | Quotidien | H.5 et H.6 | 0 sur 2 | à faire |
 | Rubriques | H.7 à H.17 | 0 sur 11 | à faire |
 | Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
@@ -20,7 +20,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | Étape | Intitulé | Écrans des maquettes | État | Date | Pull request | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | H.0 | Référence de la refonte | Tous (copiés dans `docs/maquettes/`) | terminée | 14/12/2026 | [#95](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/95) | Maquettes copiées (53 écrans, 7 variantes Forêt, 2 composants) avec leur texte dans `docs/maquettes/README.md` ; `docs/nouvelle-interface.md` : règles, inventaire complété (44 lignes ajoutées), plan des 45 adresses, téléphone et tablette. Liens de l'agenda inchangés. |
-| H.1 | Système de design | a00-Principes, Nav | à faire | | | |
+| H.1 | Système de design | a00-Principes, Nav | terminée | 14/12/2026 | [#NUM](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/NUM) | Manrope pour les titres, Inter 14 px sur ordinateur ; fond `#f3f4f6`, accent `#2a44d4`, coins de 14 px, marges de 40 px, lignes de 60 px ; couleurs vendeur, acquéreur, nouveau (contrastes testés en clair et en sombre) ; composants `EnTetePage`, `OngletsPage`, `Tableau`, `Pagination`, `Tuile`, `FriseEtapes` (calculs testés) ; règle 16 remplacée. Aucune page réorganisée. |
 | H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | à faire | | | |
 | H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | à faire | | | |
 | H.4 | Consigner un échange en trois étapes | s01 à s04 | à faire | | | |
@@ -56,3 +56,12 @@ Décisions prises dans le plan (modifiables) :
 - « Annuler la dernière porte » existe déjà dans le mode terrain (`src/pages/Terrain.tsx`) : elle est gardée (H.14) et retirée de la liste des nouveautés non construites.
 - Copie des maquettes : téléphones ramenés dans la tranche fictive 06 39 98 et prénom de l'utilisateur remplacé par « Alex », pour le dépôt public.
 - Tablette en hauteur : barre du bas et Menu, comme le téléphone.
+
+Écarts et décisions de l'étape H.1 (14/12/2026) :
+
+- Les couleurs neutres et le bleu de l'action prennent les valeurs des maquettes (fond `#f3f4f6`, encre `#151821`, accent `#2a44d4`) ; le sombre est recalculé dans le même esprit. Les thèmes déjà créés dans Apparence gardent leurs propres couleurs.
+- Les couleurs exactes du vendeur et de l'acquéreur ne sont pas dans la copie des maquettes (la feuille de style commune de l'artefact n'est pas copiée) : bleu nuit `#1e3a6e` et orange brûlé `#a4470f`, choisis pour les contrastes. « Nouveau » reprend le bleu de l'action, comme dans les maquettes.
+- Niveau d'arrondis « Doux » ramené à 10, 12, 14 et 20 px (cartes de 14 px) ; les autres niveaux ne changent pas.
+- Texte de 14 px dès 1024 px de large ; le texte secondaire passe à 13 px. Un thème qui choisit une autre police l'emploie aussi pour les titres.
+- Règle d'interface 16 remplacée par les couleurs qui portent un sens (le rouge réservé aux retards) ; les autres règles sont gardées (tableau dans [design.md](design.md)).
+- `BarreEtapes` reste en service jusqu'aux étapes H.12 et H.13, où `FriseEtapes` la remplace.

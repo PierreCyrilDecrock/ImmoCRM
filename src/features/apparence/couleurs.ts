@@ -52,6 +52,12 @@ export const JETONS = [
   'sur-inverse',
   'sur-inverse-doux',
   'bord-inverse',
+  'vendeur',
+  'vendeur-doux',
+  'acquereur',
+  'acquereur-doux',
+  'nouveau',
+  'nouveau-doux',
 ] as const
 
 export type Jeton = (typeof JETONS)[number]
@@ -65,52 +71,64 @@ export type Palette = Record<Jeton, string>
  */
 export const PALETTE_ORIGINE: { clair: Palette; sombre: Palette } = {
   clair: {
-    fond: '#f6f6f3',
+    fond: '#f3f4f6',
     surface: '#ffffff',
-    creux: '#f0f0ec',
-    bord: '#e6e6e1',
-    'bord-fort': '#8a8d95',
-    encre: '#0e0f12',
-    'encre-douce': '#5c5f67',
-    accent: '#3d3af5',
-    'accent-fort': '#2f2cd6',
-    'accent-doux': '#ececfe',
+    creux: '#eef0f3',
+    bord: '#e3e5ea',
+    'bord-fort': '#868b98',
+    encre: '#151821',
+    'encre-douce': '#5b6170',
+    accent: '#2a44d4',
+    'accent-fort': '#1d32a8',
+    'accent-doux': '#eef1fd',
     'sur-plein': '#ffffff',
-    danger: '#b42a18',
-    'danger-doux': '#fcebe8',
-    succes: '#127a4a',
-    'succes-doux': '#e5f4ec',
+    danger: '#b42318',
+    'danger-doux': '#fdecea',
+    succes: '#08703f',
+    'succes-doux': '#e6f4ec',
     alerte: '#8a5a00',
     'alerte-doux': '#fbf1dc',
-    inverse: '#0e0f12',
-    'inverse-creux': '#26272d',
+    inverse: '#151821',
+    'inverse-creux': '#272b36',
     'sur-inverse': '#ffffff',
-    'sur-inverse-doux': '#b4b7bf',
-    'bord-inverse': '#0e0f12',
+    'sur-inverse-doux': '#b4b9c4',
+    'bord-inverse': '#151821',
+    vendeur: '#1e3a6e',
+    'vendeur-doux': '#e3eaf6',
+    acquereur: '#a4470f',
+    'acquereur-doux': '#fcebdf',
+    nouveau: '#1d32a8',
+    'nouveau-doux': '#eef1fd',
   },
   sombre: {
-    fond: '#0d0e11',
-    surface: '#17181c',
-    creux: '#24252b',
-    bord: '#2a2c33',
-    'bord-fort': '#6b6e76',
-    encre: '#f2f2f0',
-    'encre-douce': '#a8abb3',
-    accent: '#8c8aff',
-    'accent-fort': '#b4b3ff',
-    'accent-doux': '#23224a',
-    'sur-plein': '#0d0e11',
+    fond: '#0e1015',
+    surface: '#181b22',
+    creux: '#232731',
+    bord: '#2b303b',
+    'bord-fort': '#6c7282',
+    encre: '#eef0f3',
+    'encre-douce': '#a7adba',
+    accent: '#8fa0ff',
+    'accent-fort': '#b7c2ff',
+    'accent-doux': '#1f2750',
+    'sur-plein': '#0e1015',
     danger: '#ff8a78',
     'danger-doux': '#3a1a16',
     succes: '#4fd08c',
     'succes-doux': '#14301f',
     alerte: '#f2c25b',
     'alerte-doux': '#352914',
-    inverse: '#2a2b31',
-    'inverse-creux': '#3a3b42',
-    'sur-inverse': '#f2f2f0',
-    'sur-inverse-doux': '#b9bcc4',
-    'bord-inverse': '#4a4c54',
+    inverse: '#2a2e38',
+    'inverse-creux': '#3a3f4b',
+    'sur-inverse': '#eef0f3',
+    'sur-inverse-doux': '#b9bec9',
+    'bord-inverse': '#4a505d',
+    vendeur: '#c6d6f8',
+    'vendeur-doux': '#1b2741',
+    acquereur: '#e0803f',
+    'acquereur-doux': '#3a2414',
+    nouveau: '#b7c2ff',
+    'nouveau-doux': '#1f2750',
   },
 }
 
@@ -225,8 +243,8 @@ export function memesCouleurs(a: CouleursBase, b: CouleursBase): boolean {
 /**
  * Toutes les couleurs d'un mode, déduites des cinq couleurs choisies. Les couleurs d'origine
  * donnent exactement la palette de `src/index.css` ; les autres sont calculées pour garder
- * les mêmes rapports (survol, filets, texte gris, texte posé sur le bleu…). Le rouge, le vert
- * et l'orange ne changent jamais.
+ * les mêmes rapports (survol, filets, texte gris, texte posé sur le bleu…). Le rouge, le vert,
+ * l'ambre, le vendeur et l'acquéreur ne changent jamais ; « nouveau » suit le bleu de l'action.
  */
 export function paletteDuMode(base: CouleursBase, sombre: boolean): Palette {
   const origine = sombre ? PALETTE_ORIGINE.sombre : PALETTE_ORIGINE.clair
@@ -234,6 +252,10 @@ export function paletteDuMode(base: CouleursBase, sombre: boolean): Palette {
     return origine
   }
   const surInverse = texteSur(base.inverse)
+  const accentFort = sombre
+    ? melanger(base.accent, BLANC, 0.3)
+    : melanger(base.accent, '#000000', 0.15)
+  const accentDoux = melanger(base.surface, base.accent, sombre ? 0.2 : 0.1)
   return {
     ...origine,
     fond: base.fond,
@@ -244,16 +266,16 @@ export function paletteDuMode(base: CouleursBase, sombre: boolean): Palette {
     encre: base.encre,
     'encre-douce': melanger(base.encre, base.surface, sombre ? 0.32 : 0.38),
     accent: base.accent,
-    'accent-fort': sombre
-      ? melanger(base.accent, BLANC, 0.3)
-      : melanger(base.accent, '#000000', 0.15),
-    'accent-doux': melanger(base.surface, base.accent, sombre ? 0.2 : 0.1),
+    'accent-fort': accentFort,
+    'accent-doux': accentDoux,
     'sur-plein': texteSur(base.accent),
     inverse: base.inverse,
     'inverse-creux': melanger(base.inverse, surInverse, 0.14),
     'sur-inverse': surInverse,
     'sur-inverse-doux': melanger(surInverse, base.inverse, 0.3),
     'bord-inverse': sombre ? melanger(base.inverse, surInverse, 0.18) : base.inverse,
+    nouveau: accentFort,
+    'nouveau-doux': accentDoux,
   }
 }
 

@@ -1,13 +1,16 @@
 @import 'tailwindcss';
 
 /*
- * Police : Inter, servie avec le site (aucun appel à un service extérieur, rien à installer).
+ * Polices : Inter pour le texte, Manrope pour les titres (nouvelle interface, étape H.1),
+ * servies avec le site (aucun appel à un service extérieur, rien à installer).
  */
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/manrope';
 
 /*
- * Couleurs du système de design (voir docs/design.md), version 3 : fond gris chaud, cartes
- * blanches, encre presque noire, un seul bleu vif pour l'action.
+ * Couleurs du système de design (voir docs/design.md), nouvelle interface (étape H.1) : fond
+ * gris clair, cartes blanches, encre presque noire, un seul bleu vif pour l'action, et des
+ * couleurs qui portent un sens (vendeur, acquéreur, retard, à surveiller, fait, nouveau).
  * Chaque couleur a une valeur claire et une valeur sombre ; le mode suit le réglage de l'appareil,
  * ou celui choisi dans la page Apparence. Un thème créé dans cette page se pose par-dessus
  * (feuille « immocrm-theme », src/features/apparence/appliquer.ts).
@@ -17,29 +20,41 @@
 :root {
   color-scheme: light dark;
 
-  --fond: #f6f6f3;
+  --fond: #f3f4f6;
   --surface: #ffffff;
-  --creux: #f0f0ec;
-  --bord: #e6e6e1;
-  --bord-fort: #8a8d95;
-  --encre: #0e0f12;
-  --encre-douce: #5c5f67;
-  --accent: #3d3af5;
-  --accent-fort: #2f2cd6;
-  --accent-doux: #ececfe;
+  --creux: #eef0f3;
+  --bord: #e3e5ea;
+  --bord-fort: #868b98;
+  --encre: #151821;
+  --encre-douce: #5b6170;
+  --accent: #2a44d4;
+  --accent-fort: #1d32a8;
+  --accent-doux: #eef1fd;
   --sur-plein: #ffffff;
-  --danger: #b42a18;
-  --danger-doux: #fcebe8;
-  --succes: #127a4a;
-  --succes-doux: #e5f4ec;
+  --danger: #b42318;
+  --danger-doux: #fdecea;
+  --succes: #08703f;
+  --succes-doux: #e6f4ec;
   --alerte: #8a5a00;
   --alerte-doux: #fbf1dc;
   /* Carte « Maintenant » : fond encre, texte clair. */
-  --inverse: #0e0f12;
-  --inverse-creux: #26272d;
+  --inverse: #151821;
+  --inverse-creux: #272b36;
   --sur-inverse: #ffffff;
-  --sur-inverse-doux: #b4b7bf;
-  --bord-inverse: #0e0f12;
+  --sur-inverse-doux: #b4b9c4;
+  --bord-inverse: #151821;
+  /*
+   * Couleurs qui portent un sens (étape H.1). Vendeur en bleu nuit, acquéreur en orange
+   * brûlé : ils diffèrent aussi par la clarté, pas seulement par la teinte. « Nouveau » suit
+   * le bleu de l'action. Le rouge (danger) est réservé aux retards, l'ambre (alerte) à ce
+   * qu'il faut surveiller, le vert (succes) à ce qui est fait ou acquis.
+   */
+  --vendeur: #1e3a6e;
+  --vendeur-doux: #e3eaf6;
+  --acquereur: #a4470f;
+  --acquereur-doux: #fcebdf;
+  --nouveau: #1d32a8;
+  --nouveau-doux: #eef1fd;
 }
 
 /*
@@ -57,58 +72,70 @@
   :root:not([data-mode='clair']) {
     color-scheme: dark;
 
-    --fond: #0d0e11;
-    --surface: #17181c;
-    --creux: #24252b;
-    --bord: #2a2c33;
-    --bord-fort: #6b6e76;
-    --encre: #f2f2f0;
-    --encre-douce: #a8abb3;
-    --accent: #8c8aff;
-    --accent-fort: #b4b3ff;
-    --accent-doux: #23224a;
-    --sur-plein: #0d0e11;
+    --fond: #0e1015;
+    --surface: #181b22;
+    --creux: #232731;
+    --bord: #2b303b;
+    --bord-fort: #6c7282;
+    --encre: #eef0f3;
+    --encre-douce: #a7adba;
+    --accent: #8fa0ff;
+    --accent-fort: #b7c2ff;
+    --accent-doux: #1f2750;
+    --sur-plein: #0e1015;
     --danger: #ff8a78;
     --danger-doux: #3a1a16;
     --succes: #4fd08c;
     --succes-doux: #14301f;
     --alerte: #f2c25b;
     --alerte-doux: #352914;
-    --inverse: #2a2b31;
-    --inverse-creux: #3a3b42;
-    --sur-inverse: #f2f2f0;
-    --sur-inverse-doux: #b9bcc4;
+    --inverse: #2a2e38;
+    --inverse-creux: #3a3f4b;
+    --sur-inverse: #eef0f3;
+    --sur-inverse-doux: #b9bec9;
     /* En sombre, un filet plus clair détache la carte du fond. */
-    --bord-inverse: #4a4c54;
+    --bord-inverse: #4a505d;
+    --vendeur: #c6d6f8;
+    --vendeur-doux: #1b2741;
+    --acquereur: #e0803f;
+    --acquereur-doux: #3a2414;
+    --nouveau: #b7c2ff;
+    --nouveau-doux: #1f2750;
   }
 }
 
 :root[data-mode='sombre'] {
   color-scheme: dark;
 
-  --fond: #0d0e11;
-  --surface: #17181c;
-  --creux: #24252b;
-  --bord: #2a2c33;
-  --bord-fort: #6b6e76;
-  --encre: #f2f2f0;
-  --encre-douce: #a8abb3;
-  --accent: #8c8aff;
-  --accent-fort: #b4b3ff;
-  --accent-doux: #23224a;
-  --sur-plein: #0d0e11;
+  --fond: #0e1015;
+  --surface: #181b22;
+  --creux: #232731;
+  --bord: #2b303b;
+  --bord-fort: #6c7282;
+  --encre: #eef0f3;
+  --encre-douce: #a7adba;
+  --accent: #8fa0ff;
+  --accent-fort: #b7c2ff;
+  --accent-doux: #1f2750;
+  --sur-plein: #0e1015;
   --danger: #ff8a78;
   --danger-doux: #3a1a16;
   --succes: #4fd08c;
   --succes-doux: #14301f;
   --alerte: #f2c25b;
   --alerte-doux: #352914;
-  --inverse: #2a2b31;
-  --inverse-creux: #3a3b42;
-  --sur-inverse: #f2f2f0;
-  --sur-inverse-doux: #b9bcc4;
+  --inverse: #2a2e38;
+  --inverse-creux: #3a3f4b;
+  --sur-inverse: #eef0f3;
+  --sur-inverse-doux: #b9bec9;
   /* En sombre, un filet plus clair détache la carte du fond. */
-  --bord-inverse: #4a4c54;
+  --bord-inverse: #4a505d;
+  --vendeur: #c6d6f8;
+  --vendeur-doux: #1b2741;
+  --acquereur: #e0803f;
+  --acquereur-doux: #3a2414;
+  --nouveau: #b7c2ff;
+  --nouveau-doux: #1f2750;
 }
 
 :root {
@@ -154,6 +181,12 @@
   --color-sur-inverse: var(--sur-inverse);
   --color-sur-inverse-doux: var(--sur-inverse-doux);
   --color-bord-inverse: var(--bord-inverse);
+  --color-vendeur: var(--vendeur);
+  --color-vendeur-doux: var(--vendeur-doux);
+  --color-acquereur: var(--acquereur);
+  --color-acquereur-doux: var(--acquereur-doux);
+  --color-nouveau: var(--nouveau);
+  --color-nouveau-doux: var(--nouveau-doux);
   --color-carte-jamais: var(--carte-jamais);
   --color-carte-contacte: var(--carte-contacte);
   --color-carte-veille: var(--carte-veille);
@@ -165,17 +198,23 @@
 }
 
 /*
- * Police et arrondis. Les arrondis de Tailwind sont un peu agrandis, pour que tous les écrans
- * suivent sans retoucher chaque fichier : rounded-lg (12 px) pour les boutons et les champs,
- * rounded-xl (16 px) pour les petits blocs, rounded-2xl (20 px) pour les cartes.
+ * Polices et arrondis. Texte en Inter (`font-sans`), titres en Manrope (`font-titre`, posée
+ * sur h1 à h4 plus bas) ; un thème qui choisit une autre police l'emploie pour les deux.
+ * Arrondis de la nouvelle interface (étape H.1), pour que tous les écrans suivent sans
+ * retoucher chaque fichier : rounded-lg (10 px) pour les boutons et les champs, rounded-xl
+ * (12 px) pour les petits blocs, rounded-2xl (14 px) pour les cartes, rounded-3xl (20 px)
+ * pour les fenêtres.
  */
 @theme {
   --font-sans:
     'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
+  --font-titre:
+    'Manrope Variable', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.25rem;
 
   /*
    * Tailles de texte propres au projet, en plus de celles de Tailwind (text-xs… text-4xl) :
@@ -197,6 +236,30 @@
     to {
       transform: translateY(0);
     }
+  }
+}
+
+/*
+ * Texte de 14 px sur ordinateur (nouvelle interface, étape H.1) : `text-base` passe de 16 à
+ * 14 px et `text-sm` de 14 à 13 px dès 1024 px de large. Au téléphone et à la tablette, le
+ * texte garde 16 px. Un thème qui change la taille du texte écrit aussi ce bloc, à son
+ * échelle (`variablesFormesOrdinateur`, src/features/apparence/themes.ts). Les champs d'un
+ * écran tactile gardent 16 px au moins (règle plus bas).
+ */
+@media (min-width: 1024px) {
+  :root {
+    --text-base: 0.875rem;
+    --text-sm: 0.8125rem;
+  }
+}
+
+/* Les titres en Manrope ; une classe de police posée sur le titre l'emporte. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-titre);
   }
 }
 

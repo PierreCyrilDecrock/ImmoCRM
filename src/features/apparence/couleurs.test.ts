@@ -152,3 +152,52 @@ describe('conseilAccent', () => {
     expect(conseilAccent('#1f9d55')).toContain('vert')
   })
 })
+
+describe('couleurs qui portent un sens (étape H.1)', () => {
+  const SENS = [
+    ['vendeur', 'vendeur-doux'],
+    ['acquereur', 'acquereur-doux'],
+    ['danger', 'danger-doux'],
+    ['alerte', 'alerte-doux'],
+    ['succes', 'succes-doux'],
+    ['nouveau', 'nouveau-doux'],
+  ] as const
+
+  for (const mode of ['clair', 'sombre'] as const) {
+    const palette = PALETTE_ORIGINE[mode]
+
+    it(`se lisent sur leur fond doux, sur les cartes et sur le fond (${mode})`, () => {
+      for (const [texte, doux] of SENS) {
+        expect(contraste(palette[texte], palette[doux])).toBeGreaterThanOrEqual(4.5)
+        expect(contraste(palette[texte], palette.surface)).toBeGreaterThanOrEqual(4.5)
+        expect(contraste(palette[texte], palette.fond)).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
+    it(`distinguent vendeur et acquéreur par la clarté, pas seulement la teinte (${mode})`, () => {
+      expect(contraste(palette.vendeur, palette.acquereur)).toBeGreaterThanOrEqual(1.5)
+    })
+
+    it(`gardent des contours de champ visibles et un texte gris lisible (${mode})`, () => {
+      expect(contraste(palette['bord-fort'], palette.surface)).toBeGreaterThanOrEqual(3)
+      expect(contraste(palette['bord-fort'], palette.fond)).toBeGreaterThanOrEqual(3)
+      expect(contraste(palette['encre-douce'], palette.creux)).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(palette['sur-plein'], palette.accent)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
+  it('« nouveau » suit le bleu de l’action d’un thème ; vendeur et acquéreur ne changent pas', () => {
+    const palette = paletteDuMode({ ...COULEURS_ORIGINE.clair, accent: '#0b6e69' }, false)
+    expect(palette.nouveau).toBe(palette['accent-fort'])
+    expect(palette['nouveau-doux']).toBe(palette['accent-doux'])
+    expect(palette.vendeur).toBe(PALETTE_ORIGINE.clair.vendeur)
+    expect(palette.acquereur).toBe(PALETTE_ORIGINE.clair.acquereur)
+  })
+
+  it('« nouveau » vaut le bleu fort et le bleu doux d’origine', () => {
+    for (const mode of ['clair', 'sombre'] as const) {
+      expect(PALETTE_ORIGINE[mode].nouveau).toBe(PALETTE_ORIGINE[mode]['accent-fort'])
+      expect(PALETTE_ORIGINE[mode]['nouveau-doux']).toBe(PALETTE_ORIGINE[mode]['accent-doux'])
+    }
+  })
+})

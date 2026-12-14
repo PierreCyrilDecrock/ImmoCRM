@@ -22,7 +22,9 @@ export default function ApercuTheme({ variables, compact = false }: Props) {
       style={variables as CSSProperties | undefined}
       className="flex flex-col gap-2.5 rounded-2xl bg-fond p-3 font-sans text-encre ring-1 ring-bord select-none"
     >
-      <p className={`px-1 text-xl font-bold tracking-tight ${compact ? 'max-lg:hidden' : ''}`}>
+      <p
+        className={`px-1 font-titre text-xl font-bold tracking-tight ${compact ? 'max-lg:hidden' : ''}`}
+      >
         Aujourd'hui
       </p>
       <div className="flex flex-col gap-2.5 rounded-2xl bg-inverse p-3.5 text-sur-inverse ring-1 ring-bord-inverse">

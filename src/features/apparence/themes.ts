@@ -57,6 +57,18 @@ export const POLICES: readonly Police[] = [
   },
 ]
 
+/**
+ * Police des titres du thème d'origine (nouvelle interface, étape H.1) : Manrope, servie avec
+ * le site. Un thème qui choisit une autre police l'emploie aussi pour les titres.
+ */
+export const FAMILLE_TITRES_ORIGINE =
+  "'Manrope Variable', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+
+/** La police des titres d'un thème : Manrope avec Inter, sinon la police choisie. */
+export function familleTitres(id: IdPolice): string {
+  return id === 'inter' ? FAMILLE_TITRES_ORIGINE : police(id).famille
+}
+
 export type IdTaille = 'tres-petite' | 'petite' | 'normale' | 'grande' | 'tres-grande'
 
 export type Taille = {
@@ -117,7 +129,7 @@ export const ARRONDIS: readonly Arrondi[] = [
     id: 'doux',
     libelle: 'Doux',
     nom: 'Doux',
-    rayons: { lg: 0.75, xl: 1, '2xl': 1.25, '3xl': 1.75 },
+    rayons: { lg: 0.625, xl: 0.75, '2xl': 0.875, '3xl': 1.25 },
   },
   {
     id: 'ronds',
@@ -150,6 +162,18 @@ export const TAILLES_TEXTE: Readonly<Record<string, number>> = {
   '3xl': 1.875,
   '4xl': 2.25,
 }
+
+/**
+ * Sur ordinateur (1024 px et plus), le texte courant passe à 14 px et le texte secondaire à
+ * 13 px (étape H.1) ; recopié du bloc `@media (min-width: 1024px)` de `src/index.css`.
+ */
+export const TAILLES_TEXTE_ORDINATEUR: Readonly<Record<string, number>> = {
+  base: 0.875,
+  sm: 0.8125,
+}
+
+/** Largeur à partir de laquelle valent `TAILLES_TEXTE_ORDINATEUR` (classes `lg:`). */
+export const LARGEUR_ORDINATEUR = 1024
 
 // ---------------------------------------------------------------------------
 // Thèmes
@@ -378,13 +402,26 @@ function arrondir(valeur: number): string {
 
 /** Police, tailles de texte et arrondis d'un thème, en variables CSS. */
 export function variablesFormes(theme: Theme): Record<string, string> {
-  const variables: Record<string, string> = { '--font-sans': police(theme.police).famille }
+  const variables: Record<string, string> = {
+    '--font-sans': police(theme.police).famille,
+    '--font-titre': familleTitres(theme.police),
+  }
   const echelle = taille(theme.taille).echelle
   for (const [nom, rem] of Object.entries(TAILLES_TEXTE)) {
     variables[`--text-${nom}`] = arrondir(rem * echelle)
   }
   const rayons = arrondi(theme.arrondi).rayons
   for (const [nom, rem] of Object.entries(rayons)) variables[`--radius-${nom}`] = arrondir(rem)
+  return variables
+}
+
+/** Les tailles de texte d'un thème sur ordinateur, à son échelle (`TAILLES_TEXTE_ORDINATEUR`). */
+export function variablesFormesOrdinateur(theme: Theme): Record<string, string> {
+  const echelle = taille(theme.taille).echelle
+  const variables: Record<string, string> = {}
+  for (const [nom, rem] of Object.entries(TAILLES_TEXTE_ORDINATEUR)) {
+    variables[`--text-${nom}`] = arrondir(rem * echelle)
+  }
   return variables
 }
 
@@ -395,10 +432,21 @@ export function variablesCouleurs(palette: Palette): Record<string, string> {
   return variables
 }
 
-/** Toutes les variables d'un thème dans un mode : pour un aperçu posé dans la page. */
-export function variablesApercu(theme: Theme, sombre: boolean): Record<string, string> {
+/**
+ * Toutes les variables d'un thème dans un mode : pour un aperçu posé dans la page.
+ * `ordinateur` : les tailles de texte de l'ordinateur (14 px pour le texte courant).
+ */
+export function variablesApercu(
+  theme: Theme,
+  sombre: boolean,
+  ordinateur = false,
+): Record<string, string> {
   const base = sombre ? theme.couleurs.sombre : theme.couleurs.clair
-  return { ...variablesCouleurs(paletteDuMode(base, sombre)), ...variablesFormes(theme) }
+  return {
+    ...variablesCouleurs(paletteDuMode(base, sombre)),
+    ...variablesFormes(theme),
+    ...(ordinateur ? variablesFormesOrdinateur(theme) : {}),
+  }
 }
 
 function bloc(selecteur: string, variables: Record<string, string>): string {
@@ -417,7 +465,12 @@ export function feuilleDuTheme(theme: Theme): string {
     theme.police === THEME_STANDARD.police &&
     theme.taille === THEME_STANDARD.taille &&
     theme.arrondi === THEME_STANDARD.arrondi
-  if (!formesOrigine) regles.push(bloc(':root', variablesFormes(theme)))
+  if (!formesOrigine) {
+    regles.push(bloc(':root', variablesFormes(theme)))
+    regles.push(
+      `@media (min-width: ${LARGEUR_ORDINATEUR}px){${bloc(':root', variablesFormesOrdinateur(theme))}}`,
+    )
+  }
   if (!memesCouleurs(theme.couleurs.clair, COULEURS_ORIGINE.clair)) {
     regles.push(bloc(':root', variablesCouleurs(paletteDuMode(theme.couleurs.clair, false))))
   }
