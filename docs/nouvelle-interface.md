@@ -252,7 +252,7 @@ Les 45 routes de `src/App.tsx`, dans leur ordre, puis les adresses nouvelles.
 | `/pipelines/vendeurs/:id` | FicheProjetVendeur | `/projets/vendeurs/:id` | p02 | `/pipelines/vendeurs/:id` → `/projets/vendeurs/:id` |
 | `/pipelines/acquereurs/:id` | FicheProjetAcquereur | `/projets/acquereurs/:id` | p03 | `/pipelines/acquereurs/:id` → `/projets/acquereurs/:id` |
 | `/pipelines/transactions/:id` | FicheTransaction | `/ventes/:id` | p05 | `/pipelines/transactions/:id` → `/ventes/:id` |
-| `/taches` | Taches | `/taches` (inchangée ; `?vue=`) | q03 | Aucune |
+| `/taches` | Taches | `/taches` (inchangée ; `?vue=`, et depuis H.6 `?mode=semaine&semaine=AAAA-MM-JJ`) | q03 | Aucune |
 | `/plus` | Plus | Supprimée (règle 5) ; au téléphone, « Menu » ouvre une feuille, ce n'est pas une page | — | `/plus` → `/` |
 | `/plus/journal` | Journal | `/journal` | t06 | `/plus/journal` → `/journal` |
 | `/plus/tableau-de-bord` | TableauDeBord | `/tableau-de-bord` | t01, t01b | `/plus/tableau-de-bord` → `/tableau-de-bord` (avec `?periode=`) |

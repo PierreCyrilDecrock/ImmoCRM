@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import Bouton from '../../components/Bouton'
 import Etiquette from '../../components/Etiquette'
 import Icone from '../../components/Icone'
@@ -48,6 +48,11 @@ type Props = {
    * du jour dans le détail. Vide : rien à droite (le titre du groupe dit déjà le jour).
    */
   echeanceADroite?: string
+  /**
+   * Les gestes posés avant « Reporter » (Tâches et agenda, tablette et ordinateur :
+   * `ActionsLigneTache`).
+   */
+  actions?: ReactNode
 }
 
 /**
@@ -72,6 +77,7 @@ export default function LigneTache({
   onReporterA,
   glissable,
   echeanceADroite,
+  actions,
 }: Props) {
   const survol = useSurvolPossible()
   const { tache } = affichee
@@ -242,6 +248,8 @@ export default function LigneTache({
           {echeanceADroite}
         </span>
       )}
+
+      {actions}
 
       {!aFaire ? (
         <Bouton variante="discret" disabled={occupee} onClick={onRouvrir}>

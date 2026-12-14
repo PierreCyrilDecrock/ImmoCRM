@@ -9,7 +9,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
 | Fondations | H.0 à H.4 | 5 sur 5 | terminée |
-| Quotidien | H.5 et H.6 | 1 sur 2 | en cours |
+| Quotidien | H.5 et H.6 | 2 sur 2 | terminée |
 | Rubriques | H.7 à H.17 | 0 sur 11 | à faire |
 | Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
 
@@ -25,7 +25,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | terminée | 14/12/2026 | [#98](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/98) | Recherche ⌘K (`RechercheCommande`) : Contacts, Biens (nouvelle recherche bornée par `chercherBiens`), « Aller à » (navigation, sous-pages de Réglages, Composants), récentes champ vide, ↑ ↓ Entrée Échap ; plein écran depuis la loupe du téléphone. Menu Créer E C D T B F V, A gardée (`raccourcis.ts` testé). Contact express, demande entrante en deux étapes et dépense à la mise en page s05, règles inchangées. Aucune migration. |
 | H.4 | Consigner un échange en trois étapes | s01 à s04 | terminée | 14/12/2026 | [#99](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/99) | Une fenêtre `FenetreEchange` (Qui et quoi, Ce qui s'est dit, Et ensuite) remplace le bloc Consigner des fiches, le compte rendu express et la boucle de relance. Logique réunie dans `echange.ts` (testée) : mêmes enregistrements (`boucler_tache` si une relance est close, sinon activité puis tâche), accord d'appel, brouillon par appareil (2 semaines). Ouvertures : navigation, fiches (champ et barre du bas), cases des tâches et « Consigner » d'Aujourd'hui (étape 2). Aucune migration. |
 | H.5 | Aujourd'hui en onglets | q01, q02 | terminée | 14/12/2026 | [#100](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/100) | En-tête (anneau, fin du dernier rendez-vous, ligne d'effort gardée) ; haut de page en deux colonnes (Maintenant ; trois actions et agenda avec « Semaine › ») ; cinq onglets chiffrés dans l'adresse (`optionsOnglets`, testé), Alertes à deux chiffres et en familles (`OngletAlertes`, `famillesAlertes`, testé) ; pastille vers `?onglet=alertes`. Compteurs et blocs repliables retirés (`PanneauJournee`). Aucune migration, aucune requête de plus. |
-| H.6 | Tâches et agenda | q03 | à faire | | | |
+| H.6 | Tâches et agenda | q03 | terminée | 14/12/2026 | [#101](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/101) | En-tête Liste / Semaine (`?mode=semaine`) et « Nouvelle tâche » sur ordinateur ; onglets À faire (retards rouges et jour), Cette semaine, Plus tard, Terminées ; rubriques En retard (« Tout reporter à lundi » avec Annuler) et Aujourd'hui ; pagination dix par dix (`BlocTaches`) ; gestes des lignes (`ActionsLigneTache`) ; « Annuler » après une clôture ; grille de la semaine (`VueSemaine`, `semaine.ts` testé), liste par jour au téléphone. Aucune migration. |
 | H.7 | Contacts : la liste | c01 | à faire | | | |
 | H.8 | Fiche contact, modifier, fusionner | c02 à c05 | à faire | | | |
 | H.9 | Biens : vues Biens et Mandats | b01, b02 | à faire | | | |
@@ -111,3 +111,14 @@ Décisions prises dans le plan (modifiables) :
 - **« Semaine › »** ouvre Tâches et agenda sur la vue Semaine actuelle (liste jusqu'à dimanche), en attendant la grille de H.6.
 - « Exporter » mène à `/reglages/donnees` (avant : `/reglages`). Les messages des onglets vides renvoient à « l'onglet À rappeler » et à « la carte Maintenant » au lieu de « plus haut ».
 - Rendu vérifié sur une page d'essai avec un faux client en mémoire et des données fictives (non suivie par git) : 1440 × 900, une page d'environ 1250 px et une seule zone qui défile ; changer d'onglet ne lance aucune requête (59 avant, 59 après) ; 390 px, ordre en-tête, Maintenant, trois actions, agenda, onglets. Pas de compte de test ici : les vérifications « À tester » sont à faire sur le site de test.
+
+Écarts et décisions de l'étape H.6 (14/12/2026) :
+
+- **Deux « semaine »** : l'onglet de la liste devient « Cette semaine » (de demain à dimanche, comme avant) ; « Semaine » nomme la grille. La grille se garde dans l'adresse (`?mode=semaine`, et `&semaine=` avec le lundi d'une autre semaine) ; « Semaine › » d'Aujourd'hui y mène désormais (avant : l'onglet en liste).
+- **Les gestes nommés sur la ligne ne s'affichent qu'à partir de 768 px** : au téléphone, une ligne garde la case, le titre, le détail et Reporter ; la toucher ouvre la fenêtre de la tâche, qui a Écrire, Ajouter à mon agenda, Annuler et Arrêter la série. « Modifier », « Annuler » et « Arrêter la série » sont dans un menu « … » plutôt qu'en boutons (la maquette ne les montre pas tous) ; l'annulation se fait sans fenêtre de confirmation, avec « Annuler » dans le message.
+- **« Écrire le message »** n'apparaît que lorsqu'un modèle est adapté à la tâche (la même règle que la fenêtre de la tâche, `usageAnnonce`) ; un rendez-vous d'estimation ou une visite le montrent donc aussi (rappel ou confirmation).
+- **« Annuler » sur une tâche cochée** (ligne « Rappeler le notaire » de la maquette) : il est dans le message de confirmation, pas sur la ligne, car la tâche close quitte « À faire » aussitôt. Il rouvre la tâche et annule l'occurrence suivante qu'une série venait de créer. Une relance close par la fenêtre « Consigner » n'en a pas (l'échange est enregistré).
+- **« Tout reporter à lundi »** reporte toutes les tâches en retard (lues jusqu'à 1 000), pas seulement les dix affichées ; « Annuler » rend à chacune sa date. La revue du vendredi gagne le même « Annuler ».
+- **Pagination « Afficher les 10 suivantes »** (au féminin, pour des tâches) à la place du chargement au défilement ; « À faire » lit ses deux rubriques séparément, chacune paginée.
+- **Grille** : les tâches faites de la semaine y restent, barrées ; les annulées n'y sont pas ; les retards d'une semaine passée restent dans la liste. La grille lit 300 tâches au plus par semaine.
+- Rendu vérifié sur une page d'essai avec des données fictives (non suivie par git) : 1440 × 1000 (liste, grille, semaine suivante, « Afficher les 5 dernières »), 390 px (liste et semaine par jour). Pas de compte de test ici : les vérifications « À tester » sont à faire sur le site de test.

@@ -485,3 +485,22 @@ export function texteJournal(canal: CanalMessage, objet: string, texte: string):
   const entete = canal === 'courriel' && objet.trim() !== '' ? `Objet : ${objet.trim()}\n\n` : ''
   return `${entete}${corps}`
 }
+
+/** Usages de prospection parmi les modèles de départ : écartés pour un contact qui a refusé. */
+const USAGES_PROSPECTION: readonly UsageModele[] = ['recommandation', 'nouvelles']
+
+/**
+ * Le modèle à annoncer sur une tâche (« Modèle adapté : Avis de valeur », bouton « Écrire le
+ * message » d'une ligne de Tâches et agenda) : le modèle conseillé, sauf le compte rendu au
+ * vendeur (il se prépare depuis le mandat) et la prospection pour un contact qui l'a
+ * refusée. `null` : rien à annoncer.
+ */
+export function usageAnnonce(
+  tache: Parameters<typeof usageConseille>[0],
+  contact: Pick<Contact, 'temperature' | 'opposition_demarchage' | 'accord_appel'>,
+): UsageModele | null {
+  const usage = usageConseille(tache, contact)
+  if (usage === null || usage === 'compte_rendu_vendeur') return null
+  if (USAGES_PROSPECTION.includes(usage) && !prospectionPermise(contact)) return null
+  return usage
+}

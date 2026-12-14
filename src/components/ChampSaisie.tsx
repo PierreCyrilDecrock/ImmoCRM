@@ -10,13 +10,28 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'className'> & {
   erreur?: string
   /** Un chiffre à lire d'un coup d'œil (le montant d'une dépense) : 56 px, texte de 24 px. */
   grand?: boolean
+  /** Libellé lu par les lecteurs d'écran seulement (le texte d'exemple dit déjà quoi saisir). */
+  libelleMasque?: boolean
 }
 
 /** Champ de saisie sur une ligne (texte, courriel, téléphone, date, nombre…) avec son libellé. */
-export default function ChampSaisie({ libelle, aide, erreur, grand = false, ...champ }: Props) {
+export default function ChampSaisie({
+  libelle,
+  aide,
+  erreur,
+  grand = false,
+  libelleMasque = false,
+  ...champ
+}: Props) {
   const id = useId()
   return (
-    <EnveloppeChamp id={id} libelle={libelle} aide={aide} erreur={erreur}>
+    <EnveloppeChamp
+      id={id}
+      libelle={libelle}
+      aide={aide}
+      erreur={erreur}
+      libelleMasque={libelleMasque}
+    >
       <input
         id={id}
         className={

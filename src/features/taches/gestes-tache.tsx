@@ -41,6 +41,8 @@ export function useGestesTache(options: {
   /** Écrire au contact de la tâche, avec le modèle adapté choisi d'office (étape 2.8). */
   ecrire: (affichee: TacheAffichee) => void
   rouvrir: (affichee: TacheAffichee) => void
+  /** Annule la tâche, avec « Annuler » dans la confirmation ; `arreterSerie` : fin de la série. */
+  annuler: (affichee: TacheAffichee, arreterSerie: boolean) => void
   fenetres: ReactNode
 } {
   const { aujourdhui, verrouiller, onChangement } = options
@@ -151,6 +153,8 @@ export function useGestesTache(options: {
       if (affichee.contact !== null) setAEcrire(affichee)
     },
     rouvrir: (affichee) => void actions.rouvrir(affichee.tache),
+    annuler: (affichee, arreterSerie) =>
+      void actions.annuler(affichee.tache, aujourdhui, arreterSerie),
     fenetres,
   }
 }

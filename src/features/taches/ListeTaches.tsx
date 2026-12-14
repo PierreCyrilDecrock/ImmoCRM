@@ -1,3 +1,4 @@
+import ActionsLigneTache from './ActionsLigneTache'
 import type { Vue } from './echeances'
 import { useGestesTache } from './gestes-tache'
 import { jourDeLaVue } from './ligne-tache'
@@ -14,6 +15,13 @@ type Props = {
    * faire », un retard se dit en durée (« Depuis 6 j »).
    */
   vue?: Vue
+  /** Le jour que dit déjà le titre au-dessus de la liste (vue Semaine au téléphone). */
+  jour?: string
+  /**
+   * Les gestes de chaque ligne à côté de « Reporter », sur tablette et ordinateur (Tâches et
+   * agenda, étape H.6) : écrire, compte rendu, agenda, et le menu « … ».
+   */
+  actionsVisibles?: boolean
   /** Appelé après chaque geste : la liste doit se relire. */
   onChangement: () => void
 }
@@ -25,9 +33,17 @@ type Props = {
  * sans contact est faite en un geste. Chaque ligne se reporte en un geste (derrière le bouton
  * horloge sur écran tactile, au survol sur ordinateur) et se glisse au doigt.
  */
-export default function ListeTaches({ taches, aujourdhui, masquer, vue, onChangement }: Props) {
+export default function ListeTaches({
+  taches,
+  aujourdhui,
+  masquer,
+  vue,
+  jour,
+  actionsVisibles = false,
+  onChangement,
+}: Props) {
   const gestes = useGestesTache({ aujourdhui, verrouiller: masquer, onChangement })
-  const jourMasque = jourDeLaVue(vue, aujourdhui)
+  const jourMasque = jour ?? jourDeLaVue(vue, aujourdhui)
 
   return (
     <>
@@ -46,6 +62,17 @@ export default function ListeTaches({ taches, aujourdhui, masquer, vue, onChange
             onOuvrir={() => gestes.ouvrir(affichee)}
             onRouvrir={() => gestes.rouvrir(affichee)}
             onReporterA={(echeance) => gestes.reporterA(affichee, echeance)}
+            actions={
+              actionsVisibles ? (
+                <ActionsLigneTache
+                  affichee={affichee}
+                  occupee={gestes.occupee === affichee.id}
+                  onEcrire={() => gestes.ecrire(affichee)}
+                  onOuvrir={() => gestes.ouvrir(affichee)}
+                  onAnnuler={(arreterSerie) => gestes.annuler(affichee, arreterSerie)}
+                />
+              ) : undefined
+            }
           />
         ))}
       </ul>

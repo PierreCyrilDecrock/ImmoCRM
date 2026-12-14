@@ -52,10 +52,10 @@ describe('vues', () => {
     expect(vueDe('2026-11-23', MARDI)).toBe('plus_tard')
   })
 
-  it('ouvre sur « À faire », puis Semaine, Plus tard et Terminées', () => {
+  it('ouvre sur « À faire », puis Cette semaine, Plus tard et Terminées', () => {
     expect(VUES.map((option) => option.libelle)).toEqual([
       'À faire',
-      'Semaine',
+      'Cette semaine',
       'Plus tard',
       'Terminées',
     ])

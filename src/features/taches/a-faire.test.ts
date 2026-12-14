@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compteurAFaire, ordreAFaire, rubriquesAFaire } from './a-faire'
+import { compteurAFaire, compteursOngletAFaire, ordreAFaire, rubriquesAFaire } from './a-faire'
 import { tacheEssai } from './tache-essai'
 
 // Mardi 24 novembre 2026.
@@ -110,5 +110,28 @@ describe('compteurAFaire', () => {
     expect(compteurAFaire({})).toBeNull()
     expect(compteurAFaire({ en_retard: 3, aujourdhui: null })).toBeNull()
     expect(compteurAFaire({ aujourdhui: 5 })).toBeNull()
+  })
+})
+
+describe('nombres de l’onglet « À faire »', () => {
+  it('donne les retards en rouge puis les tâches du jour', () => {
+    expect(compteursOngletAFaire({ en_retard: 3, aujourdhui: 5 })).toEqual({
+      compteur: 3,
+      retard: true,
+      compteurSecond: 5,
+      annonce: '3 en retard, 5 aujourd’hui',
+    })
+  })
+
+  it('ne montre que le jour sans retard, et rien tant que ce n’est pas compté', () => {
+    expect(compteursOngletAFaire({ en_retard: 0, aujourdhui: 2 })).toEqual({
+      compteur: 2,
+      retard: false,
+      annonce: '2 aujourd’hui',
+    })
+    expect(compteursOngletAFaire({ en_retard: null, aujourdhui: 2 })).toEqual({
+      compteur: null,
+      retard: false,
+    })
   })
 })

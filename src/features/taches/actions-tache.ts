@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNotifications } from '../../components/notifications-contexte'
 import { formaterJourCourt } from '../../lib/dates'
+import { accorder } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
 import { libelleVue, vueDe } from './echeances'
 import { cloturerTache, reporterTache, rouvrirTache, type Tache } from './taches'
 
-/** Où retrouver une tâche à faire : « jeu. 19 nov., dans « Semaine » ». */
+/** Où retrouver une tâche à faire : « jeu. 19 nov., dans « Cette semaine » ». */
 function ouRetrouver(echeance: string, aujourdhui: string): string {
   return `${formaterJourCourt(echeance, aujourdhui)}, dans « ${libelleVue(vueDe(echeance, aujourdhui))} »`
 }
@@ -15,6 +16,9 @@ function ouRetrouver(echeance: string, aujourdhui: string): string {
  * annuler, rouvrir. Chacun annonce son résultat, puis appelle `onChangement` pour que la
  * liste se relise. Renvoie `true` si l'action a réussi.
  */
+/** Marque d'occupation d'un geste sur plusieurs tâches à la fois. */
+export const TOUTES = '*'
+
 export function useActionsTache(onChangement: () => void) {
   const { notifier } = useNotifications()
   /** Identifiant de la tâche en cours de traitement. */
@@ -52,9 +56,84 @@ export function useActionsTache(onChangement: () => void) {
         suivante === null
           ? faite
           : `${faite}. Prochaine fois : ${ouRetrouver(suivante.echeance, aujourdhui)}.`,
+        // « Annuler » (maquette q03) : la tâche revient à faire ; l'occurrence suivante d'une
+        // série, créée à l'instant, est annulée sans en créer d'autre.
+        { libelle: 'Annuler', onAction: () => void defaire(tache, suivante) },
       )
       return null
     })
+  }
+
+  /** Défait une clôture : rouvre la tâche et annule l'occurrence qu'elle avait créée. */
+  function defaire(tache: Tache, suivante: Tache | null): Promise<boolean> {
+    return executer(tache.id, async () => {
+      const client = exigerSupabase()
+      if (suivante !== null) {
+        const retrait = await cloturerTache(client, suivante, {
+          etat: 'annulee',
+          aujourdhui: suivante.echeance,
+          arreterSerie: true,
+        })
+        if (!retrait.ok) return `L'annulation a échoué. ${retrait.erreur.message}`
+      }
+      const retour = await rouvrirTache(client, tache.id)
+      if (!retour.ok) return `L'annulation a échoué. ${retour.erreur.message}`
+      notifier('succes', 'Tâche remise dans les tâches à faire')
+      return null
+    })
+  }
+
+  /**
+   * Reporte d'un geste plusieurs tâches au même jour (« Tout reporter à lundi », sur les
+   * retards de Tâches et agenda et de la revue du vendredi), avec « Annuler » dans la
+   * confirmation, qui rend à chacune sa date. Renvoie `true` si au moins une a été reportée.
+   */
+  async function reporterToutes(
+    taches: readonly Tache[],
+    echeance: string,
+    aujourdhui: string,
+  ): Promise<boolean> {
+    if (taches.length === 0) return false
+    setOccupee(TOUTES)
+    const client = exigerSupabase()
+    const reportees: Tache[] = []
+    for (const tache of taches) {
+      const resultat = await reporterTache(client, tache.id, echeance)
+      if (resultat.ok) reportees.push(tache)
+    }
+    setOccupee(null)
+    const echecs = taches.length - reportees.length
+    if (echecs > 0) {
+      notifier(
+        'erreur',
+        `${accorder(echecs, 'tâche n’a', 'tâches n’ont')} pas pu être reportée${echecs > 1 ? 's' : ''}.`,
+      )
+    }
+    if (reportees.length > 0) {
+      notifier(
+        'succes',
+        `${accorder(reportees.length, 'tâche reportée', 'tâches reportées')} au ${formaterJourCourt(echeance, aujourdhui)}.`,
+        {
+          libelle: 'Annuler',
+          onAction: () => {
+            void executer(TOUTES, async () => {
+              let ratees = 0
+              for (const tache of reportees) {
+                const retour = await reporterTache(exigerSupabase(), tache.id, tache.echeance)
+                if (!retour.ok) ratees += 1
+              }
+              if (ratees > 0) {
+                return `${accorder(ratees, 'tâche n’a pas retrouvé sa date', 'tâches n’ont pas retrouvé leur date')}.`
+              }
+              notifier('succes', 'Report annulé : chaque tâche retrouve sa date.')
+              return null
+            })
+          },
+        },
+      )
+    }
+    onChangement()
+    return reportees.length > 0
   }
 
   /**
@@ -87,6 +166,7 @@ export function useActionsTache(onChangement: () => void) {
     annuler: (tache: Tache, aujourdhui: string, arreterSerie: boolean) =>
       cloturer(tache, aujourdhui, 'annulee', arreterSerie),
     reporter,
+    reporterToutes,
     rouvrir: (tache: Tache) =>
       executer(tache.id, async () => {
         const resultat = await rouvrirTache(exigerSupabase(), tache.id)
