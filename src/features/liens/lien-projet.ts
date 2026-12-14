@@ -33,7 +33,7 @@ export function colonnesProjet(lien: LienProjet | null): ColonnesProjet {
 
 /** L'adresse de la fiche du projet dans l'application. */
 export function adresseProjet(lien: LienProjet): string {
-  return `/pipelines/${lien.genre === 'vendeur' ? 'vendeurs' : 'acquereurs'}/${lien.id}`
+  return `/projets/${lien.genre === 'vendeur' ? 'vendeurs' : 'acquereurs'}/${lien.id}`
 }
 
 /** « Projet de vente », « Projet d'achat ». */

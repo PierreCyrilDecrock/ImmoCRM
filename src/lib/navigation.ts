@@ -5,37 +5,130 @@ export type EntreeNavigation = {
   chemin: string
   libelle: string
   icone: NomIcone
+  /** Autres débuts d'adresse qui allument l'entrée (la fiche mandat allume Biens et mandats). */
+  aussi?: readonly string[]
+}
+
+/** Une famille de la navigation : son nom (aucun pour le quotidien) et ses entrées. */
+export type FamilleNavigation = {
+  nom: string | null
+  entrees: readonly EntreeNavigation[]
 }
 
 /**
- * Entrées de la navigation principale, dans l'ordre d'affichage.
- * Six au maximum : au-delà, elles ne tiennent plus au pouce sur un téléphone.
+ * La navigation en cinq familles (étape H.2, règle 5 des maquettes : plus de page « Plus »),
+ * dans l'ordre de la colonne de l'ordinateur. Réglages est à part, en bas.
  */
+export const FAMILLES_NAVIGATION: readonly FamilleNavigation[] = [
+  {
+    nom: null,
+    entrees: [
+      { chemin: '/', libelle: "Aujourd'hui", icone: 'aujourdhui' },
+      { chemin: '/taches', libelle: 'Tâches et agenda', icone: 'taches' },
+    ],
+  },
+  {
+    nom: 'Portefeuille',
+    entrees: [
+      { chemin: '/contacts', libelle: 'Contacts', icone: 'contacts' },
+      { chemin: '/biens', libelle: 'Biens et mandats', icone: 'biens', aussi: ['/mandats'] },
+      { chemin: '/projets', libelle: 'Projets', icone: 'pipelines' },
+      { chemin: '/ventes', libelle: 'Ventes', icone: 'cle' },
+    ],
+  },
+  {
+    nom: 'Prospection',
+    entrees: [
+      { chemin: '/carte', libelle: 'Carte du secteur', icone: 'carte' },
+      { chemin: '/zones', libelle: 'Zones', icone: 'zones' },
+      { chemin: '/campagnes', libelle: 'Campagnes', icone: 'drapeau' },
+      { chemin: '/pige', libelle: 'Pige', icone: 'annonce' },
+    ],
+  },
+  {
+    nom: 'Pilotage',
+    entrees: [
+      { chemin: '/tableau-de-bord', libelle: 'Tableau de bord', icone: 'tableauDeBord' },
+      { chemin: '/revue', libelle: 'Revue du vendredi', icone: 'calendrier' },
+      { chemin: '/objectifs', libelle: 'Objectifs', icone: 'objectif' },
+      { chemin: '/journal', libelle: 'Journal', icone: 'journal' },
+    ],
+  },
+  {
+    nom: 'Mon activité',
+    entrees: [
+      { chemin: '/finances', libelle: 'Commissions et frais', icone: 'euro' },
+      { chemin: '/formation', libelle: 'Formation et échéances', icone: 'formation' },
+      { chemin: '/fiches-inactives', libelle: 'Fiches inactives', icone: 'archiver' },
+    ],
+  },
+]
+
+/** Réglages, en bas de la colonne et de la feuille « Menu ». */
+export const ENTREE_REGLAGES: EntreeNavigation = {
+  chemin: '/reglages',
+  libelle: 'Réglages',
+  icone: 'reglages',
+}
+
+/** Toutes les entrées de la navigation, Réglages compris. */
 export const ENTREES_NAVIGATION: readonly EntreeNavigation[] = [
+  ...FAMILLES_NAVIGATION.flatMap((famille) => famille.entrees),
+  ENTREE_REGLAGES,
+]
+
+/** Les quatre pages de la barre du bas (téléphone, tablette en hauteur), avant « Menu ». */
+export const ENTREES_BARRE_DU_BAS: readonly EntreeNavigation[] = [
   { chemin: '/', libelle: "Aujourd'hui", icone: 'aujourdhui' },
-  { chemin: '/contacts', libelle: 'Contacts', icone: 'contacts' },
-  { chemin: '/biens', libelle: 'Biens', icone: 'biens' },
-  { chemin: '/pipelines', libelle: 'Pipelines', icone: 'pipelines' },
   { chemin: '/taches', libelle: 'Tâches', icone: 'taches' },
-  { chemin: '/plus', libelle: 'Plus', icone: 'plus' },
+  { chemin: '/contacts', libelle: 'Contacts', icone: 'contacts' },
+  { chemin: '/biens', libelle: 'Biens', icone: 'biens', aussi: ['/mandats'] },
 ]
 
 /**
- * Entrée à mettre en avant pour une adresse donnée : une sous-page garde son entrée
- * allumée (« /plus/reglages » allume « Plus »). `null` si l'adresse n'est pas connue.
+ * Les familles de la feuille « Menu » : tout ce que la barre du bas ne porte pas, Projets et
+ * Ventes en tête, puis Prospection, Pilotage, Mon activité. Réglages suit, à part.
+ */
+export const FAMILLES_MENU: readonly FamilleNavigation[] = FAMILLES_NAVIGATION.map((famille) => ({
+  nom: famille.nom,
+  entrees: famille.entrees.filter(
+    (entree) => !ENTREES_BARRE_DU_BAS.some((barre) => barre.chemin === entree.chemin),
+  ),
+})).filter((famille) => famille.entrees.length > 0)
+
+/** Le chemin sans « / » final (sauf la racine). */
+function cheminPropre(chemin: string): string {
+  return chemin.replace(/\/+$/, '') || '/'
+}
+
+/** Vrai si `chemin` est `debut` ou une de ses sous-pages (`/revue/passees` pour `/revue`). */
+function commencePar(chemin: string, debut: string): boolean {
+  return debut === '/' ? chemin === '/' : chemin === debut || chemin.startsWith(`${debut}/`)
+}
+
+/**
+ * Entrée à mettre en avant pour une adresse donnée : une sous-page garde son entrée allumée
+ * (« /reglages/apparence » allume Réglages, « /mandats/12 » Biens et mandats). `null` si
+ * l'adresse n'appartient à aucune entrée (la page Composants).
  */
 export function entreeActive(
   chemin: string,
   entrees: readonly EntreeNavigation[] = ENTREES_NAVIGATION,
 ): EntreeNavigation | null {
-  const propre = chemin.replace(/\/+$/, '') || '/'
+  const propre = cheminPropre(chemin)
   return (
     entrees.find((entree) =>
-      entree.chemin === '/'
-        ? propre === '/'
-        : propre === entree.chemin || propre.startsWith(`${entree.chemin}/`),
+      [entree.chemin, ...(entree.aussi ?? [])].some((debut) => commencePar(propre, debut)),
     ) ?? null
   )
+}
+
+/**
+ * Vrai quand la page ouverte vient de la feuille « Menu » (Projets, Pilotage, Réglages…) :
+ * l'entrée « Menu » de la barre du bas s'allume alors.
+ */
+export function menuActif(chemin: string): boolean {
+  return entreeActive(chemin) !== null && entreeActive(chemin, ENTREES_BARRE_DU_BAS) === null
 }
 
 /** Longueur au-delà de laquelle un titre transmis est ignoré (ce n'est plus un titre). */

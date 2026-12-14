@@ -14,7 +14,7 @@ L'offre gratuite de Supabase, qui héberge vos données, a trois limites (vérif
 
 | Protection | Quand | Ce qu'elle fait | Où la voir |
 | --- | --- | --- | --- |
-| **Export manuel** | Quand vous le décidez ; rappel au bout de 7 jours | Télécharge sur votre appareil un fichier complet de vos données (format JSON) | Plus → Réglages → « Sauvegarde de vos données » |
+| **Export manuel** | Quand vous le décidez ; rappel au bout de 7 jours | Télécharge sur votre appareil un fichier complet de vos données (format JSON) | Réglages → « Sauvegarde de vos données » |
 | **Sauvegarde automatique chiffrée** | Chaque lundi vers 4 h | Copie toute la base du projet réel, la chiffre avec votre phrase secrète et la garde 90 jours dans GitHub | GitHub → onglet Actions → « Sauvegarde » ; et dans Réglages, « Dernière sauvegarde automatique » |
 | **Maintien en activité** | Chaque jour vers 6 h | Interroge les projets pour qu'ils ne soient pas mis en pause | GitHub → onglet Actions → « Sauvegarde » |
 
@@ -22,7 +22,7 @@ Aucune ne copie les **photos des biens** : seules leurs références sont sauveg
 
 ## L'export manuel
 
-1. Ouvrez **Plus → Réglages**. La carte « Sauvegarde de vos données » est en haut.
+1. Ouvrez **Réglages**. La carte « Sauvegarde de vos données » est en haut.
 2. Touchez **« Exporter toutes mes données »**. L'application lit chaque table (l'avancement s'affiche), puis télécharge un fichier nommé `immocrm-export-AAAA-MM-JJ.json`.
    - Sur iPhone ou iPad : le fichier va dans l'application **Fichiers**, dossier **Téléchargements**.
    - Sur ordinateur : dans le dossier **Téléchargements**.
@@ -91,13 +91,13 @@ Les workflows vérifient chaque secret avant de s'en servir, sans jamais l'affic
 3. À droite, bouton **Run workflow** : laissez **reel**, puis **Run workflow**.
 4. Rafraîchissez la page : une ligne apparaît. Attendez 3 à 5 minutes, jusqu'à la coche verte ✓.
 5. Cliquez sur la ligne. En bas de la page, rubrique **Artifacts**, vous voyez un fichier `immocrm-reel-AAAA-MM-JJ-HHMM.7z`. C'est la sauvegarde chiffrée.
-6. Dans l'application (projet réel), **Plus → Réglages** affiche « Dernière sauvegarde automatique : le … ».
+6. Dans l'application (projet réel), **Réglages** affiche « Dernière sauvegarde automatique : le … ».
 
 Si la coche est rouge ✗ : cliquez sur la ligne, puis sur l'étape en rouge. Le message d'erreur est en français et dit quoi corriger (voir aussi « En cas de problème » plus bas).
 
 ## Vérifier qu'une sauvegarde existe
 
-- **Dans l'application** : Plus → Réglages → « Dernière sauvegarde automatique ». Elle doit dater de moins de 8 jours.
+- **Dans l'application** : Réglages → « Dernière sauvegarde automatique ». Elle doit dater de moins de 8 jours.
 - **Sur GitHub** : onglet **Actions** → **Sauvegarde**. Chaque lundi, une exécution « Sauvegarde chiffrée » réussie (coche verte) ; les autres jours, seulement « Maintien en activité ». Ouvrez une exécution du lundi : le fichier `.7z` est dans **Artifacts**.
 - **Par courriel** : GitHub vous écrit quand une exécution programmée échoue (réglage par défaut, modifiable sur github.com → votre photo → **Settings → Notifications → Actions**).
 

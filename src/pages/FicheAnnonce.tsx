@@ -92,7 +92,7 @@ export default function FicheAnnonce() {
     }
   }, [id, tour])
 
-  const retour = { vers: '/plus/prospection/pige', libelle: 'Pige' }
+  const retour = { vers: '/pige', libelle: 'Pige' }
   if (lecture.phase !== 'pret') {
     return (
       <Page titre="Annonce" retour={retour}>
@@ -140,7 +140,7 @@ export default function FicheAnnonce() {
       return
     }
     notifier('succes', 'Annonce retirée')
-    navigate('/plus/prospection/pige', { replace: true })
+    navigate('/pige', { replace: true })
   }
 
   return (
@@ -277,7 +277,7 @@ export default function FicheAnnonce() {
           {campagne !== undefined && (
             <Information nom="Campagne">
               <Link
-                to={`/plus/prospection/campagnes/${campagne.valeur}`}
+                to={`/campagnes/${campagne.valeur}`}
                 className="text-accent-fort underline-offset-2 hover:underline"
               >
                 {campagne.libelle}

@@ -370,14 +370,14 @@ export default function MonActivite() {
       <p className="text-sm text-encre-douce">
         Une aide, pas une comptabilité : sans TVA, charges ni impôt.
       </p>
-      <LienBouton variante="secondaire" icone="euro" vers={`/plus/finances?annee=${annee}`}>
+      <LienBouton variante="secondaire" icone="euro" vers={`/finances?annee=${annee}`}>
         Commissions et frais en détail
       </LienBouton>
     </div>
   ))
 
   return (
-    <Page titre="Mon activité" retour={{ vers: '/plus', libelle: 'Plus' }}>
+    <Page titre="Formation et échéances">
       {choixAnnee}
       <Carte titre={`Formation continue ${annee}`}>{formation}</Carte>
       <Carte titre="Échéances professionnelles">{listeEcheances}</Carte>

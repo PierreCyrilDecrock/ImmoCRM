@@ -182,7 +182,7 @@ export default function ExemplesListes({ aujourdhui }: { aujourdhui: string }) {
     )
     return (
       <CartePipeline
-        vers="/plus/composants"
+        vers="/composants"
         titre={titre}
         sousTitre={sousTitre}
         // La température du vendeur, en jauge (étape G.6).
@@ -222,7 +222,7 @@ export default function ExemplesListes({ aujourdhui }: { aujourdhui: string }) {
               bien={bien}
               vignette={undefined}
               ordinateur={ordinateur}
-              vers="/plus/composants"
+              vers="/composants"
             />
           ))}
         </Liste>

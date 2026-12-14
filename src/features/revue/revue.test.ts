@@ -98,8 +98,8 @@ describe('dossiers des pipelines', () => {
     expect(libelleEtapeDossier({ genre: 'vendeur', etape: 'decouverte' })).toBe('Découverte')
     expect(libelleEtapeDossier({ genre: 'acquereur', etape: 'visites' })).toBe('Visites')
     expect(libelleEtapeDossier({ genre: 'vente', etape: 'compromis' })).toBe('Compromis')
-    expect(lienDossier({ genre: 'vente', id: 'x' })).toBe('/pipelines/transactions/x')
-    expect(lienDossier({ genre: 'acquereur', id: 'y' })).toBe('/pipelines/acquereurs/y')
+    expect(lienDossier({ genre: 'vente', id: 'x' })).toBe('/ventes/x')
+    expect(lienDossier({ genre: 'acquereur', id: 'y' })).toBe('/projets/acquereurs/y')
   })
 
   it('écarte les lignes illisibles de la base', () => {

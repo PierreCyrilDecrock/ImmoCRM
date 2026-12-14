@@ -86,7 +86,7 @@ export default function Terrain() {
     }
   }, [id])
 
-  const retour = { vers: `/plus/prospection/campagnes/${id}`, libelle: 'Campagne' }
+  const retour = { vers: `/campagnes/${id}`, libelle: 'Campagne' }
 
   if (lecture.phase !== 'pret' || zones.lecture.phase !== 'pret') {
     const erreur =

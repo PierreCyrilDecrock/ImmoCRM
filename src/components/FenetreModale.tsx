@@ -14,8 +14,10 @@ type Props = {
   /**
    * Au téléphone, une feuille qui monte du bas, à la hauteur de son contenu (la liste des
    * étapes d'un projet), au lieu du plein écran ; centrée à partir de la tablette.
+   * `toujours` : une feuille sous 1024 px, tablette comprise (la feuille « Menu » de la barre du
+   * bas, étape H.2), centrée au-delà.
    */
-  feuille?: boolean
+  feuille?: boolean | 'toujours'
 }
 
 /** Ce qui peut recevoir le curseur, dans un bloc marqué « data-autofocus ». */
@@ -70,16 +72,20 @@ export default function FenetreModale({
       onClick={(evenement) => {
         if (evenement.target === evenement.currentTarget) onFermer()
       }}
-      className={`w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] md:m-auto md:h-fit md:max-h-[85dvh] md:max-w-lg md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-bord ${
-        feuille
-          ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:motion-safe:animate-none'
-          : 'm-0 h-dvh max-h-none'
+      className={`w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] ${
+        feuille === 'toujours'
+          ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:mx-auto md:max-w-xl lg:m-auto lg:max-w-lg lg:rounded-3xl lg:motion-safe:animate-none'
+          : `md:m-auto md:h-fit md:max-h-[85dvh] md:max-w-lg md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-bord ${
+              feuille
+                ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:motion-safe:animate-none'
+                : 'm-0 h-dvh max-h-none'
+            }`
       }`}
     >
       {ouverte && (
         <div
           className={
-            feuille
+            feuille !== false
               ? 'flex max-h-[85dvh] flex-col'
               : 'flex h-dvh flex-col md:h-auto md:max-h-[85dvh]'
           }
@@ -104,7 +110,9 @@ export default function FenetreModale({
           </header>
           <div
             className={`min-h-0 flex-1 overflow-y-auto p-4 ${
-              feuille && pied === undefined ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : ''
+              feuille !== false && pied === undefined
+                ? 'pb-[max(1rem,env(safe-area-inset-bottom))]'
+                : ''
             }`}
           >
             {children}

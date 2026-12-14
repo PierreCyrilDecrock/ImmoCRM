@@ -64,7 +64,6 @@ export default function Zones() {
   return (
     <Page
       titre="Zones"
-      retour={{ vers: '/plus/prospection', libelle: 'Prospection' }}
       actions={
         lecture.phase === 'pret' && (
           <Bouton variante="secondaire" icone="ajouter" onClick={() => setCreation(true)}>
@@ -130,7 +129,7 @@ export default function Zones() {
           onEnregistree={(zone) => {
             setCreation(false)
             relire()
-            navigate(`/plus/prospection/zones/${zone.id}`)
+            navigate(`/zones/${zone.id}`)
           }}
         />
       )}

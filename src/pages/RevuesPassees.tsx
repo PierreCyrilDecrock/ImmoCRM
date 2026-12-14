@@ -71,7 +71,7 @@ export default function RevuesPassees() {
   const liste = useListePaginee('revues', lirePage, TAILLE_PAGE_REVUES)
 
   return (
-    <Page titre="Revues passées" retour={{ vers: '/plus/revue', libelle: 'Revue du vendredi' }}>
+    <Page titre="Revues passées" retour={{ vers: '/revue', libelle: 'Revue du vendredi' }}>
       {liste.chargement ? (
         <EtatChargement />
       ) : liste.erreur !== null ? (
@@ -81,7 +81,7 @@ export default function RevuesPassees() {
           icone="calendrier"
           titre="Aucune revue terminée"
           action={
-            <LienBouton icone="calendrier" vers="/plus/revue" variante="principal">
+            <LienBouton icone="calendrier" vers="/revue" variante="principal">
               Faire la revue
             </LienBouton>
           }

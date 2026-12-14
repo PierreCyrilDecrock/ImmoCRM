@@ -88,7 +88,7 @@ function ListeHorsPipeline({
                 </Etiquette>
               )
             }
-            vers={`/pipelines/vendeurs/${id}`}
+            vers={`/projets/vendeurs/${id}`}
           />
         ))}
       </Liste>
@@ -103,7 +103,7 @@ function ListeHorsPipeline({
 }
 
 /**
- * Onglet Vendeurs de la page Pipelines : les projets en cours en colonnes par étape
+ * Onglet Vendeurs de la page Projets : les projets en cours en colonnes par étape
  * (glisser-déposer sur tablette et ordinateur, liste groupée sur téléphone), puis les
  * projets à recontacter, perdus et gagnés.
  */

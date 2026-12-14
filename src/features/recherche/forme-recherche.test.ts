@@ -15,15 +15,15 @@ describe('place de la recherche (téléphone et tablette)', () => {
     for (const chemin of [
       '/biens',
       '/taches',
-      '/pipelines',
-      '/plus',
-      '/plus/reglages',
-      '/plus/journal',
+      '/projets',
+      '/reglages',
+      '/reglages',
+      '/journal',
       '/contacts/abc',
       '/contacts/abc/modifier',
       '/biens/abc',
-      '/pipelines/vendeurs/abc',
-      '/pipelines/acquereurs/abc',
+      '/projets/vendeurs/abc',
+      '/projets/acquereurs/abc',
     ]) {
       expect(formeRecherche(chemin)).toBe('loupe')
     }

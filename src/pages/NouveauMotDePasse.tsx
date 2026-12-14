@@ -63,7 +63,7 @@ export default function NouveauMotDePasse() {
         />
         {erreur !== null && <Message genre="erreur">{erreur}</Message>}
         <Bouton pleineLargeur type="submit" disabled={envoi}>
-          {envoi ? 'Enregistrement…' : 'Enregistrer'}
+          {envoi ? 'Enregistrement…' : 'Enregistrer et entrer'}
         </Bouton>
         <button
           type="button"

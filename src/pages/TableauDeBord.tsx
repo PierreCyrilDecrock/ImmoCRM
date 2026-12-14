@@ -156,7 +156,7 @@ export default function TableauDeBord() {
   )
 
   return (
-    <Page titre="Tableau de bord" retour={{ vers: '/plus', libelle: 'Plus' }}>
+    <Page titre="Tableau de bord">
       {lecture.phase === 'erreur' ? (
         <Message genre="erreur">Le tableau de bord n'a pas pu être lu. {lecture.message}</Message>
       ) : lecture.phase === 'chargement' || courante === null ? (
@@ -171,7 +171,7 @@ export default function TableauDeBord() {
                 prospection.
               </p>
             </div>
-            <LienBouton icone="calendrier" vers="/plus/revue" variante="principal">
+            <LienBouton icone="calendrier" vers="/revue" variante="principal">
               Commencer la revue
             </LienBouton>
           </div>
@@ -198,7 +198,7 @@ export default function TableauDeBord() {
                 <p className="text-sm text-encre-douce">
                   Aucun objectif pour {aujourdhui.slice(0, 4)} : les nombres s'affichent sans
                   comparaison.{' '}
-                  <Link to="/plus/objectifs" className={CLASSES_LIEN}>
+                  <Link to="/objectifs" className={CLASSES_LIEN}>
                     Fixer mes objectifs
                   </Link>
                 </p>

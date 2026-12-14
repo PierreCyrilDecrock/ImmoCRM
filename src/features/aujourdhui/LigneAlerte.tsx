@@ -97,7 +97,7 @@ export default function LigneAlerte({
     const { mandat, fin, bien } = alerte.retractation
     return (
       <li className="flex items-center gap-2 pr-1">
-        <Link to={`/plus/mandats/${mandat.id}`} className={CLASSES_LIGNE}>
+        <Link to={`/mandats/${mandat.id}`} className={CLASSES_LIGNE}>
           <Icone nom="alerte" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold break-words text-encre">
@@ -124,7 +124,7 @@ export default function LigneAlerte({
     const qui = retard.contact === null ? null : nomComplet(retard.contact)
     return (
       <li className="flex items-center gap-2 pr-1">
-        <Link to={`/plus/mandats/${retard.mandatId}`} className={CLASSES_LIGNE}>
+        <Link to={`/mandats/${retard.mandatId}`} className={CLASSES_LIGNE}>
           <Icone nom="taches" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold break-words text-encre">
@@ -159,7 +159,7 @@ export default function LigneAlerte({
             Un fichier complet, rangé hors de cet appareil, protège votre fichier clients.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <LienBouton icone="document" variante="secondaire" vers="/plus/reglages">
+            <LienBouton icone="document" variante="secondaire" vers="/reglages">
               Exporter
             </LienBouton>
             {reporter('Exporter vos données')}
@@ -188,7 +188,7 @@ export default function LigneAlerte({
             anonymisez ou supprimez.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <LienBouton icone="cadenas" variante="secondaire" vers="/plus/fiches-inactives">
+            <LienBouton icone="cadenas" variante="secondaire" vers="/fiches-inactives">
               Faire le tri
             </LienBouton>
             {reporter('Faire le tri des fiches inactives')}
@@ -204,7 +204,7 @@ export default function LigneAlerte({
     const couleur = palier === 60 ? 'text-alerte' : 'text-danger'
     return (
       <li className="flex items-center gap-2 pr-1">
-        <Link to="/plus/activite" className={CLASSES_LIGNE}>
+        <Link to="/formation" className={CLASSES_LIGNE}>
           <Icone nom="document" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold break-words text-encre">
@@ -230,7 +230,7 @@ export default function LigneAlerte({
     const { compteur } = alerte
     return (
       <li className="flex items-center gap-2 pr-1">
-        <Link to="/plus/activite" className={CLASSES_LIGNE}>
+        <Link to="/formation" className={CLASSES_LIGNE}>
           <Icone nom="objectif" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold break-words text-encre">
@@ -252,7 +252,7 @@ export default function LigneAlerte({
     const qui = contact === null ? null : nomComplet(contact)
     return (
       <li className="flex flex-col gap-1 py-1">
-        <Link to={`/plus/mandats/${mandat.id}`} className={CLASSES_LIGNE}>
+        <Link to={`/mandats/${mandat.id}`} className={CLASSES_LIGNE}>
           <Icone nom="calendrier" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold break-words text-encre">
@@ -301,7 +301,7 @@ export default function LigneAlerte({
     const nom = suivi.contact === null ? 'Vendeur inconnu' : nomComplet(suivi.contact)
     return (
       <li className="flex items-center gap-2 pr-1">
-        <Link to={`/plus/mandats/${suivi.mandatId}/compte-rendu`} className={CLASSES_LIGNE}>
+        <Link to={`/mandats/${suivi.mandatId}/compte-rendu`} className={CLASSES_LIGNE}>
           <Icone nom="sms" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold break-words text-encre">{nom}</span>
@@ -329,7 +329,7 @@ export default function LigneAlerte({
     const qui = echeance.contact === null ? null : nomComplet(echeance.contact)
     return (
       <li className="flex items-center gap-2 pr-1">
-        <Link to={`/pipelines/transactions/${echeance.transactionId}`} className={CLASSES_LIGNE}>
+        <Link to={`/ventes/${echeance.transactionId}`} className={CLASSES_LIGNE}>
           <Icone nom="document" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold break-words text-encre">
@@ -367,7 +367,7 @@ export default function LigneAlerte({
     return (
       <li className="flex items-center gap-2 pr-1">
         <Link
-          to={`/pipelines/${vendeur ? 'vendeurs' : 'acquereurs'}/${projet.projetId}`}
+          to={`/projets/${vendeur ? 'vendeurs' : 'acquereurs'}/${projet.projetId}`}
           className="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
         >
           <Icone nom="pipelines" className="mt-0.5 size-6 shrink-0 text-encre-douce" />

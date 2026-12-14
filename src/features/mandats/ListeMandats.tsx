@@ -104,7 +104,7 @@ export default function ListeMandats() {
         detail={detailMandat(affiche)}
         detailSurDeuxLignes
         sousDetail={gestes.length === 0 ? undefined : <GestesMandat gestes={gestes} />}
-        vers={`/plus/mandats/${affiche.id}`}
+        vers={`/mandats/${affiche.id}`}
         titreFiche={titreFicheMandat(bien)}
       />
     )
@@ -118,7 +118,7 @@ export default function ListeMandats() {
     if (actifs.mandats.length === 0) {
       return (
         <EtatVide icone="document" titre="Aucun mandat en cours">
-          Un mandat se note en passant un projet de vente à « Mandat signé », dans Pipelines.
+          Un mandat se note en passant un projet de vente à « Mandat signé », dans Projets.
         </EtatVide>
       )
     }
@@ -162,7 +162,7 @@ export default function ListeMandats() {
               titreSurDeuxLignes
               detail={detailMandat(affiche)}
               sousDetail={phraseFinMandat(affiche.mandat, aujourdhui)}
-              vers={`/plus/mandats/${affiche.id}`}
+              vers={`/mandats/${affiche.id}`}
               titreFiche={titreFicheMandat(affiche.bien)}
             />
           ))}

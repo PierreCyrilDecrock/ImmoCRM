@@ -73,8 +73,8 @@ describe('adresseFiche', () => {
   it('mène à la bonne page', () => {
     expect(adresseFiche({ genre: 'contact', id: '1' })).toBe('/contacts/1')
     expect(adresseFiche({ genre: 'bien', id: '2' })).toBe('/biens/2')
-    expect(adresseFiche({ genre: 'vendeur', id: '3' })).toBe('/pipelines/vendeurs/3')
-    expect(adresseFiche({ genre: 'acquereur', id: '4' })).toBe('/pipelines/acquereurs/4')
+    expect(adresseFiche({ genre: 'vendeur', id: '3' })).toBe('/projets/vendeurs/3')
+    expect(adresseFiche({ genre: 'acquereur', id: '4' })).toBe('/projets/acquereurs/4')
   })
 })
 

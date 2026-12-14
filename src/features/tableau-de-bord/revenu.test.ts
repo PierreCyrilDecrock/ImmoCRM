@@ -30,10 +30,7 @@ describe('honoraires en attente d’acte (jeu fictif connu)', () => {
   it('la liste « honoraires en attente d’acte » donne les bonnes transactions', () => {
     const liste = listeIndicateur('attente-acte', JEU, '12m', AUJOURDHUI, OBJECTIF_2026)
     const lignes = liste.groupes.flatMap((g) => g.lignes)
-    expect(lignes.map((l) => l.vers)).toEqual([
-      '/pipelines/transactions/V2',
-      '/pipelines/transactions/V4',
-    ])
+    expect(lignes.map((l) => l.vers)).toEqual(['/ventes/V2', '/ventes/V4'])
     expect(lignes[0]?.detail).toContain('acte prévu le 20 janv.')
     expect(lignes[1]?.detail).toContain('date d’acte à fixer')
     expect(lignes[1]?.detail).toContain('compromis à signer')
@@ -172,7 +169,7 @@ describe('projection de trésorerie (jeu fictif connu)', () => {
 describe('listes des indicateurs', () => {
   it('l’adresse porte l’indicateur et la période', () => {
     expect(lienIndicateur('etape-estimations_mandats', '6m')).toBe(
-      '/plus/tableau-de-bord/etape-estimations_mandats?periode=6m',
+      '/tableau-de-bord/etape-estimations_mandats?periode=6m',
     )
   })
 
@@ -184,7 +181,7 @@ describe('listes des indicateurs', () => {
       ['Gagnés', 2],
     ])
     expect(liste.groupes[0]?.lignes[0]?.detail).toContain('Mandat signé ailleurs')
-    expect(liste.groupes[0]?.lignes[0]?.vers).toBe('/pipelines/vendeurs/P3')
+    expect(liste.groupes[0]?.lignes[0]?.vers).toBe('/projets/vendeurs/P3')
   })
 
   it('les motifs de perte rangent les dossiers perdus', () => {
@@ -196,8 +193,8 @@ describe('listes des indicateurs', () => {
   it('la projection à 3 mois sépare le signé du potentiel', () => {
     const liste = listeIndicateur('projection-3', JEU, '12m', AUJOURDHUI, OBJECTIF_2026)
     expect(liste.groupes.map((g) => g.lignes.map((l) => l.vers))).toEqual([
-      ['/pipelines/transactions/V2', '/pipelines/transactions/V4'],
-      ['/plus/mandats/M4'],
+      ['/ventes/V2', '/ventes/V4'],
+      ['/mandats/M4'],
     ])
   })
 

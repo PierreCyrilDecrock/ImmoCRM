@@ -46,7 +46,7 @@ export default function VendeursSansCompteRendu() {
   return (
     <Page
       titre="Vendeurs sans compte rendu"
-      retour={{ vers: '/plus/tableau-de-bord', libelle: 'Tableau de bord' }}
+      retour={{ vers: '/tableau-de-bord', libelle: 'Tableau de bord' }}
     >
       {lecture.phase === 'chargement' ? (
         <EtatChargement />
@@ -75,7 +75,7 @@ export default function VendeursSansCompteRendu() {
                     {depuisQuand(ecartJours(v.dernierLe, aujourdhui))}
                   </span>
                 }
-                vers={`/plus/mandats/${v.mandatId}/compte-rendu`}
+                vers={`/mandats/${v.mandatId}/compte-rendu`}
               />
             ))}
           </Liste>

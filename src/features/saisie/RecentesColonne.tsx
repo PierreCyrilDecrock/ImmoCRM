@@ -20,8 +20,8 @@ function Vignette({ fiche }: { fiche: FicheRecente }) {
       aria-hidden="true"
       className={`flex size-7 shrink-0 items-center justify-center rounded-full text-mini font-semibold ${
         initiales === ''
-          ? 'bg-surface text-encre-douce ring-1 ring-bord'
-          : 'bg-accent-doux text-accent-fort'
+          ? 'text-sur-inverse-doux ring-1 ring-sur-inverse-doux/40'
+          : 'bg-inverse-creux text-sur-inverse'
       }`}
     >
       {initiales === '' ? <Icone nom={iconeFiche(fiche.genre)} className="size-4" /> : initiales}
@@ -30,8 +30,9 @@ function Vignette({ fiche }: { fiche: FicheRecente }) {
 }
 
 /**
- * « Consultés récemment », dans la colonne de navigation sur ordinateur : les trois
- * dernières fiches ouvertes, la plus récente en haut. Rien tant qu'aucune fiche n'a été vue.
+ * « Consultés récemment », dans la colonne de navigation sur ordinateur (fond sombre, sous les
+ * cinq familles) : les trois dernières fiches ouvertes, la plus récente en haut. Rien tant
+ * qu'aucune fiche n'a été vue.
  */
 export default function RecentesColonne() {
   const { pathname } = useLocation()
@@ -39,10 +40,13 @@ export default function RecentesColonne() {
   if (fiches.length === 0) return null
 
   return (
-    <section aria-labelledby="titre-recentes-colonne" className="flex flex-col gap-1">
+    <section
+      aria-labelledby="titre-recentes-colonne"
+      className="flex flex-col gap-0.5 border-t border-inverse-creux pt-4"
+    >
       <h2
         id="titre-recentes-colonne"
-        className="px-3 text-xs font-semibold tracking-wide text-encre-douce uppercase"
+        className="px-3 pb-1 text-mini font-bold tracking-wider text-sur-inverse-doux uppercase"
       >
         Consultés récemment
       </h2>
@@ -56,10 +60,10 @@ export default function RecentesColonne() {
                 to={adresse}
                 title={fiche.titre}
                 aria-current={ouverte ? 'page' : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm pointer-fine:min-h-9 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sur-inverse ${
                   ouverte
-                    ? 'bg-surface font-semibold text-encre shadow-xs ring-1 ring-bord'
-                    : 'font-medium text-encre-douce hover:bg-creux hover:text-encre'
+                    ? 'bg-inverse-creux font-semibold text-sur-inverse'
+                    : 'font-medium text-sur-inverse-doux hover:bg-inverse-creux hover:text-sur-inverse'
                 }`}
               >
                 <Vignette fiche={fiche} />

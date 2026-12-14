@@ -90,7 +90,7 @@ function ListeHorsPipeline({
                 </Etiquette>
               )
             }
-            vers={`/pipelines/acquereurs/${id}`}
+            vers={`/projets/acquereurs/${id}`}
           />
         ))}
       </Liste>
@@ -105,7 +105,7 @@ function ListeHorsPipeline({
 }
 
 /**
- * Onglet Acquéreurs de la page Pipelines, sur le modèle de l'onglet Vendeurs : les
+ * Onglet Acquéreurs de la page Projets, sur le modèle de l'onglet Vendeurs : les
  * recherches en cours par étape (demande, qualification, sélection, visites), puis les
  * projets à recontacter, perdus et gagnés (offre acceptée).
  */

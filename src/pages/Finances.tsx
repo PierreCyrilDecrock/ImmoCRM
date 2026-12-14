@@ -513,7 +513,7 @@ export default function Finances() {
   }
 
   return (
-    <Page titre="Commissions et frais" retour={{ vers: '/plus/activite', libelle: 'Mon activité' }}>
+    <Page titre="Commissions et frais">
       {enTete}
       {contenu}
       {fenetre?.genre === 'depense' && (

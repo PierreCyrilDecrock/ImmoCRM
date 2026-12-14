@@ -121,7 +121,7 @@ export default function SectionProjetsVendeurs(props: Props) {
                         </Etiquette>
                       )
                     }
-                    vers={`/pipelines/vendeurs/${id}`}
+                    vers={`/projets/vendeurs/${id}`}
                   />
                 </ul>
                 {dansLePipeline && (

@@ -138,7 +138,7 @@ export default function NouveauProjetVendeur({
       return
     }
     notifier('succes', 'Projet vendeur créé, à l’étape « Premier contact »')
-    void naviguer(`/pipelines/vendeurs/${resultat.donnees.id}`)
+    void naviguer(`/projets/vendeurs/${resultat.donnees.id}`)
   }
 
   return (
@@ -168,7 +168,7 @@ export default function NouveauProjetVendeur({
         {existant !== null && (
           <Message genre="info">
             Ce bien a déjà un projet vendeur en cours ou à recontacter.{' '}
-            <Link to={`/pipelines/vendeurs/${existant}`} className="underline underline-offset-2">
+            <Link to={`/projets/vendeurs/${existant}`} className="underline underline-offset-2">
               Ouvrir ce projet
             </Link>
           </Message>

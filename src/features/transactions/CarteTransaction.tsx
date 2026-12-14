@@ -37,7 +37,7 @@ export default function CarteTransaction({
     contact === null ? null : nomComplet(contact)
   return (
     <CartePipeline
-      vers={`/pipelines/transactions/${transaction.id}`}
+      vers={`/ventes/${transaction.id}`}
       titre={bien === null ? 'Bien introuvable' : adresseCourte(bien)}
       sousTitre={resumeParties(nom(vendeur), nom(acquereur), nom(coAcquereur))}
       valeur={{ texte: formaterPrix(transaction.prix_vente), connue: true }}

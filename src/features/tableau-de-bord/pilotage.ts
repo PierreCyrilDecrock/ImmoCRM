@@ -219,11 +219,11 @@ export function phraseManque(decides: number, minimum: number = DOSSIERS_MINIMUM
 /** L'adresse de la fiche d'un dossier : projet, mandat, vente, ou bien (offres et visites). */
 export function lienDossier(dossier: Pick<Dossier, 'genre' | 'id' | 'bienId'>): string | null {
   if (dossier.genre === 'projet_vendeur' && dossier.id !== null) {
-    return `/pipelines/vendeurs/${dossier.id}`
+    return `/projets/vendeurs/${dossier.id}`
   }
-  if (dossier.genre === 'mandat' && dossier.id !== null) return `/plus/mandats/${dossier.id}`
+  if (dossier.genre === 'mandat' && dossier.id !== null) return `/mandats/${dossier.id}`
   if (dossier.genre === 'vente' && dossier.id !== null) {
-    return `/pipelines/transactions/${dossier.id}`
+    return `/ventes/${dossier.id}`
   }
   return dossier.bienId === null ? null : `/biens/${dossier.bienId}`
 }

@@ -4,19 +4,22 @@ import { BarreBasContexte } from './barre-bas'
 import Navigation, { type PastilleEntree } from './Navigation'
 
 /**
- * Coquille de l'application une fois connecté : la navigation (en bas sur téléphone,
- * à gauche au-delà), le champ de recherche en haut (ou dans la colonne, sur ordinateur) et
- * la page en cours, seule zone qui défile.
+ * Coquille de l'application une fois connecté (étape H.2) : la navigation (colonne fixe à
+ * gauche à partir de 1024 px ; en dessous, barre du bas et feuille « Menu »), le champ de
+ * recherche en haut (ou dans la colonne, sur ordinateur) et la page en cours, seule zone qui
+ * défile (règle 1).
  */
 type Props = {
   /** Bandeau fixe au-dessus de la page (le champ de recherche), sur téléphone et tablette. */
   enTete?: ReactNode
   /**
-   * Ce que la colonne de gauche ajoute sur ordinateur : la recherche (qui y remplace le
-   * bandeau du haut), un bloc sous les entrées (fiches récentes) et le bas de la colonne
-   * (« Créer », état des enregistrements, version).
+   * Ce que la colonne de gauche ajoute sur ordinateur : le haut (la recherche, qui y remplace
+   * le bandeau du haut, puis « Consigner » et « + Créer »), un bloc sous les familles (fiches
+   * récentes) et le bas de la colonne (l'utilisateur, l'état des enregistrements, la version).
    */
-  colonne?: { recherche?: ReactNode; suite?: ReactNode; pied?: ReactNode }
+  colonne?: { haut?: ReactNode; suite?: ReactNode; pied?: ReactNode }
+  /** Bas de la feuille « Menu », sous 1024 px : la version. */
+  piedMenu?: ReactNode
   /** Pastilles des entrées de la navigation, rangées par adresse. */
   pastilles?: Readonly<Partial<Record<string, PastilleEntree>>>
   /**
@@ -27,13 +30,13 @@ type Props = {
   flottant?: (rafraichir: () => void) => ReactNode
 }
 
-export default function MiseEnPage({ enTete, colonne, pastilles, flottant }: Props) {
+export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flottant }: Props) {
   const { pathname } = useLocation()
   const contenu = useRef<HTMLElement>(null)
   // Changer ce numéro recrée la page affichée : elle relit ses données.
   const [version, setVersion] = useState(0)
   // Sur ordinateur, la recherche est dans la colonne : le bandeau du haut disparaît.
-  const bandeauSurOrdinateur = colonne?.recherche === undefined
+  const bandeauSurOrdinateur = colonne?.haut === undefined
   // La place d'une barre d'actions de fiche, sous la page sur téléphone, et le nombre de
   // barres qui l'occupent (une seule à la fois ; le compte évite un clignotement entre deux).
   const [cibleBarre, setCibleBarre] = useState<HTMLElement | null>(null)
@@ -53,11 +56,12 @@ export default function MiseEnPage({ enTete, colonne, pastilles, flottant }: Pro
 
   return (
     <BarreBasContexte.Provider value={barreBas}>
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <Navigation
-          recherche={colonne?.recherche}
+          haut={colonne?.haut}
           suite={colonne?.suite}
           pied={colonne?.pied}
+          piedMenu={piedMenu}
           pastilles={pastilles}
           cacheeSurTelephone={barreBas.occupee}
         />

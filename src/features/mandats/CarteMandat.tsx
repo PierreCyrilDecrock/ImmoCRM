@@ -109,7 +109,7 @@ export default function CarteMandat({
             </p>
           )}
           <div>
-            <LienBouton icone="document" vers={`/plus/mandats/${actif.id}`}>
+            <LienBouton icone="document" vers={`/mandats/${actif.id}`}>
               Voir le mandat
             </LienBouton>
           </div>
@@ -122,7 +122,7 @@ export default function CarteMandat({
             {termines.map((mandat) => (
               <li key={mandat.id}>
                 <Link
-                  to={`/plus/mandats/${mandat.id}`}
+                  to={`/mandats/${mandat.id}`}
                   className="flex min-h-11 flex-col justify-center text-base text-encre hover:underline"
                 >
                   <span>{titreMandat(mandat)}</span>

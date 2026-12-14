@@ -64,13 +64,13 @@ export default function ExemplesMandat({ aujourdhui }: Props) {
       <CarteCompteRenduDu
         etat={{ genre: 'du' }}
         resume={resume}
-        vers="/plus/composants"
+        vers="/composants"
         onReporter={geste('Reporter')}
       />
       <CarteCompteRenduDu
         etat={{ genre: 'en_retard', jours: 3 }}
         resume={resume}
-        vers="/plus/composants"
+        vers="/composants"
         onReporter={geste('Reporter')}
       />
       <ul className="-mx-2 divide-y divide-bord">

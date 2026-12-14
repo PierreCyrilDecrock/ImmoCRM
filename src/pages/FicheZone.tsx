@@ -130,7 +130,7 @@ export default function FicheZone() {
   const [erreur, setErreur] = useState<string | null>(null)
 
   const titreProvisoire = titreTransmis(state) ?? 'Zone'
-  const retour = { vers: '/plus/prospection/zones', libelle: 'Zones' }
+  const retour = { vers: '/zones', libelle: 'Zones' }
 
   if (lecture.phase !== 'pret') {
     return (
@@ -190,7 +190,7 @@ export default function FicheZone() {
       return
     }
     notifier('succes', `${libelleTypeZone(zone.type)} retiré${zone.type === 'rue' ? 'e' : ''}`)
-    navigate('/plus/prospection/zones', { replace: true })
+    navigate('/zones', { replace: true })
   }
 
   return (
@@ -230,7 +230,7 @@ export default function FicheZone() {
                 <span key={a.id}>
                   {rang > 0 && ', '}
                   <Link
-                    to={`/plus/prospection/zones/${a.id}`}
+                    to={`/zones/${a.id}`}
                     className="font-medium text-accent-fort underline-offset-2 hover:underline"
                   >
                     {a.nom}

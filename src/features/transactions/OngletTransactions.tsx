@@ -91,7 +91,7 @@ function ListeTerminees({
                 : phraseIssue(affichee.transaction),
             ].join(' · ')}
             detailSurDeuxLignes
-            vers={`/pipelines/transactions/${affichee.id}`}
+            vers={`/ventes/${affichee.id}`}
             titreFiche={affichee.bien?.adresse}
           />
         ))}
@@ -107,7 +107,7 @@ function ListeTerminees({
 }
 
 /**
- * Onglet Transactions de la page Pipelines, sur le modèle des deux autres : les dossiers de
+ * Liste de la page Ventes (ancien onglet Transactions de Pipelines), sur le modèle des projets : les dossiers de
  * vente en cours par étape (offre acceptée, compromis, financement, acte, honoraires), puis
  * les ventes conclues (honoraires encaissés) et annulées.
  */

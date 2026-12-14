@@ -186,7 +186,7 @@ export default function SectionJournal(props: Props) {
 
         {!vide && !fil.chargement && (
           <Link
-            to="/plus/journal"
+            to="/journal"
             className="inline-flex min-h-11 items-center self-start text-sm font-medium text-accent underline-offset-2 hover:underline"
           >
             Tout le journal

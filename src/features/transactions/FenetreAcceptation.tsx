@@ -99,7 +99,7 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
     }
     notifier('succes', 'Offre acceptée : la transaction est ouverte, le bien est sous offre')
     onFait()
-    void naviguer(`/pipelines/transactions/${resultat.donnees.id}`)
+    void naviguer(`/ventes/${resultat.donnees.id}`)
   }
 
   return (

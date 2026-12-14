@@ -125,7 +125,7 @@ export default function SectionProjetsAcquereurs({
                         </Etiquette>
                       )
                     }
-                    vers={`/pipelines/acquereurs/${id}`}
+                    vers={`/projets/acquereurs/${id}`}
                   />
                 </ul>
                 {dansLePipeline && (

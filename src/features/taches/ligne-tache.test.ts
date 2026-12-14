@@ -218,7 +218,7 @@ describe('marquesTache', () => {
         genre: 'automatique',
         texte: 'Auto · Mise en vente',
         explication: 'Créée par la règle «\u00a0Checklist de mise en vente\u00a0», le 27 octobre.',
-        lien: '/plus/reglages/automatisations',
+        lien: '/reglages/automatisations',
       },
     ])
   })

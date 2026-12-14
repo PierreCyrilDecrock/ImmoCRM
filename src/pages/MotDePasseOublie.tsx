@@ -40,7 +40,8 @@ export default function MotDePasseOublie() {
       ) : (
         <form onSubmit={(evenement) => void demander(evenement)} className="flex flex-col gap-4">
           <p className="text-sm text-encre-douce">
-            Saisissez votre courriel : vous recevrez un lien pour choisir un nouveau mot de passe.
+            Saisissez votre courriel : vous recevrez un lien pour choisir un nouveau mot de passe,
+            valable sur n'importe quel appareil.
           </p>
           <ChampSaisie
             libelle="Courriel"
@@ -61,9 +62,9 @@ export default function MotDePasseOublie() {
       )}
       <Link
         to="/"
-        className="mt-2 flex min-h-11 items-center justify-center text-sm text-accent underline"
+        className="mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-accent hover:underline"
       >
-        Retour à la connexion
+        ‹ Revenir à la connexion
       </Link>
     </CadreConnexion>
   )

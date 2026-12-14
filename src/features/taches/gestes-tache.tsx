@@ -58,14 +58,14 @@ export function useGestesTache(options: {
   function versCompteRendu(affichee: TacheAffichee): boolean {
     const mandatId = affichee.tache.compte_rendu_mandat_id
     if (mandatId === null || affichee.tache.etat !== 'a_faire') return false
-    navigate(`/plus/mandats/${mandatId}/compte-rendu`)
+    navigate(`/mandats/${mandatId}/compte-rendu`)
     return true
   }
 
   /** Mène au parcours de la revue, pour la tâche « Revue de la semaine » ; sinon `false`. */
   function versRevue(affichee: TacheAffichee): boolean {
     if (!affichee.tache.revue_semaine || affichee.tache.etat !== 'a_faire') return false
-    navigate('/plus/revue')
+    navigate('/revue')
     return true
   }
 

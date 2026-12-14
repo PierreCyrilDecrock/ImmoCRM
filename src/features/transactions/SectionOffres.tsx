@@ -154,7 +154,7 @@ export default function SectionOffres({
                     <LienBouton
                       variante="secondaire"
                       icone="document"
-                      vers={`/pipelines/transactions/${transaction.id}`}
+                      vers={`/ventes/${transaction.id}`}
                     >
                       Dossier de vente
                     </LienBouton>
