@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Principes et plan du CRM</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:100%;min-height:1500px;background:#F3F4F6;padding:64px 72px;display:flex;flex-direction:column;gap:40px">
+  <div style="display:flex;flex-direction:column;gap:12px;max-width:900px">
+    <div class="eyebrow">ImmoCRM · refonte de l'interface · format ordinateur</div>
+    <h1 style="font-size:48px;font-weight:800;line-height:1.05">Un écran, une question. Une page, un seul défilement.</h1>
+    <p style="font-size:17px;color:#5B6170">Ces maquettes repartent de zéro. Elles couvrent toutes les pages du CRM actuel, regroupées autrement, avec cinq règles qui valent partout.</p>
+  </div>
+  <div class="g3" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:16px">
+    <div class="card"><div class="eyebrow">Règle 1</div><h3 style="font-size:17px">Un seul défilement</h3><p class="muted small">La colonne de navigation reste fixe, la page défile. Aucune liste, carte ou colonne n'a sa propre barre de défilement : les longues listes se paginent (« Afficher les 10 suivants »).</p></div>
+    <div class="card"><div class="eyebrow">Règle 2</div><h3 style="font-size:17px">Des onglets, pas des empilements</h3><p class="muted small">Une fiche s'ouvre sur sa Vue d'ensemble. Activité, Tâches, Projets, Détails sont des onglets de page, chacun avec une seule chose à lire.</p></div>
+    <div class="card"><div class="eyebrow">Règle 3</div><h3 style="font-size:17px">Saisie en 3 étapes</h3><p class="muted small">Consigner un échange se fait dans une fenêtre en trois temps : Qui et quoi, Ce qui s'est dit, Et ensuite. Chaque étape tient sans défiler.</p></div>
+    <div class="card"><div class="eyebrow">Règle 4</div><h3 style="font-size:17px">L'action en haut à droite</h3><p class="muted small">Chaque page a au plus une action principale, toujours au même endroit, à droite du titre. Les actions rares vont dans le menu « … ».</p></div>
+    <div class="card"><div class="eyebrow">Règle 5</div><h3 style="font-size:17px">Plus de page « Plus »</h3><p class="muted small">Toutes les rubriques sont dans la navigation, rangées en cinq familles. Rien n'est caché à deux niveaux de profondeur.</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="font-size:24px;font-weight:800">Plan du CRM</h2>
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px">
+      <div class="card" style="gap:10px"><div class="eyebrow" style="color:#2A44D4">Quotidien</div><b>Aujourd'hui</b><span class="small muted">Maintenant · 3 actions · Agenda · onglets À rappeler, Demandes, Tâches, Alertes, À proposer</span><b>Tâches et agenda</b><span class="small muted">À faire · Semaine · Plus tard · Terminées · Agenda semaine</span><b>Recherche ⌘K et Créer</b><span class="small muted">Contact, activité, tâche, bien, demande entrante, dépense</span></div>
+      <div class="card" style="gap:10px"><div class="eyebrow" style="color:#2A44D4">Portefeuille</div><b>Contacts</b><span class="small muted">Tous · Sans prochaine action · Archivés · fiche (Vue d'ensemble, Activité, Projets, Tâches, Biens) · Modifier · Fusionner</span><b>Biens et mandats</b><span class="small muted">Biens · Mandats · Archivés · fiche bien (Vue d'ensemble, Activité, Acquéreurs, Tâches, Détails) · fiche mandat · compte rendu vendeur</span></div>
+      <div class="card" style="gap:10px"><div class="eyebrow" style="color:#2A44D4">Projets et ventes</div><b>Projets</b><span class="small muted">Vendeurs · Acquéreurs, en colonnes par étape · projet vendeur · projet acquéreur (biens proposés, offres)</span><b>Ventes</b><span class="small muted">Liste des transactions · fiche vente (échéancier, pièces, notaires, honoraires)</span></div>
+      <div class="card" style="gap:10px"><div class="eyebrow" style="color:#2A44D4">Prospection</div><b>Carte du secteur</b><b>Zones</b><span class="small muted">Secteurs, quartiers, rues · fiche zone</span><b>Campagnes</b><span class="small muted">Porte-à-porte, boitage, pige · bilan · mode terrain</span><b>Pige</b><span class="small muted">Annonces · fiche annonce</span></div>
+      <div class="card" style="gap:10px"><div class="eyebrow" style="color:#2A44D4">Pilotage</div><b>Tableau de bord</b><span class="small muted">Effort · Transformation · Revenu · Sources · Hygiène · dossiers d'un indicateur</span><b>Revue du vendredi</b><span class="small muted">5 étapes · revues passées</span><b>Objectifs</b><b>Journal</b></div>
+      <div class="card" style="gap:10px"><div class="eyebrow" style="color:#2A44D4">Mon activité et réglages</div><b>Commissions et frais</b><span class="small muted">Synthèse · Commissions · Frais · Trajets · export</span><b>Formation et échéances</b><b>Fiches inactives</b><b>Réglages</b><span class="small muted">Général · Automatisations · Modèles de messages · Agenda du téléphone · Données · Apparence</span></div>
+    </div>
+  </div>
+  <div class="g2" style="gap:16px">
+    <div class="card"><h3>Couleurs qui portent un sens</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><span class="chip vd">Vendeur</span><span class="chip aq">Acquéreur</span><span class="chip r">En retard · urgent</span><span class="chip a">À surveiller</span><span class="chip v">Fait · acquis</span><span class="chip b">Nouveau</span></div>
+      <p class="small muted">Le bleu marque l'action principale. Vendeur et acquéreur diffèrent aussi par la clarté (bleu nuit, orange brûlé), pas seulement par la teinte. Le rouge reste réservé aux retards.</p></div>
+    <div class="card"><h3>Typographie et rythme</h3>
+      <p class="small muted">Titres en Manrope, texte en Inter 14 px. Marges de page de 40 px, cartes blanches à coins de 14 px sur fond gris clair, lignes de liste de 60 px minimum pour cliquer sans viser.</p>
+      <p class="small muted">Le rappel du matin par courriel a été retiré du CRM : il n'apparaît dans aucune maquette.</p></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

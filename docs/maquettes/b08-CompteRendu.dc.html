@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compte rendu au vendeur</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:960px">
+  <dc-import name="Nav" active="biens" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="crumb"><a href="#">Mandats</a> › <a href="#">n° 2026-037</a> › Compte rendu</div><div class="titlerow"><h1>Compte rendu à Jeanne Bernard</h1><div class="sp"></div><a href="#" class="small">Déjà envoyé ? Consigner l'envoi</a></div><p class="sub">5 place Hoche · dernier compte rendu le 30 nov.</p></header>
+    <div class="content">
+      <div class="split" style="grid-template-columns:minmax(0,1fr) 340px">
+        <section class="card"><div class="ch"><h3>Texte à envoyer</h3><span class="sp"></span><div class="seg"><button class="on">SMS</button><button>Courriel</button></div></div>
+          <textarea class="in" style="min-height:300px">Bonjour Jeanne,
+Voici le point de la quinzaine sur votre appartement place Hoche : 412 vues de l'annonce, 9 demandes, 3 visites. Les retours portent surtout sur le prix…</textarea>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn">Ouvrir dans Messages</button><button class="btn p">Consigner l'envoi</button></div></section>
+        <aside class="card"><h3>Ce que le texte reprend</h3><dl class="dl" style="grid-template-columns:120px 1fr"><dt>Début du mandat</dt><dd>12 sept.</dd><dt>Visites</dt><dd>3 depuis le 30 nov.</dd><dt>Demandes</dt><dd>9</dd><dt>Retours</dt><dd>Prix jugé élevé (2), pas de parking (1)</dd></dl><div class="note">Relisez puis corrigez librement : rien n'est envoyé par le CRM.</div></aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

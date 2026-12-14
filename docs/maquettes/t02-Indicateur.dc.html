@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tableau de bord · dossiers d’un indicateur</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:820px">
+  <dc-import name="Nav" active="tableau" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="crumb"><a href="#">Tableau de bord</a> › Hygiène</div><div class="titlerow"><h1>Vendeurs sans compte rendu depuis 15 jours</h1><span class="chip r">3</span></div><p class="sub">Doit tendre vers zéro. Chaque ligne ouvre directement le compte rendu à envoyer.</p></header>
+    <div class="content">
+      <section class="card p0">
+        <div class="row"><div class="av vd">JB</div><div class="grow"><span class="t1">Jeanne Bernard · 5 place Hoche</span><span class="t2">Dernier compte rendu le 30 nov. · 15 jours</span></div><button class="btn s p">Préparer le compte rendu</button></div>
+        <div class="row"><div class="av vd">LG</div><div class="grow"><span class="t1">Famille Le Gall · 3 chemin du Moulin</span><span class="t2">Aucun compte rendu depuis la signature, le 20 nov.</span></div><button class="btn s p">Préparer le compte rendu</button></div>
+        <div class="row"><div class="av vd">YC</div><div class="grow"><span class="t1">Yves Cadiou · 18 bd de la Liberté</span><span class="t2">Dernier le 28 nov.</span></div><button class="btn s p">Préparer le compte rendu</button></div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 820}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

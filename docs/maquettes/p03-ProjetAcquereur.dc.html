@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Projet acquéreur · Biens proposés</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1060px">
+  <dc-import name="Nav" active="projets" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="crumb"><a href="#">Projets</a> › Acquéreurs › Thomas Moreau</div>
+      <div class="titlerow"><div style="display:flex;flex-direction:column;gap:4px"><span class="small muted">Projet d'achat · co-acquéreuse : Julie Moreau</span><h1>Thomas Moreau · T4 Rennes centre, 300 k€</h1></div><div class="sp"></div><button class="btn p">Appeler</button><button class="btn d">Consigner un échange</button><button class="btn g" aria-label="Plus d'actions">•••</button></div>
+      <div class="card" style="padding:16px 18px;gap:12px;background:#FAFAFB">
+        <div class="stage" style="gap:6px"><div class="done">Demande</div><div class="done">Qualification</div><div class="done">Sélection</div><div class="cur">Visites · 4 j</div></div>
+        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><b>Pour noter une offre acceptée :</b><span class="small green">✓ Compte rendu de visite</span><span class="small">○ Offre enregistrée</span><span style="flex:1"></span><button class="btn s">Offre acceptée…</button></div>
+      </div>
+      <nav class="tabs"><button class="tab">Vue d'ensemble</button><button class="tab">Activité</button><button class="tab on">Biens proposés <span class="n">4</span></button><button class="tab">Tâches</button><button class="tab">Sa recherche</button></nav>
+    </header>
+    <div class="content">
+      <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><h3>Offres</h3><span class="sp"></span><button class="btn s p">Nouvelle offre</button></div>
+        <div class="row"><div class="grow"><span class="t1">278 000 € sur le T4 12 rue des Lilas</span><span class="t2">Condition de prêt · faite le 14 déc. · attend la réponse du vendeur</span></div><span class="chip a">En attente</span><button class="btn s">Refuser</button><button class="btn s">Contre-proposition</button><button class="btn s p">Accepter</button></div></section>
+      <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><h3>Sélection</h3><span class="meta">les biens proposés à Thomas</span></div>
+        <div class="row"><div style="width:56px;height:42px;border-radius:8px;background:#D8DEE9"></div><div class="grow"><span class="t1">T4 12 rue des Lilas · 289 000 €</span><span class="t2">Visité le 14 déc. · intéressé · + luminosité − pas de parking</span></div><span class="chip v">Visité</span><button class="btn s">Planifier une visite</button></div>
+        <div class="row"><div style="width:56px;height:42px;border-radius:8px;background:#DDE4E8"></div><div class="grow"><span class="t1">T4 3 rue Nantaise · 305 000 €</span><span class="t2">Proposé le 10 déc. · pas encore de réponse</span></div><span class="chip b">Proposé</span><button class="btn s">Planifier une visite</button></div>
+        <div class="row"><div style="width:56px;height:42px;border-radius:8px;background:#E2E6EC"></div><div class="grow"><span class="t1">T3 9 quai Lamartine · 268 000 €</span><span class="t2">Refusé : trop petit</span></div><span class="chip">Refusé</span></div></section>
+      <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><h3>Biens correspondants</h3><span class="meta">pas encore proposés</span></div>
+        <div class="row"><div style="width:56px;height:42px;border-radius:8px;background:#E1DCE6"></div><div class="grow"><span class="t1">T5 22 rue d'Antrain · 312 000 € · 84 %</span><span class="t2">Budget ~ (+4 %) · secteur ✓ · surface ✓ · chambres ✓</span></div><button class="btn s">Écarter</button><button class="btn s p">Proposer</button></div></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Créations rapides : contact, demande, dépense</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:100%;min-height:900px;background:#E4E6EB;padding:48px;display:flex;gap:28px;align-items:flex-start;justify-content:center;flex-wrap:wrap">
+  <section class="modal" style="width:400px"><div style="padding:20px 22px;border-bottom:1px solid #E3E5EA" class="ch"><h3 style="font-size:17px">Nouveau contact</h3><span class="sp"></span><a href="#" class="small">Créer autre chose</a></div>
+    <div style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+      <div class="g2" style="gap:12px"><div class="field"><label>Prénom</label><div class="in">Hélène</div></div><div class="field"><label>Nom</label><div class="in">Vasseur</div></div></div>
+      <div class="field"><label>Téléphone</label><div class="in">06 …</div></div>
+      <div class="field"><span class="lab">Source</span><div class="pick"><button class="on">Boitage</button><button>Portail</button><button>Recommandation</button><button>Autre…</button></div></div>
+      <div class="field"><span class="lab">Température</span><div class="seg"><button>Froid</button><button class="on">Tiède</button><button>Chaud</button><button>Veille</button></div></div>
+      <div class="field"><label>Note</label><div class="in muted">Une phrase sur le premier échange</div></div>
+      <div class="small muted">Prochaine action proposée : rappeler dans 1 mois</div>
+    </div>
+    <div style="padding:14px 22px;border-top:1px solid #E3E5EA;display:flex;justify-content:flex-end;gap:8px"><button class="btn g">Annuler</button><button class="btn p">Créer le contact</button></div></section>
+  <section class="modal" style="width:400px"><div style="padding:20px 22px;border-bottom:1px solid #E3E5EA" class="ch"><h3 style="font-size:17px">Nouvelle demande entrante</h3></div>
+    <div style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+      <div class="steps"><div class="st on"><b>1</b>La personne</div><div class="ln"></div><div class="st"><b>2</b>Sa recherche</div></div>
+      <div class="field"><label>Nom ou téléphone</label><div class="in">Karim Lefèvre</div></div>
+      <div class="field"><span class="lab">Reçue par</span><div class="pick"><button class="on">SeLoger</button><button>Leboncoin</button><button>Appel</button><button>Autre…</button></div></div>
+      <div class="field"><label>Bien concerné (facultatif)</label><div class="in">T4 12 rue des Lilas</div></div>
+      <div class="field"><label>Message reçu</label><textarea class="in" style="min-height:80px">Bonjour, ce bien est-il toujours disponible ?</textarea></div>
+    </div>
+    <div style="padding:14px 22px;border-top:1px solid #E3E5EA;display:flex;justify-content:flex-end;gap:8px"><button class="btn g">Annuler</button><button class="btn p">Continuer</button></div></section>
+  <section class="modal" style="width:360px"><div style="padding:20px 22px;border-bottom:1px solid #E3E5EA" class="ch"><h3 style="font-size:17px">Nouvelle dépense</h3><span class="sp"></span><span class="chip">F</span></div>
+    <div style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label>Montant</label><div class="in" style="font-size:24px;font-weight:700;min-height:56px">42,50 €</div></div>
+      <div class="field"><span class="lab">Catégorie</span><div class="pick"><button>Carburant</button><button class="on">Publicité</button><button>Repas</button><button>Téléphone</button><button>Logiciels</button><button>Autre</button></div></div>
+      <div class="field"><label>Date</label><div class="in">Aujourd'hui</div></div>
+      <button class="btn" style="min-height:64px;border-style:dashed">Photographier ou joindre le ticket</button>
+    </div>
+    <div style="padding:14px 22px;border-top:1px solid #E3E5EA;display:flex;justify-content:flex-end;gap:8px"><button class="btn g">Annuler</button><button class="btn p">Enregistrer</button></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

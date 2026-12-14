@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche zone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:960px">
+  <dc-import name="Nav" active="zones" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head"><div class="crumb"><a href="#">Zones</a> › Thabor</div><div class="titlerow"><div style="display:flex;flex-direction:column;gap:4px"><span class="small muted">Quartier · secteur Rennes centre</span><h1>Thabor</h1></div><div class="sp"></div><button class="btn">Regrouper des rues</button><button class="btn">Nouvelle campagne ici</button><button class="btn g" aria-label="Plus d'actions">•••</button></div>
+      <nav class="tabs"><button class="tab on">La zone en chiffres</button><button class="tab">Rues <span class="n">6</span></button><button class="tab">Biens <span class="n">23</span></button><button class="tab">Contacts <span class="n">31</span></button><button class="tab">Notes</button></nav></header>
+    <div class="content">
+      <div class="g4"><div class="kpi"><span class="v">23</span><span class="l">Biens connus</span></div><div class="kpi"><span class="v">3</span><span class="l">Mandats en cours</span></div><div class="kpi"><span class="v">2</span><span class="l">Ventes cette année</span></div><div class="kpi"><span class="v amber">41 j</span><span class="l">Depuis la dernière action</span></div></div>
+      <div class="g2">
+        <section class="card"><h3>Biens par statut</h3>
+          <div style="display:flex;flex-direction:column;gap:10px" class="small"><div class="ch"><span style="width:150px">Jamais contacté</span><div class="bar" style="flex:1"><i style="width:40%;background:#9AA0AC"></i></div><b>9</b></div><div class="ch"><span style="width:150px">Déjà contacté</span><div class="bar" style="flex:1"><i style="width:26%;background:#6C8BD8"></i></div><b>6</b></div><div class="ch"><span style="width:150px">En veille</span><div class="bar" style="flex:1"><i style="width:13%;background:#8E6CC4"></i></div><b>3</b></div><div class="ch"><span style="width:150px">En mandat</span><div class="bar" style="flex:1"><i style="width:13%"></i></div><b>3</b></div><div class="ch"><span style="width:150px">Vendus</span><div class="bar" style="flex:1"><i style="width:9%;background:#08703F"></i></div><b>2</b></div></div></section>
+        <section class="card"><h3>Rues de la zone</h3>
+          <div style="display:flex;flex-direction:column;gap:0">
+            <div class="ch" style="padding:8px 0;border-bottom:1px solid #EEF0F3"><b style="flex:1">rue des Lilas</b><span class="small muted">8 biens · dernière action il y a 2 j</span></div>
+            <div class="ch" style="padding:8px 0;border-bottom:1px solid #EEF0F3"><b style="flex:1">rue de Paris</b><span class="small muted">6 biens · il y a 41 j</span></div>
+            <div class="ch" style="padding:8px 0;border-bottom:1px solid #EEF0F3"><b style="flex:1">rue Saint-Melaine</b><span class="small muted">5 biens · il y a 3 mois</span></div>
+            <div class="ch" style="padding:8px 0"><b style="flex:1">place Hoche</b><span class="small muted">4 biens · il y a 6 j</span></div>
+          </div><button class="btn g s" style="align-self:flex-start">Voir les 2 autres rues</button></section>
+      </div>
+      
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

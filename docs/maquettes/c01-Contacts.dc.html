@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Contacts · liste</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1060px">
+  <dc-import name="Nav" active="contacts" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="titlerow"><h1>Contacts</h1><span class="muted">248</span><div class="sp"></div><button class="btn">Importer</button><button class="btn p">Nouveau contact</button></div>
+      <nav class="tabs"><button class="tab on">Tous</button><button class="tab">Sans prochaine action <span class="n r">4</span></button><button class="tab">Archivés</button></nav>
+    </header>
+    <div class="content">
+      <div class="toolbar"><div class="in" style="width:340px;color:#6B7180">Nom, téléphone, courriel ou adresse</div><button class="btn">Rôle : tous ▾</button><button class="btn">Température ▾</button><button class="btn">Source ▾</button><button class="btn">Étiquette ▾</button><span class="sp"></span><span class="small muted">Tri : prochaine action</span></div>
+      <div class="card p0" style="overflow:hidden">
+        <table class="t">
+          <thead><tr><th scope="col" style="width:30%">Nom</th><th scope="col" style="width:16%">Rôle</th><th scope="col" style="width:14%">Température</th><th scope="col" style="width:22%">Prochaine action</th><th scope="col" style="width:18%">Dernier échange</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><div style="display:flex;gap:12px;align-items:center"><div class="av vd">LF</div><b>Léa Fausse</b></div></th><td><span class="chip vd">Vendeuse</span></td><td><b>▮▮▮ Chaud</b></td><td><span class="red" style="font-weight:600">Relance en retard de 2 j</span></td><td class="muted">8 j · rendez-vous</td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><div style="display:flex;gap:12px;align-items:center"><div class="av vd">CM</div><b>Camille Martin</b></div></th><td><span class="chip vd">Vendeuse</span></td><td><b>▮▮▮ Chaud</b></td><td>Signature jeu. 17 déc.</td><td class="muted">Aujourd'hui · appel</td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><div style="display:flex;gap:12px;align-items:center"><div class="av aq">TM</div><b>Thomas Moreau</b></div></th><td><span class="chip aq">Acquéreur</span></td><td>▮▮ Tiède</td><td>Rappel demain</td><td class="muted">Hier · visite</td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><div style="display:flex;gap:12px;align-items:center"><div class="av aq">SN</div><b>Sami Nouri</b></div></th><td><span class="chip aq">Acquéreur</span></td><td><b>▮▮▮ Chaud</b></td><td>Accord de prêt, 18 déc.</td><td class="muted">6 j · appel</td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><div style="display:flex;gap:12px;align-items:center"><div class="av">PD</div><b>Me Paul Durand</b></div></th><td><span class="chip">Notaire</span></td><td class="muted">—</td><td>—</td><td class="muted">3 sem. · courriel</td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><div style="display:flex;gap:12px;align-items:center"><div class="av">MR</div><b>Marc Roux</b></div></th><td><span class="chip">Propriétaire</span></td><td class="muted">Veille</td><td>Nouvelles du quartier, mars</td><td class="muted">Jamais contacté</td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><div style="display:flex;gap:12px;align-items:center"><div class="av vd">AG</div><b>Anne Guérin</b></div></th><td><span class="chip vd">Vendeuse</span></td><td>▮ Froid</td><td><span class="amber" style="font-weight:600">Aucune</span></td><td class="muted">3 sem. · message</td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px"><div style="display:flex;gap:12px;align-items:center"><div class="av">HV</div><b>Hélène Vasseur</b></div></th><td><span class="chip">Prospect</span></td><td>▮▮ Tiède</td><td>Rappel 14 janv.</td><td class="muted">Aujourd'hui · porte-à-porte</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="toolbar"><span class="small muted">1 à 8 sur 248</span><span class="sp"></span><button class="btn s">‹ Précédents</button><button class="btn s">Suivants ›</button></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

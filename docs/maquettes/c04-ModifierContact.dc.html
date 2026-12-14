@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Modifier un contact</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1200px">
+  <dc-import name="Nav" active="contacts" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="crumb"><a href="#">Contacts</a> › <a href="#">Camille Martin</a> › Modifier</div><div class="titlerow"><h1>Modifier Camille Martin</h1><div class="sp"></div><button class="btn g">Annuler</button><button class="btn p">Enregistrer</button></div></header>
+    <div class="content">
+      <div class="split" style="grid-template-columns:200px minmax(0,1fr)">
+        <nav style="display:flex;flex-direction:column;gap:2px" aria-label="Sections">
+          <a href="#" style="padding:8px 12px;border-radius:8px;background:#fff;font-weight:600;color:#151821">Identité</a><a href="#" style="padding:8px 12px;color:#5B6170">Coordonnées</a><a href="#" style="padding:8px 12px;color:#5B6170">Rôles et suivi</a><a href="#" style="padding:8px 12px;color:#5B6170">Origine</a><a href="#" style="padding:8px 12px;color:#5B6170">Consentement</a><a href="#" style="padding:8px 12px;color:#5B6170">À savoir</a>
+        </nav>
+        <div style="display:flex;flex-direction:column;gap:20px;max-width:760px">
+          <section class="card"><h3>Identité</h3><div class="g3" style="gap:14px"><div class="field"><label>Civilité</label><div class="in">Mme</div></div><div class="field"><label>Prénom</label><div class="in">Camille</div></div><div class="field"><label>Nom</label><div class="in">Martin</div></div></div></section>
+          <section class="card"><h3>Coordonnées</h3><div class="g2" style="gap:14px"><div class="field"><label>Mobile</label><div class="in">06 39 98 45 78</div></div><div class="field"><label>Autre téléphone</label><div class="in muted">—</div></div><div class="field"><label>Courriel</label><div class="in">camille.martin@exemple.fr</div></div><div class="field"><label>Adresse</label><div class="in">12 rue des Lilas, 35000 Rennes</div></div></div></section>
+          <section class="card"><h3>Rôles et suivi</h3><div class="field"><span class="lab">Rôles</span><div class="pick"><button class="on">Vendeur</button><button>Acquéreur</button><button class="on">Propriétaire</button><button>Prescripteur</button><button>Notaire</button><button>Proche</button></div></div><div class="field"><span class="lab">Température</span><div class="seg"><button>Froid</button><button>Tiède</button><button class="on">Chaud</button><button>Veille</button></div></div></section>
+          <section class="card"><h3>Origine</h3><div class="g2" style="gap:14px"><div class="field"><label>Source</label><div class="in">Boitage</div></div><div class="field"><label>Campagne</label><div class="in">Thabor, octobre</div></div><div class="field"><label>Recommandé par</label><div class="in muted">Chercher un contact</div></div></div></section>
+          <section class="card"><h3>Consentement</h3><div class="field"><span class="lab">Accord pour être appelée</span><div class="seg"><button class="on">Oui</button><button>Non</button><button>Pas demandé</button></div></div><div class="g2" style="gap:14px"><div class="field"><label>Recueilli le</label><div class="in">2 octobre 2026</div></div><div class="field"><label>Comment</label><div class="in">Par téléphone</div></div></div></section>
+          <section class="card"><h3>À savoir</h3><div class="field"><label>Étiquettes</label><div class="in" style="gap:6px"><span class="chip">Mutation pro</span><span class="chip">Pressée</span><span class="muted small">Ajouter…</span></div></div><div class="field"><label>Notes</label><textarea class="in">Part à Lyon en mars, veut vendre avant. Mari décisionnaire sur le prix.</textarea></div></section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

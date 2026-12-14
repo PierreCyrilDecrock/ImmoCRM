@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages · Modèles de messages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="reglages" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Réglages</h1><div class="sp"></div><button class="btn">Nouveau modèle</button></div></header>
+    <div class="content"><div class="split" style="grid-template-columns:220px minmax(0,1fr)">
+<nav style="display:flex;flex-direction:column;gap:2px" aria-label="Réglages"><a href="#" style="padding:9px 12px;color:#5B6170">Général</a><a href="#" style="padding:9px 12px;color:#5B6170">Automatisations</a><a href="#" style="padding:9px 12px;border-radius:8px;background:#fff;font-weight:600;color:#151821;border:1px solid #E3E5EA">Modèles de messages</a><a href="#" style="padding:9px 12px;color:#5B6170">Agenda du téléphone</a><a href="#" style="padding:9px 12px;color:#5B6170">Données et sauvegarde</a><a href="#" style="padding:9px 12px;color:#5B6170">Apparence</a></nav>
+<div class="split" style="grid-template-columns:280px minmax(0,1fr);gap:20px">
+  <section class="card p0">
+    <a href="#" class="row" style="color:#151821;background:#EEF1FD"><div class="grow"><span class="t1">Avis de valeur</span><span class="t2">SMS · suivi d'estimation</span></div></a>
+    <a href="#" class="row" style="color:#151821"><div class="grow"><span class="t1">Confirmation de visite</span><span class="t2">SMS</span></div></a>
+    <a href="#" class="row" style="color:#151821"><div class="grow"><span class="t1">Après boitage</span><span class="t2">SMS · prospection</span></div></a>
+    <a href="#" class="row" style="color:#151821"><div class="grow"><span class="t1">Demande d'avis</span><span class="t2">Courriel · veille client</span></div></a>
+    <a href="#" class="row" style="color:#151821"><div class="grow"><span class="t1">Anniversaire d'achat</span><span class="t2">Courriel · veille client</span></div></a>
+  </section>
+  <section class="card"><div class="g2" style="gap:14px"><div class="field"><label>Nom du modèle</label><div class="in">Avis de valeur</div></div><div class="field"><label>Envoyé par</label><div class="seg"><button class="on">SMS</button><button>Courriel</button></div></div></div>
+    <div class="field"><label>Texte</label><textarea class="in" style="min-height:200px">Bonjour {prénom}, comme convenu voici mon avis de valeur pour votre bien {adresse du bien}…</textarea></div>
+    <div class="ch"><span class="small muted">Champs : {prénom} {adresse du bien} {date} {heure}</span><span class="sp"></span><button class="btn g s">Rétablir le texte conseillé</button><button class="btn p s">Enregistrer</button></div>
+    <span class="small muted">Jamais proposé à une personne qui a refusé le démarchage, pour un modèle de prospection.</span></section>
+</div>
+</div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

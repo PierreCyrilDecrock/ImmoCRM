@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fusionner deux fiches</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="contacts" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="crumb"><a href="#">Contacts</a> › Fusionner</div><div class="titlerow"><h1>Fusionner deux fiches</h1><div class="sp"></div><button class="btn g">Annuler</button><button class="btn p">Fusionner les deux fiches</button></div><p class="sub">Choisissez, ligne par ligne, la valeur à garder. Échanges, tâches et projets des deux fiches sont tous conservés.</p></header>
+    <div class="content">
+      <div class="card p0" style="overflow:hidden">
+        <table class="t">
+          <thead><tr><th scope="col" style="width:20%">Champ</th><th scope="col" style="width:40%">Camille Martin · créée le 2 oct.</th><th scope="col" style="width:40%">C. Martin · créée le 9 déc.</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3;font-weight:600">Nom</th><td><div style="display:flex;gap:10px;align-items:center"><span class="check on"></span>Camille Martin</div></td><td><div style="display:flex;gap:10px;align-items:center"><span class="check"></span>C. Martin</div></td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3;font-weight:600">Mobile</th><td><div style="display:flex;gap:10px;align-items:center"><span class="check on"></span>06 39 98 45 78</div></td><td><div style="display:flex;gap:10px;align-items:center"><span class="check"></span>06 39 98 45 78</div></td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3;font-weight:600">Courriel</th><td><div style="display:flex;gap:10px;align-items:center"><span class="check"></span><span class="muted">—</span></div></td><td><div style="display:flex;gap:10px;align-items:center"><span class="check on"></span>camille.martin@exemple.fr</div></td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3;font-weight:600">Source</th><td><div style="display:flex;gap:10px;align-items:center"><span class="check on"></span>Boitage</div></td><td><div style="display:flex;gap:10px;align-items:center"><span class="check"></span>Portail</div></td></tr>
+            <tr><th scope="row" style="text-align:left;padding:12px 16px;font-weight:600">Température</th><td><div style="display:flex;gap:10px;align-items:center"><span class="check on"></span>Chaud</div></td><td><div style="display:flex;gap:10px;align-items:center"><span class="check"></span>Tiède</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <section class="card"><h3>Fiche après fusion</h3><p class="muted">Camille Martin · 06 39 98 45 78 · camille.martin@exemple.fr · 7 échanges, 3 tâches, 2 projets. La fiche du 9 décembre est supprimée.</p></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

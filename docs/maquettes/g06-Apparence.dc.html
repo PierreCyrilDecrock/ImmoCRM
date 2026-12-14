@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages · Apparence et thème</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:960px">
+  <dc-import name="Nav" active="reglages" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Réglages</h1><div class="sp"></div></div></header>
+    <div class="content"><div class="split" style="grid-template-columns:220px minmax(0,1fr)">
+<nav style="display:flex;flex-direction:column;gap:2px" aria-label="Réglages"><a href="#" style="padding:9px 12px;color:#5B6170">Général</a><a href="#" style="padding:9px 12px;color:#5B6170">Automatisations</a><a href="#" style="padding:9px 12px;color:#5B6170">Modèles de messages</a><a href="#" style="padding:9px 12px;color:#5B6170">Agenda du téléphone</a><a href="#" style="padding:9px 12px;color:#5B6170">Données et sauvegarde</a><a href="#" style="padding:9px 12px;border-radius:8px;background:#fff;font-weight:600;color:#151821;border:1px solid #E3E5EA">Apparence</a></nav>
+<div style="display:flex;flex-direction:column;gap:20px">
+  <div class="g2">
+    <section class="card"><h3>Sur cet appareil</h3><div class="field"><span class="lab">Mode</span><div class="seg"><button class="on">Auto</button><button>Clair</button><button>Sombre</button></div></div><div class="field"><span class="lab">Zoom · 90 %</span><div class="bar"><i style="width:53%"></i></div><span class="small muted">De 50 % à 125 %. À 90 %, plus de contenu sans rapetisser les boutons.</span></div></section>
+    <section class="card"><div class="ch"><h3>Thème du compte</h3><span class="sp"></span><button class="btn s">Créer un thème</button></div><div class="g3" style="gap:10px"><button class="card" style="padding:10px;gap:6px;border:2px solid #151821"><div style="height:44px;border-radius:8px;background:linear-gradient(90deg,#12151D 30%,#F3F4F6 30%)"></div><b class="small">Origine</b></button><button class="card" style="padding:10px;gap:6px"><div style="height:44px;border-radius:8px;background:linear-gradient(90deg,#1F3B2D 30%,#F4F2EC 30%)"></div><b class="small">Forêt</b></button><button class="card" style="padding:10px;gap:6px"><div style="height:44px;border-radius:8px;background:linear-gradient(90deg,#3A1F3B 30%,#F6F3F6 30%)"></div><b class="small">Prune</b></button></div></section>
+  </div>
+  <section class="card"><div class="ch"><h3>Modifier le thème « Forêt »</h3><span class="sp"></span><button class="btn g s">Annuler</button><button class="btn p s">Enregistrer</button></div>
+    <div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="g3" style="gap:12px"><div class="field"><label>Police</label><div class="in">Inter</div></div><div class="field"><label>Taille du texte</label><div class="in">15 px</div></div><div class="field"><label>Arrondis</label><div class="in">12 px</div></div></div>
+        <div class="seg"><button class="on">Clair</button><button>Sombre</button></div>
+        <div class="g3" style="gap:12px"><div class="field"><label>Fond</label><div class="in" style="gap:8px"><i style="width:18px;height:18px;border-radius:4px;background:#F4F2EC"></i>#F4F2EC</div></div><div class="field"><label>Texte</label><div class="in" style="gap:8px"><i style="width:18px;height:18px;border-radius:4px;background:#1A1D1B"></i>#1A1D1B</div></div><div class="field"><label>Accent</label><div class="in" style="gap:8px"><i style="width:18px;height:18px;border-radius:4px;background:#2E6B4E"></i>#2E6B4E</div></div><div class="field"><label>Navigation</label><div class="in" style="gap:8px"><i style="width:18px;height:18px;border-radius:4px;background:#1F3B2D"></i>#1F3B2D</div></div><div class="field"><label>Surface</label><div class="in" style="gap:8px"><i style="width:18px;height:18px;border-radius:4px;background:#FFFFFF;border:1px solid #ddd"></i>#FFFFFF</div></div></div>
+        <span class="small muted">Chaque réglage a son « Rétablir ». Une couleur trop peu lisible empêche d'enregistrer ; le rouge, le vert et l'orange ne changent pas.</span>
+      </div>
+      <div style="border-radius:12px;background:#F4F2EC;padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid #E3E5EA"><span class="eyebrow">Aperçu</span><div style="background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px"><b style="color:#1A1D1B">Léa Fausse</b><span class="small muted">Retour sur l'avis de valeur</span><button class="btn s" style="background:#2E6B4E;border-color:#2E6B4E;color:#fff;align-self:flex-start">Appeler</button></div></div>
+    </div></section>
+</div>
+</div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Projet vendeur</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1000px">
+  <dc-import name="Nav" active="projets" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="crumb"><a href="#">Projets</a> › Vendeurs › Léa Fausse <span style="flex:1"></span><span>2 sur 3 dans « Estimation »</span><button class="btn s g" aria-label="Précédent">‹</button><button class="btn s g" aria-label="Suivant">›</button></div>
+      <div class="titlerow"><div style="display:flex;flex-direction:column;gap:4px"><span class="small muted">Projet de vente · Léa Fausse</span><h1>Maison, 80 avenue du Test</h1></div><div class="sp"></div><button class="btn p">Appeler</button><button class="btn d">Consigner un échange</button><button class="btn g" aria-label="À recontacter, Perdu…">•••</button></div>
+      <div class="card" style="padding:16px 18px;gap:12px;background:#FAFAFB">
+        <div class="stage" style="gap:6px"><div class="done">Premier contact</div><div class="done">Découverte</div><div class="cur">Estimation · 12 j</div><div>Suivi</div><div>Mandat signé</div></div>
+        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><b>Pour passer à Suivi :</b><span class="small green">✓ Rendez-vous d'estimation fait</span><span class="small green">✓ Fourchette notée</span><span class="small">○ Avis de valeur remis</span><span class="sp" style="flex:1"></span><button class="btn p s">Passer à Suivi</button></div>
+      </div>
+      <nav class="tabs"><button class="tab on">Vue d'ensemble</button><button class="tab">Activité</button><button class="tab">Tâches <span class="n">3</span></button><button class="tab">Détails et notes</button></nav>
+    </header>
+    <div class="content">
+      <div class="g3">
+        <section class="card" style="border-color:#B42318"><span class="eyebrow red">Prochaine action · en retard de 2 j</span><b style="font-size:16px">Relancer : retour sur l'avis de valeur</b><div style="display:flex;gap:6px"><button class="btn s">Demain</button><button class="btn s">Lundi</button><button class="btn s p">C'est fait</button></div></section>
+        <section class="card"><h3>Contact</h3><div style="display:flex;gap:12px;align-items:center"><div class="av vd">LF</div><div style="flex:1;display:flex;flex-direction:column"><b>Léa Fausse</b><span class="small muted">06 39 98 21 09 · chaud</span></div><button class="btn s">Fiche</button></div></section>
+        <section class="card"><h3>Bien</h3><div style="display:flex;gap:12px;align-items:center"><div style="width:48px;height:36px;border-radius:8px;background:#E6E1D8"></div><div style="flex:1;display:flex;flex-direction:column"><b>80 avenue du Test</b><span class="small muted">Maison · 120 m²</span></div><button class="btn s">Itinéraire</button></div></section>
+      </div>
+      <div class="g2">
+        <section class="card"><h3>Le projet</h3><dl class="dl"><dt>Motif</dt><dd>Succession</dd><dt>Délai</dt><dd>Vendre avant l'été 2027</dd><dt>Source</dt><dd>Recommandation · Me Durand</dd><dt>Estimation</dt><dd>380 – 410 k€ · avis à remettre</dd></dl></section>
+        <section class="card"><h3>Derniers échanges</h3><div class="small"><b>Estimation · 6 déc.</b><p class="muted">Bon état, toiture à revoir. Trois héritiers, une seule interlocutrice.</p></div><div class="small"><b>Appel · 1er déc.</b><p class="muted">Prise de rendez-vous.</p></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

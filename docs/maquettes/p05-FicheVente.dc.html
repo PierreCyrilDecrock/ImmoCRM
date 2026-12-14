@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche vente</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1080px">
+  <dc-import name="Nav" active="ventes" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="crumb"><a href="#">Ventes</a> › Bernard → Lemoine</div>
+      <div class="titlerow"><div style="display:flex;flex-direction:column;gap:4px"><span class="small muted">Vente · 5 place Hoche</span><h1>Jeanne Bernard → Hugo Lemoine</h1></div><div class="sp"></div><button class="btn">Modifier</button><button class="btn d">Consigner un échange</button><button class="btn g" aria-label="Annuler la vente, corriger l'encaissement">•••</button></div>
+      <div class="card" style="padding:16px 18px;gap:12px;background:#FAFAFB">
+        <div class="stage" style="gap:6px"><div class="done">Offre acceptée</div><div class="cur">Compromis · 9 j</div><div>Financement</div><div>Acte</div><div>Honoraires</div></div>
+        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><b>Pour passer à Financement :</b><span class="small green">✓ Compromis signé le 5 déc.</span><span class="small green">✓ Rétractation finie le 15 déc.</span><span class="small">○ Dossier de prêt déposé</span><span style="flex:1"></span><button class="btn p s">Passer à Financement</button></div>
+      </div>
+      <nav class="tabs"><button class="tab on">Échéancier</button><button class="tab">Pièces du dossier <span class="n">4/6</span></button><button class="tab">Parties et notaires</button><button class="tab">Honoraires</button><button class="tab">Activité</button></nav>
+    </header>
+    <div class="content" style="max-width:1000px">
+      <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><h3>Échéancier</h3><span class="meta">créé au compromis · une tâche par échéance · alerte 7 jours avant</span></div>
+        <div class="row"><span class="check on"></span><div class="grow"><span class="t1">Fin de la rétractation de l'acquéreur</span><span class="t2">10 jours après notification</span></div><span class="small green">15 déc. · passée</span></div>
+        <div class="row hl"><span class="check"></span><div class="grow"><span class="t1">Dépôt de la demande de prêt</span><span class="t2">Condition suspensive</span></div><span class="chip r">10 déc. · dépassée de 4 j</span><button class="btn s p">Appeler l'acquéreur</button></div>
+        <div class="row"><span class="check"></span><div class="grow"><span class="t1">Obtention du prêt</span><span class="t2">Possible à partir du 19 déc.</span></div><span class="small muted">20 janv.</span></div>
+        <div class="row"><span class="check"></span><div class="grow"><span class="t1">Signature de l'acte</span><span class="t2">Étude Me Garnier</span></div><span class="small muted">5 mars</span></div></section>
+      <div class="g2">
+        <section class="card"><h3>Vigilance sur l'origine des fonds</h3><div class="pick"><button class="on">Apport personnel justifié</button><button>Prêt bancaire</button><button>Donation</button></div><span class="small muted">À vérifier avant l'acte.</span></section>
+        <section class="card"><h3>Honoraires</h3><dl class="dl" style="grid-template-columns:140px 1fr"><dt>Prévus</dt><dd>10 750 € · votre part 7 525 €</dd><dt>Encaissement prévu</dt><dd>mars 2027</dd></dl><button class="btn s" style="align-self:flex-start">Honoraires encaissés…</button></section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

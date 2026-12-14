@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages · Données et sauvegarde</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="reglages" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Réglages</h1><div class="sp"></div></div></header>
+    <div class="content"><div class="split" style="grid-template-columns:220px minmax(0,1fr)">
+<nav style="display:flex;flex-direction:column;gap:2px" aria-label="Réglages"><a href="#" style="padding:9px 12px;color:#5B6170">Général</a><a href="#" style="padding:9px 12px;color:#5B6170">Automatisations</a><a href="#" style="padding:9px 12px;color:#5B6170">Modèles de messages</a><a href="#" style="padding:9px 12px;color:#5B6170">Agenda du téléphone</a><a href="#" style="padding:9px 12px;border-radius:8px;background:#fff;font-weight:600;color:#151821;border:1px solid #E3E5EA">Données et sauvegarde</a><a href="#" style="padding:9px 12px;color:#5B6170">Apparence</a></nav>
+<div style="display:flex;flex-direction:column;gap:20px;max-width:780px">
+  <section class="card"><h3>Sauvegarde de vos données</h3><dl class="dl" style="grid-template-columns:220px 1fr"><dt>Dernier export</dt><dd>il y a 3 jours</dd><dt>Dernière sauvegarde automatique</dt><dd>cette nuit, 3 h 00</dd></dl><button class="btn p" style="align-self:flex-start">Exporter toutes mes données</button><span class="small muted">Rangez le fichier hors de l'appareil. Un rappel apparaît après 7 jours sans export.</span></section>
+  <section class="card"><h3>Usage de Supabase</h3><div class="field"><span class="lab">Base de données · 182 Mo sur 500 Mo</span><div class="bar"><i style="width:36%"></i></div></div><div class="field"><span class="lab">Fichiers · 0,84 Go sur 1 Go</span><div class="bar"><i style="width:84%;background:#985B05"></i></div><span class="small amber">Plus de 80 % de l'offre gratuite : pensez à alléger les photos anciennes.</span></div></section>
+  <section class="card"><div class="ch"><h3>Projet connecté</h3><span class="sp"></span><span class="chip k">RÉEL</span></div><span class="small muted">Les outils de test (données fictives, simuler une activité) n'apparaissent que sur le projet de test.</span></section>
+</div>
+</div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

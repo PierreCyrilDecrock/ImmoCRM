@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Recherche ⌘K et menu Créer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px;position:relative">
+  <dc-import name="Nav" active="aujourdhui" hint-size="256px,100%"></dc-import>
+  <main class="main"><header class="head nb"><div class="titlerow"><h1>Bonjour Alex</h1></div></header><div class="content"><div class="card" style="height:400px"></div></div></main>
+  <div class="overlay"></div>
+  <div style="position:absolute;inset:0;display:flex;gap:32px;justify-content:center;align-items:flex-start;padding-top:90px">
+    <div class="modal" style="width:620px">
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #E3E5EA"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></svg><span style="flex:1;font-size:17px">06 39 9<span style="border-left:2px solid #2A44D4;margin-left:1px"></span></span><span class="chip">Échap</span></div>
+      <div style="padding:10px 10px 14px;display:flex;flex-direction:column;gap:2px">
+        <div class="eyebrow" style="padding:8px 12px">Contacts</div>
+        <a href="#" style="display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:#EEF1FD;color:#151821"><div class="av vd">CM</div><div style="flex:1;display:flex;flex-direction:column"><b>Camille Martin</b><span class="small muted">06 39 98 45 78 · vendeuse · chaud</span></div><span class="small muted">Entrée</span></a>
+        <a href="#" style="display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;color:#151821"><div class="av">PD</div><div style="flex:1;display:flex;flex-direction:column"><b>Paul Durand</b><span class="small muted">06 39 98 40 11 · notaire</span></div></a>
+        <div class="eyebrow" style="padding:8px 12px">Biens</div>
+        <a href="#" style="display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;color:#151821"><div class="av" style="border-radius:8px">T4</div><div style="flex:1;display:flex;flex-direction:column"><b>12 rue des Lilas, Rennes</b><span class="small muted">En mandat · 289 000 €</span></div></a>
+        <div class="eyebrow" style="padding:8px 12px">Aller à</div>
+        <a href="#" style="padding:10px 12px;color:#151821">Revue du vendredi</a>
+      </div>
+      <div style="display:flex;gap:16px;padding:12px 20px;border-top:1px solid #E3E5EA" class="small muted"><span>↑ ↓ choisir</span><span>Entrée ouvrir</span><span>N créer</span></div>
+    </div>
+    <div class="modal" style="width:380px;padding:18px;gap:6px">
+      <div class="ch" style="padding:0 6px 8px"><h3>Créer</h3><span class="sp"></span><span class="chip">N</span></div>
+      <a href="#" style="display:flex;gap:12px;align-items:center;padding:11px 10px;border-radius:10px;background:#F3F4F6;color:#151821"><b style="flex:1">Consigner un échange</b><span class="chip">E</span></a>
+      <a href="#" style="display:flex;gap:12px;align-items:center;padding:11px 10px;color:#151821"><span style="flex:1;display:flex;flex-direction:column"><b>Nouveau contact</b><span class="small muted">Prénom, téléphone, source</span></span><span class="chip">C</span></a>
+      <a href="#" style="display:flex;gap:12px;align-items:center;padding:11px 10px;color:#151821"><span style="flex:1;display:flex;flex-direction:column"><b>Nouvelle demande entrante</b><span class="small muted">Un acquéreur appelle ou écrit</span></span><span class="chip">D</span></a>
+      <a href="#" style="display:flex;gap:12px;align-items:center;padding:11px 10px;color:#151821"><span style="flex:1;display:flex;flex-direction:column"><b>Nouvelle tâche ou rendez-vous</b></span><span class="chip">T</span></a>
+      <a href="#" style="display:flex;gap:12px;align-items:center;padding:11px 10px;color:#151821"><span style="flex:1;display:flex;flex-direction:column"><b>Nouveau bien</b><span class="small muted">Adresse et type</span></span><span class="chip">B</span></a>
+      <a href="#" style="display:flex;gap:12px;align-items:center;padding:11px 10px;color:#151821"><span style="flex:1;display:flex;flex-direction:column"><b>Nouvelle dépense</b><span class="small muted">Montant, catégorie, ticket</span></span><span class="chip">F</span></a>
+      <a href="#" style="display:flex;gap:12px;align-items:center;padding:11px 10px;color:#151821"><span style="flex:1;display:flex;flex-direction:column"><b>Nouveau projet vendeur</b></span><span class="chip">V</span></a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

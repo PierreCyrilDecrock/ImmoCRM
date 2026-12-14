@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pige</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:860px">
+  <dc-import name="Nav" active="pige" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head"><div class="titlerow"><h1>Pige</h1><div class="sp"></div><button class="btn p">Noter une annonce</button></div>
+      <nav class="tabs"><button class="tab on">Pas encore appelées <span class="n">5</span></button><button class="tab">À rappeler <span class="n">2</span></button><button class="tab">En cours</button><button class="tab">Closes</button></nav></header>
+    <div class="content">
+      <section class="card p0">
+        <div class="row"><div class="grow"><span class="t1">T3 · 41 rue de Paris · 235 000 €</span><span class="t2">Leboncoin · notée le 12 déc. · particulier</span></div><button class="btn s">Ouvrir l'annonce</button><button class="btn s p">Appeler</button></div>
+        <div class="row"><div class="grow"><span class="t1">Maison · 9 rue du Bourg, Cesson · 389 000 €</span><span class="t2">PAP · notée le 11 déc.</span></div><button class="btn s">Ouvrir l'annonce</button><button class="btn s p">Appeler</button></div>
+        <div class="row"><div class="grow"><span class="t1">T2 · 6 rue Saint-Melaine · 172 000 €</span><span class="t2">Leboncoin · notée le 10 déc. · <span class="red">refus de démarchage indiqué</span></span></div><button class="btn s">Ouvrir l'annonce</button></div>
+      </section>
+      <div class="note">Règle du démarchage : sans accord « oui », le motif de l'appel doit être noté le jour même. La fiche annonce l'exige avant d'enregistrer l'appel.</div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

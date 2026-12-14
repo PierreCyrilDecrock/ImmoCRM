@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Zones</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:860px">
+  <dc-import name="Nav" active="zones" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="titlerow"><h1>Zones</h1><div class="sp"></div><button class="btn">Regrouper des rues</button><button class="btn p">Nouvelle zone</button></div><p class="sub">Les rues se rangent en quartiers, les quartiers en secteurs. Une zone sans action depuis 30 jours est à reprendre.</p></header>
+    <div class="content">
+      <div class="toolbar"><div class="in" style="width:320px;color:#6B7180">Chercher une zone ou une rue</div><div class="seg"><button class="on">Secteurs</button><button>Quartiers</button><button>Rues seules</button></div></div>
+      <div class="card p0" style="overflow:hidden"><table class="t">
+        <thead><tr><th scope="col" style="width:30%">Zone</th><th scope="col" style="width:14%">Biens</th><th scope="col" style="width:14%">Mandats</th><th scope="col" style="width:14%">Ventes</th><th scope="col" style="width:28%">Dernière action</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><b>Rennes centre</b><div class="small muted">Secteur · 3 quartiers</div></th><td>41</td><td>5</td><td>4</td><td>Il y a 2 j · porte-à-porte</td></tr>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3;padding-left:36px"><b>Thabor</b><div class="small muted">Quartier · 6 rues</div></th><td>23</td><td>3</td><td>2</td><td><span class="amber">Il y a 41 j</span> · boitage</td></tr>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3;padding-left:36px"><b>Sainte-Anne</b><div class="small muted">Quartier · 4 rues</div></th><td>12</td><td>1</td><td>1</td><td>Il y a 6 j · appel</td></tr>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px"><b>Cesson-Sévigné</b><div class="small muted">Secteur · 2 quartiers</div></th><td>18</td><td>2</td><td>1</td><td>Il y a 9 j · estimation</td></tr>
+        </tbody></table></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -25,7 +25,7 @@ Trois règles de non-régression s'ajoutent, propres à ce plan :
 | Sujet | Choix proposé | Pourquoi |
 | --- | --- | --- |
 | Navigation au téléphone | Barre du bas : Aujourd'hui, Tâches, Contacts, Biens, **Menu**. « Menu » ouvre une feuille avec les cinq familles complètes et Réglages ; ce n'est pas une page. | Cinq familles et 18 entrées ne tiennent pas dans une barre ; la feuille respecte la règle 5 sans page « Plus ». |
-| Nouveautés visibles dans les maquettes | Les boutons sans fonction existante (Importer des contacts, Historique des tris, Écarter un bien correspondant, Annuler la dernière porte) ne sont **pas construits** pendant la refonte ; ils sont listés en fin de document pour une phase suivante. | La refonte change l'interface, pas le périmètre ; chaque ajout mérite son étape. |
+| Nouveautés visibles dans les maquettes | Les boutons sans fonction existante (Importer des contacts, Historique des tris, Écarter un bien correspondant) ne sont **pas construits** pendant la refonte ; ils sont listés en fin de document pour une phase suivante. | La refonte change l'interface, pas le périmètre ; chaque ajout mérite son étape. |
 | Place dans le plan | Phase H **avant** l'étape 4.7 (recette finale et migration d'hébergement), qui vérifiera alors la nouvelle interface. | Une seule recette finale, sur l'interface définitive. |
 | Thème Forêt | Étape H.18, facultative : un thème du compte en plus d'Origine et Prune, avec deux polices (titres et texte), servies avec le site. | Le thème par défaut reste celui des maquettes principales. |
 
@@ -705,4 +705,4 @@ La refonte est acquise quand H.19 est fusionnée et que ces vérifications, fait
 - [ ] Trois anciens favoris `#/plus/…` et un rendez-vous de l'agenda du téléphone ouvrent la bonne page.
 - [ ] L'export complet des données fonctionne depuis Réglages, onglet Données.
 
-Nouveautés dessinées dans les maquettes mais hors de cette refonte, à décider plus tard, chacune comme une étape à part : importer des contacts (fichier), historique des tris de fiches inactives, écarter un bien correspondant sur un projet d'achat, annuler la dernière porte en mode terrain.
+Nouveautés dessinées dans les maquettes mais hors de cette refonte, à décider plus tard, chacune comme une étape à part : importer des contacts (fichier), historique des tris de fiches inactives, écarter un bien correspondant sur un projet d'achat (et refuser un acquéreur correspondant sur un bien). La liste complète, avec les petits écarts relevés à l'étape H.0, est dans `docs/nouvelle-interface.md`. « Annuler la dernière porte » existe déjà dans le mode terrain : elle est gardée (étape H.14).

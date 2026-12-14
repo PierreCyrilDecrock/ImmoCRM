@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tableau de bord · Transformation</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1000px">
+  <dc-import name="Nav" active="tableau" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head"><div class="titlerow"><h1>Tableau de bord</h1><div class="sp"></div><div class="seg"><button>Semaine</button><button>12 semaines</button><button class="on">Année</button></div></div>
+      <nav class="tabs"><button class="tab">Effort</button><button class="tab on">Transformation</button><button class="tab">Revenu</button><button class="tab">Sources</button><button class="tab">Hygiène <span class="n r">9</span></button></nav></header>
+    <div class="content">
+      <p class="sub" style="font-size:16px"><b style="color:#151821">Est-ce que je transforme bien ?</b></p>
+      <section class="card"><h3>Du projet à la vente, cette année</h3>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:end">
+          <div style="display:flex;flex-direction:column;gap:6px;padding-right:12px"><b style="font-size:26px;font-family:Manrope">42</b><span class="small muted">projets de vente ouverts</span><div style="height:120px;background:#2A44D4;border-radius:6px"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px;padding-right:12px"><b style="font-size:26px;font-family:Manrope">24</b><span class="small muted">estimés · 57 %</span><div style="height:69px;background:#2A44D4;border-radius:6px"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px;padding-right:12px"><b style="font-size:26px;font-family:Manrope">11</b><span class="small muted">mandats · 46 %</span><div style="height:31px;background:#2A44D4;border-radius:6px"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:26px;font-family:Manrope">7</b><span class="small muted">vendus · 64 %</span><div style="height:20px;background:#2A44D4;border-radius:6px"></div></div>
+        </div></section>
+      <div class="g4"><a href="#" class="kpi" style="color:#151821"><span class="v">5 sur 11</span><span class="l">Mandats exclusifs</span></a><a href="#" class="kpi" style="color:#151821"><span class="v">6,5</span><span class="l">Visites par offre</span></a><a href="#" class="kpi" style="color:#151821"><span class="v">74 j</span><span class="l">Délai moyen de vente</span></a><a href="#" class="kpi" style="color:#151821"><span class="v">Suivi</span><span class="l">Étape où se perdent le plus de dossiers</span></a></div>
+      <section class="card"><h3>Motifs de perte</h3><div style="display:flex;flex-direction:column;gap:10px" class="small"><div class="ch"><span style="width:200px">Mandat signé ailleurs</span><div class="bar" style="flex:1"><i style="width:45%"></i></div><b>5</b></div><div class="ch"><span style="width:200px">Projet abandonné</span><div class="bar" style="flex:1"><i style="width:27%"></i></div><b>3</b></div><div class="ch"><span style="width:200px">Prix jugé trop bas</span><div class="bar" style="flex:1"><i style="width:18%"></i></div><b>2</b></div></div></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

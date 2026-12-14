@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Étape 3 · Et ensuite</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px;position:relative">
+  <dc-import name="Nav" active="contacts" hint-size="256px,100%"></dc-import>
+  <main class="main"><header class="head nb"><div class="crumb"><a href="#">Contacts</a> › Camille Martin</div><div class="titlerow"><h1>Camille Martin</h1></div></header><div class="content"><div class="card" style="height:520px"></div></div></main>
+  <div class="overlay"></div>
+  <div style="position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:56px">
+    <section class="modal" style="width:760px" aria-label="Consigner un échange">
+      <div style="display:flex;flex-direction:column;gap:16px;padding:22px 28px 18px;border-bottom:1px solid #E3E5EA">
+        <div class="ch"><h2 style="font-size:20px;font-weight:800">Consigner un échange</h2><span class="sp"></span><span class="small muted">Brouillon gardé sur cet appareil</span><button class="btn s g" aria-label="Fermer">✕</button></div>
+        <div class="steps"><div class="st ok"><b>✓</b>Qui et quoi</div><div class="ln"></div><div class="st ok"><b>✓</b>Ce qui s'est dit</div><div class="ln"></div><div class="st on"><b>3</b>Et ensuite</div></div>
+      </div>
+      <div style="padding:24px 28px;display:flex;flex-direction:column;gap:22px">
+        <div style="display:flex;flex-direction:column;gap:10px"><span class="lab">Prochaine action proposée</span>
+          <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;border:2px solid #2A44D4;border-radius:12px;background:#EEF1FD"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">Rappeler Camille Martin</b><span class="small muted">Motif : décision sur le mandat · contact chaud, donc dans 1 semaine</span></div><b>Lun. 21 déc.</b><button class="btn s">Modifier</button></div></div>
+        <div class="field"><span class="lab">Changer le délai</span>
+          <div class="pick"><button>Demain</button><button>2 jours</button><button class="on">1 semaine</button><button>2 semaines</button><button>1 mois</button><button>3 mois</button><button>Autre date…</button></div></div>
+        <div class="note">Déjà prévu pour Camille : <b>Rendez-vous signature jeudi 17 déc., 18 h</b>. <a href="#">Ajouter une relance quand même</a></div>
+        <button class="btn g" style="align-self:flex-start">Ne rien prévoir (à confirmer)</button>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:12px;background:#FAFAFB;border:1px solid #EEF0F3"><span class="eyebrow">Ce qui sera enregistré</span><span class="small">Appel · Joint · Camille Martin · projet 12 rue des Lilas</span><span class="small">Relance « Retour sur l'avis de valeur » close</span><span class="small">Nouvelle relance le lundi 21 décembre</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:16px 28px;border-top:1px solid #E3E5EA;background:#FAFAFB;border-radius:0 0 18px 18px"><button class="btn g">‹ Retour</button><span style="flex:1"></span><span class="small muted">⌘ Entrée</span><button class="btn p lg">Enregistrer l’échange</button></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

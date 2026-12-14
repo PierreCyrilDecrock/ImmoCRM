@@ -1,0 +1,686 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-13T21:10:00Z"
+ },
+ "title": "ImmoCRM, nouvelles maquettes",
+ "launch": {
+  "view": "canvas",
+  "page": "principes"
+ },
+ "pages": [
+  {
+   "id": "principes",
+   "name": "0 · Principes"
+  },
+  {
+   "id": "quotidien",
+   "name": "1 · Quotidien"
+  },
+  {
+   "id": "saisie",
+   "name": "2 · Saisir une activité"
+  },
+  {
+   "id": "contacts",
+   "name": "3 · Contacts"
+  },
+  {
+   "id": "biens",
+   "name": "4 · Biens et mandats"
+  },
+  {
+   "id": "projets",
+   "name": "5 · Projets et ventes"
+  },
+  {
+   "id": "prospection",
+   "name": "6 · Prospection"
+  },
+  {
+   "id": "pilotage",
+   "name": "7 · Pilotage"
+  },
+  {
+   "id": "activite",
+   "name": "8 · Mon activité"
+  },
+  {
+   "id": "reglages",
+   "name": "9 · Réglages"
+  },
+  {
+   "id": "connexion",
+   "name": "10 · Connexion"
+  },
+  {
+   "id": "foret",
+   "name": "11 · Thème Forêt"
+  }
+ ],
+ "boards": {
+  "Nav.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 1000,
+   "title": "Navigation (composant)",
+   "page": "principes"
+  },
+  "a00-Principes.dc.html": {
+   "x": 336,
+   "y": 0,
+   "w": 1440,
+   "h": 1500,
+   "title": "Principes et plan du CRM",
+   "page": "principes",
+   "expand": "fill"
+  },
+  "b01-Biens.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Biens · vue Biens",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "b02-Mandats.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Biens · vue Mandats",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "b03-FicheBien.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Fiche bien · Vue d’ensemble",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "b04-FicheBienAcquereurs.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Fiche bien · Acquéreurs",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "b05-FicheBienDetails.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Fiche bien · Détails et photos",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "b06-ModifierBien.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Nouveau bien / modifier un bien",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "b07-FicheMandat.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 1080,
+   "title": "Fiche mandat",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "b08-CompteRendu.dc.html": {
+   "x": 10640,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Compte rendu au vendeur",
+   "page": "biens",
+   "expand": "fill"
+  },
+  "c01-Contacts.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "Contacts · liste",
+   "page": "contacts",
+   "expand": "fill"
+  },
+  "c02-FicheContact.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "Fiche contact · Vue d’ensemble",
+   "page": "contacts",
+   "expand": "fill"
+  },
+  "c03-FicheContactActivite.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Fiche contact · Activité",
+   "page": "contacts",
+   "expand": "fill"
+  },
+  "c04-ModifierContact.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1200,
+   "title": "Modifier un contact",
+   "page": "contacts",
+   "expand": "fill"
+  },
+  "c05-Fusion.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Fusionner deux fiches",
+   "page": "contacts",
+   "expand": "fill"
+  },
+  "f00-NavForet.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 256,
+   "h": 1000,
+   "title": "Navigation, thème Forêt (composant)",
+   "page": "foret"
+  },
+  "f1c02-FicheContactForet.dc.html": {
+   "x": 336,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "Thème Forêt · Fiche contact",
+   "page": "foret",
+   "expand": "fill"
+  },
+  "f1g06-ApparenceForet.dc.html": {
+   "x": 1856,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Thème Forêt · Apparence",
+   "page": "foret",
+   "expand": "fill"
+  },
+  "f1p01-ProjetsForet.dc.html": {
+   "x": 3376,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Thème Forêt · Projets",
+   "page": "foret",
+   "expand": "fill"
+  },
+  "f1p05-FicheVenteForet.dc.html": {
+   "x": 4896,
+   "y": 0,
+   "w": 1440,
+   "h": 1080,
+   "title": "Thème Forêt · Fiche vente",
+   "page": "foret",
+   "expand": "fill"
+  },
+  "f1q01-AujourdhuiForet.dc.html": {
+   "x": 6416,
+   "y": 0,
+   "w": 1440,
+   "h": 1180,
+   "title": "Thème Forêt · Aujourd’hui",
+   "page": "foret",
+   "expand": "fill"
+  },
+  "f1s04-Etape3Foret.dc.html": {
+   "x": 7936,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Thème Forêt · Consigner, étape 3",
+   "page": "foret",
+   "expand": "fill"
+  },
+  "f1t01-TableauDeBordForet.dc.html": {
+   "x": 9456,
+   "y": 0,
+   "w": 1440,
+   "h": 1040,
+   "title": "Thème Forêt · Tableau de bord",
+   "page": "foret",
+   "expand": "fill"
+  },
+  "g01-Reglages.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 820,
+   "title": "Réglages · Général",
+   "page": "reglages",
+   "expand": "fill"
+  },
+  "g02-Automatisations.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Réglages · Automatisations",
+   "page": "reglages",
+   "expand": "fill"
+  },
+  "g03-Modeles.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Réglages · Modèles de messages",
+   "page": "reglages",
+   "expand": "fill"
+  },
+  "g04-Agenda.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 860,
+   "title": "Réglages · Agenda du téléphone",
+   "page": "reglages",
+   "expand": "fill"
+  },
+  "g05-Donnees.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Réglages · Données et sauvegarde",
+   "page": "reglages",
+   "expand": "fill"
+  },
+  "g06-Apparence.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Réglages · Apparence et thème",
+   "page": "reglages",
+   "expand": "fill"
+  },
+  "m01-Finances.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1080,
+   "title": "Commissions et frais",
+   "page": "activite",
+   "expand": "fill"
+  },
+  "m02-Formation.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Formation et échéances",
+   "page": "activite",
+   "expand": "fill"
+  },
+  "m03-Inactives.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Fiches inactives",
+   "page": "activite",
+   "expand": "fill"
+  },
+  "p01-Projets.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Projets · Vendeurs",
+   "page": "projets",
+   "expand": "fill"
+  },
+  "p02-ProjetVendeur.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Projet vendeur",
+   "page": "projets",
+   "expand": "fill"
+  },
+  "p03-ProjetAcquereur.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "Projet acquéreur · Biens proposés",
+   "page": "projets",
+   "expand": "fill"
+  },
+  "p04-Ventes.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Ventes · liste",
+   "page": "projets",
+   "expand": "fill"
+  },
+  "p05-FicheVente.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1080,
+   "title": "Fiche vente",
+   "page": "projets",
+   "expand": "fill"
+  },
+  "q01-Aujourdhui.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1180,
+   "title": "Aujourd'hui · À rappeler",
+   "page": "quotidien",
+   "expand": "fill"
+  },
+  "q02-AujourdhuiAlertes.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1180,
+   "title": "Aujourd'hui · Alertes",
+   "page": "quotidien",
+   "expand": "fill"
+  },
+  "q03-Taches.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Tâches et agenda",
+   "page": "quotidien",
+   "expand": "fill"
+  },
+  "q04-RechercheCreer.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Recherche ⌘K et menu Créer",
+   "page": "quotidien",
+   "expand": "fill"
+  },
+  "r01-Carte.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 940,
+   "title": "Carte du secteur",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "r02-Zones.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 860,
+   "title": "Zones",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "r03-FicheZone.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Fiche zone",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "r04-Campagnes.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 860,
+   "title": "Campagnes",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "r05-FicheCampagne.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Fiche campagne · bilan",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "r06-Terrain.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 860,
+   "title": "Mode terrain",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "r07-Pige.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 860,
+   "title": "Pige",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "r08-FicheAnnonce.dc.html": {
+   "x": 10640,
+   "y": 0,
+   "w": 1440,
+   "h": 880,
+   "title": "Fiche annonce",
+   "page": "prospection",
+   "expand": "fill"
+  },
+  "s01-Etape1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Étape 1 · Qui et quoi",
+   "page": "saisie",
+   "expand": "fill"
+  },
+  "s02-Etape2Appel.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Étape 2 · Ce qui s’est dit (appel)",
+   "page": "saisie",
+   "expand": "fill"
+  },
+  "s03-Etape2Visite.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Étape 2 · variante Visite",
+   "page": "saisie",
+   "expand": "fill"
+  },
+  "s04-Etape3.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Étape 3 · Et ensuite",
+   "page": "saisie",
+   "expand": "fill"
+  },
+  "s05-Formulaires.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Créations rapides : contact, demande, dépense",
+   "page": "saisie",
+   "expand": "fill"
+  },
+  "t01-TableauDeBord.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1040,
+   "title": "Tableau de bord · Effort",
+   "page": "pilotage",
+   "expand": "fill"
+  },
+  "t01b-TableauRevenu.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Tableau de bord · Transformation",
+   "page": "pilotage",
+   "expand": "fill"
+  },
+  "t02-Indicateur.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 820,
+   "title": "Tableau de bord · dossiers d’un indicateur",
+   "page": "pilotage",
+   "expand": "fill"
+  },
+  "t03-Revue.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Revue du vendredi · étape Pipelines",
+   "page": "pilotage",
+   "expand": "fill"
+  },
+  "t04-RevuesPassees.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 820,
+   "title": "Revues passées",
+   "page": "pilotage",
+   "expand": "fill"
+  },
+  "t05-Objectifs.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Objectifs",
+   "page": "pilotage",
+   "expand": "fill"
+  },
+  "t06-Journal.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Journal",
+   "page": "pilotage",
+   "expand": "fill"
+  },
+  "x01-Connexion.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 760,
+   "title": "Connexion, mot de passe oublié, nouveau mot de passe",
+   "page": "connexion",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Nav.dc.html",
+  "a00-Principes.dc.html",
+  "b01-Biens.dc.html",
+  "b02-Mandats.dc.html",
+  "b03-FicheBien.dc.html",
+  "b04-FicheBienAcquereurs.dc.html",
+  "b05-FicheBienDetails.dc.html",
+  "b06-ModifierBien.dc.html",
+  "b07-FicheMandat.dc.html",
+  "b08-CompteRendu.dc.html",
+  "c01-Contacts.dc.html",
+  "c02-FicheContact.dc.html",
+  "c03-FicheContactActivite.dc.html",
+  "c04-ModifierContact.dc.html",
+  "c05-Fusion.dc.html",
+  "f00-NavForet.dc.html",
+  "f1c02-FicheContactForet.dc.html",
+  "f1g06-ApparenceForet.dc.html",
+  "f1p01-ProjetsForet.dc.html",
+  "f1p05-FicheVenteForet.dc.html",
+  "f1q01-AujourdhuiForet.dc.html",
+  "f1s04-Etape3Foret.dc.html",
+  "f1t01-TableauDeBordForet.dc.html",
+  "g01-Reglages.dc.html",
+  "g02-Automatisations.dc.html",
+  "g03-Modeles.dc.html",
+  "g04-Agenda.dc.html",
+  "g05-Donnees.dc.html",
+  "g06-Apparence.dc.html",
+  "m01-Finances.dc.html",
+  "m02-Formation.dc.html",
+  "m03-Inactives.dc.html",
+  "p01-Projets.dc.html",
+  "p02-ProjetVendeur.dc.html",
+  "p03-ProjetAcquereur.dc.html",
+  "p04-Ventes.dc.html",
+  "p05-FicheVente.dc.html",
+  "q01-Aujourdhui.dc.html",
+  "q02-AujourdhuiAlertes.dc.html",
+  "q03-Taches.dc.html",
+  "q04-RechercheCreer.dc.html",
+  "r01-Carte.dc.html",
+  "r02-Zones.dc.html",
+  "r03-FicheZone.dc.html",
+  "r04-Campagnes.dc.html",
+  "r05-FicheCampagne.dc.html",
+  "r06-Terrain.dc.html",
+  "r07-Pige.dc.html",
+  "r08-FicheAnnonce.dc.html",
+  "s01-Etape1.dc.html",
+  "s02-Etape2Appel.dc.html",
+  "s03-Etape2Visite.dc.html",
+  "s04-Etape3.dc.html",
+  "s05-Formulaires.dc.html",
+  "t01-TableauDeBord.dc.html",
+  "t01b-TableauRevenu.dc.html",
+  "t02-Indicateur.dc.html",
+  "t03-Revue.dc.html",
+  "t04-RevuesPassees.dc.html",
+  "t05-Objectifs.dc.html",
+  "t06-Journal.dc.html",
+  "x01-Connexion.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

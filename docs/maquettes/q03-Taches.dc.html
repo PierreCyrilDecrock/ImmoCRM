@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tâches et agenda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1100px">
+  <dc-import name="Nav" active="taches" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="titlerow"><h1>Tâches et agenda</h1><div class="sp"></div><div class="seg"><button class="on">Liste</button><button>Semaine</button></div><button class="btn p">Nouvelle tâche</button></div>
+      <nav class="tabs"><button class="tab on">À faire <span class="n r">3</span><span class="n">5</span></button><button class="tab">Cette semaine <span class="n">14</span></button><button class="tab">Plus tard</button><button class="tab">Terminées</button></nav>
+    </header>
+    <div class="content">
+      <div class="card" style="flex-direction:row;align-items:center;padding:10px 12px 10px 18px"><span class="muted" style="flex:1">Ajouter une tâche pour aujourd'hui, puis Entrée…</span><button class="btn s g">Plus de détails</button><button class="btn s">Ajouter</button></div>
+      <section class="card p0"><div class="ch" style="padding:14px 22px;border-bottom:1px solid #EEF0F3"><h3 class="red">En retard</h3><span class="meta">3 · la plus ancienne en tête</span><span class="sp"></span><button class="btn s g">Tout reporter à lundi</button></div>
+        <div class="row"><span class="check"></span><div class="grow"><span class="t1">Envoyer l'avis de valeur à Léa Fausse</span><span class="t2"><span class="chip" style="height:20px">⚡ Auto · Suivi d'estimation</span> · Léa Fausse · 80 avenue du Test</span></div><span class="chip r">Depuis 6 j</span><button class="btn s">Écrire le message</button><button class="btn s g">Reporter</button></div>
+        <div class="row"><span class="check"></span><div class="grow"><span class="t1">Commander le diagnostic amiante</span><span class="t2">Maison 3 chemin du Moulin</span></div><span class="chip r">Depuis 3 j</span><button class="btn s g">Reporter</button></div>
+        <div class="row"><span class="check"></span><div class="grow"><span class="t1">Compte rendu à Jeanne Bernard</span><span class="t2"><span class="chip" style="height:20px">↻ Tous les 15 jours</span> · mandat n° 2026-037</span></div><span class="chip r">Hier</span><button class="btn s">Préparer le compte rendu</button><button class="btn s g">Reporter</button></div>
+      </section>
+      <section class="card p0"><div class="ch" style="padding:14px 22px;border-bottom:1px solid #EEF0F3"><h3>Aujourd'hui</h3><span class="meta">5</span></div>
+        <div class="row"><span class="check"></span><b style="width:56px">11 h 00</b><div class="grow"><span class="t1">Estimation chez Léa Fausse</span><span class="t2">Rendez-vous · 1 h · 80 avenue du Test</span></div><button class="btn s g">Ajouter à mon agenda</button></div>
+        <div class="row"><span class="check"></span><b style="width:56px">14 h 30</b><div class="grow"><span class="t1">Prospection · porte-à-porte</span><span class="t2">Bloqué en revue du vendredi · quartier Thabor</span></div><button class="btn s g">Ajouter à mon agenda</button></div>
+        <div class="row"><span class="check"></span><b style="width:56px">17 h 30</b><div class="grow"><span class="t1">Compromis Bernard → Lemoine</span><span class="t2">Étude Me Garnier</span></div><button class="btn s g">Ajouter à mon agenda</button></div>
+        <div class="row"><span class="check"></span><span style="width:56px"></span><div class="grow"><span class="t1">Imprimer le mandat de vente</span><span class="t2">Léa Fausse</span></div><button class="btn s g">Reporter</button></div>
+        <div class="row"><span class="check on"></span><span style="width:56px"></span><div class="grow"><span class="t1" style="text-decoration:line-through;color:#6B7180">Rappeler le notaire</span><span class="t2">Vente Nouri</span></div><button class="btn s g">Annuler</button></div>
+      </section>
+      <div class="note">La vue « Semaine » affiche les rendez-vous en grille lundi → dimanche, sur la même page, sans défilement interne. Le bouton « Ajouter à mon agenda » envoie un rendez-vous à l'agenda du téléphone ; l'abonnement complet se règle dans Réglages → Agenda du téléphone.</div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

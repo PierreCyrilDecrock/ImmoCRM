@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouveau bien / modifier un bien</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:960px">
+  <dc-import name="Nav" active="biens" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="crumb"><a href="#">Biens</a> › <a href="#">12 rue des Lilas</a> › Modifier</div><div class="titlerow"><h1>Modifier le bien</h1><div class="sp"></div><button class="btn g">Annuler</button><button class="btn p">Enregistrer</button></div></header>
+    <div class="content">
+      <div class="split" style="grid-template-columns:200px minmax(0,1fr)">
+        <nav style="display:flex;flex-direction:column;gap:2px" aria-label="Sections"><a href="#" style="padding:8px 12px;border-radius:8px;background:#fff;font-weight:600;color:#151821">Adresse</a><a href="#" style="padding:8px 12px;color:#5B6170">Le bien</a><a href="#" style="padding:8px 12px;color:#5B6170">Prix</a><a href="#" style="padding:8px 12px;color:#5B6170">Diagnostics</a><a href="#" style="padding:8px 12px;color:#5B6170">Propriétaires</a><a href="#" style="padding:8px 12px;color:#5B6170">Description</a></nav>
+        <div style="display:flex;flex-direction:column;gap:20px;max-width:760px">
+          <section class="card"><h3>Adresse</h3><div style="display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px"><div class="field"><label>Numéro</label><div class="in">12</div></div><div class="field"><label>Rue</label><div class="in">rue des Lilas</div></div></div><div class="g2" style="gap:14px"><div class="field"><label>Code postal</label><div class="in">35000</div></div><div class="field"><label>Commune</label><div class="in">Rennes</div></div></div><span class="small muted">Rangé dans la rue « rue des Lilas » · zone Thabor</span></section>
+          <section class="card"><h3>Le bien</h3><div class="field"><span class="lab">Type</span><div class="pick"><button class="on">Appartement</button><button>Maison</button><button>Terrain</button><button>Immeuble</button><button>Local</button></div></div><div class="g4" style="gap:14px"><div class="field"><label>Pièces</label><div class="in">4</div></div><div class="field"><label>Chambres</label><div class="in">3</div></div><div class="field"><label>Surface</label><div class="in">86 m²</div></div><div class="field"><label>Étage</label><div class="in">3</div></div></div></section>
+          <section class="card"><h3>Prix</h3><div class="g3" style="gap:14px"><div class="field"><label>Prix affiché</label><div class="in">289 000 €</div></div><div class="field"><label>Honoraires</label><div class="in">5 % TTC</div></div><div class="field"><label>À la charge de</label><div class="in">Vendeur</div></div></div></section>
+          <section class="card"><h3>Diagnostics</h3><div class="g3" style="gap:14px"><div class="field"><label>DPE</label><div class="in">D · 212</div></div><div class="field"><label>GES</label><div class="in">D · 38</div></div><div class="field"><label>Date du DPE</label><div class="in">3 nov. 2026</div></div></div></section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

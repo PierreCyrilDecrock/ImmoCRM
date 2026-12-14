@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche annonce</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:880px">
+  <dc-import name="Nav" active="pige" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head nb"><div class="crumb"><a href="#">Pige</a> › 41 rue de Paris</div><div class="titlerow"><div style="display:flex;flex-direction:column;gap:4px"><span class="small muted">Annonce Leboncoin · notée le 12 déc.</span><h1>T3, 41 rue de Paris · 235 000 €</h1></div><div class="sp"></div><button class="btn">Voir l'annonce en ligne</button><button class="btn g" aria-label="Modifier, retirer">•••</button></div></header>
+    <div class="content">
+      <div class="split" style="grid-template-columns:minmax(0,1fr) 380px">
+        <section class="card"><h3>Noter l'appel</h3>
+          <div class="field"><span class="lab">Accord pour le démarchage</span><div class="pick"><button>Oui</button><button class="on">Non</button><button>Pas demandé</button></div></div>
+          <div class="field"><label>Motif, obligatoire sans accord</label><div class="in" style="border-color:#B42318">Proposer une estimation gratuite</div><span class="small red">À noter aujourd'hui, sinon l'appel est refusé.</span></div>
+          <div class="field"><span class="lab">Réponse</span><div class="pick"><button>Pas de réponse</button><button class="on">À rappeler</button><button>Pas intéressé</button><button>Rendez-vous</button></div></div>
+          <div class="field"><label>Note</label><textarea class="in" style="min-height:80px">Rappeler après les fêtes, veut d'abord tenter seul.</textarea></div>
+          <div style="display:flex;justify-content:flex-end"><button class="btn p">Enregistrer l'appel</button></div></section>
+        <aside style="display:flex;flex-direction:column;gap:20px">
+          <section class="card"><h3>L'annonce</h3><dl class="dl" style="grid-template-columns:90px 1fr"><dt>Prix</dt><dd>235 000 €</dd><dt>Surface</dt><dd>64 m²</dd><dt>Téléphone</dt><dd>06 98 … <a href="#" class="small">Copier</a></dd></dl></section>
+          <section class="card"><h3>Vendeur</h3><div class="in muted">Chercher la fiche du vendeur ou la créer</div></section>
+          <section class="card"><h3>Appels notés</h3><span class="small muted">Aucun pour l'instant.</span></section>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

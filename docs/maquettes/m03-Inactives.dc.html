@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiches inactives</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="inactives" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head"><div class="titlerow"><div style="display:flex;flex-direction:column;gap:2px"><h1>Fiches inactives</h1><span class="small muted">Tri du trimestre · dernier tri le 14 sept. · rien n'est jamais supprimé tout seul</span></div><div class="sp"></div><button class="btn">Sans échange depuis : 3 ans ▾</button><button class="btn p">J'ai fait le tri</button></div>
+      <nav class="tabs"><button class="tab on">Prospects et contacts <span class="n">12</span></button><button class="tab">Clients avec une vente <span class="n">2</span></button><button class="tab">Historique des tris</button></nav></header>
+    <div class="content">
+      <section class="card p0">
+        <div class="row"><div class="av">RG</div><div class="grow"><span class="t1">René Gautier</span><span class="t2">Prospect · dernier échange le 2 oct. 2023 · appel</span></div><button class="btn s">Relancer</button><button class="btn s">Anonymiser…</button><button class="btn s danger">Supprimer…</button></div>
+        <div class="row"><div class="av">SL</div><div class="grow"><span class="t1">Sylvie Lemaire</span><span class="t2">Propriétaire · dernier échange le 14 août 2023 · boitage</span></div><button class="btn s">Relancer</button><button class="btn s">Anonymiser…</button><button class="btn s danger">Supprimer…</button></div>
+        <div class="row"><div class="av">—</div><div class="grow"><span class="t1">Fiche sans nom</span><span class="t2">Aucun échange noté · créée le 5 mai 2023</span></div><button class="btn s">Relancer</button><button class="btn s">Anonymiser…</button><button class="btn s danger">Supprimer…</button></div>
+        <div class="row" style="justify-content:center"><button class="btn g">Afficher les 9 autres</button></div></section>
+      <div class="note">Anonymiser efface le nom, les coordonnées et les notes, et garde les statistiques. Les clients ayant une vente sont gardés 5 ans après la vente, dans leur propre onglet.</div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

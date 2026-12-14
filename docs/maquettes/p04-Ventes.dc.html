@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ventes · liste</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:900px">
+  <dc-import name="Nav" active="ventes" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="titlerow"><h1>Ventes</h1><div class="sp"></div><span class="small muted">Une vente s'ouvre en acceptant une offre, depuis le projet de l'acquéreur</span></div>
+      <nav class="tabs"><button class="tab on">En cours <span class="n">3</span></button><button class="tab">Vendues <span class="n">7</span></button><button class="tab">Annulées</button></nav>
+    </header>
+    <div class="content">
+      <div class="g4"><div class="kpi"><span class="v">38 600 €</span><span class="l">Honoraires en attente d'acte</span></div><div class="kpi"><span class="v">1</span><span class="l">Échéance dépassée</span></div><div class="kpi"><span class="v">2</span><span class="l">Échéances dans 7 jours</span></div><div class="kpi"><span class="v">5</span><span class="l">Pièces manquantes</span></div></div>
+      <div class="card p0" style="overflow:hidden"><table class="t">
+        <thead><tr><th scope="col" style="width:28%">Vente</th><th scope="col" style="width:22%">Étape</th><th scope="col" style="width:22%">Prochaine échéance</th><th scope="col" style="width:14%">Pièces</th><th scope="col" style="width:14%">Honoraires</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><b>Bernard → Lemoine</b><div class="small muted">5 place Hoche</div></th><td><div class="stage"><div class="done"></div><div class="cur"></div><div></div><div></div><div></div></div><span class="small">Compromis</span></td><td><span class="chip r">Prêt : dépassée de 4 j</span></td><td>4 sur 6</td><td>10 750 €</td></tr>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid #EEF0F3"><b>Cadiou → Nouri</b><div class="small muted">18 bd de la Liberté</div></th><td><div class="stage"><div class="done"></div><div class="done"></div><div class="cur"></div><div></div><div></div></div><span class="small">Financement</span></td><td><span class="chip a">Accord de prêt · 18 déc.</span></td><td>6 sur 6</td><td>9 900 €</td></tr>
+          <tr><th scope="row" style="text-align:left;padding:12px 16px"><b>Le Goff → Perrin</b><div class="small muted">2 allée Morvan</div></th><td><div class="stage"><div class="done"></div><div class="done"></div><div class="done"></div><div class="cur"></div><div></div></div><span class="small">Acte</span></td><td>Acte · 22 déc., Me Garnier</td><td>6 sur 6</td><td>17 950 €</td></tr>
+        </tbody></table></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

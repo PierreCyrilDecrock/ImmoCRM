@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Aujourd'hui · Alertes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5d80a0fa2ca23bc3879e4997be8a9d8c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="min-height:1180px">
+  <dc-import name="Nav" active="aujourdhui" hint-size="256px,100%"></dc-import>
+  <main class="main">
+    <header class="head">
+      <div class="titlerow"><div style="display:flex;flex-direction:column;gap:2px"><span class="small muted">Lundi 14 décembre · semaine 51</span><h1>Bonjour Alex</h1></div></div>
+      <nav class="tabs" aria-label="Ma journée">
+        <button class="tab">À rappeler <span class="n r">8</span></button>
+        <button class="tab">Nouvelles demandes <span class="n" style="background:#EEF1FD;color:#1D32A8">2</span></button>
+        <button class="tab">Tâches <span class="n">5</span></button>
+        <button class="tab on">Alertes <span class="n r">2</span><span class="n">7</span></button>
+        <button class="tab">Biens à proposer <span class="n">3</span></button>
+      </nav>
+    </header>
+    <div class="content">
+      <div class="split" style="grid-template-columns:240px minmax(0,1fr)">
+        <aside class="card" style="gap:4px;padding:12px">
+          <div class="eyebrow" style="padding:6px 10px">Urgentes · 2</div>
+          <a href="#" style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:#F3F4F6;color:#151821;font-weight:600">Ventes et conditions <span class="chip r">1</span></a>
+          <a href="#" style="display:flex;justify-content:space-between;padding:8px 10px;color:#151821">Mandats échus <span class="chip r">1</span></a>
+          <div class="eyebrow" style="padding:14px 10px 6px">À surveiller · 7</div>
+          <a href="#" style="display:flex;justify-content:space-between;padding:8px 10px;color:#151821">Rétractations <span class="chip">1</span></a>
+          <a href="#" style="display:flex;justify-content:space-between;padding:8px 10px;color:#151821">Mises en vente en retard <span class="chip">2</span></a>
+          <a href="#" style="display:flex;justify-content:space-between;padding:8px 10px;color:#151821">Vendeurs sans nouvelles <span class="chip">1</span></a>
+          <a href="#" style="display:flex;justify-content:space-between;padding:8px 10px;color:#151821">Sans prochaine action <span class="chip">4</span></a>
+          <a href="#" style="display:flex;justify-content:space-between;padding:8px 10px;color:#151821">Mon activité <span class="chip">2</span></a>
+        </aside>
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><span class="chip r">Urgent</span><h3>Échéance dépassée</h3></div>
+            <div class="row"><div class="grow"><span class="t1">Condition suspensive de prêt dépassée</span><span class="t2">Vente Bernard → Lemoine · prévue le 10 décembre, il y a 4 jours</span></div><button class="btn s g">Reporter</button><button class="btn s">Ouvrir la vente</button><button class="btn s p">Appeler l'acquéreur</button></div>
+            <div class="row"><div class="grow"><span class="t1">Mandat échu sans renouvellement</span><span class="t2">Mandat simple n° 2026-041 · 5 place Hoche · fini le 12 décembre</span></div><button class="btn s g">Reporter</button><button class="btn s">Clôturer</button><button class="btn s p">Renouveler</button></div>
+          </section>
+          <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><span class="chip a">À surveiller</span><h3>Mises en vente en retard</h3><span class="sp"></span><span class="meta">2</span></div>
+            <div class="row"><div class="grow"><span class="t1">Photos pas encore faites</span><span class="t2">T4 12 rue des Lilas · prévu le 11 décembre</span></div><button class="btn s g">Reporter</button><button class="btn s">Ouvrir le mandat</button></div>
+            <div class="row"><div class="grow"><span class="t1">Annonce non rédigée : DPE manquant</span><span class="t2">Maison 3 chemin du Moulin · prévu le 12 décembre</span></div><button class="btn s g">Reporter</button><button class="btn s">Compléter le DPE</button></div>
+          </section>
+          <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><span class="chip a">À surveiller</span><h3>Contacts sans prochaine action</h3><span class="sp"></span><a href="#" class="small">Voir les 4 dans Contacts ›</a></div>
+            <div class="row"><div class="av vd">AG</div><div class="grow"><span class="t1">Anne Guérin</span><span class="t2">Vendeuse · il y a 3 semaines</span></div><button class="btn s p">Planifier</button></div>
+            <div class="row"><div class="av aq">KL</div><div class="grow"><span class="t1">Karim Lefèvre</span><span class="t2">Acquéreur · jamais contacté</span></div><button class="btn s p">Planifier</button></div>
+            <div class="row" style="justify-content:center"><button class="btn g">Afficher les 2 autres</button></div>
+          </section>
+          <section class="card p0"><div class="ch" style="padding:16px 22px;border-bottom:1px solid #EEF0F3"><span class="chip a">À surveiller</span><h3>Mon activité</h3></div>
+            <div class="row"><div class="grow"><span class="t1">Formation continue : 6 h manquantes sur 14 h</span><span class="t2">Rappel affiché depuis le 1er novembre</span></div><button class="btn s">Ajouter une formation</button></div>
+            <div class="row"><div class="grow"><span class="t1">Tri des fiches inactives du trimestre</span><span class="t2">12 fiches sans échange depuis 3 ans</span></div><button class="btn s">Faire le tri</button></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
