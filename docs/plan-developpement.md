@@ -45,6 +45,7 @@ Ces choix découlent de l'architecture du cadrage (site statique sur GitHub Page
 | Interface — corrections de design n° 3 | Rendre lisibles mandats, ventes et automatisations : chaque échéance une fois, au bon endroit, avec son geste | G.1 à G.7, après la version 2 et avant la version 3 |
 | Version 3 — Le pilotage | Décider avec des chiffres | 3.1 à 3.8 |
 | Version 4 — Le confort | Gagner du temps | 4.1 à 4.7 |
+| Nouvelle interface (phase H) | Appliquer les nouvelles maquettes sans perdre aucune fonctionnalité | H.0 à H.19, avant l'étape 4.7 : plan et prompts dans [plan-developpement-design.md](plan-developpement-design.md) |
 
 ---
 

@@ -19,6 +19,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Interface — corrections de design n° 3 | 7 sur 7 | terminée (vérifiée à l'étape G.7, 11/12/2026) |
 | Version 3 — Le pilotage | 8 sur 8 | livrée (version 3.0.0, 13/12/2026) |
 | Version 4 — Le confort | 3 sur 7 (4.1, 4.2 et 4.3 annulées) | en cours |
+| Nouvelle interface (phase H) | suivie dans [avancement-design.md](avancement-design.md) | à faire, avant l'étape 4.7 |
 
 ## Phase 0 — Fondations
 
