@@ -9,8 +9,8 @@ import FenetreDepense from '../finances/FenetreDepense'
 import NouveauBien from '../biens/NouveauBien'
 import NouveauProjetVendeur from '../projets/NouveauProjetVendeur'
 import FormulaireTache from '../taches/FormulaireTache'
-import CompteRenduExpress from './CompteRenduExpress'
 import ContactExpress from './ContactExpress'
+import FenetreEchange from './FenetreEchange'
 import { actionDuPlus, useCreationPage, type CreationPage } from './creation-page'
 import MenuCreation from './MenuCreation'
 import { ecouterOuvertureMenu } from './ouverture'
@@ -31,9 +31,9 @@ type Ouvert = { quoi: 'menu' } | { quoi: CreationPage }
  * Le « + » crée ce que montre la page (un contact sur Contacts, un bien sur Biens, une tâche
  * sur Tâches, un projet de l'onglet affiché sur Projets : `useCreationDeLaPage`), et ouvre le
  * menu ailleurs. Sur ordinateur, « + Créer » de la colonne remplace le « + » et ouvre toujours
- * le menu (`ouvrirMenuCreation`) ; « Consigner », à côté, ouvre le compte rendu express
- * (`ouvrirCreation`). Chaque fenêtre de création propose « Créer autre chose », qui ramène au
- * menu. Changer de page referme le menu et les fenêtres.
+ * le menu (`ouvrirMenuCreation`) ; « Consigner », à côté, ouvre la fenêtre « Consigner un
+ * échange » en trois étapes (`ouvrirCreation`). Chaque fenêtre de création propose « Créer
+ * autre chose », qui ramène au menu. Changer de page referme le menu et les fenêtres.
  */
 export default function SaisieRapide({ rafraichir }: Props) {
   const { pathname } = useLocation()
@@ -138,7 +138,7 @@ export default function SaisieRapide({ rafraichir }: Props) {
       )}
       {quoi === 'contact' && <ContactExpress onFermer={fermer} onAutreChose={autreChose} />}
       {quoi === 'activite' && (
-        <CompteRenduExpress onFermer={fermer} onEnregistre={rafraichir} onAutreChose={autreChose} />
+        <FenetreEchange onFermer={fermer} onEnregistre={rafraichir} onAutreChose={autreChose} />
       )}
       {quoi === 'tache' && (
         <FormulaireTache

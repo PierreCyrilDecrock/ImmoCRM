@@ -74,8 +74,10 @@ import {
 import LiensProjet from '../features/liens/LiensProjet'
 import { useSuiteProjet } from '../features/liens/suite-projet'
 import { ancienneteFrise } from '../features/projets/pipeline-vendeur'
-import ConsignerEchange from '../features/saisie/ConsignerEchange'
-import { champConsigner, placerCurseur } from '../features/saisie/curseur-consigner'
+import { lienDeFiche } from '../features/liens/fiche-origine'
+import InviteEchange from '../features/saisie/InviteEchange'
+import { useFenetreEchange } from '../features/saisie/fenetre-echange'
+import { brouillonEnAttente, ficheEchange } from '../features/saisie/echange'
 import { ficheDeProjetAcquereur } from '../features/saisie/fiches-consultees'
 import { useConsultation } from '../features/saisie/recents'
 import ProchaineTacheFiche from '../features/taches/ProchaineTacheFiche'
@@ -152,9 +154,10 @@ export default function FicheProjetAcquereur() {
   const [archivage, setArchivage] = useState(false)
   const [coAcquereur, setCoAcquereur] = useState(false)
   const [envoi, setEnvoi] = useState(false)
-  const [focusConsigner, setFocusConsigner] = useState(false)
   const [cartes] = useState(() => cartesDeLAppareil(navigator.userAgent))
   const toutRelire = () => setVersion((v) => v + 1)
+  // « Consigner un échange » : la fenêtre en trois étapes (étape H.4).
+  const echange = useFenetreEchange(toutRelire)
   const changement = useChangementEtapeAcquereur(toutRelire)
   const aujourdhui = dateDuJour()
   // Ce qui est prévu pour le projet, ou pour son contact ailleurs : carte orange ou phrase grise.
@@ -571,15 +574,12 @@ export default function FicheProjetAcquereur() {
         return (
           <>
             {!archive && (
-              <ConsignerEchange
-                key={projet.id}
-                fiche={{ projet: origine }}
-                contacts={personnes}
-                version={version}
-                onEnregistre={toutRelire}
-                demandeFocus={focusConsigner}
-                onFocusDonne={() => setFocusConsigner(false)}
-                repliable={!ordinateur}
+              <InviteEchange
+                contact={personnes[0] ?? null}
+                brouillon={brouillonEnAttente(ficheEchange(lienDeFiche({ projet: origine })))}
+                onOuvrir={(type) =>
+                  echange.ouvrir({ fiche: { projet: origine }, contacts: personnes, type })
+                }
               />
             )}
             <SectionTaches
@@ -815,19 +815,13 @@ export default function FicheProjetAcquereur() {
             onClick={
               archive
                 ? undefined
-                : () => {
-                    const champ = champConsigner()
-                    if (champ !== null) placerCurseur(champ)
-                    else {
-                      choisirOnglet('activite')
-                      setFocusConsigner(true)
-                    }
-                  }
+                : () => echange.ouvrir({ fiche: { projet: origine }, contacts: personnes })
             }
           />
         </BarreActionsFiche>
       )}
       {fenetres}
+      {echange.fenetre}
     </Page>
   )
 }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
 import ChampSaisie from '../../components/ChampSaisie'
 import ChampTexteLong from '../../components/ChampTexteLong'
+import EtapesFenetre from '../../components/EtapesFenetre'
 import FenetreModale from '../../components/FenetreModale'
 import LigneListe from '../../components/LigneListe'
 import Liste from '../../components/Liste'
@@ -213,7 +214,7 @@ export default function DemandeEntrante({
         className="flex flex-col gap-5"
         onSubmit={(evenement) => void (etape === 1 ? continuer(evenement) : enregistrer(evenement))}
       >
-        <EtapesDemande etape={etape} />
+        <EtapesFenetre etapes={['La personne', 'Sa recherche']} etape={etape} />
         {echec !== null && <Message genre="erreur">{echec}</Message>}
 
         {etape === 1 && (
@@ -450,38 +451,5 @@ export default function DemandeEntrante({
         )}
       </form>
     </FenetreModale>
-  )
-}
-
-/** « 1 La personne — 2 Sa recherche » : où l'on en est des deux étapes. */
-function EtapesDemande({ etape }: { etape: 1 | 2 }) {
-  const etapes = ['La personne', 'Sa recherche'] as const
-  return (
-    <ol className="flex items-center gap-2" aria-label={`Étape ${etape} sur 2`}>
-      {etapes.map((libelle, rang) => {
-        const numero = rang + 1
-        const active = numero === etape
-        return (
-          <li
-            key={libelle}
-            aria-current={active ? 'step' : undefined}
-            className="flex min-w-0 items-center gap-2"
-          >
-            {rang > 0 && <span aria-hidden="true" className="h-px w-6 shrink-0 bg-bord-fort" />}
-            <span
-              aria-hidden="true"
-              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-accent text-sur-plein' : numero < etape ? 'bg-succes-doux text-succes' : 'bg-creux text-encre-douce'}`}
-            >
-              {numero}
-            </span>
-            <span
-              className={`truncate text-sm ${active ? 'font-semibold text-encre' : 'text-encre-douce'}`}
-            >
-              {libelle}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
   )
 }

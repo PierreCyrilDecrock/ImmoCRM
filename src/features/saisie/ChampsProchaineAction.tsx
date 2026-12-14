@@ -24,7 +24,7 @@ type Props = {
   /** Ce qui est déjà prévu pour le contact, s'il y a lieu (« Relancer, le 20 novembre »). */
   dejaPrevu?: string
   /**
-   * Version courte (bloc « Consigner un échange » d'une fiche) : le titre et la date en
+   * Version courte (nouveau contact, étape H.3) : le titre et la date en
    * texte, les raccourcis de date ; le titre et le calendrier se déplient par « Autre ».
    */
   compacte?: boolean

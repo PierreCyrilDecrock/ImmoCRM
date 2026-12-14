@@ -8,7 +8,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
-| Fondations | H.0 à H.4 | 4 sur 5 | en cours |
+| Fondations | H.0 à H.4 | 5 sur 5 | terminée |
 | Quotidien | H.5 et H.6 | 0 sur 2 | à faire |
 | Rubriques | H.7 à H.17 | 0 sur 11 | à faire |
 | Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
@@ -23,7 +23,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | H.1 | Système de design | a00-Principes, Nav | terminée | 14/12/2026 | [#96](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/96) | Manrope pour les titres, Inter 14 px sur ordinateur ; fond `#f3f4f6`, accent `#2a44d4`, coins de 14 px, marges de 40 px, lignes de 60 px ; couleurs vendeur, acquéreur, nouveau (contrastes testés en clair et en sombre) ; composants `EnTetePage`, `OngletsPage`, `Tableau`, `Pagination`, `Tuile`, `FriseEtapes` (calculs testés) ; règle 16 remplacée. Aucune page réorganisée. |
 | H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | terminée | 14/12/2026 | [#97](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/97) | Colonne fixe et sombre en cinq familles (ordinateur) ; barre du bas Aujourd'hui, Tâches, Contacts, Biens, Menu et feuille « Menu » (téléphone, tablette en hauteur) ; pages Plus et Prospection supprimées ; `/projets` et `/ventes` ; adresses sans `/plus`, anciennes adresses redirigées avec leurs paramètres (`adresseRedirigee`, testée) ; connexion en x01 ; déconnexion et lien Apparence dans Réglages. Liens de l'agenda inchangés, fonction non redéployée. |
 | H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | terminée | 14/12/2026 | [#98](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/98) | Recherche ⌘K (`RechercheCommande`) : Contacts, Biens (nouvelle recherche bornée par `chercherBiens`), « Aller à » (navigation, sous-pages de Réglages, Composants), récentes champ vide, ↑ ↓ Entrée Échap ; plein écran depuis la loupe du téléphone. Menu Créer E C D T B F V, A gardée (`raccourcis.ts` testé). Contact express, demande entrante en deux étapes et dépense à la mise en page s05, règles inchangées. Aucune migration. |
-| H.4 | Consigner un échange en trois étapes | s01 à s04 | à faire | | | |
+| H.4 | Consigner un échange en trois étapes | s01 à s04 | terminée | 14/12/2026 | [#99](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/99) | Une fenêtre `FenetreEchange` (Qui et quoi, Ce qui s'est dit, Et ensuite) remplace le bloc Consigner des fiches, le compte rendu express et la boucle de relance. Logique réunie dans `echange.ts` (testée) : mêmes enregistrements (`boucler_tache` si une relance est close, sinon activité puis tâche), accord d'appel, brouillon par appareil (2 semaines). Ouvertures : navigation, fiches (champ et barre du bas), cases des tâches et « Consigner » d'Aujourd'hui (étape 2). Aucune migration. |
 | H.5 | Aujourd'hui en onglets | q01, q02 | à faire | | | |
 | H.6 | Tâches et agenda | q03 | à faire | | | |
 | H.7 | Contacts : la liste | c01 | à faire | | | |
@@ -90,3 +90,14 @@ Décisions prises dans le plan (modifiables) :
 - **Contact express** : la température passe en commande segmentée (Froid, Tiède, Chaud, Veille) ; un choix fait ne se retire plus d'un second toucher (il reste facultatif tant qu'on n'y touche pas). La prochaine action proposée tient en une ligne, « Modifier » la déplie.
 - **Dépense** : la date passe avant le ticket, comme dans la maquette ; « Galerie » reste à côté du grand bouton « Photographier ou joindre le ticket ».
 - Pas de vérification à l'écran dans cette session (pas de compte de test disponible ici) : lint, tests et construction passent ; les vérifications « À tester » sont à faire sur le site de test.
+
+Écarts et décisions de l'étape H.4 (14/12/2026) :
+
+- **Une seule logique** : `echange.ts` réunit l'ancien `consigner-echange.ts` et `compte-rendu-express.ts` ; `ConsignerEchange`, `CompteRenduExpress`, `BoucleRelance` et `curseur-consigner.ts` sont retirés. `boucle.ts` (préparation de `boucler_tache`) est gardé tel quel.
+- **Date de l'échange avec une relance close** : `boucler_tache` date l'activité de l'instant. Quand la date ou l'heure choisies à l'étape 1 sont autres, l'activité est corrigée juste après (même contact, même type, créée dans la minute). Aucune migration ; si la correction échoue, l'échange est gardé et un avertissement le dit.
+- **Le bouton « Consigner un échange » de l'en-tête des fiches** viendra avec les nouvelles fiches (H.8 et suivantes) : d'ici là, la fiche ouvre la fenêtre par le champ « Consigner un échange avec … » de l'onglet Activité et par « Consigner » de la barre du bas.
+- **« Lié à »** : depuis la fiche d'un contact qui n'a qu'un projet en cours, ce projet est choisi d'office (avant, l'échange n'était lié qu'au contact) ; « Rien d'autre » reste à un toucher.
+- **Visite** : l'intérêt et la suite gardent les valeurs de la base (Fort, Moyen, Faible, Aucun ; Offre envisagée…) plutôt que les libellés de la maquette, pour ne rien changer aux règles.
+- **Brouillons** : un par endroit (fiche, tâche, ou ouverture libre), gardés deux semaines sur l'appareil ; un brouillon de l'ancien bloc revient à l'étape 2.
+- **`EtapesFenetre`** (indicateur d'étapes commun, ✓ sur les étapes faites) remplace aussi celui de la demande entrante ; sur téléphone, seul le nom de l'étape en cours s'affiche. `FenetreModale` gagne `large`, `sousEnTete` et `suitClavier` (la fenêtre suit la zone visible quand le clavier s'ouvre).
+- Rendu vérifié sur une page d'essai avec des données fictives (1440 × 900 : chaque étape sans défilement ; 390 × 844 : l'étape 1 défile de quelques pixels). Le suivi du clavier n'est vérifiable que sur un vrai téléphone. Pas de compte de test ici : les vérifications « À tester » sont à faire sur le site de test.

@@ -16,7 +16,7 @@ export function ouvrirMenuCreation() {
   ecouteurs.forEach((ouvrir) => ouvrir(null))
 }
 
-/** Ouvre directement une création (« Consigner » : le compte rendu express). */
+/** Ouvre directement une création (« Consigner » : la fenêtre en trois étapes). */
 export function ouvrirCreation(creation: CreationPage) {
   ecouteurs.forEach((ouvrir) => ouvrir(creation))
 }

@@ -34,6 +34,7 @@ import BlocJournee from '../features/aujourdhui/BlocJournee'
 import ExemplesHistorique from '../features/activites/ExemplesHistorique'
 import ExemplesNavigation from '../features/design/ExemplesNavigation'
 import ExemplesNouvelleInterface from '../features/design/ExemplesNouvelleInterface'
+import ExemplesEchange from '../features/saisie/ExemplesEchange'
 import { jaugeTemperature, TEMPERATURES_FICHE } from '../features/contacts/fiche-contact'
 import JaugeTemperature from '../features/contacts/JaugeTemperature'
 import PuceTemperature from '../features/contacts/PuceTemperature'
@@ -89,6 +90,10 @@ export default function Composants() {
 
       <Carte titre="Navigation en cinq familles (étape H.2)">
         <ExemplesNavigation />
+      </Carte>
+
+      <Carte titre="Consigner un échange en trois étapes (étape H.4)">
+        <ExemplesEchange />
       </Carte>
       <Carte titre="Boutons">
         <div className="flex flex-wrap gap-3">

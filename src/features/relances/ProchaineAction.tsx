@@ -12,7 +12,7 @@ import FormulaireTache from '../taches/FormulaireTache'
 import ReportTache from '../taches/ReportTache'
 import { lireProchaineTache, type Tache } from '../taches/taches'
 import { titreRelance } from './boucle'
-import BoucleRelance from './BoucleRelance'
+import FenetreEchange from '../saisie/FenetreEchange'
 import { DELAIS_PAR_DEFAUT, proposerRelance } from './delais'
 
 type Props = {
@@ -32,7 +32,7 @@ type Etat =
 
 /**
  * En tête de la fiche Contact : la prochaine action et sa date, à cocher sur place (ce qui
- * ouvre la boucle de relance) ou à reporter d'un toucher (demain, dans 3 jours, lundi, ou
+ * ouvre « Consigner un échange » à l'étape 2) ou à reporter d'un toucher (demain, dans 3 jours, lundi, ou
  * une autre date), avec « Annuler » dans la confirmation ; ou, s'il n'y en a pas, un avertissement et de quoi
  * planifier une relance à la date que donne la température.
  */
@@ -133,12 +133,10 @@ export default function ProchaineAction({
       )}
 
       {boucle && tache !== null && (
-        <BoucleRelance
-          tache={tache}
-          contact={contact}
-          aujourdhui={aujourdhui}
+        <FenetreEchange
+          tache={{ id: tache.id, tache, contact, bien: null }}
           onFermer={() => setBoucle(false)}
-          onChangement={onChangement}
+          onEnregistre={onChangement}
         />
       )}
 

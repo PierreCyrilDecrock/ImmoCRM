@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import Icone from './Icone'
+import { useZoneVisible } from './zone-visible'
 
 type Props = {
   ouverte: boolean
@@ -23,6 +24,18 @@ type Props = {
    * et les boutons du pied à droite, à leur taille, au lieu de toute la largeur.
    */
   etroite?: boolean
+  /**
+   * Une fenêtre large (760 px à partir de la tablette) : « Consigner un échange » en trois
+   * étapes (étape H.4, maquettes s01 à s04).
+   */
+  large?: boolean
+  /** Placé sous le titre, dans l'en-tête fixe (les étapes d'un parcours). */
+  sousEnTete?: ReactNode
+  /**
+   * Au téléphone, la fenêtre suit la partie visible de l'écran : quand le clavier monte, le
+   * pied (et son bouton) reste au-dessus de lui au lieu d'être caché (étape H.4).
+   */
+  suitClavier?: boolean
 }
 
 /** Ce qui peut recevoir le curseur, dans un bloc marqué « data-autofocus ». */
@@ -43,9 +56,14 @@ export default function FenetreModale({
   actionEnTete,
   feuille = false,
   etroite = false,
+  large = false,
+  sousEnTete,
+  suitClavier = false,
 }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const idTitre = useId()
+  // Plein écran au téléphone seulement : une feuille ou une fenêtre centrée garde sa place.
+  const zone = useZoneVisible(ouverte && suitClavier && feuille === false)
 
   useEffect(() => {
     const element = dialogue.current
@@ -78,10 +96,11 @@ export default function FenetreModale({
       onClick={(evenement) => {
         if (evenement.target === evenement.currentTarget) onFermer()
       }}
+      style={zone === null ? undefined : { height: zone.hauteur, top: zone.haut }}
       className={`w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] ${
         feuille === 'toujours'
           ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:mx-auto md:max-w-xl lg:m-auto lg:max-w-lg lg:rounded-3xl lg:motion-safe:animate-none'
-          : `md:m-auto md:h-fit md:max-h-[85dvh] ${etroite ? 'md:max-w-[25rem]' : 'md:max-w-lg'} md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-bord ${
+          : `md:m-auto md:h-fit md:max-h-[85dvh] ${etroite ? 'md:max-w-[25rem]' : large ? 'md:max-w-[47.5rem]' : 'md:max-w-lg'} md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-bord ${
               feuille
                 ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:motion-safe:animate-none'
                 : 'm-0 h-dvh max-h-none'
@@ -90,29 +109,35 @@ export default function FenetreModale({
     >
       {ouverte && (
         <div
+          style={zone === null ? undefined : { height: zone.hauteur }}
           className={
             feuille !== false
               ? 'flex max-h-[85dvh] flex-col'
               : 'flex h-dvh flex-col md:h-auto md:max-h-[85dvh]'
           }
         >
-          <header className="flex items-center gap-2 border-b border-bord py-1 pr-1 pl-4">
-            <h2
-              id={idTitre}
-              // Avec un geste dans l'en-tête, un titre long passe à la ligne plutôt que d'être coupé.
-              className={`min-w-0 flex-1 text-lg font-semibold tracking-tight ${actionEnTete === undefined ? 'truncate' : 'py-1.5 leading-snug'}`}
-            >
-              {titre}
-            </h2>
-            {actionEnTete}
-            <button
-              type="button"
-              onClick={onFermer}
-              aria-label="Fermer"
-              className="flex size-11 items-center justify-center rounded-lg text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <Icone nom="fermer" />
-            </button>
+          <header
+            className={`border-b border-bord ${sousEnTete === undefined ? '' : 'flex flex-col gap-1 pb-3'}`}
+          >
+            <div className="flex items-center gap-2 py-1 pr-1 pl-4">
+              <h2
+                id={idTitre}
+                // Avec un geste dans l'en-tête, un titre long passe à la ligne plutôt que d'être coupé.
+                className={`min-w-0 flex-1 text-lg font-semibold tracking-tight ${actionEnTete === undefined ? 'truncate' : 'py-1.5 leading-snug'}`}
+              >
+                {titre}
+              </h2>
+              {actionEnTete}
+              <button
+                type="button"
+                onClick={onFermer}
+                aria-label="Fermer"
+                className="flex size-11 items-center justify-center rounded-lg text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <Icone nom="fermer" />
+              </button>
+            </div>
+            {sousEnTete !== undefined && <div className="px-4">{sousEnTete}</div>}
           </header>
           <div
             className={`min-h-0 flex-1 overflow-y-auto p-4 ${

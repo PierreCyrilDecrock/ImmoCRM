@@ -51,8 +51,10 @@ import TemperatureContact from '../features/contacts/TemperatureContact'
 import { estPortable, lienAppel, lienSms } from '../features/contacts/telephone'
 import SectionProjetsVendeurs from '../features/projets/SectionProjetsVendeurs'
 import ProchaineAction from '../features/relances/ProchaineAction'
-import ConsignerEchange from '../features/saisie/ConsignerEchange'
-import { champConsigner, placerCurseur } from '../features/saisie/curseur-consigner'
+import { lienDeFiche } from '../features/liens/fiche-origine'
+import InviteEchange from '../features/saisie/InviteEchange'
+import { useFenetreEchange } from '../features/saisie/fenetre-echange'
+import { brouillonEnAttente, ficheEchange } from '../features/saisie/echange'
 import { ficheDeContact } from '../features/saisie/fiches-consultees'
 import { useConsultation } from '../features/saisie/recents'
 import SectionTaches from '../features/taches/SectionTaches'
@@ -118,9 +120,9 @@ export default function FicheContact() {
   // Change après chaque geste sur les tâches ou le journal : toutes les rubriques se relisent.
   const [version, setVersion] = useState(0)
   const [compteurs, setCompteurs] = useState<CompteursContact | null>(null)
-  // « Consigner » de la barre du bas : le curseur ira dans le texte du compte rendu.
-  const [focusConsigner, setFocusConsigner] = useState(false)
   const [cartes] = useState(() => cartesDeLAppareil(navigator.userAgent))
+  // « Consigner un échange » : la fenêtre en trois étapes (étape H.4).
+  const echange = useFenetreEchange(() => toutRelire())
   useConsultation(etat.phase === 'pret' ? ficheDeContact(etat.contact) : null)
 
   const onglets = ongletsContact(taille)
@@ -344,15 +346,10 @@ export default function FicheContact() {
         return (
           <>
             {!lectureSeule && (
-              <ConsignerEchange
-                // Une autre fiche (contact suivant) repart d'un bloc vide, ou de son brouillon.
-                key={contact.id}
-                fiche={{ contact }}
-                version={version}
-                onEnregistre={toutRelire}
-                demandeFocus={focusConsigner}
-                onFocusDonne={() => setFocusConsigner(false)}
-                repliable={!ordinateur}
+              <InviteEchange
+                contact={contact}
+                brouillon={brouillonEnAttente(ficheEchange(lienDeFiche({ contact })))}
+                onOuvrir={(type) => echange.ouvrir({ fiche: { contact }, type })}
               />
             )}
             {!lectureSeule && <EcrireAuContact contact={contact} onChangement={toutRelire} />}
@@ -493,6 +490,7 @@ export default function FicheContact() {
           </ProfilFiche>
           {ongletsFiche}
         </div>
+        {echange.fenetre}
       </Page>
     )
   }
@@ -551,22 +549,11 @@ export default function FicheContact() {
             libelle="Consigner"
             icone="journal"
             variante="secondaire"
-            onClick={
-              lectureSeule
-                ? undefined
-                : () => {
-                    // Déjà affiché : le curseur y va dans le geste même (clavier de l'iPhone).
-                    const champ = champConsigner()
-                    if (champ !== null) placerCurseur(champ)
-                    else {
-                      choisirOnglet('activite')
-                      setFocusConsigner(true)
-                    }
-                  }
-            }
+            onClick={lectureSeule ? undefined : () => echange.ouvrir({ fiche: { contact } })}
           />
         </BarreActionsFiche>
       )}
+      {echange.fenetre}
     </Page>
   )
 }
