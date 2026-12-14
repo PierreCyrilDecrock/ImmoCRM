@@ -6,6 +6,7 @@ import { JOURS_ENTRE_EXPORTS } from '../sauvegarde/rappel-export'
 import { prochainTri } from '../hygiene/fiches-inactives'
 import { MAX_PASTILLE } from '../taches/retards'
 import { JOURS_SANS_ACTIVITE } from './journee'
+import { ADRESSE_ALERTES } from './onglets-journee'
 import type { Alerte, GroupeAlertes } from './lecture-journee'
 
 /**
@@ -415,13 +416,16 @@ export function sansAlertes(
 
 /**
  * La seconde pastille, sur l'entrée Aujourd'hui : les alertes urgentes (`alerteUrgente`), le
- * même nombre que « urgentes » dans l'en-tête du bloc Alertes. Celle des Tâches ne compte que
- * les tâches, pour ne pas contredire l'écran Tâches.
+ * même nombre que le chiffre rouge de l'onglet Alertes. Elle mène à cet onglet (étape H.5).
+ * Celle des Tâches ne compte que les tâches, pour ne pas contredire l'écran Tâches.
  */
-export function pastilleAlertes(nombre: number | null): { texte: string; annonce: string } | null {
+export function pastilleAlertes(
+  nombre: number | null,
+): { texte: string; annonce: string; vers: string } | null {
   if (nombre === null || nombre <= 0) return null
   return {
     texte: nombre > MAX_PASTILLE ? `${MAX_PASTILLE}+` : String(nombre),
     annonce: nombre === 1 ? '1 alerte urgente' : `${nombre} alertes urgentes`,
+    vers: ADRESSE_ALERTES,
   }
 }

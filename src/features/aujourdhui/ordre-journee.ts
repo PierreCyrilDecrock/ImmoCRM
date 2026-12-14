@@ -209,7 +209,7 @@ function vosRendezVous(nombre: number, apresVos: boolean): string {
  * `rendezVous` : ceux qui restent à venir (ou en cours), pas ceux déjà passés. Si le bloc
  * n'est vide que parce que ses tâches sont « À préparer » dans la carte du prochain
  * rendez-vous, il le dit (« Rien d'autre aujourd'hui. Une tâche est à préparer pour
- * l'estimation de 11 h, dans la carte ci-dessus. »).
+ * l'estimation de 11 h, dans la carte « Maintenant ». »).
  */
 export function videAutresTaches(reste: {
   relances: number
@@ -227,7 +227,7 @@ export function videAutresTaches(reste: {
     const sujet = preparees.nombre === 1 ? 'Une tâche est' : `${preparees.nombre} tâches sont`
     return {
       titre: 'Rien d’autre aujourd’hui.',
-      texte: `${sujet} à préparer pour ${preparees.pour}, dans la carte ci-dessus.`,
+      texte: `${sujet} à préparer pour ${preparees.pour}, dans la carte « Maintenant ».`,
       ton: 'neutre',
     }
   }
@@ -241,20 +241,20 @@ export function videAutresTaches(reste: {
   if (rendezVous === 0) {
     return {
       titre: `Rien d’autre que ${vosRelances(relances)}.`,
-      texte: `${relances === 1 ? 'Elle est' : 'Elles sont'} plus haut, dans « À rappeler ».`,
+      texte: `${relances === 1 ? 'Elle est' : 'Elles sont'} dans l’onglet « À rappeler ».`,
       ton: 'neutre',
     }
   }
   if (relances === 0) {
     return {
       titre: `Rien d’autre que ${vosRendezVous(rendezVous, false)}.`,
-      texte: `${rendezVous === 1 ? 'Il est' : 'Ils sont'} plus haut, dans l’agenda.`,
+      texte: `${rendezVous === 1 ? 'Il est' : 'Ils sont'} dans l’agenda, plus haut.`,
       ton: 'neutre',
     }
   }
   return {
     titre: `Rien d’autre que ${vosRelances(relances)} et ${vosRendezVous(rendezVous, relances > 1)}.`,
-    texte: 'Ils sont plus haut, dans l’agenda et « À rappeler ».',
+    texte: 'Ils sont dans l’agenda, plus haut, et dans l’onglet « À rappeler ».',
     ton: 'neutre',
   }
 }

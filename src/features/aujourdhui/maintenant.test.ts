@@ -6,7 +6,6 @@ import {
   aPreparer,
   bornesRendezVous,
   choisirMaintenant,
-  compteursJournee,
   detailRendezVous,
   finDeJournee,
   nomDuRendezVous,
@@ -395,77 +394,7 @@ describe('« Autres tâches » sans ce qui est « À préparer » (règle 12)', 
   })
 })
 
-describe('compteurs de l’en-tête (étape F.2)', () => {
-  it('donne un compteur par bloc, avec le singulier et le pluriel', () => {
-    const compteurs = compteursJournee({
-      rendezVous: 3,
-      rappels: 4,
-      rappelsEnRetard: true,
-      taches: 1,
-      tachesEnRetard: false,
-    })
-    expect(compteurs.map((c) => `${c.nombre} ${c.libelle}`)).toEqual([
-      '3 rendez-vous',
-      '4 à rappeler',
-      '1 tâche',
-    ])
-    expect(compteurs.map((c) => c.bloc)).toEqual(['agenda', 'relances', 'taches'])
-    expect(compteurs.map((c) => c.alerte)).toEqual([false, true, false])
-  })
-
-  it('met les nouvelles demandes en premier, en bleu, et les alertes urgentes en dernier', () => {
-    const compteurs = compteursJournee({
-      demandes: 2,
-      rendezVous: 3,
-      rappels: 0,
-      rappelsEnRetard: false,
-      taches: 1,
-      tachesEnRetard: false,
-      alertesUrgentes: 2,
-    })
-    expect(compteurs.map((c) => `${c.nombre} ${c.libelle}`)).toEqual([
-      '2 nouvelles demandes',
-      '3 rendez-vous',
-      '1 tâche',
-      '2 alertes',
-    ])
-    expect(compteurs.map((c) => c.bloc)).toEqual(['demandes', 'agenda', 'taches', 'alertes'])
-    expect(compteurs[0]?.accent).toBe(true)
-    expect(compteurs[3]?.alerte).toBe(true)
-    expect(
-      compteursJournee({
-        demandes: 1,
-        rendezVous: 0,
-        rappels: 0,
-        rappelsEnRetard: false,
-        taches: 0,
-        tachesEnRetard: false,
-        alertesUrgentes: 1,
-      }).map((c) => `${c.nombre} ${c.libelle}`),
-    ).toEqual(['1 nouvelle demande', '1 alerte'])
-  })
-
-  it('n’affiche pas un compteur à zéro', () => {
-    const compteurs = compteursJournee({
-      rendezVous: 0,
-      rappels: 1,
-      rappelsEnRetard: false,
-      taches: 2,
-      tachesEnRetard: true,
-    })
-    expect(compteurs.map((c) => `${c.nombre} ${c.libelle}`)).toEqual(['1 à rappeler', '2 tâches'])
-    expect(compteurs[1]?.alerte).toBe(true)
-    expect(
-      compteursJournee({
-        rendezVous: 0,
-        rappels: 0,
-        rappelsEnRetard: false,
-        taches: 0,
-        tachesEnRetard: false,
-      }),
-    ).toEqual([])
-  })
-
+describe('ligne courte de l’en-tête', () => {
   it('dit la fin de journée en une ligne courte, tant qu’elle est à venir', () => {
     const fin = { heure: '17:30', minutes: h(17, 30), avecDuree: true }
     expect(finDeJournee(fin, 3, h(10, 20))).toBe('Fin du dernier rendez-vous vers 17 h 30.')

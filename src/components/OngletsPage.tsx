@@ -10,6 +10,10 @@ type Option<V extends string> = {
   compteur?: number | null
   /** Le compteur signale un retard : en rouge (« Sans prochaine action 4 »). */
   retard?: boolean
+  /** Un second nombre, gris (Alertes d'Aujourd'hui : celles à surveiller). */
+  compteurSecond?: number | null
+  /** Ce qu'entendent les lecteurs d'écran à la place des nombres. */
+  annonce?: string
 }
 
 type Props<V extends string> = {

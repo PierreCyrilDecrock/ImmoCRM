@@ -18,23 +18,6 @@ import { CATEGORIES_TACHE, type Tache } from '../taches/taches'
  *     d'un jour passé, resté ouvert, y apparaît aussi : rien ne se perd.
  */
 
-/** Les six blocs, dans l'ordre du téléphone (étape G.4 : les demandes devant). */
-export type CleBloc = 'demandes' | 'agenda' | 'relances' | 'taches' | 'alertes' | 'a_proposer'
-
-export const BLOCS: readonly CleBloc[] = [
-  'demandes',
-  'agenda',
-  'relances',
-  'taches',
-  'alertes',
-  'a_proposer',
-]
-
-/** L'identifiant d'un bloc (`journee-agenda`…), pour y descendre depuis l'en-tête. */
-export function idDuBloc(cle: string): string {
-  return `journee-${cle}`
-}
-
 /** Nombre de lignes lues au plus pour chaque bloc : l'écran reste rapide. */
 export const LIMITES = {
   agenda: 30,
@@ -234,45 +217,4 @@ export function tempsEcoule(depuis: string, maintenant: Date): string {
 export function qualificationEnRetard(depuis: string, maintenant: Date): boolean {
   const instant = new Date(depuis).getTime()
   return !Number.isNaN(instant) && maintenant.getTime() - instant > MINUTES_POUR_QUALIFIER * 60000
-}
-
-// ---------------------------------------------------------------------------
-// Blocs repliés : mémoire de l'appareil
-// ---------------------------------------------------------------------------
-
-const CLE_REPLIS = 'immocrm.aujourdhui.replies'
-
-/** Lit les blocs repliés, tels que mémorisés (texte JSON) ; ignore ce qui est illisible. */
-export function lireReplis(memoire: string | null): CleBloc[] {
-  try {
-    const lu: unknown = JSON.parse(memoire ?? '[]')
-    if (!Array.isArray(lu)) return []
-    return BLOCS.filter((bloc) => lu.includes(bloc))
-  } catch {
-    return []
-  }
-}
-
-/** Replie un bloc ouvert, ou rouvre un bloc replié. */
-export function basculerRepli(replies: readonly CleBloc[], bloc: CleBloc): CleBloc[] {
-  return replies.includes(bloc)
-    ? replies.filter((cle) => cle !== bloc)
-    : BLOCS.filter((cle) => cle === bloc || replies.includes(cle))
-}
-
-/** Les blocs repliés sur cet appareil (gardés d'une visite à l'autre). */
-export function replisMemorises(): CleBloc[] {
-  try {
-    return lireReplis(window.localStorage.getItem(CLE_REPLIS))
-  } catch {
-    return []
-  }
-}
-
-export function memoriserReplis(replies: readonly CleBloc[]): void {
-  try {
-    window.localStorage.setItem(CLE_REPLIS, JSON.stringify(replies))
-  } catch {
-    // Mémoire de l'appareil indisponible (navigation privée) : on s'en passe.
-  }
 }

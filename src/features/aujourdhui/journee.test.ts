@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   adresseRendezVous,
   assembler,
-  basculerRepli,
   blocDeTache,
   cartesDeLAppareil,
   CATEGORIES_HORS_RELANCE,
@@ -12,7 +11,6 @@ import {
   enUneLigne,
   joursDepuis,
   lienItineraire,
-  lireReplis,
   qualificationEnRetard,
   retardRelance,
   tempsEcoule,
@@ -170,21 +168,5 @@ describe('temps écoulé', () => {
   it('compte les jours de calme sans jamais être négatif', () => {
     expect(joursDepuis('2026-10-25', AUJOURDHUI)).toBe(23)
     expect(joursDepuis('2026-11-20', AUJOURDHUI)).toBe(0)
-  })
-})
-
-describe('blocs repliés', () => {
-  it('relit la mémoire en ignorant ce qui est inconnu ou illisible', () => {
-    expect(lireReplis('["taches","pirate","agenda"]')).toEqual(['agenda', 'taches'])
-    expect(lireReplis('{"agenda":true}')).toEqual([])
-    expect(lireReplis('pas du JSON')).toEqual([])
-    expect(lireReplis(null)).toEqual([])
-  })
-
-  it('replie puis rouvre un bloc', () => {
-    const replies = basculerRepli([], 'alertes')
-    expect(replies).toEqual(['alertes'])
-    expect(basculerRepli(replies, 'agenda')).toEqual(['agenda', 'alertes'])
-    expect(basculerRepli(replies, 'alertes')).toEqual([])
   })
 })

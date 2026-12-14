@@ -11,8 +11,12 @@ import {
 import FeuilleMenu from './FeuilleMenu'
 import Icone from './Icone'
 
-/** Pastille d'une entrée : le texte affiché (« 3 », « 9+ ») et ce qu'entendent les lecteurs d'écran. */
-export type PastilleEntree = { texte: string; annonce: string }
+/**
+ * Pastille d'une entrée : le texte affiché (« 3 », « 9+ ») et ce qu'entendent les lecteurs
+ * d'écran ; `vers` : tant qu'elle est là, l'entrée mène à ce qu'elle compte (la pastille
+ * d'Aujourd'hui ouvre l'onglet Alertes, étape H.5).
+ */
+export type PastilleEntree = { texte: string; annonce: string; vers?: string }
 
 type Pastilles = Readonly<Partial<Record<string, PastilleEntree>>>
 
@@ -51,7 +55,7 @@ function EntreeColonne({
   return (
     <li>
       <Link
-        to={entree.chemin}
+        to={pastille?.vers ?? entree.chemin}
         aria-current={active ? 'page' : undefined}
         // Lu d'un seul tenant : « Tâches et agenda, 3 en retard ».
         aria-label={pastille === undefined ? undefined : `${entree.libelle}, ${pastille.annonce}`}
@@ -231,7 +235,7 @@ export default function Navigation({
             return (
               <li key={entree.chemin} className="min-w-0 flex-1">
                 <Link
-                  to={entree.chemin}
+                  to={pastille?.vers ?? entree.chemin}
                   aria-current={estActive ? 'page' : undefined}
                   className={`${CLASSE_CASE} ${estActive ? 'font-semibold text-encre' : 'font-medium text-encre-douce hover:text-encre'}`}
                 >

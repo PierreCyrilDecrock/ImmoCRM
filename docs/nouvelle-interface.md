@@ -76,7 +76,7 @@ Repris du plan, puis complété par la lecture de `src/pages`, `src/features` et
 | --- | --- | --- | --- |
 | En-tête (date, semaine, Bonjour, anneau « 3 sur 11 faits », fin du dernier rendez-vous) | Aujourd'hui | Aujourd'hui, en-tête (q01) | H.5 |
 | Compteurs de la journée qu'on touche pour descendre au bloc **(ajout H.0)** | En-tête d'Aujourd'hui | Chiffres des onglets d'Aujourd'hui (q01 : « Le chiffre de chaque onglet remplace les compteurs de l'en-tête ») | H.5 |
-| Blocs repliables, état gardé sur l'appareil **(ajout H.0)** | Aujourd'hui | Onglets (q01) ; l'onglet choisi est gardé sur l'appareil | H.5 |
+| Blocs repliables, état gardé sur l'appareil **(ajout H.0)** | Aujourd'hui | Onglets (q01) ; l'onglet choisi est gardé dans l'adresse (`?onglet=`, décision H.5) | H.5 |
 | Carte « Maintenant » (À préparer, Appeler, Itinéraire) | Aujourd'hui | Aujourd'hui, carte Maintenant (q01) | H.5 |
 | Trois actions du jour | Aujourd'hui | Colonne de droite, « Mes 3 actions du jour » (q01) | H.5 |
 | Agenda du jour en frise, trait rouge, ligne dépliée (Itinéraire, Fiche), case ronde, Ajouter à mon agenda | Aujourd'hui | Colonne de droite, « Agenda du jour » et lien « Semaine › » (q01) | H.5 |
