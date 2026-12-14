@@ -1,5 +1,5 @@
-import { depuisQuand, ecartJours, formaterDate } from '../../lib/dates'
-import type { TailleEcran } from '../../lib/ecran'
+import { depuisQuand, ecartJours, formaterDateCourte } from '../../lib/dates'
+import { minusculeInitiale } from '../../lib/etapes'
 import { ongletDemande } from '../../lib/fiche'
 import { libelleTypeActivite, type Activite } from '../activites/activites'
 import { libelleTemperature, type Contact, type Temperature } from './contacts'
@@ -9,42 +9,36 @@ import { ilYaCourt } from './jamais-contactes'
  * Fiche Contact (étape D.5) : les onglets et les petites phrases du profil. Règles pures, testées ; l'affichage est dans `src/pages/FicheContact.tsx`.
  */
 
-export type OngletContact = 'activite' | 'projets' | 'taches' | 'biens' | 'infos'
+export type OngletContact = 'vue' | 'activite' | 'projets' | 'taches' | 'biens'
 
 export const LIBELLES_ONGLETS: Record<OngletContact, string> = {
+  vue: 'Vue d’ensemble',
   activite: 'Activité',
   projets: 'Projets',
   taches: 'Tâches',
   biens: 'Biens',
-  infos: 'Infos',
 }
 
 /**
- * Les onglets, dans l'ordre : les mêmes partout, Activité, Projets, Tâches, Biens. Quand le
- * profil n'a pas sa colonne (écran de moins de 1024 px : téléphone, tablette en hauteur), un
- * cinquième onglet, « Infos », porte ce que le profil montre sur grand écran (coordonnées,
- * origine, à savoir, consentement). Il vient juste après Activité (étape E.7) : au téléphone,
- * les cinq onglets ne tiennent pas sur la largeur, et les coordonnées doivent se voir sans
- * faire défiler les onglets ; c'est Biens, le moins consulté, qui passe sous le fondu.
+ * Les onglets, dans l'ordre, les mêmes sur tous les écrans (étape H.8, maquette c02) : la
+ * Vue d'ensemble d'abord, qui porte ce que montraient le profil (ordinateur) et l'onglet
+ * Infos (téléphone, tablette), puis Activité, Projets, Tâches, Biens (touches 1 à 5).
  */
-export function ongletsContact(taille: TailleEcran): readonly OngletContact[] {
-  return taille === 'ordinateur'
-    ? ['activite', 'projets', 'taches', 'biens']
-    : ['activite', 'infos', 'projets', 'taches', 'biens']
-}
+export const ONGLETS_CONTACT: readonly OngletContact[] = [
+  'vue',
+  'activite',
+  'projets',
+  'taches',
+  'biens',
+]
 
 /**
- * L'onglet à montrer d'après l'adresse (`?onglet=projets`). « Infos » n'existe pas sur grand
- * écran (son contenu est dans le profil) : il mène à « Activité », comme une valeur inconnue.
+ * L'onglet à montrer d'après l'adresse (`?onglet=projets`). Une valeur inconnue mène à la
+ * Vue d'ensemble, de même que l'ancien onglet « Infos » (un lien gardé avant l'étape H.8),
+ * dont le contenu y est passé.
  */
-export function ongletAffiche(demande: string | null, taille: TailleEcran): OngletContact {
-  return ongletDemande(demande, ongletsContact(taille))
-}
-
-/** La ligne verte du profil quand l'appel est permis : « Accepte d'être appelé depuis le … ». */
-export function ligneAccord(contact: Pick<Contact, 'accord_appel_date'>): string {
-  const date = formaterDate(contact.accord_appel_date)
-  return date === '' ? 'Accepte d’être appelé' : `Accepte d’être appelé depuis le ${date}`
+export function ongletAffiche(demande: string | null): OngletContact {
+  return ongletDemande(demande, ONGLETS_CONTACT)
 }
 
 /** Les températures de la commande segmentée : un contact « en veille » n'en a aucune d'allumée. */
@@ -141,4 +135,83 @@ export function dernierEchangeCourt(
     texte: `${quoi}${INSECABLE}· ${quand}`,
     annonce: `Dernier échange : ${quoi.toLocaleLowerCase('fr')}, ${depuisQuand(jours)}`,
   }
+}
+
+// ---------------------------------------------------------------------------
+// Étape H.8 : l'en-tête et la Vue d'ensemble (maquette c02)
+// ---------------------------------------------------------------------------
+
+/**
+ * Sous le nom, dans l'en-tête : « Dernier échange il y a 8 jours », « … hier »,
+ * « … aujourd'hui » ; « Jamais contacté » sans aucun échange (à n'appeler qu'avec une lecture
+ * réussie). Les notes ne comptent pas (`lireDernierEchange`).
+ */
+export function dernierEchangeEnTete(
+  activite: Pick<Activite, 'date_activite'> | null,
+  aujourdhui: string,
+): string {
+  if (activite === null) return 'Jamais contacté'
+  const jours = Math.max(0, ecartJours(activite.date_activite, aujourdhui))
+  return `Dernier échange ${depuisQuand(jours)}`
+}
+
+/** L'accord pour être appelé, en une ligne : verte si l'appel est permis, ambre sinon. */
+export type LigneAccordFiche = { permis: boolean; texte: string }
+
+/**
+ * La ligne de l'accord pour être appelé, dans « À savoir » (Vue d'ensemble) : « Accord pour
+ * être appelé · noté le 2 oct. » ; sinon ce qui bloque l'appel (« S'oppose au démarchage
+ * · noté le … », « Refuse d'être appelé · noté le … », « Accord pour être appelé : pas
+ * demandé »). Le détail (preuve, client existant, appels passés outre) se déplie dessous.
+ */
+export function ligneAccordFiche(
+  contact: Pick<
+    Contact,
+    'accord_appel' | 'accord_appel_date' | 'opposition_demarchage' | 'opposition_demarchage_date'
+  >,
+  aujourdhui: string,
+): LigneAccordFiche {
+  const note = (date: string | null) =>
+    date === null || date === '' ? '' : ` · noté le ${formaterDateCourte(date, aujourdhui)}`
+  if (contact.opposition_demarchage) {
+    return {
+      permis: false,
+      texte: `S’oppose au démarchage${note(contact.opposition_demarchage_date)}`,
+    }
+  }
+  if (contact.accord_appel === 'oui') {
+    return { permis: true, texte: `Accord pour être appelé${note(contact.accord_appel_date)}` }
+  }
+  if (contact.accord_appel === 'non') {
+    return { permis: false, texte: `Refuse d’être appelé${note(contact.accord_appel_date)}` }
+  }
+  return { permis: false, texte: 'Accord pour être appelé : pas demandé' }
+}
+
+/**
+ * La ligne sous la frise d'un projet en cours, dans « Projets en cours » : l'étape, son
+ * ancienneté et ce qu'il faut pour passer à la suivante, les critères acquis cochés, les
+ * autres après « manque » : « Estimation · 12 j · pour passer à Suivi : avis de valeur
+ * remis ✓ ». Sans étape suivante (dernière étape), l'étape et l'ancienneté seules.
+ */
+export function ligneProjetEnCours(projet: {
+  etape: string
+  anciennete: string
+  passage: { suivante: string; criteres: readonly { libelle: string; acquis: boolean }[] } | null
+}): string {
+  const debut = [projet.etape, projet.anciennete].filter((morceau) => morceau !== '')
+  if (projet.passage === null || projet.passage.criteres.length === 0) return debut.join(' · ')
+  const acquis = projet.passage.criteres
+    .filter((critere) => critere.acquis)
+    .map((critere) => `${minusculeInitiale(critere.libelle)}${INSECABLE}✓`)
+  const manquants = projet.passage.criteres
+    .filter((critere) => !critere.acquis)
+    .map((critere) => minusculeInitiale(critere.libelle))
+  const criteres = [
+    acquis.join(', '),
+    manquants.length === 0 ? '' : `manque : ${manquants.join(', ')}`,
+  ].filter((morceau) => morceau !== '')
+  return [...debut, `pour passer à ${projet.passage.suivante} : ${criteres.join(' · ')}`].join(
+    ' · ',
+  )
 }

@@ -37,6 +37,11 @@ type Props = {
     onSuivant?: () => void
     enCours?: boolean
   }
+  /**
+   * À gauche du titre, aligné en haut : ce qui illustre la page (les initiales d'un contact,
+   * étape H.8).
+   */
+  illustration?: ReactNode
   /** Sous l'en-tête : les onglets de la page (`OngletsPage`). */
   children?: ReactNode
 }
@@ -58,6 +63,7 @@ export default function EnTetePage({
   autresActions,
   menu,
   parcours,
+  illustration,
   children,
 }: Props) {
   const retour = fil === undefined ? null : retourDuFil(fil)
@@ -105,26 +111,45 @@ export default function EnTetePage({
               <NavigationFiche {...parcours} />
             </div>
           )}
+          {/* Au téléphone, le menu « … » monte sur la ligne du retour (fiche Contact, H.8). */}
+          {menu !== undefined && fil !== undefined && (
+            <div className="ml-auto md:hidden">
+              <MenuActions libelle={menu.libelle} elements={menu.elements} />
+            </div>
+          )}
         </div>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          {surtitre !== undefined && <p className="text-sm text-encre-douce">{surtitre}</p>}
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <h1 className="min-w-0 font-titre text-2xl leading-tight font-extrabold tracking-tight break-words text-encre md:text-titre">
-              {titre}
-            </h1>
-            {compteur !== undefined && (
-              <span className="text-base text-encre-douce tabular-nums">{compteur}</span>
-            )}
+        <div className="flex min-w-0 items-start gap-3 md:gap-4">
+          {illustration}
+          <div className="flex min-w-0 flex-col gap-1">
+            {surtitre !== undefined && <p className="text-sm text-encre-douce">{surtitre}</p>}
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <h1 className="min-w-0 font-titre text-2xl leading-tight font-extrabold tracking-tight break-words text-encre md:text-titre">
+                {titre}
+              </h1>
+              {compteur !== undefined && (
+                <span className="text-base text-encre-douce tabular-nums">{compteur}</span>
+              )}
+            </div>
+            {sousTitre !== undefined && <div className="text-sm text-encre-douce">{sousTitre}</div>}
           </div>
-          {sousTitre !== undefined && <div className="text-sm text-encre-douce">{sousTitre}</div>}
         </div>
         {aActions && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={`flex flex-wrap items-center gap-2 ${
+              action === undefined && autresActions === undefined && fil !== undefined
+                ? 'max-md:hidden'
+                : ''
+            }`}
+          >
             {autresActions}
             {action}
-            {menu !== undefined && <MenuActions libelle={menu.libelle} elements={menu.elements} />}
+            {menu !== undefined && (
+              <div className={fil !== undefined ? 'max-md:hidden' : ''}>
+                <MenuActions libelle={menu.libelle} elements={menu.elements} />
+              </div>
+            )}
           </div>
         )}
       </div>

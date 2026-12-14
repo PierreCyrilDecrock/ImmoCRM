@@ -39,7 +39,9 @@ export function libelleMotifs(motifs: readonly MotifDoublon[]): string {
 }
 
 /** Nom sous lequel la fiche qu'on enregistre serait classée (sert à comparer les noms). */
-function nomCompare(valeurs: ValeursContact): string {
+function nomCompare(
+  valeurs: Pick<ValeursContact, 'type' | 'nom' | 'prenom' | 'raison_sociale'>,
+): string {
   if (valeurs.type === 'societe') return valeurs.raison_sociale ?? ''
   return [valeurs.nom ?? '', valeurs.prenom ?? ''].filter((morceau) => morceau !== '').join(' ')
 }
@@ -59,4 +61,25 @@ export function chercherDoublons(
     p_nom: nomCompare(valeurs),
     ...(sauf === undefined ? {} : { p_sauf: sauf }),
   })
+}
+
+/** Ce qui sert à reconnaître une fiche en double : le nom, les téléphones, les courriels. */
+type Reconnaissable = Pick<
+  ValeursContact,
+  'type' | 'prenom' | 'nom' | 'raison_sociale' | 'telephones' | 'courriels'
+>
+
+/**
+ * À l'enregistrement d'une fiche modifiée (étape H.8) : faut-il chercher des doublons ? Oui
+ * seulement si ce qui reconnaît une personne a changé (nom, téléphones, courriels) : une fiche
+ * déjà connue comme proche d'une autre ne redemande pas la même chose à chaque correction.
+ */
+export function doublonsAVerifier(avant: Reconnaissable, apres: Reconnaissable): boolean {
+  const empreinte = (valeurs: Reconnaissable) =>
+    JSON.stringify([
+      nomCompare(valeurs),
+      [...(valeurs.telephones ?? [])].sort(),
+      [...(valeurs.courriels ?? [])].map((courriel) => courriel.toLowerCase()).sort(),
+    ])
+  return empreinte(avant) !== empreinte(apres)
 }

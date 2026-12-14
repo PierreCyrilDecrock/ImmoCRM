@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
 import { contactEssai } from './contact-essai'
-import { chercherDoublons, libelleMotifs, motifsDoublon } from './doublons'
+import { chercherDoublons, doublonsAVerifier, libelleMotifs, motifsDoublon } from './doublons'
 
 const EXISTANT = contactEssai({
   telephones: ['+33639980001', '+33199000001'],
@@ -76,5 +76,29 @@ describe('chercherDoublons', () => {
       p_nom: 'Étude Spécimen',
       p_sauf: 'id-en-cours',
     })
+  })
+})
+
+describe('doublonsAVerifier', () => {
+  const avant = {
+    type: 'personne' as const,
+    prenom: 'Camille',
+    nom: 'Fictif',
+    raison_sociale: '',
+    telephones: ['+33639980001'],
+    courriels: ['camille.fictif@exemple.invalid'],
+  }
+
+  it('ne cherche rien si le nom, les téléphones et les courriels n’ont pas changé', () => {
+    expect(doublonsAVerifier(avant, { ...avant })).toBe(false)
+    expect(
+      doublonsAVerifier(avant, { ...avant, courriels: ['Camille.Fictif@exemple.invalid'] }),
+    ).toBe(false)
+  })
+
+  it('cherche dès qu’un téléphone, un courriel ou le nom change', () => {
+    expect(doublonsAVerifier(avant, { ...avant, telephones: ['+33639980002'] })).toBe(true)
+    expect(doublonsAVerifier(avant, { ...avant, courriels: [] })).toBe(true)
+    expect(doublonsAVerifier(avant, { ...avant, nom: 'Fictive' })).toBe(true)
   })
 })

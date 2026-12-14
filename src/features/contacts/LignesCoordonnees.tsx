@@ -10,6 +10,8 @@ type PropsCoordonnees = {
   appelPermis: boolean
   /** Le nom au-dessus de la valeur (colonne étroite du profil). */
   empilee?: boolean
+  /** Le lien « Itinéraire » jusqu'à l'adresse, à côté de Copier (Vue d'ensemble, étape H.8). */
+  itineraire?: string
 }
 
 /**
@@ -21,6 +23,7 @@ export default function LignesCoordonnees({
   contact,
   appelPermis,
   empilee = false,
+  itineraire,
 }: PropsCoordonnees) {
   const adresse = adresseComplete(contact)
   const joindre = interlocuteur(contact)
@@ -63,7 +66,22 @@ export default function LignesCoordonnees({
         <Information
           nom="Adresse"
           empilee={empilee}
-          fin={<BoutonCopier valeur={adresse} quoi="l'adresse" />}
+          fin={
+            <span className="flex items-center gap-1">
+              <BoutonCopier valeur={adresse} quoi="l'adresse" />
+              {itineraire !== undefined && (
+                <a
+                  href={itineraire}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  Itinéraire
+                  <span className="sr-only"> (nouvel onglet)</span>
+                </a>
+              )}
+            </span>
+          }
         >
           {adresse}
         </Information>
