@@ -3,15 +3,13 @@ import { flushSync } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { RecherchePageContexte } from '../../components/recherche-page'
 import { formeRecherche } from './forme-recherche'
-
-/** Repère du bandeau de recherche ouvert par la loupe : `ouvrir` y trouve le champ. */
-export const ATTRIBUT_BANDEAU = 'data-recherche-bandeau'
+import RechercheCommande, { ATTRIBUT_RECHERCHE } from './RechercheCommande'
 
 /**
- * Tient l'état de la recherche des contacts pour la coquille : la forme qu'elle prend sur la
- * page affichée (`formeRecherche`) et, pour une page à loupe, si elle est ouverte. Changer de
- * page la referme. `BarreRecherche` l'affiche, `Page` montre la loupe, la saisie rapide
- * l'ouvre au clavier (⌘K, Ctrl K, « / ») quand aucun champ n'est visible.
+ * Tient la recherche ⌘K pour la coquille (étape H.3) : si elle est ouverte, et si la page
+ * affichée montre la loupe (`formeRecherche`). La loupe des pages, « Rechercher » de la
+ * colonne, la barre de l'accueil et les touches ⌘K, Ctrl K et « / » l'ouvrent ; changer de
+ * page la referme.
  */
 export default function FournisseurRecherche({ children }: { children: ReactNode }) {
   const { pathname, key } = useLocation()
@@ -19,7 +17,7 @@ export default function FournisseurRecherche({ children }: { children: ReactNode
   const [ouverte, setOuverte] = useState(false)
   const retour = useRef<HTMLElement | null>(null)
 
-  // Une nouvelle page : la recherche ouverte par la loupe se referme.
+  // Une nouvelle page : la recherche se referme.
   const [page, setPage] = useState(key)
   if (page !== key) {
     setPage(key)
@@ -27,15 +25,12 @@ export default function FournisseurRecherche({ children }: { children: ReactNode
   }
 
   const ouvrir = useCallback((element?: HTMLElement | null) => {
-    retour.current = element ?? null
-    // Le bandeau est affiché tout de suite, puis le curseur posé, dans le même geste : l'iPhone
+    retour.current =
+      element ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    // La fenêtre est affichée tout de suite, puis le curseur posé, dans le même geste : l'iPhone
     // ne sort son clavier que pour un champ qui reçoit le curseur pendant le toucher.
     flushSync(() => setOuverte(true))
-    const champ = document.querySelector<HTMLInputElement>(
-      `[${ATTRIBUT_BANDEAU}] [data-raccourci-recherche]`,
-    )
-    champ?.focus()
-    champ?.select()
+    document.querySelector<HTMLInputElement>(`[${ATTRIBUT_RECHERCHE}] input`)?.focus()
   }, [])
 
   const fermer = useCallback(() => {
@@ -48,8 +43,13 @@ export default function FournisseurRecherche({ children }: { children: ReactNode
   }, [])
 
   const valeur = useMemo(
-    () => ({ loupe, ouverte: loupe && ouverte, ouvrir, fermer }),
+    () => ({ loupe, ouverte, ouvrir, fermer }),
     [loupe, ouverte, ouvrir, fermer],
   )
-  return <RecherchePageContexte.Provider value={valeur}>{children}</RecherchePageContexte.Provider>
+  return (
+    <RecherchePageContexte.Provider value={valeur}>
+      {children}
+      {ouverte && <RechercheCommande onFermer={fermer} />}
+    </RecherchePageContexte.Provider>
+  )
 }

@@ -1,25 +1,34 @@
 /**
  * Raccourcis clavier, pour l'ordinateur (et la tablette avec un clavier). Une seule touche,
  * sans Ctrl ni Alt, quand on n'est pas en train d'écrire dans un champ :
- *   - « / » (ou Ctrl+K, ⌘K sur Mac) : aller au champ de recherche ;
- *   - « N » : ouvrir le menu de création ;
- *   - « C », « A », « T », « B », « D », « F » : créer directement un contact, une activité
- *     (compte rendu), une tâche, un bien, une demande entrante, une dépense (frais).
+ *   - « / » (ou Ctrl+K, ⌘K sur Mac) : ouvrir la recherche ⌘K ;
+ *   - « N » : ouvrir le menu Créer ;
+ *   - « E », « C », « D », « T », « B », « F », « V » (étape H.3, maquette q04) : consigner un
+ *     échange, créer directement un contact, une demande entrante, une tâche ou un rendez-vous,
+ *     un bien, une dépense, un projet vendeur ;
+ *   - « A », la touche de l'ancien « compte rendu », ouvre aussi Consigner un échange.
  */
 
-export type Creation = 'contact' | 'activite' | 'tache' | 'bien' | 'demande' | 'depense'
+export type Creation =
+  'activite' | 'contact' | 'demande' | 'tache' | 'bien' | 'depense' | 'projetVendeur'
 
 export type Raccourci =
   { genre: 'recherche' } | { genre: 'menu' } | { genre: 'creer'; creation: Creation }
 
-/** Les créations, dans l'ordre du menu, avec leur touche. */
+/** Les créations, dans l'ordre du menu Créer (maquette q04), avec leur touche. */
 export const CREATIONS: readonly { creation: Creation; touche: string }[] = [
+  { creation: 'activite', touche: 'E' },
   { creation: 'contact', touche: 'C' },
-  { creation: 'activite', touche: 'A' },
+  { creation: 'demande', touche: 'D' },
   { creation: 'tache', touche: 'T' },
   { creation: 'bien', touche: 'B' },
-  { creation: 'demande', touche: 'D' },
   { creation: 'depense', touche: 'F' },
+  { creation: 'projetVendeur', touche: 'V' },
+]
+
+/** Touches gardées d'avant, qui ne sont pas dans le menu : A ouvre aussi Consigner. */
+const TOUCHES_GARDEES: readonly { creation: Creation; touche: string }[] = [
+  { creation: 'activite', touche: 'A' },
 ]
 
 /** Ce qu'on lit d'un appui de touche (un `KeyboardEvent` du navigateur convient). */
@@ -42,7 +51,9 @@ export function raccourciDe(appui: Appui): Raccourci | null {
   if (appui.dansUnChamp || appui.ctrlKey || appui.metaKey || appui.altKey) return null
   if (touche === '/') return { genre: 'recherche' }
   if (touche === 'n') return { genre: 'menu' }
-  const creation = CREATIONS.find((option) => option.touche.toLowerCase() === touche)
+  const creation = [...CREATIONS, ...TOUCHES_GARDEES].find(
+    (option) => option.touche.toLowerCase() === touche,
+  )
   return creation === undefined ? null : { genre: 'creer', creation: creation.creation }
 }
 

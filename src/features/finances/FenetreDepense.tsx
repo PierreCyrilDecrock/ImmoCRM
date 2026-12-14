@@ -3,6 +3,7 @@ import Bouton from '../../components/Bouton'
 import ChampSaisie from '../../components/ChampSaisie'
 import ChampTexteLong from '../../components/ChampTexteLong'
 import FenetreModale from '../../components/FenetreModale'
+import Icone from '../../components/Icone'
 import Message from '../../components/Message'
 import Pastille from '../../components/Pastille'
 import { useNotifications } from '../../components/notifications-contexte'
@@ -38,7 +39,8 @@ type Props = {
 }
 
 /**
- * Saisie express d'une dépense (étape 4.4), pensée pour le téléphone et moins de 20 secondes :
+ * Saisie express d'une dépense (étape 4.4 ; mise en page de la maquette s05 à l'étape H.3 :
+ * grand montant, catégorie, date, grand bouton du ticket), pensée pour le téléphone et moins de 20 secondes :
  * le montant (clavier numérique, curseur déjà dedans), une catégorie en un geste, la photo du
  * ticket prise à l'appareil, et c'est enregistré. La date est celle du jour ; la note est
  * facultative. La photo est compressée dans le téléphone avant l'envoi.
@@ -168,8 +170,18 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
     <FenetreModale
       ouverte
       titre={depense === undefined ? 'Nouvelle dépense' : 'Dépense'}
+      etroite
       onFermer={onFermer}
-      actionEnTete={onAutreChose && <AutreCreation onClick={onAutreChose} />}
+      actionEnTete={
+        depense === undefined && (
+          <>
+            {onAutreChose && <AutreCreation onClick={onAutreChose} />}
+            <kbd className="hidden rounded-md px-1.5 py-0.5 font-sans text-xs text-encre-douce ring-1 ring-bord-fort lg:inline">
+              F
+            </kbd>
+          </>
+        )
+      }
       pied={
         confirmerRetrait ? (
           <>
@@ -206,6 +218,7 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
         )}
         <ChampSaisie
           libelle="Montant (€)"
+          grand
           inputMode="decimal"
           autoComplete="off"
           enterKeyHint="done"
@@ -234,8 +247,16 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
           )}
         </div>
 
+        <ChampSaisie
+          libelle="Date"
+          type="date"
+          max={aujourdhui}
+          value={saisie.le}
+          onChange={(evenement) => changer('le', evenement.target.value)}
+          erreur={erreurs.le}
+        />
         <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium text-encre">Justificatif</legend>
+          <legend className="sr-only">Justificatif</legend>
           {apercuAffiche !== null && (
             <img
               src={apercuAffiche}
@@ -248,39 +269,61 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
               Photo prête : elle sera allégée puis envoyée à l’enregistrement.
             </p>
           )}
-          {photo === null && justificatif === null && (
-            <p className="text-sm text-encre-douce">
-              Facultatif : la photo du ticket ou de la facture.
-            </p>
+          {photo === null && justificatif === null ? (
+            // Le grand bouton en pointillés de la maquette s05 : photographier, ou choisir une
+            // image déjà prise (« Galerie », dessous).
+            <>
+              <button
+                type="button"
+                disabled={envoi}
+                onClick={() => champAppareil.current?.click()}
+                className="flex min-h-16 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-bord-fort px-4 text-base font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+              >
+                <Icone nom="photo" className="size-5" />
+                Photographier ou joindre le ticket
+              </button>
+              <div className="-ml-2 flex flex-wrap items-center gap-x-2">
+                <Bouton
+                  variante="sobre"
+                  icone="galerie"
+                  disabled={envoi}
+                  onClick={() => champGalerie.current?.click()}
+                >
+                  Galerie
+                </Bouton>
+                <span className="text-sm text-encre-douce">Facultatif.</span>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Bouton
+                variante="secondaire"
+                icone="photo"
+                disabled={envoi}
+                onClick={() => champAppareil.current?.click()}
+              >
+                Reprendre
+              </Bouton>
+              <Bouton
+                variante="sobre"
+                icone="galerie"
+                disabled={envoi}
+                onClick={() => champGalerie.current?.click()}
+              >
+                Galerie
+              </Bouton>
+              {photo !== null && (
+                <Bouton variante="sobre" disabled={envoi} onClick={() => setChoisie(null)}>
+                  Ne pas joindre
+                </Bouton>
+              )}
+              {photo === null && justificatif !== null && (
+                <Bouton variante="sobre" disabled={envoi} onClick={() => void retirerPhoto()}>
+                  Retirer la photo
+                </Bouton>
+              )}
+            </div>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Bouton
-              variante="secondaire"
-              icone="photo"
-              disabled={envoi}
-              onClick={() => champAppareil.current?.click()}
-            >
-              {photo === null && justificatif === null ? 'Photographier le ticket' : 'Reprendre'}
-            </Bouton>
-            <Bouton
-              variante="sobre"
-              icone="galerie"
-              disabled={envoi}
-              onClick={() => champGalerie.current?.click()}
-            >
-              Galerie
-            </Bouton>
-            {photo !== null && (
-              <Bouton variante="sobre" disabled={envoi} onClick={() => setChoisie(null)}>
-                Ne pas joindre
-              </Bouton>
-            )}
-            {photo === null && justificatif !== null && (
-              <Bouton variante="sobre" disabled={envoi} onClick={() => void retirerPhoto()}>
-                Retirer la photo
-              </Bouton>
-            )}
-          </div>
           {/* Champs invisibles : les boutons ci-dessus les déclenchent. */}
           <input
             ref={champAppareil}
@@ -293,14 +336,6 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
           <input ref={champGalerie} type="file" accept="image/*" hidden onChange={choisirPhoto} />
         </fieldset>
 
-        <ChampSaisie
-          libelle="Date"
-          type="date"
-          max={aujourdhui}
-          value={saisie.le}
-          onChange={(evenement) => changer('le', evenement.target.value)}
-          erreur={erreurs.le}
-        />
         <ChampTexteLong
           libelle="Note (facultative)"
           rows={2}

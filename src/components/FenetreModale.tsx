@@ -18,6 +18,11 @@ type Props = {
    * bas, étape H.2), centrée au-delà.
    */
   feuille?: boolean | 'toujours'
+  /**
+   * Une création rapide (étape H.3, maquette s05) : 400 px de large à partir de la tablette,
+   * et les boutons du pied à droite, à leur taille, au lieu de toute la largeur.
+   */
+  etroite?: boolean
 }
 
 /** Ce qui peut recevoir le curseur, dans un bloc marqué « data-autofocus ». */
@@ -37,6 +42,7 @@ export default function FenetreModale({
   pied,
   actionEnTete,
   feuille = false,
+  etroite = false,
 }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const idTitre = useId()
@@ -75,7 +81,7 @@ export default function FenetreModale({
       className={`w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] ${
         feuille === 'toujours'
           ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:mx-auto md:max-w-xl lg:m-auto lg:max-w-lg lg:rounded-3xl lg:motion-safe:animate-none'
-          : `md:m-auto md:h-fit md:max-h-[85dvh] md:max-w-lg md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-bord ${
+          : `md:m-auto md:h-fit md:max-h-[85dvh] ${etroite ? 'md:max-w-[25rem]' : 'md:max-w-lg'} md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-bord ${
               feuille
                 ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:motion-safe:animate-none'
                 : 'm-0 h-dvh max-h-none'
@@ -118,7 +124,9 @@ export default function FenetreModale({
             {children}
           </div>
           {pied !== undefined && (
-            <footer className="flex flex-col gap-2 border-t border-bord p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:flex-row-reverse">
+            <footer
+              className={`flex flex-col gap-2 border-t border-bord p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:flex-row-reverse ${etroite ? 'md:justify-start md:*:w-auto' : ''}`}
+            >
               {pied}
             </footer>
           )}
