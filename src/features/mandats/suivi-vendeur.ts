@@ -1,4 +1,10 @@
-import { dateDuJour, ecartJours, formaterDate, instantDeParis } from '../../lib/dates'
+import {
+  dateDuJour,
+  ecartJours,
+  formaterDate,
+  formaterDateCourte,
+  instantDeParis,
+} from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
 import { libelleInteretVisite, libelleSuiteVisite } from '../activites/activites'
@@ -113,6 +119,29 @@ export function quandCompteRendu(etat: EtatCompteRendu): string {
       return etat.jours === 1 ? 'Demain' : `Dans ${etat.jours} jours`
     case 'en_retard':
       return `En retard de ${etat.jours} j`
+  }
+}
+
+/**
+ * Le prochain compte rendu, dans la phrase « Prochain compte rendu au vendeur : … » (maquette
+ * b07, étape H.11) : « aujourd’hui », « en retard de 3 j », « demain », « 28 déc., dans
+ * 14 jours » ; vide sans compte rendu prévu.
+ */
+export function quandProchainCompteRendu(
+  etat: EtatCompteRendu,
+  echeance: string | null,
+  aujourdhui: string,
+): string {
+  switch (etat.genre) {
+    case 'aucun':
+      return ''
+    case 'du':
+      return 'aujourd’hui'
+    case 'en_retard':
+      return `en retard de ${etat.jours} j`
+    case 'a_venir':
+      if (etat.jours === 1 || echeance === null) return quandCompteRendu(etat).toLowerCase()
+      return `${formaterDateCourte(echeance, aujourdhui)}, dans ${etat.jours} jours`
   }
 }
 
@@ -284,8 +313,8 @@ export function visitesDepuis<V extends VisiteFaite>(visites: readonly V[], inst
     .sort((a, b) => instantActivite(a).localeCompare(instantActivite(b)))
 }
 
-/** Le retour d'un visiteur en une ligne : « 12 décembre : intérêt fort, contre-visite. Lumineux… ». */
-export function retourVisite(visite: VisiteFaite): string {
+/** L'avis (intérêt, suite) et les détails (points positifs, négatifs, à défaut le compte rendu). */
+function morceauxRetour(visite: VisiteFaite): { avis: string[]; details: string[] } {
   const avis = [
     visite.visite_interet === null
       ? null
@@ -302,8 +331,27 @@ export function retourVisite(visite: VisiteFaite): string {
   ].filter((morceau): morceau is string => morceau !== null)
   if (details.length === 0 && visite.compte_rendu.trim() !== '')
     details.push(visite.compte_rendu.trim())
+  return { avis, details }
+}
+
+/** Le retour d'un visiteur en une ligne : « 12 décembre : intérêt fort, contre-visite. Lumineux… ». */
+export function retourVisite(visite: VisiteFaite): string {
+  const { avis, details } = morceauxRetour(visite)
   const tete = `${formaterDate(visite.date_activite)}${avis.length > 0 ? ` : ${avis.join(', ')}` : ''}`
   return details.length > 0 ? `${tete}. ${details.join(' ; ')}` : tete
+}
+
+/**
+ * Le même retour sans la date, quand elle est déjà écrite (onglet « Visites » de la fiche du
+ * mandat, étape H.11) : « Intérêt fort, contre-visite. + Lumineux » ; vide sans retour noté.
+ */
+export function retourVisiteSansDate(visite: VisiteFaite): string {
+  const { avis, details } = morceauxRetour(visite)
+  const tete = avis.join(', ')
+  const texte = [tete === '' ? null : tete, details.length > 0 ? details.join(' ; ') : null]
+    .filter((morceau): morceau is string => morceau !== null)
+    .join('. ')
+  return texte.charAt(0).toUpperCase() + texte.slice(1)
 }
 
 function minuscule(texte: string | null): string {

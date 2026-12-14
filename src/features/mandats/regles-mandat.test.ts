@@ -5,6 +5,8 @@ import {
   brouillonNouveauMandat,
   dateClotureProposee,
   dateFinMandat,
+  datesMandat,
+  dureeMandat,
   diffusionBloquee,
   dimancheDePaques,
   erreurDateCloture,
@@ -30,6 +32,7 @@ import {
   sousTitreMandat,
   surtitreMandat,
   titreFicheMandat,
+  titreMandatFiche,
   titreMandat,
   tuileJoursRestants,
   type BrouillonMandat,
@@ -558,5 +561,36 @@ describe('le mandat vu depuis le bien et la liste (propositions 5 et 8)', () => 
     expect(ligneNumeroEtFin({ numero: '12', date_fin: '2026-12-08' }, AUJOURDHUI)).toBe(
       'N° 12 · fini le 8 déc.',
     )
+  })
+})
+
+describe('en-tête de la fiche mandat, nouvelle interface (H.11)', () => {
+  const AUJOURDHUI = '2026-12-14'
+
+  it('titre par la nature et le numéro, insécables', () => {
+    expect(titreMandatFiche({ type: 'exclusif', numero: '2026-047' })).toBe(
+      'Mandat exclusif n°\u00a02026-047',
+    )
+    expect(titreMandatFiche({ type: 'simple', numero: '  ' })).toBe('Mandat simple, numéro à noter')
+  })
+
+  it('dit la signature et la fin sous le titre', () => {
+    const mandat = mandatEssai({ date_signature: '2026-12-09', date_fin: '2027-03-09' })
+    expect(datesMandat(mandat, AUJOURDHUI)).toBe('signé le 9 déc. · fin le 9 mars')
+    expect(datesMandat({ ...mandat, date_fin: null }, AUJOURDHUI)).toBe(
+      'signé le 9 déc. · fin à noter',
+    )
+    expect(datesMandat({ ...mandat, date_fin: '2026-12-10' }, AUJOURDHUI)).toBe(
+      'signé le 9 déc. · fini le 10 déc.',
+    )
+    expect(datesMandat({ ...mandat, etat: 'vendu', etat_le: '2026-12-12' }, AUJOURDHUI)).toBe(
+      'signé le 9 déc. · clos le 12 déc.',
+    )
+  })
+
+  it('résume la durée du contrat', () => {
+    expect(dureeMandat({ duree_mois: 3, reconduction: true })).toBe('3 mois, reconductible')
+    expect(dureeMandat({ duree_mois: 6, reconduction: false })).toBe('6 mois')
+    expect(dureeMandat({ duree_mois: null, reconduction: false })).toBe('Non renseignée')
   })
 })

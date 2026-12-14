@@ -150,6 +150,55 @@ export function sousTitreMandat(
     .join(' · ')
 }
 
+// ---------------------------------------------------------------------------
+// En-tête de la fiche, nouvelle interface (maquette b07, étape H.11)
+// ---------------------------------------------------------------------------
+
+/** Espace insécable : « n° » et le numéro ne se séparent pas en fin de ligne. */
+const INSECABLE = '\u00a0'
+
+/**
+ * Le titre de la fiche d'un mandat (maquette b07) : « Mandat exclusif n° 2026-047 » ;
+ * « Mandat exclusif, numéro à noter » sans numéro. L'adresse et le vendeur sont dessous
+ * (`ligneMandat`).
+ */
+export function titreMandatFiche(mandat: Pick<Mandat, 'type' | 'numero'>): string {
+  const nature = natureMandat(mandat.type)
+  const numero = mandat.numero.trim()
+  return numero === '' ? `${nature}, numéro à noter` : `${nature} n°${INSECABLE}${numero}`
+}
+
+/**
+ * Les dates de la ligne sous le titre : « signé le 14 déc. 2026 · fin le 14 mars 2027 » ;
+ * « fini le … » quand la date de fin est passée, « clos le … » pour un mandat terminé, « fin
+ * à noter » sans date de fin.
+ */
+export function datesMandat(
+  mandat: Pick<Mandat, 'date_signature' | 'date_fin' | 'etat' | 'etat_le'>,
+  aujourdhui: string,
+): string {
+  const signe = `signé le ${formaterDateCourte(mandat.date_signature, aujourdhui)}`
+  if (mandat.etat !== 'actif') {
+    return mandat.etat_le === null
+      ? signe
+      : `${signe} · clos le ${formaterDateCourte(mandat.etat_le, aujourdhui)}`
+  }
+  if (mandat.date_fin === null) return `${signe} · fin à noter`
+  const fin = formaterDateCourte(mandat.date_fin, aujourdhui)
+  return `${signe} · ${mandat.date_fin < aujourdhui ? 'fini le' : 'fin le'} ${fin}`
+}
+
+/**
+ * La durée du contrat, en bref : « 3 mois, reconductible », « 6 mois » ; « Non renseignée »
+ * sans durée.
+ */
+export function dureeMandat(mandat: Pick<Mandat, 'duree_mois' | 'reconduction'>): string {
+  if (mandat.duree_mois === null) {
+    return mandat.reconduction ? 'Non renseignée, reconductible' : 'Non renseignée'
+  }
+  return `${mandat.duree_mois} mois${mandat.reconduction ? ', reconductible' : ''}`
+}
+
 /** Une tuile chiffrée de la fiche : un libellé court, jamais coupé, et sa valeur. */
 export type TuileMandat = { nom: string; valeur: string; ton: 'normal' | 'alerte' | 'danger' }
 

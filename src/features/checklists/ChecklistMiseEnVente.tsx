@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import BarreAvancement from '../../components/BarreAvancement'
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
 import EtatChargement from '../../components/EtatChargement'
 import FenetreModale from '../../components/FenetreModale'
 import LienBouton from '../../components/LienBouton'
 import { useNotifications } from '../../components/notifications-contexte'
+import { formaterDateCourte } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
 import type { Bien } from '../biens/biens'
 import type { Mandat } from '../mandats/regles-mandat'
@@ -33,6 +33,11 @@ type Props = {
   version: number
   /** « Modifier le mandat » : pour compléter les honoraires. */
   onModifierMandat: () => void
+  /**
+   * Après une ligne cochée, décochée, ajoutée ou modifiée : la fiche relit ce qui en dépend
+   * (l'avancement de l'onglet « Mise en vente 3/6 »). Absent, la checklist se relit seule.
+   */
+  onChangement?: () => void
 }
 
 type Etat =
@@ -41,6 +46,8 @@ type Etat =
   | { phase: 'pret'; lignes: LigneChecklist[]; mention: string }
 
 type Blocage = { ligne: LigneChecklist; message: string }
+
+const TITRE = 'Checklist de mise en vente'
 
 /**
  * Checklist de mise en vente d'un mandat (étape 2.5), créée par la base à la signature
@@ -57,6 +64,7 @@ export default function ChecklistMiseEnVente({
   aujourdhui,
   version,
   onModifierMandat,
+  onChangement,
 }: Props) {
   const { notifier } = useNotifications()
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
@@ -65,7 +73,10 @@ export default function ChecklistMiseEnVente({
   const [fenetre, setFenetre] = useState<{ ligne: LigneChecklist | null } | null>(null)
   const [blocage, setBlocage] = useState<Blocage | null>(null)
   const modifiable = mandat.etat === 'actif' && mandat.archived_at === null
-  const relire = () => setRelecture((n) => n + 1)
+  const relire = () => {
+    setRelecture((n) => n + 1)
+    onChangement?.()
+  }
 
   useEffect(() => {
     let actif = true
@@ -90,14 +101,14 @@ export default function ChecklistMiseEnVente({
 
   if (etat.phase === 'chargement') {
     return (
-      <Carte titre="Mise en vente">
+      <Carte titre={TITRE}>
         <EtatChargement />
       </Carte>
     )
   }
   if (etat.phase === 'erreur') {
     return (
-      <Carte titre="Mise en vente">
+      <Carte titre={TITRE}>
         <p className="text-sm text-danger">La checklist n’a pas pu être lue. {etat.message}</p>
       </Carte>
     )
@@ -126,14 +137,17 @@ export default function ChecklistMiseEnVente({
   }
 
   return (
-    <Carte titre={`Mise en vente (${phraseAvancement(avancement)})`}>
-      <div className="mb-3">
-        <BarreAvancement
-          libelle="Avancement de la mise en vente"
-          faites={avancement.faites}
-          total={avancement.total}
-        />
-      </div>
+    <Carte
+      titre={TITRE}
+      action={
+        <span className="text-sm text-encre-douce">
+          {lignes.length > 0 && (
+            <span className="tabular-nums">{phraseAvancement(avancement)} · </span>
+          )}
+          rangée par échéance
+        </span>
+      }
+    >
       {lignes.length === 0 ? (
         <p className="text-sm text-encre-douce">Aucune ligne dans la checklist.</p>
       ) : (
@@ -146,6 +160,11 @@ export default function ChecklistMiseEnVente({
                 ligne={ligne}
                 delai={delaiLigne(ligne, aujourdhui)}
                 phraseFaite={ligne.faite_le === null ? null : phraseLigne(ligne, aujourdhui)}
+                faiteLe={
+                  ligne.faite_le === null
+                    ? null
+                    : `Fait le ${formaterDateCourte(ligne.faite_le, aujourdhui)}`
+                }
                 raison={raison}
                 ajouterMention={
                   raison !== null && ligne.controle === 'annonce' && mentionManquante(mention)

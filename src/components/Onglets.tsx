@@ -11,7 +11,8 @@ type Props<V extends string> = {
   options: readonly {
     valeur: V
     libelle: string
-    compteur?: number | null
+    /** Un nombre, ou un avancement écrit (« 3/6 », fiche mandat). */
+    compteur?: number | string | null
     precision?: string
     /** Le compteur signale un retard : en rouge (onglets soulignés et segmentés). */
     retard?: boolean
@@ -70,7 +71,7 @@ function classesOnglet(forme: keyof typeof CLASSES_GROUPE, actif: boolean): stri
 
 /** Le compteur qui suit un libellé ; rien s'il n'est pas (encore) connu. */
 function compteur(
-  valeur: number | null | undefined,
+  valeur: number | string | null | undefined,
   actif: boolean,
   surPastille: boolean,
   retard = false,
@@ -80,7 +81,7 @@ function compteur(
     ? actif
       ? 'text-fond'
       : 'text-encre-douce'
-    : retard && valeur > 0
+    : retard && (typeof valeur === 'string' || valeur > 0)
       ? 'bg-danger-doux text-danger'
       : actif
         ? 'bg-encre text-fond'
@@ -201,7 +202,7 @@ export default function Onglets<V extends string>({
                     <>
                       {compteur(option.compteur, actif, false, option.retard)}
                       {compteur(option.compteurSecond, false, false)}
-                      {option.retard === true && (option.compteur ?? 0) > 0 && (
+                      {option.retard === true && Number(option.compteur ?? 0) > 0 && (
                         <span className="sr-only">, en retard</span>
                       )}
                     </>
