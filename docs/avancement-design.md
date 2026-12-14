@@ -9,7 +9,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
 | Fondations | H.0 à H.4 | 5 sur 5 | terminée |
-| Quotidien | H.5 et H.6 | 0 sur 2 | à faire |
+| Quotidien | H.5 et H.6 | 1 sur 2 | en cours |
 | Rubriques | H.7 à H.17 | 0 sur 11 | à faire |
 | Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
 
@@ -24,7 +24,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | H.2 | Coquille et navigation en cinq familles | Nav, x01-Connexion | terminée | 14/12/2026 | [#97](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/97) | Colonne fixe et sombre en cinq familles (ordinateur) ; barre du bas Aujourd'hui, Tâches, Contacts, Biens, Menu et feuille « Menu » (téléphone, tablette en hauteur) ; pages Plus et Prospection supprimées ; `/projets` et `/ventes` ; adresses sans `/plus`, anciennes adresses redirigées avec leurs paramètres (`adresseRedirigee`, testée) ; connexion en x01 ; déconnexion et lien Apparence dans Réglages. Liens de l'agenda inchangés, fonction non redéployée. |
 | H.3 | Recherche ⌘K, menu Créer et créations rapides | q04, s05 | terminée | 14/12/2026 | [#98](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/98) | Recherche ⌘K (`RechercheCommande`) : Contacts, Biens (nouvelle recherche bornée par `chercherBiens`), « Aller à » (navigation, sous-pages de Réglages, Composants), récentes champ vide, ↑ ↓ Entrée Échap ; plein écran depuis la loupe du téléphone. Menu Créer E C D T B F V, A gardée (`raccourcis.ts` testé). Contact express, demande entrante en deux étapes et dépense à la mise en page s05, règles inchangées. Aucune migration. |
 | H.4 | Consigner un échange en trois étapes | s01 à s04 | terminée | 14/12/2026 | [#99](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/99) | Une fenêtre `FenetreEchange` (Qui et quoi, Ce qui s'est dit, Et ensuite) remplace le bloc Consigner des fiches, le compte rendu express et la boucle de relance. Logique réunie dans `echange.ts` (testée) : mêmes enregistrements (`boucler_tache` si une relance est close, sinon activité puis tâche), accord d'appel, brouillon par appareil (2 semaines). Ouvertures : navigation, fiches (champ et barre du bas), cases des tâches et « Consigner » d'Aujourd'hui (étape 2). Aucune migration. |
-| H.5 | Aujourd'hui en onglets | q01, q02 | à faire | | | |
+| H.5 | Aujourd'hui en onglets | q01, q02 | terminée | 14/12/2026 | [#100](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/100) | En-tête (anneau, fin du dernier rendez-vous, ligne d'effort gardée) ; haut de page en deux colonnes (Maintenant ; trois actions et agenda avec « Semaine › ») ; cinq onglets chiffrés dans l'adresse (`optionsOnglets`, testé), Alertes à deux chiffres et en familles (`OngletAlertes`, `famillesAlertes`, testé) ; pastille vers `?onglet=alertes`. Compteurs et blocs repliables retirés (`PanneauJournee`). Aucune migration, aucune requête de plus. |
 | H.6 | Tâches et agenda | q03 | à faire | | | |
 | H.7 | Contacts : la liste | c01 | à faire | | | |
 | H.8 | Fiche contact, modifier, fusionner | c02 à c05 | à faire | | | |
@@ -101,3 +101,13 @@ Décisions prises dans le plan (modifiables) :
 - **Brouillons** : un par endroit (fiche, tâche, ou ouverture libre), gardés deux semaines sur l'appareil ; un brouillon de l'ancien bloc revient à l'étape 2.
 - **`EtapesFenetre`** (indicateur d'étapes commun, ✓ sur les étapes faites) remplace aussi celui de la demande entrante ; sur téléphone, seul le nom de l'étape en cours s'affiche. `FenetreModale` gagne `large`, `sousEnTete` et `suitClavier` (la fenêtre suit la zone visible quand le clavier s'ouvre).
 - Rendu vérifié sur une page d'essai avec des données fictives (1440 × 900 : chaque étape sans défilement ; 390 × 844 : l'étape 1 défile de quelques pixels). Le suivi du clavier n'est vérifiable que sur un vrai téléphone. Pas de compte de test ici : les vérifications « À tester » sont à faire sur le site de test.
+
+Écarts et décisions de l'étape H.5 (14/12/2026) :
+
+- **L'onglet est gardé dans l'adresse, pas sur l'appareil** (l'inventaire disait « gardé sur l'appareil ») : le prompt de l'étape le met dans l'adresse, et la pastille doit pouvoir ouvrir Alertes. Sans `?onglet=`, l'écran s'ouvre sur À rappeler. Les blocs repliables et leur mémoire (`immocrm.aujourdhui.replies`) sont retirés avec les compteurs de l'en-tête.
+- **La pastille mène toute l'entrée à l'onglet Alertes** tant qu'elle est là (colonne et barre du bas) : un nombre de 18 px sur le coin du dessin ne peut pas être un bouton à part au doigt. Ouvrir l'application (adresse `#/`) mène toujours à À rappeler.
+- **Chiffre d'À rappeler** : l'onglet compte toutes les relances ; le filtre Tous, Vendeurs, Acquéreurs change la ligne sous le titre (« 3 relances · la plus urgente en premier »).
+- **Familles d'alertes** : celles de q02, plus « Projets sans activité » (absente de la maquette, gardée) et « Mandats à échéance » côté À surveiller ; « Mon activité » réunit échéances professionnelles, sauvegarde, tri des fiches inactives et formation. La colonne de gauche n'apparaît qu'à partir de 1024 px ; toucher une famille fait descendre la page jusqu'à elle.
+- **« Semaine › »** ouvre Tâches et agenda sur la vue Semaine actuelle (liste jusqu'à dimanche), en attendant la grille de H.6.
+- « Exporter » mène à `/reglages/donnees` (avant : `/reglages`). Les messages des onglets vides renvoient à « l'onglet À rappeler » et à « la carte Maintenant » au lieu de « plus haut ».
+- Rendu vérifié sur une page d'essai avec un faux client en mémoire et des données fictives (non suivie par git) : 1440 × 900, une page d'environ 1250 px et une seule zone qui défile ; changer d'onglet ne lance aucune requête (59 avant, 59 après) ; 390 px, ordre en-tête, Maintenant, trois actions, agenda, onglets. Pas de compte de test ici : les vérifications « À tester » sont à faire sur le site de test.
