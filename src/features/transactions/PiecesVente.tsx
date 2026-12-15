@@ -1,22 +1,18 @@
 import { useState } from 'react'
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
-import Icone from '../../components/Icone'
 import { useNotifications } from '../../components/notifications-contexte'
 import { formaterDate } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
 import { modifierPiece } from './dossier'
-import { avancementPieces, identitesManquantes, type PieceVente } from './echeancier'
-import type { Transaction } from './regles-transaction'
+import { avancementPieces, type PieceVente } from './echeancier'
 
 type Props = {
-  transaction: Transaction
   pieces: readonly PieceVente[]
   aujourdhui: string
   modifiable: boolean
   onOuvrir: (piece: PieceVente) => void
   onAjouter: () => void
-  onVigilance: () => void
   /** Une pièce a été cochée ou décochée : relire le dossier. */
   onChange: () => void
 }
@@ -25,24 +21,19 @@ type Props = {
  * Checklist des pièces du dossier (étape 2.4), proposée par la base selon le type de bien
  * (ancien, neuf, viager, commerce, terrain, copropriété) et modifiable : cocher une pièce la
  * note reçue aujourd'hui ; toucher son nom ouvre la pièce (date de réception, note, retrait).
- * En tête, la case « vigilance sur l'origine des fonds effectuée » (lutte contre le
- * blanchiment), avec sa date et sa note.
+ * La vigilance sur l'origine des fonds a sa propre carte (`CarteVigilance`, étape H.13).
  */
 export default function PiecesVente({
-  transaction,
   pieces,
   aujourdhui,
   modifiable,
   onOuvrir,
   onAjouter,
-  onVigilance,
   onChange,
 }: Props) {
   const { notifier } = useNotifications()
   const [enCours, setEnCours] = useState<string | null>(null)
   const { recues, total } = avancementPieces(pieces)
-  const identites = identitesManquantes(pieces)
-  const vigilance = transaction.vigilance_fonds_le
 
   async function basculer(piece: PieceVente, recue: boolean) {
     setEnCours(piece.id)
@@ -58,36 +49,12 @@ export default function PiecesVente({
   }
 
   return (
-    <Carte titre={`Pièces du dossier (${recues}/${total})`}>
-      <div className="mb-3 flex items-start gap-3 rounded-lg bg-creux p-3">
-        <Icone
-          nom={vigilance === null ? 'alerte' : 'succes'}
-          className={`mt-0.5 size-5 shrink-0 ${vigilance === null ? 'text-alerte' : 'text-succes'}`}
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-encre">
-            {vigilance === null
-              ? 'Vigilance sur l’origine des fonds à faire'
-              : `Vigilance sur l’origine des fonds effectuée le ${formaterDate(vigilance)}`}
-          </p>
-          {transaction.vigilance_fonds_note !== '' && (
-            <p className="text-sm break-words whitespace-pre-wrap text-encre-douce">
-              {transaction.vigilance_fonds_note}
-            </p>
-          )}
-          {identites.length > 0 && (
-            <p className="text-sm text-alerte">À recevoir : {identites.join(', ')}.</p>
-          )}
-          {modifiable && (
-            <div className="mt-1">
-              <Bouton variante="discret" onClick={onVigilance}>
-                {vigilance === null ? 'Noter la vérification' : 'Modifier'}
-              </Bouton>
-            </div>
-          )}
-        </div>
-      </div>
-
+    <Carte titre="Pièces du dossier">
+      <p className="-mt-2 mb-2 text-sm text-encre-douce">
+        {total === 0
+          ? 'Aucune pièce attendue.'
+          : `${recues} sur ${total} reçue${recues > 1 ? 's' : ''} · cocher une pièce la note reçue aujourd’hui ; toucher son nom pour changer la date`}
+      </p>
       {pieces.length === 0 ? (
         <p className="text-sm text-encre-douce">Aucune pièce dans la checklist.</p>
       ) : (

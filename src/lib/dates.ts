@@ -186,6 +186,18 @@ export function formaterJourMois(date: string, aujourdhui: string = dateDuJour()
   return JOUR_MOIS.format(new Date(versInstant(date)))
 }
 
+const MOIS_ANNEE = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** « mars 2027 » : le mois d'une date à venir dont le jour importe peu (encaissement prévu). */
+export function formaterMoisAnnee(date: string): string {
+  if (!estDateValide(date)) return ''
+  return MOIS_ANNEE.format(new Date(versInstant(date)))
+}
+
 const JOUR_SEMAINE = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',

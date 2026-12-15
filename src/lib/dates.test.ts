@@ -15,6 +15,7 @@ import {
   formaterHeure,
   formaterDateCourte,
   formaterJourMois,
+  formaterMoisAnnee,
   formaterJourCourt,
   phraseProchaineAction,
   formaterJourSemaine,
@@ -293,6 +294,15 @@ describe('phraseProchaineAction', () => {
     expect(phraseProchaineAction('2027-05-04', '2026-11-25')).toBe(
       'Prochaine action : mar. 4 mai 2027.',
     )
+  })
+})
+
+describe('formaterMoisAnnee', () => {
+  it('écrit le mois et l’année', () => {
+    expect(formaterMoisAnnee('2027-03-05')).toBe('mars 2027')
+  })
+  it('ne dit rien d’une date illisible', () => {
+    expect(formaterMoisAnnee('')).toBe('')
   })
 })
 
