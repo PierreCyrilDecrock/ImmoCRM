@@ -288,20 +288,27 @@ describe('étape Pipelines, nouvelle interface (étape H.15)', () => {
 describe('créneaux d’une revue passée (étape H.15, maquette t04)', () => {
   const creneau = { jour: '2026-12-14', heure: '09:00', duree: 60, type: 'pige' as const, cle: 'x' }
 
+  const motif = tacheDeCreneau(creneau, '2026-12-07').motif ?? ''
+
   it('retrouve la revue dans le motif de la tâche du créneau', () => {
-    const tache = tacheDeCreneau(creneau, '2026-12-07')
-    expect(semaineDuCreneau(tache.motif)).toBe('2026-12-07')
+    expect(semaineDuCreneau(motif)).toBe('2026-12-07')
     expect(semaineDuCreneau('Autre motif')).toBeNull()
   })
 
   it('écrit « Lun. 9 h · Pige 1 h » et range les créneaux par revue', () => {
-    const pige = { ...tacheDeCreneau(creneau, '2026-12-07'), heure: '09:00:00' }
+    const pige = {
+      titre: 'Prospection : Pige',
+      motif,
+      echeance: '2026-12-14',
+      heure: '09:00:00',
+      duree: 60,
+    }
     const appels = {
-      ...tacheDeCreneau(
-        { ...creneau, jour: '2026-12-17', heure: '10:00', duree: 90, type: 'appels' },
-        '2026-12-07',
-      ),
+      titre: 'Prospection : Appels (sphère, anciens clients)',
+      motif,
+      echeance: '2026-12-17',
       heure: '10:00:00',
+      duree: 90,
     }
     expect(libelleCreneauBloque(pige)).toBe('Lun. 9 h · Pige 1 h')
     expect(libelleCreneauBloque(appels)).toBe('Jeu. 10 h · Appels 1 h 30')

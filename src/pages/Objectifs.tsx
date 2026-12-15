@@ -3,9 +3,10 @@ import BarreEnregistrement from '../components/BarreEnregistrement'
 import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
 import ChampSaisie from '../components/ChampSaisie'
-import ChoixSegmente from '../components/ChoixSegmente'
 import ConfirmationDepart from '../components/ConfirmationDepart'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
+import MenuFiltre from '../components/MenuFiltre'
 import Message from '../components/Message'
 import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
@@ -134,39 +135,35 @@ function CarteChaine({ chaine, etapes }: { chaine: Chaine | null; etapes: string
   )
 }
 
-/**
- * Les taux réels des douze derniers mois, face aux taux saisis : chaque taux se prend d'un
- * geste, ou les trois à la fois. Rien ne change sans vous, et rien n'est enregistré avant la
- * barre d'enregistrement.
- */
-function TauxReels({
-  lecture,
-  brouillon,
-  onPrendre,
-}: {
-  lecture: LectureReels
-  brouillon: Brouillon
-  onPrendre: (valeurs: Partial<Record<CleTaux, number>>) => void
-}) {
-  if (lecture.phase === 'chargement') return null
+/** Ce que les taux réels disent face au brouillon : à proposer champ par champ (maquette t05). */
+type TauxReelsLus = {
+  /** Phrase sous le titre des taux : la période mesurée, ou pourquoi rien n'est proposé. */
+  phrase: string | null
+  reels: Record<CleTaux, number | null> | null
+  /** Les taux réels différents des taux saisis : « Accepter » les reprend. */
+  aPrendre: Partial<Record<CleTaux, number>>
+}
+
+function lireTauxReels(lecture: LectureReels, brouillon: Brouillon): TauxReelsLus {
+  if (lecture.phase === 'chargement') return { phrase: null, reels: null, aPrendre: {} }
   if (lecture.phase === 'erreur') {
-    return (
-      <p className="text-sm text-encre-douce">
-        Vos taux réels n'ont pas pu être lus. {lecture.message}
-      </p>
-    )
+    return {
+      phrase: `Vos taux réels n'ont pas pu être lus. ${lecture.message}`,
+      reels: null,
+      aPrendre: {},
+    }
   }
   const donnees = lecture.donnees
-  const aujourdhui = dateDuJour()
-  if (!tauxReelsDisponibles(donnees.premiereDonnee, aujourdhui)) {
+  if (!tauxReelsDisponibles(donnees.premiereDonnee, dateDuJour())) {
     const jour = jourDesTauxReels(donnees.premiereDonnee)
-    return (
-      <p className="text-sm text-encre-douce">
-        {jour === null
+    return {
+      phrase:
+        jour === null
           ? 'Vos taux réels vous seront proposés après trois mois de données.'
-          : `Vos taux réels vous seront proposés à partir du ${formaterDate(jour)}, après trois mois de données.`}
-      </p>
-    )
+          : `Vos taux réels vous seront proposés à partir du ${formaterDate(jour)}, après trois mois de données.`,
+      reels: null,
+      aPrendre: {},
+    }
   }
   const reels = tauxReels(donnees)
   const saisis = parametresDuBrouillon(brouillon)?.taux
@@ -175,61 +172,87 @@ function TauxReels({
     const reel = reels[cle]
     if (reel !== null && reel !== saisis?.[cle]) aPrendre[cle] = reel
   }
+  return {
+    phrase: `Taux réels du ${formaterDate(donnees.debut)} au ${formaterDate(donnees.fin)} : ${accorder(donnees.contacts, 'nouveau contact', 'nouveaux contacts')}, ${accorder(donnees.estimations, 'estimation')}, ${accorder(donnees.mandats, 'mandat signé', 'mandats signés')}, ${accorder(donnees.ventes, 'vente')} (offre acceptée, hors ventes annulées).`,
+    reels,
+    aPrendre,
+  }
+}
+
+/** « Réel : 22 % · Accepter » sous un taux (maquette t05) ; rien sans taux réel. */
+function LigneTauxReel({
+  cle,
+  libelle,
+  lus,
+  saisi,
+  onPrendre,
+}: {
+  cle: CleTaux
+  libelle: string
+  lus: TauxReelsLus
+  saisi: number | undefined
+  onPrendre: (valeurs: Partial<Record<CleTaux, number>>) => void
+}) {
+  if (lus.reels === null) return null
+  const reel = lus.reels[cle]
+  const aPrendre = lus.aPrendre[cle]
   return (
-    <section aria-labelledby="titre-taux-reels" className="flex flex-col gap-3">
-      <div>
-        <h3 id="titre-taux-reels" className="text-sm font-semibold text-encre">
-          Vos taux réels
-        </h3>
-        <p className="text-sm text-encre-douce">
-          Du {formaterDate(donnees.debut)} au {formaterDate(donnees.fin)} :{' '}
-          {accorder(donnees.contacts, 'nouveau contact', 'nouveaux contacts')},{' '}
-          {accorder(donnees.estimations, 'estimation')},{' '}
-          {accorder(donnees.mandats, 'mandat signé', 'mandats signés')},{' '}
-          {accorder(donnees.ventes, 'vente')} (offre acceptée, hors ventes annulées).
-        </p>
-      </div>
-      <ul className="divide-y divide-bord rounded-xl ring-1 ring-bord">
-        {TAUX.map(({ cle, libelle }) => {
-          const reel = reels[cle]
-          const saisi = saisis?.[cle]
-          return (
-            <li key={cle} className="flex items-center gap-3 py-1.5 pr-1.5 pl-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-encre">{libelle}</p>
-                <p className="text-sm text-encre-douce tabular-nums">
-                  {reel === null
-                    ? 'Réel : pas encore assez de données'
-                    : `Réel ${formaterTaux(reel)}${saisi === undefined ? '' : ` · saisi ${formaterTaux(saisi)} · ${phraseEcart(saisi, reel)}`}`}
-                </p>
-              </div>
-              {aPrendre[cle] !== undefined && (
-                <Bouton
-                  variante="discret"
-                  aria-label={`Prendre le taux réel ${libelle}`}
-                  onClick={() => onPrendre({ [cle]: aPrendre[cle] })}
-                >
-                  Prendre
-                </Bouton>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      {Object.keys(aPrendre).length > 1 && (
-        <div>
-          <Bouton variante="secondaire" icone="retablir" onClick={() => onPrendre(aPrendre)}>
-            Prendre mes taux réels
-          </Bouton>
-        </div>
+    <p className="-mt-2 flex flex-wrap items-center gap-x-2 text-sm text-encre-douce tabular-nums">
+      {reel === null ? (
+        'Réel : pas encore assez de données'
+      ) : (
+        <>
+          <span>
+            Réel : {formaterTaux(reel)}
+            {saisi !== undefined && aPrendre !== undefined && ` · ${phraseEcart(saisi, reel)}`}
+          </span>
+          {aPrendre !== undefined && (
+            <Bouton
+              variante="discret"
+              aria-label={`Accepter le taux réel ${libelle}`}
+              onClick={() => onPrendre({ [cle]: aPrendre })}
+            >
+              Accepter
+            </Bouton>
+          )}
+        </>
       )}
-    </section>
+    </p>
   )
 }
 
+/** Les trois taux, leur champ du brouillon et leur aide. */
+const TAUX_CHAMPS: readonly {
+  cle: CleTaux
+  champ: ChampBrouillon
+  libelle: string
+  aide: string
+}[] = [
+  {
+    cle: 'contactsEstimations',
+    champ: 'contactsEstimations',
+    libelle: 'Contacts → estimations',
+    aide: 'Sur 100 nouveaux contacts, combien mènent à une estimation.',
+  },
+  {
+    cle: 'estimationsMandats',
+    champ: 'estimationsMandats',
+    libelle: 'Estimations → mandats',
+    aide: 'Sur 100 estimations, combien mènent à un mandat.',
+  },
+  {
+    cle: 'mandatsVentes',
+    champ: 'mandatsVentes',
+    libelle: 'Mandats → ventes',
+    aide: 'Sur 100 mandats, combien se vendent.',
+  },
+]
+
 /**
- * Écran Objectifs (étape 3.1) : l'objectif annuel d'honoraires remonte le pipeline jusqu'au
- * nombre de nouveaux contacts par semaine. La chaîne se recalcule à chaque frappe ; une
+ * Écran Objectifs (étape 3.1 ; nouvelle interface, étape H.15, maquette t05) : l'objectif
+ * annuel d'honoraires remonte le pipeline jusqu'au nombre de nouveaux contacts par semaine.
+ * L'année dans un menu et « Enregistrer » en tête (la barre d'enregistrement, collée en bas,
+ * sous 1024 px) ; sous chaque taux, le taux réel et « Accepter ». La chaîne se recalcule à chaque frappe ; une
  * barre propose d'enregistrer dès qu'un champ change. Après trois mois de données, le CRM
  * propose ses taux réels à côté des taux saisis.
  */
@@ -365,62 +388,112 @@ export default function Objectifs() {
     />
   )
 
+  const lus = lireTauxReels(reels, brouillon)
+  const saisis = parametresDuBrouillon(brouillon)?.taux
+
   return (
-    <Page titre="Objectifs">
+    <Page
+      titre="Objectifs"
+      large
+      enTete={
+        <EnTetePage
+          titre={`Objectifs ${annee}`}
+          sousTitre="Saisissez les honoraires visés : le CRM remonte le pipeline jusqu'à l'effort de chaque semaine."
+          autresActions={
+            lecture.phase === 'pret' ? (
+              <MenuFiltre
+                libelle="Année"
+                options={anneesProposees(anneeCourante, objectifs).map((a) => ({
+                  valeur: String(a),
+                  libelle: String(a),
+                }))}
+                valeur={String(annee)}
+                onChange={(valeur) => {
+                  if (valeur === '') return
+                  if (modifications > 0) {
+                    notifier(
+                      'erreur',
+                      'Enregistrez ou annulez vos changements pour passer à une autre année.',
+                    )
+                    return
+                  }
+                  choisirAnnee(valeur)
+                }}
+              />
+            ) : undefined
+          }
+          action={
+            lecture.phase === 'pret' ? (
+              <span className="hidden lg:inline-flex">
+                <Bouton
+                  variante="principal"
+                  icone="succes"
+                  disabled={modifications === 0 || envoi}
+                  onClick={() => void enregistrer()}
+                >
+                  {envoi ? 'Enregistrement…' : 'Enregistrer'}
+                </Bouton>
+              </span>
+            ) : undefined
+          }
+        />
+      }
+    >
       {lecture.phase === 'erreur' ? (
         <Message genre="erreur">Les objectifs n'ont pas pu être lus. {lecture.message}</Message>
       ) : lecture.phase === 'chargement' ? (
         <EtatChargement />
       ) : (
         <>
-          <ChoixSegmente
-            libelle="Année"
-            options={anneesProposees(anneeCourante, objectifs).map((a) => ({
-              valeur: String(a),
-              libelle: String(a),
-            }))}
-            valeur={String(annee)}
-            onChange={choisirAnnee}
-            desactive={modifications > 0}
-          />
           {modifications > 0 && (
-            <p className="-mt-2 text-sm text-encre-douce">
-              Enregistrez ou annulez vos changements pour passer à une autre année.
+            <p className="text-sm text-encre-douce">
+              {barre} Enregistrez ou annulez pour passer à une autre année.{' '}
+              <span className="hidden lg:inline">
+                <Bouton variante="discret" onClick={annuler}>
+                  Annuler les changements
+                </Bouton>
+              </span>
             </p>
           )}
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-            <div className="flex flex-col gap-4">
-              <Carte titre={`Objectif ${annee}`}>
-                <div className="flex flex-col gap-4">
-                  {champ('honorairesVises', "Honoraires visés sur l'année (€)")}
-                  {champ('honoraireMoyen', 'Honoraire moyen par vente (€)', {
-                    aide: 'Ce que vous rapporte une vente, en moyenne.',
-                  })}
-                </div>
-              </Carte>
-              <Carte titre="Taux de transformation">
-                <div className="flex flex-col gap-4">
-                  {enregistre === null && precedent === null && (
-                    <p className="text-sm text-encre-douce">
-                      Des taux de départ courants sont proposés : remplacez-les par les vôtres.
-                    </p>
-                  )}
-                  {champ('contactsEstimations', 'Contacts → estimations (%)', {
-                    decimal: true,
-                    aide: 'Sur 100 nouveaux contacts, combien mènent à une estimation.',
-                  })}
-                  {champ('estimationsMandats', 'Estimations → mandats (%)', {
-                    decimal: true,
-                    aide: 'Sur 100 estimations, combien mènent à un mandat.',
-                  })}
-                  {champ('mandatsVentes', 'Mandats → ventes (%)', {
-                    decimal: true,
-                    aide: 'Sur 100 mandats, combien se vendent.',
-                  })}
-                  <TauxReels lecture={reels} brouillon={brouillon} onPrendre={prendre} />
-                </div>
-              </Carte>
-            </div>
+            <Carte titre={`Objectif ${annee}`}>
+              <div className="flex flex-col gap-4">
+                {champ('honorairesVises', 'Honoraires visés (€)')}
+                {champ('honoraireMoyen', 'Honoraire moyen par vente (€)', {
+                  aide: 'Ce que vous rapporte une vente, en moyenne.',
+                })}
+                <h3 className="pt-2 text-sm font-semibold text-encre">Taux de transformation</h3>
+                {enregistre === null && precedent === null && (
+                  <p className="-mt-2 text-sm text-encre-douce">
+                    Des taux de départ courants sont proposés : remplacez-les par les vôtres.
+                  </p>
+                )}
+                {TAUX_CHAMPS.map(({ cle, champ: nom, libelle, aide }) => (
+                  <div key={cle} className="flex flex-col gap-4">
+                    {champ(nom, `${libelle} (%)`, { decimal: true, aide })}
+                    <LigneTauxReel
+                      cle={cle}
+                      libelle={libelle}
+                      lus={lus}
+                      saisi={saisis?.[cle]}
+                      onPrendre={prendre}
+                    />
+                  </div>
+                ))}
+                {lus.phrase !== null && <p className="text-xs text-encre-douce">{lus.phrase}</p>}
+                {Object.keys(lus.aPrendre).length > 1 && (
+                  <div>
+                    <Bouton
+                      variante="secondaire"
+                      icone="retablir"
+                      onClick={() => prendre(lus.aPrendre)}
+                    >
+                      Accepter mes taux réels
+                    </Bouton>
+                  </div>
+                )}
+              </div>
+            </Carte>
             <div className="flex flex-col gap-4">
               <CarteChaine chaine={chaine} etapes={etapes} />
               <Carte titre="Effort chaque semaine">
@@ -433,17 +506,22 @@ export default function Objectifs() {
                   {champ('effortEstimations', 'Estimations', {
                     aide: aideEffort(effortCalcule?.estimations, chaine?.estimations.semaine),
                   })}
+                  <p className="text-xs text-encre-douce">
+                    Laissé vide, un champ reprend le chiffre du calcul.
+                  </p>
                 </div>
               </Carte>
             </div>
           </div>
           {barre !== null && (
-            <BarreEnregistrement
-              texte={barre}
-              envoi={envoi}
-              onAnnuler={annuler}
-              onEnregistrer={() => void enregistrer()}
-            />
+            <div className="lg:hidden">
+              <BarreEnregistrement
+                texte={barre}
+                envoi={envoi}
+                onAnnuler={annuler}
+                onEnregistrer={() => void enregistrer()}
+              />
+            </div>
           )}
           <ConfirmationDepart
             actif={modifications > 0}

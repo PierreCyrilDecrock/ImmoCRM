@@ -245,8 +245,8 @@ export function listeIndicateur(
         resume: `${accorder(perdus.length, 'dossier perdu', 'dossiers perdus')} sur ${periode.libelle}.`,
         explication: 'Les dossiers perdus à chaque étape, rangés par motif.',
         selonPeriode: true,
-        groupes: transformation.motifs.map(({ motif, nombre }) => ({
-          titre: `${motif} (${nombre})`,
+        groupes: transformation.motifs.map(({ motif }) => ({
+          titre: motif,
           lignes: perdus
             .filter(({ d }) => d.motif === motif)
             .map(({ etape, d }) =>

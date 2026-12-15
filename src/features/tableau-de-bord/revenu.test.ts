@@ -195,7 +195,8 @@ describe('listes des indicateurs', () => {
 
   it('les motifs de perte rangent les dossiers perdus', () => {
     const liste = listeIndicateur('motifs', JEU, '12m', AUJOURDHUI, null)
-    expect(liste.groupes[0]?.titre).toBe('Mandat signé ailleurs (2)')
+    expect(liste.groupes[0]?.titre).toBe('Mandat signé ailleurs')
+    expect(liste.groupes[0]?.lignes).toHaveLength(2)
     expect(liste.groupes.flatMap((g) => g.lignes)).toHaveLength(6)
   })
 

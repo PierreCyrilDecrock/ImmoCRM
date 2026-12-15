@@ -286,8 +286,8 @@ export default function Revue() {
       {faiteCetteSemaine && (
         <Message genre="info">
           Revue de cette semaine déjà terminée le{' '}
-          {formaterDateCourte(derniere.terminee_le.slice(0, 10), aujourdhui)}. La refaire met à jour
-          sa note et son plan.
+          {formaterDateCourte(derniere.terminee_le.slice(0, 10), aujourdhui).replace(/\.$/, '')}. La
+          refaire met à jour sa note et son plan.
         </Message>
       )}
 
