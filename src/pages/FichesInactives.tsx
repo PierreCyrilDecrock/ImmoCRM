@@ -1,37 +1,43 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Bouton from '../components/Bouton'
-import Carte from '../components/Carte'
-import ChoixSegmente from '../components/ChoixSegmente'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
 import Etiquette from '../components/Etiquette'
 import FenetreModale from '../components/FenetreModale'
+import MenuFiltre from '../components/MenuFiltre'
 import Message from '../components/Message'
+import OngletsPage from '../components/OngletsPage'
 import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
-import { libelleRole, nomComplet } from '../features/contacts/contacts'
+import SuiteLocale from '../components/SuiteLocale'
+import { nomComplet } from '../features/contacts/contacts'
+import InitialesRole from '../features/contacts/InitialesRole'
+import { teinteRole } from '../features/contacts/ligne-contact'
 import SuppressionContact from '../features/contacts/SuppressionContact'
 import {
   actionsPermises,
-  anciennete,
   anonymiserContact,
   DUREES_INACTIVITE,
   dureeLisible,
+  FICHES_PAR_PAGE,
   enregistrerDureeInactivite,
   listerFichesInactives,
   lireReglagesTri,
   noterTriFait,
   prochainTri,
   relancerFiche,
+  resumeFicheInactive,
   separer,
   triAFaire,
   type DureeInactivite,
   type FicheInactive,
   type ReglagesTri,
 } from '../features/hygiene/fiches-inactives'
+import { initialesDe } from '../features/saisie/recents'
 import { accorder } from '../lib/nombres'
-import { dateDuJour, formaterDate } from '../lib/dates'
+import { dateDuJour, formaterDate, formaterDateCourte } from '../lib/dates'
 import { exigerSupabase } from '../lib/supabase'
 
 type Lecture =
@@ -60,48 +66,43 @@ function LigneFiche({
   onDemander: (demande: NonNullable<Demande>) => void
 }) {
   const actions = actionsPermises(fiche, aujourdhui)
-  const roles = fiche.roles.length === 0 ? 'Prospect' : fiche.roles.map(libelleRole).join(' · ')
+  const nom = nomFiche(fiche)
   return (
-    <li className="flex flex-col gap-3 border-b border-bord py-4 last:border-b-0">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={`/contacts/${fiche.id}`}
-            className="text-base font-semibold text-encre underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            {nomFiche(fiche)}
-          </Link>
-          {fiche.archived_at !== null && <Etiquette>Archivée</Etiquette>}
-          {fiche.vente_en_cours && <Etiquette genre="info">Vente en cours</Etiquette>}
+    <li className="flex flex-col gap-3 border-b border-bord px-4 py-3 last:border-b-0 md:flex-row md:items-center md:px-5">
+      <div className="flex min-w-0 flex-1 items-start gap-3 md:items-center">
+        <InitialesRole
+          initiales={nom === 'Fiche sans nom' ? '' : initialesDe(nom)}
+          teinte={teinteRole(fiche)}
+        />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/contacts/${fiche.id}`}
+              className="font-semibold text-encre underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {nom}
+            </Link>
+            {fiche.archived_at !== null && <Etiquette>Archivée</Etiquette>}
+            {fiche.vente_en_cours && <Etiquette genre="info">Vente en cours</Etiquette>}
+          </div>
+          <p className="text-sm text-encre-douce">{resumeFicheInactive(fiche, aujourdhui)}</p>
+          {fiche.prochaine_action_le !== null && (
+            <p className="text-sm text-encre-douce">
+              Relance prévue le {formaterDateCourte(fiche.prochaine_action_le, aujourdhui)}
+            </p>
+          )}
+          {actions.raison !== null && <p className="text-sm text-encre-douce">{actions.raison}</p>}
         </div>
-        <p className="text-sm text-encre-douce">{roles}</p>
-        <p className="text-sm text-encre">
-          {fiche.dernier_contact_le === null
-            ? 'Aucun échange noté'
-            : `Dernier échange ${anciennete(fiche.dernier_contact_le, aujourdhui)} (${formaterDate(fiche.dernier_contact_le)})`}
-        </p>
-        {fiche.prochaine_action_le !== null && (
-          <p className="text-sm text-encre-douce">
-            Prochaine action prévue le {formaterDate(fiche.prochaine_action_le)}
-          </p>
-        )}
-        {actions.raison !== null && <p className="text-sm text-encre-douce">{actions.raison}</p>}
       </div>
-      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap">
+      <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end">
         {actions.relancer && (
-          <Bouton
-            variante="secondaire"
-            icone="telephone"
-            disabled={occupe}
-            onClick={() => onRelancer(fiche)}
-          >
+          <Bouton variante="secondaire" disabled={occupe} onClick={() => onRelancer(fiche)}>
             Relancer
           </Bouton>
         )}
         {actions.anonymiser && (
           <Bouton
             variante="secondaire"
-            icone="cadenas"
             disabled={occupe}
             onClick={() => onDemander({ genre: 'anonymiser', fiche })}
           >
@@ -110,8 +111,7 @@ function LigneFiche({
         )}
         {actions.supprimer && (
           <Bouton
-            variante="sobre"
-            icone="supprimer"
+            variante="danger"
             disabled={occupe}
             onClick={() => onDemander({ genre: 'supprimer', fiche })}
           >
@@ -123,8 +123,36 @@ function LigneFiche({
   )
 }
 
+/** Un onglet : ses fiches, dix par dix, et ce qu'il faut savoir dessous. */
+function ListeFiches({
+  fiches,
+  vide,
+  ligne,
+}: {
+  fiches: readonly FicheInactive[]
+  vide: ReactNode
+  ligne: (fiche: FicheInactive) => ReactNode
+}) {
+  const [montrees, setMontrees] = useState(FICHES_PAR_PAGE)
+  if (fiches.length === 0) return <>{vide}</>
+  return (
+    <>
+      <ul className="overflow-hidden rounded-2xl bg-surface ring-1 ring-bord">
+        {fiches.slice(0, montrees).map(ligne)}
+      </ul>
+      <SuiteLocale
+        montrees={montrees}
+        total={fiches.length}
+        taille={FICHES_PAR_PAGE}
+        feminin
+        onPlus={() => setMontrees((n) => n + FICHES_PAR_PAGE)}
+      />
+    </>
+  )
+}
+
 /**
- * Fiches inactives (Mon activité, étape 4.6) : le tri que demande le RGPD. Les fiches sans échange
+ * Fiches inactives (Mon activité, étape 4.6 ; nouvelle mise en page à l'étape H.16, maquette m03) : le tri que demande le RGPD. Les fiches sans échange
  * depuis la durée choisie (3 ans par défaut, repère de la CNIL pour un prospect) ; pour
  * chacune : relancer, anonymiser ou supprimer. Rien n'est automatique. Les clients ayant une
  * vente sont listés à part : la base refuse d'anonymiser une vente en cours ou de moins de
@@ -248,30 +276,37 @@ export default function FichesInactives() {
     />
   )
 
+  const sousTitre =
+    reglages === null
+      ? 'Tri du trimestre · rien n’est jamais supprimé tout seul'
+      : reglages.triLe === null
+        ? 'Tri du trimestre · aucun tri noté · rien n’est jamais supprimé tout seul'
+        : `Tri du trimestre · dernier tri le ${formaterDateCourte(reglages.triLe, aujourdhui)} · rien n’est jamais supprimé tout seul`
+
+  const pret = lecture.phase === 'pret'
+
   return (
-    <Page titre="Fiches inactives">
-      <Carte titre="Le tri du trimestre">
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-encre-douce">
-            Le RGPD demande de ne pas garder les données d’un prospect sans raison : la CNIL retient
-            3 ans après le dernier contact. Pour chaque fiche, choisissez : relancer, anonymiser
-            (l’identité et les notes sont effacées, les statistiques restent) ou supprimer. Rien ne
-            se fait tout seul.
-          </p>
-          <ChoixSegmente
-            libelle="Sans échange depuis"
-            options={DUREES_INACTIVITE}
-            valeur={reglages === null ? null : duree}
-            desactive={reglages === null || occupe}
-            onChange={(valeur) => void changerDuree(valeur)}
-          />
-          {reglages !== null && (
-            <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-              <p className="text-sm text-encre">
-                {reglages.triLe === null
-                  ? 'Aucun tri noté pour l’instant.'
-                  : `Dernier tri le ${formaterDate(reglages.triLe)} ; prochain rappel le ${formaterDate(prochainTri(reglages.triLe, aujourdhui))}.`}
-              </p>
+    <Page
+      titre="Fiches inactives"
+      large
+      enTete={
+        <EnTetePage
+          titre="Fiches inactives"
+          sousTitre={sousTitre}
+          autresActions={
+            reglages === null ? undefined : (
+              <MenuFiltre
+                libelle="Sans échange depuis"
+                options={DUREES_INACTIVITE}
+                valeur={duree}
+                onChange={(valeur) => {
+                  if (valeur !== '' && !occupe) void changerDuree(valeur)
+                }}
+              />
+            )
+          }
+          action={
+            reglages === null ? undefined : (
               <Bouton
                 variante={triAFaire(reglages.triLe, aujourdhui) ? 'principal' : 'secondaire'}
                 icone="succes"
@@ -280,48 +315,81 @@ export default function FichesInactives() {
               >
                 J’ai fait le tri
               </Bouton>
-            </div>
-          )}
-        </div>
-      </Carte>
-
-      {lecture.phase === 'chargement' ? (
-        <EtatChargement />
-      ) : lecture.phase === 'erreur' ? (
+            )
+          }
+        />
+      }
+    >
+      {lecture.phase === 'erreur' && (
         <Message genre="erreur">
           Les fiches inactives n’ont pas pu être lues. {lecture.message}
         </Message>
-      ) : (
-        <>
-          {lecture.total > lecture.fiches.length && (
-            <Message genre="info">
-              {accorder(lecture.total, 'fiche inactive', 'fiches inactives')} : les{' '}
-              {lecture.fiches.length} plus anciennes sont affichées. Traitez-les, puis revenez.
-            </Message>
-          )}
-          <Carte titre={`Prospects et contacts (${prospects.length})`}>
-            {prospects.length === 0 ? (
-              <EtatVide titre="Aucune fiche inactive" icone="succes">
-                Aucun contact sans vente n’est resté sans échange aussi longtemps.
-              </EtatVide>
-            ) : (
-              <ul>{prospects.map(ligne)}</ul>
-            )}
-          </Carte>
-          <Carte titre={`Clients ayant une vente (${clients.length})`}>
-            <p className="text-sm text-encre-douce">
-              Un dossier de vente se garde 5 ans après la vente (obligations comptables et lutte
-              contre le blanchiment). Ces fiches ne se suppriment pas ; elles ne s’anonymisent qu’au
-              terme de ce délai.
-            </p>
-            {clients.length === 0 ? (
-              <p className="mt-3 text-sm text-encre">Aucun client inactif.</p>
-            ) : (
-              <ul>{clients.map(ligne)}</ul>
-            )}
-          </Carte>
-        </>
       )}
+      {lecture.phase === 'pret' && lecture.total > lecture.fiches.length && (
+        <Message genre="info">
+          {accorder(lecture.total, 'fiche inactive', 'fiches inactives')} : les{' '}
+          {lecture.fiches.length} plus anciennes sont affichées. Traitez-les, puis revenez.
+        </Message>
+      )}
+      <OngletsPage
+        libelle="Fiches inactives"
+        defaut="prospects"
+        id="inactives-onglet"
+        options={[
+          {
+            valeur: 'prospects',
+            libelle: 'Prospects et contacts',
+            compteur: pret ? prospects.length : null,
+          },
+          {
+            valeur: 'clients',
+            libelle: 'Clients avec une vente',
+            compteur: pret ? clients.length : null,
+          },
+        ]}
+      >
+        {(onglet) =>
+          lecture.phase === 'chargement' ? (
+            <EtatChargement />
+          ) : lecture.phase === 'erreur' ? null : onglet === 'prospects' ? (
+            <ListeFiches
+              key={`prospects-${duree}`}
+              fiches={prospects}
+              ligne={ligne}
+              vide={
+                <EtatVide titre="Aucune fiche inactive" icone="succes">
+                  Aucun contact sans vente n’est resté sans échange depuis{' '}
+                  {DUREES_INACTIVITE.find((d) => d.valeur === duree)?.libelle ?? '3 ans'}.
+                </EtatVide>
+              }
+            />
+          ) : (
+            <>
+              <p className="text-sm text-encre-douce">
+                Un dossier de vente se garde 5 ans après la vente (obligations comptables et lutte
+                contre le blanchiment). Ces fiches ne se suppriment pas ; elles ne s’anonymisent
+                qu’au terme de ce délai.
+              </p>
+              <ListeFiches
+                key={`clients-${duree}`}
+                fiches={clients}
+                ligne={ligne}
+                vide={
+                  <EtatVide titre="Aucun client inactif" icone="succes">
+                    Aucun client avec une vente n’est resté sans échange aussi longtemps.
+                  </EtatVide>
+                }
+              />
+            </>
+          )
+        }
+      </OngletsPage>
+      <p className="text-sm text-encre-douce">
+        Le RGPD demande de ne pas garder les données d’un prospect sans raison : la CNIL retient 3
+        ans après le dernier contact. Anonymiser efface le nom, les coordonnées et les notes, et
+        garde les statistiques. Les clients ayant une vente sont gardés 5 ans après la vente, dans
+        leur propre onglet.
+      </p>
 
       <FenetreModale
         ouverte={demande?.genre === 'anonymiser'}

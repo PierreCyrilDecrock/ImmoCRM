@@ -1,7 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ajouterJours, ajouterMois, ecartJours, formaterDate } from '../../lib/dates'
+import {
+  ajouterJours,
+  ajouterMois,
+  ecartJours,
+  formaterDate,
+  formaterDateCourte,
+} from '../../lib/dates'
 import { appeler, enregistrerUnique, lister, type Resultat } from '../../lib/donnees'
-import type { Contact } from '../contacts/contacts'
+import { libelleRole, libelleSource, type Contact } from '../contacts/contacts'
 import { creerTache, type Tache } from '../taches/taches'
 
 /**
@@ -249,4 +255,26 @@ export function relancerFiche(
     echeance: aujourdhui,
     contact_id: fiche.id,
   })
+}
+
+/** Fiches montrées à la fois dans un onglet de la page, puis « Afficher les 10 suivantes ». */
+export const FICHES_PAR_PAGE = 10
+
+/**
+ * La ligne sous le nom d'une fiche inactive (maquette m03) : « Prospect · dernier échange le
+ * 2 oct. 2023 · boitage » ; « aucun échange noté » sans échange. Le dernier mot est la source.
+ */
+export function resumeFicheInactive(
+  fiche: Pick<FicheInactive, 'roles' | 'dernier_contact_le' | 'source'>,
+  aujourdhui: string,
+): string {
+  const roles = fiche.roles.length === 0 ? 'Prospect' : fiche.roles.map(libelleRole).join(', ')
+  const echange =
+    fiche.dernier_contact_le === null
+      ? 'aucun échange noté'
+      : `dernier échange le ${formaterDateCourte(fiche.dernier_contact_le, aujourdhui)}`
+  const source = libelleSource(fiche.source)
+  return [roles, echange, source === null ? null : source.toLocaleLowerCase('fr')]
+    .filter((morceau) => morceau !== null)
+    .join(' · ')
 }

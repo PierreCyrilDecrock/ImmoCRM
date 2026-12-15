@@ -49,7 +49,7 @@ import ModifierTheme from './pages/ModifierTheme'
 import MotDePasseOublie from './pages/MotDePasseOublie'
 import Objectifs from './pages/Objectifs'
 import Finances from './pages/Finances'
-import MonActivite from './pages/MonActivite'
+import FormationEcheances from './pages/FormationEcheances'
 import FichesInactives from './pages/FichesInactives'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
 import Projets from './pages/Projets'
@@ -167,7 +167,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/objectifs" element={<Objectifs />} />
       <Route path="/journal" element={<Journal />} />
       <Route path="/finances" element={<Finances />} />
-      <Route path="/formation" element={<MonActivite />} />
+      <Route path="/formation" element={<FormationEcheances />} />
       <Route path="/fiches-inactives" element={<FichesInactives />} />
       <Route path="/mandats/:id" element={<FicheMandat />} />
       <Route path="/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
