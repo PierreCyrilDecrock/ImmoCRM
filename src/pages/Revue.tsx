@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Bouton from '../components/Bouton'
+import EnTetePage from '../components/EnTetePage'
 import ChampTexteLong from '../components/ChampTexteLong'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
@@ -64,7 +65,9 @@ type Lecture =
   | { phase: 'pret'; contexte: Contexte }
 
 /**
- * La revue du vendredi (étape 3.4) : un parcours guidé de vingt minutes, en cinq étapes.
+ * La revue du vendredi (étape 3.4 ; nouvelle interface, étape H.15, maquette t03) : un
+ * parcours guidé de vingt minutes, en cinq étapes. En tête, « Semaine 51 · 20 minutes », les
+ * boutons de l'étape précédente et suivante, et les cinq étapes en pastilles avec leur durée.
  * 1) les chiffres de la semaine face aux objectifs ; 2) les trois pipelines, dossier par
  * dossier ; 3) les tâches en retard ; 4) l'hygiène ; 5) le plan de prospection de la semaine
  * suivante, avec ses créneaux bloqués dans l'agenda. La revue terminée est enregistrée avec sa
@@ -196,14 +199,14 @@ export default function Revue() {
 
   if (lecture.phase === 'chargement') {
     return (
-      <Page titre="Revue de la semaine">
+      <Page titre="Revue du vendredi">
         <EtatChargement />
       </Page>
     )
   }
   if (lecture.phase === 'erreur') {
     return (
-      <Page titre="Revue de la semaine">
+      <Page titre="Revue du vendredi">
         <Message genre="erreur">La revue n’a pas pu être préparée. {lecture.message}</Message>
       </Page>
     )
@@ -211,7 +214,7 @@ export default function Revue() {
 
   if (terminee !== null) {
     return (
-      <Page titre="Revue de la semaine" actions={versPassees}>
+      <Page titre="Revue du vendredi" actions={versPassees}>
         <EtatVide
           icone="succes"
           titre="Revue terminée"
@@ -250,12 +253,35 @@ export default function Revue() {
   const faiteCetteSemaine = derniere !== null && derniere.semaine === lundi
   const precedente = contexte.revues.find((r) => r.semaine < lundi) ?? null
 
+  const precedenteEtape = ETAPES_REVUE[rang - 1]
+  const suivanteEtape = ETAPES_REVUE[rang + 1]
+
   return (
     <Page
-      titre="Revue de la semaine"
-
-      actions={versPassees}
-      surtitre={`Semaine ${numeroSemaine(lundi)} · 20 minutes`}
+      titre="Revue du vendredi"
+      enTete={
+        <EnTetePage
+          titre="Revue du vendredi"
+          surtitre={`Semaine ${numeroSemaine(lundi)} · 20 minutes`}
+          autresActions={
+            <>
+              {versPassees}
+              {precedenteEtape !== undefined && (
+                <Bouton variante="secondaire" icone="retour" onClick={() => allerA(rang - 1)}>
+                  {precedenteEtape.libelle}
+                </Bouton>
+              )}
+            </>
+          }
+          action={
+            suivanteEtape === undefined ? undefined : (
+              <Bouton variante="principal" onClick={() => allerA(rang + 1)}>
+                {suivanteEtape.libelle} ›
+              </Bouton>
+            )
+          }
+        />
+      }
     >
       {faiteCetteSemaine && (
         <Message genre="info">
@@ -265,27 +291,32 @@ export default function Revue() {
         </Message>
       )}
 
-      <nav aria-label="Étapes de la revue">
-        <ol className="grid grid-cols-5 gap-1.5">
+      <nav aria-label="Étapes de la revue" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <ol className="flex gap-2 md:flex-wrap">
           {ETAPES_REVUE.map((e, i) => {
             const courante = i === rang
             const passee = i < rang
             return (
-              <li key={e.valeur}>
+              <li key={e.valeur} className="shrink-0">
                 <button
                   type="button"
                   onClick={() => allerA(i)}
                   aria-current={courante ? 'step' : undefined}
-                  className={`flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-xs font-medium focus-visible:outline-2 focus-visible:outline-accent md:flex-row md:justify-center md:gap-2 md:text-sm ${
+                  className={`flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     courante
-                      ? 'bg-accent text-surface'
+                      ? 'bg-encre text-surface'
                       : passee
-                        ? 'bg-accent-doux text-accent-fort hover:bg-creux'
-                        : 'bg-creux text-encre-douce hover:text-encre'
+                        ? 'bg-succes-doux text-succes hover:bg-creux'
+                        : 'bg-surface text-encre-douce ring-1 ring-bord hover:text-encre'
                   }`}
                 >
-                  <span className="tabular-nums">{i + 1}</span>
-                  <span className="truncate">{e.libelle}</span>
+                  <span aria-hidden="true" className="tabular-nums">
+                    {passee ? '✓' : i + 1}
+                  </span>
+                  <span>
+                    {e.libelle} · {e.minutes} min
+                  </span>
+                  {passee && <span className="sr-only">, faite</span>}
                 </button>
               </li>
             )

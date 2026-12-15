@@ -2,10 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { libelleEtapeAcquereur } from '../acquereurs/pipeline-acquereur'
 import {
   ajouterJours,
+  depuisQuand,
   ecartJours,
   estDateValide,
   estHeureValide,
   formaterDateCourte,
+  formaterDuree,
+  formaterHeure,
+  formaterJourCourt,
   jourDeSemaine,
   minutesDuJour,
   numeroSemaine,
@@ -203,6 +207,50 @@ export function ordreRevue(
 /** Combien de dossiers demandent un geste (tout sauf « à jour »). */
 export function dossiersAReprendre(dossiers: readonly DossierRevue[], aujourdhui: string): number {
   return dossiers.filter((d) => constatDossier(d, aujourdhui) !== 'a_jour').length
+}
+
+/**
+ * Les dossiers d'un pipeline, rangés comme l'étape Pipelines de la revue (étape H.15, maquette
+ * t03) : ceux qui demandent un geste d'abord, puis ceux qui sont à jour, puis ceux déjà revus.
+ */
+export function groupesRevue(
+  dossiers: readonly DossierRevue[],
+  genre: GenreDossierRevue,
+  vus: readonly string[],
+  aujourdhui: string,
+): { aGeste: DossierRevue[]; aJour: DossierRevue[]; revus: DossierRevue[] } {
+  const ordre = ordreRevue(dossiers, genre, aujourdhui)
+  const nonVus = ordre.filter((d) => !vus.includes(d.id))
+  return {
+    aGeste: nonVus.filter((d) => constatDossier(d, aujourdhui) !== 'a_jour'),
+    aJour: nonVus.filter((d) => constatDossier(d, aujourdhui) === 'a_jour'),
+    revus: ordre.filter((d) => vus.includes(d.id)),
+  }
+}
+
+/**
+ * Ce qui explique le constat, en quelques mots (maquette t03) : « dernier échange il y a 3
+ * semaines », « prévue le 12 déc. », « prochaine action jeu. 17 déc. ».
+ */
+export function detailConstat(dossier: DossierRevue, aujourdhui: string): string {
+  const echange =
+    dossier.derniereActivite === null
+      ? 'aucun échange noté'
+      : `dernier échange ${depuisQuand(ecartJours(dossier.derniereActivite, aujourdhui))}`
+  switch (constatDossier(dossier, aujourdhui)) {
+    case 'sans_action':
+    case 'sans_nouvelles':
+      return echange
+    case 'en_retard':
+      return `prévue le ${formaterDateCourte(dossier.prochaineAction ?? aujourdhui, aujourdhui)}`
+    case 'a_jour':
+      return `prochaine action ${formaterJourCourt(dossier.prochaineAction ?? aujourdhui, aujourdhui)}`
+  }
+}
+
+/** « 11 dossiers sur 19 passés en revue », « 1 dossier sur 4 passé en revue ». */
+export function libelleAvancementRevue(vus: number, total: number): string {
+  return `${vus} ${vus > 1 ? 'dossiers' : 'dossier'} sur ${total} ${vus > 1 ? 'passés' : 'passé'} en revue`
 }
 
 function estGenre(valeur: string | null): valeur is GenreDossierRevue {
@@ -577,6 +625,80 @@ export async function lireCreneauxBloques(
     tri: [{ colonne: 'echeance' }, { colonne: 'heure' }, { colonne: 'id' }],
     debut: 0,
     taille: 50,
+  })
+  return page.ok ? { ok: true, donnees: page.donnees.lignes } : page
+}
+
+/** Les jours de la semaine, en abrégé, pour les créneaux d'une revue passée (« Lun. »). */
+const JOURS_ABREGES = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'] as const
+
+/**
+ * La semaine de la revue qui a bloqué un créneau, lue dans le motif de sa tâche (« Créneau
+ * bloqué pendant la revue de la semaine du 07/12/2026. ») ; `null` si le motif ne le dit pas.
+ */
+export function semaineDuCreneau(motif: string): string | null {
+  const lu = /revue de la semaine du (\d{2})\/(\d{2})\/(\d{4})/.exec(motif)
+  if (lu === null) return null
+  const [, jour, mois, annee] = lu
+  const date = `${annee}-${mois}-${jour}`
+  return estDateValide(date) ? date : null
+}
+
+/** « Lun. 9 h · Pige 1 h » : un créneau bloqué, tel que le montre une revue passée (t04). */
+export function libelleCreneauBloque(
+  tache: Pick<Tache, 'titre' | 'echeance' | 'heure' | 'duree'>,
+): string {
+  const jour = JOURS_ABREGES[jourDeSemaine(tache.echeance) - 1] ?? ''
+  const type = tache.titre
+    .replace(/^Prospection : /, '')
+    .replace(/ \(.*\)$/, '')
+    .trim()
+  const duree = tache.duree === null ? '' : ` ${formaterDuree(tache.duree)}`
+  return `${jour} ${formaterHeure(tache.heure)} · ${type}${duree}`
+}
+
+/**
+ * Les créneaux bloqués par chaque revue (étape H.15, maquette t04), rangés par semaine de
+ * revue et dans l'ordre de l'agenda. Seules les tâches dont le motif nomme la revue comptent.
+ */
+export function creneauxParRevue(
+  taches: readonly Pick<Tache, 'titre' | 'motif' | 'echeance' | 'heure' | 'duree'>[],
+): Map<string, string[]> {
+  const parSemaine = new Map<string, string[]>()
+  const triees = [...taches].sort(
+    (a, b) => a.echeance.localeCompare(b.echeance) || (a.heure ?? '').localeCompare(b.heure ?? ''),
+  )
+  for (const tache of triees) {
+    const semaine = semaineDuCreneau(tache.motif)
+    if (semaine === null) continue
+    parSemaine.set(semaine, [...(parSemaine.get(semaine) ?? []), libelleCreneauBloque(tache)])
+  }
+  return parSemaine
+}
+
+/**
+ * Les créneaux de prospection (faits ou à faire, pas les annulés) des semaines qui suivent ces
+ * revues : une lecture pour toute une page de revues passées.
+ */
+export async function lireCreneauxDesRevues(
+  client: SupabaseClient,
+  semaines: readonly string[],
+): Promise<Resultat<Tache[]>> {
+  const triees = [...semaines].sort()
+  const premiere = triees[0]
+  const derniere = triees.at(-1)
+  if (premiere === undefined || derniere === undefined) return { ok: true, donnees: [] }
+  const page = await listerPage(client, 'taches', {
+    filtres: [
+      { colonne: 'categorie', genre: 'egal', valeur: 'prospection' },
+      { colonne: 'etat', genre: 'parmi', valeur: ['a_faire', 'faite'] },
+      { colonne: 'heure', genre: 'nonVide' },
+      { colonne: 'echeance', genre: 'min', valeur: premiere },
+      { colonne: 'echeance', genre: 'max', valeur: ajouterJours(derniere, 13) },
+    ],
+    tri: [{ colonne: 'echeance' }, { colonne: 'heure' }, { colonne: 'id' }],
+    debut: 0,
+    taille: 500,
   })
   return page.ok ? { ok: true, donnees: page.donnees.lignes } : page
 }
