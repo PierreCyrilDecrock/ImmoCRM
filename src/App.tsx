@@ -26,7 +26,6 @@ import CompteColonne from './features/reglages/CompteColonne'
 import { adresseRedirigee } from './lib/redirections'
 import { erreurConfigSupabase, supabase } from './lib/supabase'
 import { libelleVersion, VERSION } from './lib/version'
-import Apparence from './pages/Apparence'
 import Aujourdhui from './pages/Aujourdhui'
 import Biens from './pages/Biens'
 import Chargement from './pages/Chargement'
@@ -63,8 +62,6 @@ import Terrain from './pages/Terrain'
 import Pige from './pages/Pige'
 import FicheAnnonce from './pages/FicheAnnonce'
 import Reglages from './pages/Reglages'
-import Automatisations from './pages/Automatisations'
-import ModelesMessages from './pages/ModelesMessages'
 import DossiersIndicateur from './pages/DossiersIndicateur'
 import Revue from './pages/Revue'
 import RevuesPassees from './pages/RevuesPassees'
@@ -172,11 +169,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/mandats/:id" element={<FicheMandat />} />
       <Route path="/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
       <Route path="/reglages" element={<Reglages />} />
-      <Route path="/reglages/agenda" element={<Reglages section="agenda" />} />
-      <Route path="/reglages/donnees" element={<Reglages section="donnees" />} />
-      <Route path="/reglages/automatisations" element={<Automatisations />} />
-      <Route path="/reglages/modeles" element={<ModelesMessages />} />
-      <Route path="/reglages/apparence" element={<Apparence />} />
+      <Route path="/reglages/:onglet" element={<Reglages />} />
       <Route path="/reglages/apparence/themes/nouveau" element={<ModifierTheme />} />
       <Route path="/reglages/apparence/themes/:id" element={<ModifierTheme />} />
       {/* Hors navigation, trouvée à son adresse (et par la recherche, étape H.3). */}

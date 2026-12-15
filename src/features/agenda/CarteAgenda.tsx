@@ -8,6 +8,7 @@ import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { copierTexte } from '../../lib/presse-papiers'
 import { exigerSupabase, urlSupabase } from '../../lib/supabase'
+import AideAgenda from './AideAgenda'
 import { formaterMoment } from '../sauvegarde/rappel-export'
 import {
   adresseDuSite,
@@ -24,7 +25,7 @@ import {
 type Confirmation = 'regenerer' | 'couper' | null
 
 /**
- * Réglages → Agenda du téléphone (étape 2.9) : le lien secret du flux d'agenda auquel le
+ * Réglages → onglet Agenda du téléphone (étape 2.9) : le lien secret du flux d'agenda auquel le
  * téléphone s'abonne une fois, pour voir tous les rendez-vous à venir. Créer, copier,
  * s'abonner sur cet appareil, régénérer (l'ancien lien cesse de fonctionner) ou couper.
  */
@@ -166,12 +167,7 @@ export default function CarteAgenda() {
                 Couper le flux…
               </Bouton>
             </div>
-            <p className="text-sm text-encre-douce">
-              iPhone et Mac : « S’abonner sur cet appareil ». Android : abonnez Google Agenda depuis
-              un ordinateur avec « Copier le lien ». Pas à pas : guide utilisateur, rubrique «
-              Agenda du téléphone ». Google Agenda relit le flux quelques fois par jour seulement ;
-              Calendrier, à la fréquence choisie dans les réglages du téléphone.
-            </p>
+            <AideAgenda />
           </>
         )}
       </div>
