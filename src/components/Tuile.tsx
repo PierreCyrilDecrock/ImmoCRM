@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { annonceTuile, chiffreTuile, type EtatTuile } from './tuile'
+import { annonceTuile, chiffreTuile, partObjectifTuile, type EtatTuile } from './tuile'
 
 type Props = {
   valeur: number | string
@@ -10,10 +10,17 @@ type Props = {
   detail?: string
   /** Toucher la tuile ouvre ces dossiers. */
   vers?: string
+  /** Appelé quand la tuile `vers` est touchée, avant d'ouvrir la liste (retirer des filtres). */
+  onOuvrir?: () => void
   /** Ou déclenche ce geste (filtrer le tableau dessous). */
   onChoisir?: () => void
   /** La tuile choisie, quand elle filtre la liste dessous. */
   choisie?: boolean
+  /**
+   * L'objectif face au chiffre (maquette t01, « 34 / 40 ») : écrit en gris après le chiffre,
+   * avec une barre d'avancement, verte une fois l'objectif atteint.
+   */
+  sur?: number | null
 }
 
 const COULEURS: Record<EtatTuile, string> = {
@@ -41,9 +48,12 @@ export default function Tuile({
   etat = 'neutre',
   detail,
   vers,
+  onOuvrir,
   onChoisir,
   choisie,
+  sur,
 }: Props) {
+  const part = typeof valeur === 'number' ? partObjectifTuile(valeur, sur) : null
   const contenu = (
     <>
       <span
@@ -51,6 +61,9 @@ export default function Tuile({
         className={`font-titre text-titre leading-none font-extrabold tabular-nums ${COULEURS[etat]}`}
       >
         {chiffreTuile(valeur)}
+        {part !== null && sur !== null && sur !== undefined && (
+          <span className="text-base font-semibold text-encre-douce"> / {chiffreTuile(sur)}</span>
+        )}
       </span>
       <span aria-hidden="true" className="text-sm font-medium break-words text-encre-douce">
         {libelle}
@@ -60,8 +73,22 @@ export default function Tuile({
           {detail}
         </span>
       )}
+      {part !== null && (
+        <span aria-hidden="true" className="mt-1 block h-1.5 overflow-hidden rounded-full bg-creux">
+          <span
+            className={`block h-full rounded-full ${part >= 1 ? 'bg-succes' : 'bg-accent'}`}
+            style={{ width: `${Math.round(part * 100)}%` }}
+          />
+        </span>
+      )}
       <span className="sr-only">
-        {annonceTuile(valeur, libelle, etat)}
+        {annonceTuile(
+          part !== null && sur !== null && sur !== undefined
+            ? `${chiffreTuile(valeur)} sur ${chiffreTuile(sur)}`
+            : valeur,
+          libelle,
+          etat,
+        )}
         {detail === undefined ? '' : `, ${detail}`}
       </span>
     </>
@@ -69,7 +96,7 @@ export default function Tuile({
   const anneau = choisie === true ? 'ring-2 ring-encre' : ''
   if (vers !== undefined) {
     return (
-      <Link to={vers} className={`${CLASSES} ${CLASSES_ACTIVE}`}>
+      <Link to={vers} onClick={onOuvrir} className={`${CLASSES} ${CLASSES_ACTIVE}`}>
         {contenu}
       </Link>
     )

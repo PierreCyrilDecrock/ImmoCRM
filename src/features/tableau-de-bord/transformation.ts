@@ -1,4 +1,5 @@
 import { ecartJours } from '../../lib/dates'
+import { formaterDecimal } from '../../lib/nombres'
 import { libelleMotifPerte } from '../projets/pipeline-vendeur'
 import { libelleMotifAnnulation } from '../transactions/regles-transaction'
 import { calculerTaux, dansPeriode, type Dossier, type Periode, type Taux } from './pilotage'
@@ -339,4 +340,32 @@ export function texteTaux(taux: Taux): string {
     return `${String(Math.round(taux.valeur * 10) / 10).replace('.', ',')} %`
   }
   return taux.decides === 0 ? '—' : `${taux.gagnes} sur ${taux.decides}`
+}
+
+/**
+ * Les quatre chiffres des tuiles de l'onglet Transformation (étape H.15), écrits comme sur la
+ * tuile et en tête de leur liste : « 5 sur 11 » mandats exclusifs, « 6,5 » visites par offre,
+ * « 2 mois et demi » de délai moyen, et le nombre de dossiers perdus sur la période.
+ */
+export function chiffresTransformation(t: Transformation): {
+  exclusifs: string
+  visites: string
+  delai: string
+  perdus: number
+} {
+  const { exclusifs, visites, delai, etapes } = t
+  return {
+    exclusifs:
+      exclusifs.mandats.length === 0
+        ? '0'
+        : `${exclusifs.exclusifs} sur ${exclusifs.mandats.length}`,
+    visites:
+      visites.ratio === null
+        ? visites.offres === 0
+          ? '—'
+          : `${visites.visites} pour ${visites.offres}`
+        : formaterDecimal(visites.ratio),
+    delai: delai.moyenne === null ? '—' : formaterDelai(delai.moyenne),
+    perdus: etapes.reduce((total, etape) => total + etape.perdus, 0),
+  }
 }

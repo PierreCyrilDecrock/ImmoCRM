@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Onglets from '../../components/Onglets'
 import { formaterDateCourte, numeroSemaine } from '../../lib/dates'
 import { accorder, formaterDecimal } from '../../lib/nombres'
 import {
@@ -130,77 +131,42 @@ function Colonnes({
 }
 
 /**
- * L'historique sur douze semaines (étape 3.2) : un petit graphique par indicateur, pour voir
- * la régularité, avec en titre le nombre de semaines passées où l'objectif a été atteint et la
- * moyenne par semaine. Sous les graphiques, le tableau des chiffres semaine par semaine.
+ * Un seul graphique, l'indicateur choisi au-dessus (étape H.15, maquette t01 : « Appels, 12
+ * dernières semaines »), pour le tableau de bord, avec la régularité en une ligne et le
+ * chiffre de chaque semaine pour les lecteurs d'écran.
  */
-export default function HistoriqueEffort({ semaines, objectifs, aujourdhui }: Props) {
+export default function GraphiqueEffort({ semaines, objectifs, aujourdhui }: Props) {
+  const [cle, setCle] = useState<CleIndicateur>('appels')
+  const objectif = objectifs[cle]
+  const { atteintes, total, moyenne } = regularite(semaines, cle, objectif)
+  const indicateur = INDICATEURS.find((i) => i.cle === cle)
   return (
-    <div className="flex flex-col gap-4">
-      <ul className="grid gap-3 md:grid-cols-2">
-        {INDICATEURS.map(({ cle, libelle }) => {
-          const objectif = objectifs[cle]
-          const { atteintes, total, moyenne } = regularite(semaines, cle, objectif)
-          const resume =
-            atteintes === null
-              ? `${formaterDecimal(moyenne)} par semaine en moyenne`
-              : `Objectif atteint ${atteintes} ${atteintes > 1 ? 'semaines' : 'semaine'} sur ${total} · ${formaterDecimal(moyenne)} en moyenne`
-          return (
-            <li
-              key={cle}
-              className="flex flex-col gap-2 rounded-2xl bg-surface p-4 ring-1 ring-bord"
-            >
-              <div>
-                <h3 className="text-base font-semibold text-encre">{libelle}</h3>
-                <p className="text-xs text-encre-douce">{resume}</p>
-                <p className="sr-only">
-                  Semaine par semaine, de la plus ancienne à la semaine en cours :{' '}
-                  {semaines.map((s) => s[cle]).join(', ')}.
-                </p>
-              </div>
-              <Colonnes semaines={semaines} cle={cle} objectif={objectif} aujourdhui={aujourdhui} />
-            </li>
-          )
-        })}
-      </ul>
-      <details className="group rounded-2xl bg-surface ring-1 ring-bord">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
-          Voir les chiffres semaine par semaine
-        </summary>
-        <div className="overflow-x-auto px-4 pb-4">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-bord text-encre-douce">
-                <th scope="col" className="py-2 pr-2 font-medium">
-                  Semaine
-                </th>
-                {INDICATEURS.map(({ cle, pluriel }) => (
-                  <th key={cle} scope="col" className="px-1 py-2 text-right font-medium">
-                    {pluriel.charAt(0).toUpperCase() + pluriel.slice(1)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-bord">
-              {[...semaines].reverse().map((s, rang) => (
-                <tr key={s.semaine}>
-                  <th scope="row" className="py-2 pr-2 font-medium whitespace-nowrap text-encre">
-                    {numeroSemaine(s.semaine)}
-                    <span className="ml-1.5 font-normal text-encre-douce">
-                      {rang === 0 ? 'en cours' : formaterDateCourte(s.semaine, aujourdhui)}
-                    </span>
-                  </th>
-                  {INDICATEURS.map(({ cle }) => (
-                    <td key={cle} className="px-1 py-2 text-right text-encre tabular-nums">
-                      {s[cle]}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+    <div className="flex flex-col gap-3">
+      <Onglets
+        libelle="Indicateur du graphique"
+        options={INDICATEURS.map((i) => ({
+          valeur: i.cle,
+          libelle: i.pluriel.charAt(0).toLocaleUpperCase('fr') + i.pluriel.slice(1),
+        }))}
+        valeur={cle}
+        onChange={setCle}
+      />
+      <p className="text-xs text-encre-douce">
+        {atteintes === null
+          ? `${formaterDecimal(moyenne)} par semaine en moyenne`
+          : `Objectif atteint ${atteintes} ${atteintes > 1 ? 'semaines' : 'semaine'} sur ${total} · ${formaterDecimal(moyenne)} en moyenne`}
+      </p>
+      <p className="sr-only">
+        {indicateur?.libelle}, semaine par semaine, de la plus ancienne à la semaine en cours :{' '}
+        {semaines.map((s) => s[cle]).join(', ')}.
+      </p>
+      <Colonnes
+        key={cle}
+        semaines={semaines}
+        cle={cle}
+        objectif={objectif}
+        aujourdhui={aujourdhui}
+      />
     </div>
   )
 }

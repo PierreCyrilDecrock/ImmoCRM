@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ajouterJours, ajouterMois } from '../../lib/dates'
+import { ajouterJours, ajouterMois, jourDeSemaine } from '../../lib/dates'
 import { appeler, type Resultat } from '../../lib/donnees'
 
 /**
@@ -142,38 +142,77 @@ export async function lireDossiers(
 // Périodes
 // ---------------------------------------------------------------------------
 
-export type ClePeriode = '3m' | '6m' | '12m' | 'annee'
+/**
+ * Les périodes du tableau de bord (étape H.15, maquette t01) : la semaine en cours, les douze
+ * dernières semaines, l'année en cours. Les anciennes périodes en mois (étape 3.3) restent
+ * lisibles : une adresse gardée en favori (`?periode=12m`) ouvre la période proche, et les
+ * calculs savent encore les borner.
+ */
+export type ClePeriodeTableau = 'semaine' | '12s' | 'annee'
+export type ClePeriodeAncienne = '3m' | '6m' | '12m'
+export type ClePeriode = ClePeriodeTableau | ClePeriodeAncienne
 
 export type Periode = { cle: ClePeriode; debut: string; fin: string; libelle: string }
 
 /** Les périodes proposées, avec leur nom court (commande segmentée) et long (phrase). */
-export const PERIODES: readonly { cle: ClePeriode; court: string; long: string }[] = [
-  { cle: '3m', court: '3 mois', long: 'les 3 derniers mois' },
-  { cle: '6m', court: '6 mois', long: 'les 6 derniers mois' },
-  { cle: '12m', court: '12 mois', long: 'les 12 derniers mois' },
+export const PERIODES: readonly { cle: ClePeriodeTableau; court: string; long: string }[] = [
+  { cle: 'semaine', court: 'Semaine', long: 'cette semaine' },
+  { cle: '12s', court: '12 semaines', long: 'les 12 dernières semaines' },
   { cle: 'annee', court: 'Année', long: 'l’année en cours' },
 ]
 
-export const PERIODE_PAR_DEFAUT: ClePeriode = '12m'
+const PERIODES_ANCIENNES: readonly {
+  cle: ClePeriodeAncienne
+  long: string
+  devient: ClePeriodeTableau
+}[] = [
+  { cle: '3m', long: 'les 3 derniers mois', devient: '12s' },
+  { cle: '6m', long: 'les 6 derniers mois', devient: '12s' },
+  { cle: '12m', long: 'les 12 derniers mois', devient: 'annee' },
+]
 
-/** Lit une période écrite dans l'adresse ; la période par défaut si elle est inconnue. */
-export function lirePeriode(texte: string | null): ClePeriode {
+export const PERIODE_PAR_DEFAUT: ClePeriodeTableau = '12s'
+
+/**
+ * Lit une période écrite dans l'adresse ; une ancienne période en mois mène à la plus proche
+ * (3 et 6 mois : 12 semaines ; 12 mois : l'année) ; la période par défaut si elle est inconnue.
+ */
+export function lirePeriode(texte: string | null): ClePeriodeTableau {
   const trouvee = PERIODES.find((periode) => periode.cle === texte)
-  return trouvee?.cle ?? PERIODE_PAR_DEFAUT
+  if (trouvee !== undefined) return trouvee.cle
+  return PERIODES_ANCIENNES.find((p) => p.cle === texte)?.devient ?? PERIODE_PAR_DEFAUT
+}
+
+/** Le lundi de la semaine d'un jour (semaine du lundi au dimanche). */
+function lundiDe(jour: string): string {
+  return ajouterJours(jour, 1 - jourDeSemaine(jour))
 }
 
 /**
- * Les bornes d'une période, comprises : du lendemain du même jour il y a 3, 6 ou 12 mois
- * jusqu'à aujourd'hui ; ou du 1er janvier à aujourd'hui.
+ * Les bornes d'une période, comprises, jusqu'à aujourd'hui : du lundi de la semaine ; du lundi
+ * d'il y a onze semaines (douze semaines, celle-ci comprise) ; du 1er janvier. Les anciennes
+ * périodes : du lendemain du même jour il y a 3, 6 ou 12 mois.
  */
 export function bornesPeriode(cle: ClePeriode, aujourdhui: string): Periode {
-  const libelle = PERIODES.find((periode) => periode.cle === cle)?.long ?? ''
-  if (cle === 'annee')
-    return { cle, debut: `${aujourdhui.slice(0, 4)}-01-01`, fin: aujourdhui, libelle }
-  const mois = cle === '3m' ? 3 : cle === '6m' ? 6 : 12
-  // « Les 3 derniers mois » au 12 décembre : du 13 septembre au 12 décembre.
-  const debut = ajouterJours(ajouterMois(aujourdhui, -mois), 1)
-  return { cle, debut, fin: aujourdhui, libelle }
+  const libelle =
+    PERIODES.find((periode) => periode.cle === cle)?.long ??
+    PERIODES_ANCIENNES.find((periode) => periode.cle === cle)?.long ??
+    ''
+  const lundi = lundiDe(aujourdhui)
+  switch (cle) {
+    case 'semaine':
+      return { cle, debut: lundi, fin: aujourdhui, libelle }
+    case '12s':
+      return { cle, debut: ajouterJours(lundi, -7 * 11), fin: aujourdhui, libelle }
+    case 'annee':
+      return { cle, debut: `${aujourdhui.slice(0, 4)}-01-01`, fin: aujourdhui, libelle }
+    default: {
+      const mois = cle === '3m' ? 3 : cle === '6m' ? 6 : 12
+      // « Les 3 derniers mois » au 12 décembre : du 13 septembre au 12 décembre.
+      const debut = ajouterJours(ajouterMois(aujourdhui, -mois), 1)
+      return { cle, debut, fin: aujourdhui, libelle }
+    }
+  }
 }
 
 /** Vrai si la date tombe dans la période (bornes comprises). */

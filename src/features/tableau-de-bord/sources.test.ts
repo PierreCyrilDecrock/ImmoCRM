@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   bilanSources,
+  chiffresSources,
   delaisDemandes,
   formaterDelaiReponse,
   meilleursPrescripteurs,
@@ -190,5 +191,46 @@ describe('recommandations', () => {
     )
     expect(aFaire.map((r) => r.prescripteurId)).toEqual(['p2', 'p1'])
     expect(aFaire[1]?.recommandes.map((r) => r.personne)).toEqual(['B', 'A'])
+  })
+})
+
+describe('chiffres des tuiles de l’onglet Sources (étape H.15)', () => {
+  it('comptent comme leurs listes', () => {
+    const recommandation = (
+      prescripteurId: string,
+      le: string,
+      remercie = false,
+    ): Recommandation => ({
+      prescripteurId,
+      prescripteur: prescripteurId,
+      contactId: `${prescripteurId}-${le}`,
+      personne: 'Personne fictive',
+      recommandeLe: le,
+      mandats: 0,
+      ventes: 0,
+      remercie,
+    })
+    const chiffres = chiffresSources(
+      {
+        demandes: [
+          {
+            contactId: 'c1',
+            personne: 'A',
+            projetAcquereurId: null,
+            recueLe: '2026-12-01T09:00:00Z',
+            reponduLe: null,
+          },
+        ],
+        recommandations: [
+          recommandation('p1', '2026-12-01'),
+          recommandation('p1', '2026-11-01', true),
+          recommandation('p2', '2026-01-10', true),
+        ],
+        sphere: { contacts: [], total: 7 },
+      },
+      { debut: '2026-09-21', fin: '2026-12-12' },
+      '2026-12-12',
+    )
+    expect(chiffres).toEqual({ demandes: 1, prescripteurs: 1, remerciements: 1, sphere: 7 })
   })
 })

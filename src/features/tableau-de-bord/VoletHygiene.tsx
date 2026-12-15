@@ -1,19 +1,12 @@
 import { Link } from 'react-router-dom'
 import Icone from '../../components/Icone'
 import { memoriserSansFiltre } from '../contacts/filtres'
-import { hygieneParfaite, type CleHygiene, type CompteurHygiene } from './hygiene'
+import { hygieneParfaite, LISTES_HYGIENE, type CompteurHygiene } from './hygiene'
 
 type Props = {
   compteurs: readonly CompteurHygiene[]
   /** Titre de niveau 2 (tableau de bord) ou 3 (revue du vendredi, sous le titre de l'étape). */
   niveau?: 2 | 3
-}
-
-/** La liste qui ramène chaque compteur à zéro. */
-const LISTES: Record<CleHygiene, string> = {
-  sans_action: '/contacts?onglet=sans_action',
-  en_retard: '/taches?vue=en_retard',
-  vendeurs: '/tableau-de-bord/vendeurs-sans-compte-rendu',
 }
 
 /**
@@ -47,7 +40,7 @@ export default function VoletHygiene({ compteurs, niveau = 2 }: Props) {
           return (
             <li key={compteur.cle} className="flex">
               <Link
-                to={LISTES[compteur.cle]}
+                to={LISTES_HYGIENE[compteur.cle]}
                 onClick={compteur.cle === 'sans_action' ? () => memoriserSansFiltre() : undefined}
                 className="flex w-full flex-col gap-1.5 rounded-2xl bg-surface p-4 ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
               >

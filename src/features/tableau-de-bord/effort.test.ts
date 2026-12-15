@@ -10,6 +10,7 @@ import {
   objectifAtteint,
   objectifDeLAnnee,
   objectifsEffort,
+  objectifSurPeriode,
   partObjectif,
   phraseReste,
   pourcent,
@@ -17,7 +18,9 @@ import {
   repartitionTemps,
   SANS_OBJECTIF,
   semaineCourante,
+  semainesDeLaPeriode,
   semainesPassees,
+  sommeEffort,
   valeurSurObjectif,
   type SemaineEffort,
 } from './effort'
@@ -241,5 +244,46 @@ describe('lecture', () => {
     const { client } = fauxClient('panne')
     const resultat = await lireEffort(client)
     expect(resultat.ok === false && resultat.erreur.genre).toBe('reseau')
+  })
+})
+
+describe('période du tableau de bord (étape H.15)', () => {
+  it('compte la semaine en cours, douze semaines, ou les semaines de l’année depuis celle du 1er janvier', () => {
+    // Mardi 15 décembre 2026 : semaine du lundi 14 au dimanche 20.
+    expect(semainesDeLaPeriode('semaine', '2026-12-15')).toEqual({
+      nombre: 1,
+      debut: '2026-12-14',
+      fin: '2026-12-20',
+    })
+    expect(semainesDeLaPeriode('12s', '2026-12-15')).toEqual({
+      nombre: 12,
+      debut: '2026-09-28',
+      fin: '2026-12-20',
+    })
+    // Le 1er janvier 2026 est un jeudi : sa semaine commence le lundi 29 décembre 2025.
+    expect(semainesDeLaPeriode('annee', '2026-12-15')).toEqual({
+      nombre: 51,
+      debut: '2025-12-29',
+      fin: '2026-12-20',
+    })
+    expect(semainesDeLaPeriode('annee', '2026-01-01').nombre).toBe(1)
+  })
+
+  it('additionne les dernières semaines de l’historique, et multiplie l’objectif de la semaine', () => {
+    const semaines = [
+      semaine('2026-11-30', { appels: 10, portes: 4 }),
+      semaine('2026-12-07', { appels: 20, contacts: 2 }),
+      semaine('2026-12-14', { appels: 5, estimations: 1 }),
+    ]
+    expect(sommeEffort(semaines, 1)).toEqual({ appels: 5, portes: 0, contacts: 0, estimations: 1 })
+    expect(sommeEffort(semaines, 2)).toEqual({ appels: 25, portes: 0, contacts: 2, estimations: 1 })
+    expect(sommeEffort(semaines, 12)).toEqual({
+      appels: 35,
+      portes: 4,
+      contacts: 2,
+      estimations: 1,
+    })
+    expect(objectifSurPeriode(40, 12)).toBe(480)
+    expect(objectifSurPeriode(null, 12)).toBeNull()
   })
 })

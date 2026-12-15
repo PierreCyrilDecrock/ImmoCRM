@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { lienIndicateur, listeIndicateur } from './dossiers-indicateur'
+import {
+  lienIndicateur,
+  lienOnglet,
+  lireCleIndicateur,
+  listeIndicateur,
+  ongletDeLIndicateur,
+} from './dossiers-indicateur'
+import { calculerTransformation, chiffresTransformation } from './transformation'
+import { bornesPeriode } from './pilotage'
+import { formaterPrix } from '../../lib/nombres'
 import { AUJOURDHUI, dossier, JEU, MANDATS, OBJECTIF_2026, PROJETS } from './jeu-pilotage-essai'
 import {
   encaisseSurLAnnee,
@@ -226,5 +235,50 @@ describe('montant réellement encaissé (étape 4.4)', () => {
     })
     const [encaissement] = encaissementsAttendus([attendue], AUJOURDHUI, null)
     expect(encaissement?.le).toBe('2027-02-10')
+  })
+})
+
+describe('chaque liste redit le chiffre de sa tuile (étape H.15)', () => {
+  const t = calculerTransformation(JEU, bornesPeriode('12m', AUJOURDHUI))
+  const chiffres = chiffresTransformation(t)
+  const revenu = calculerRevenu(JEU, AUJOURDHUI, OBJECTIF_2026)
+  const liste = (cle: Parameters<typeof listeIndicateur>[0]) =>
+    listeIndicateur(cle, JEU, '12m', AUJOURDHUI, OBJECTIF_2026)
+  const lignes = (cle: Parameters<typeof listeIndicateur>[0]) =>
+    liste(cle).groupes.flatMap((g) => g.lignes).length
+
+  it('Transformation : dossiers perdus, exclusifs, visites, délai', () => {
+    expect(liste('motifs').nombre).toBe(chiffres.perdus)
+    expect(lignes('motifs')).toBe(chiffres.perdus)
+    expect(liste('exclusifs').nombre).toBe(chiffres.exclusifs)
+    expect(lignes('exclusifs')).toBe(t.exclusifs.mandats.length)
+    expect(liste('visites').nombre).toBe(chiffres.visites)
+    expect(liste('delai').nombre).toBe(chiffres.delai)
+    expect(liste('etape-estimations_mandats').nombre).toBe(6)
+  })
+
+  it('Revenu : les montants des tuiles', () => {
+    expect(liste('attente-acte').nombre).toBe(formaterPrix(revenu.enAttente.total))
+    expect(lignes('attente-acte')).toBe(revenu.enAttente.dossiers.length)
+    expect(liste('encaisse').nombre).toBe(formaterPrix(revenu.encaisse.total))
+    expect(liste('portefeuille').nombre).toBe(
+      formaterPrix(revenu.portefeuille.pondere ?? revenu.portefeuille.brut),
+    )
+    const trois = revenu.projection.horizons.find((h) => h.mois === 3)
+    expect(liste('projection-3').nombre).toBe(
+      formaterPrix((trois?.signe ?? 0) + (trois?.potentiel ?? 0)),
+    )
+  })
+
+  it('lit les nouvelles clés et retrouve l’onglet d’où vient la liste', () => {
+    expect(lireCleIndicateur('effort-appels')).toBe('effort-appels')
+    expect(lireCleIndicateur('sources-sphere')).toBe('sources-sphere')
+    expect(lireCleIndicateur('effort-inconnu')).toBeNull()
+    expect(ongletDeLIndicateur('effort-portes')).toBe('effort')
+    expect(ongletDeLIndicateur('sources-demandes')).toBe('sources')
+    expect(ongletDeLIndicateur('projection-6')).toBe('revenu')
+    expect(ongletDeLIndicateur('motifs')).toBe('transformation')
+    expect(lienOnglet('effort', '12s')).toBe('/tableau-de-bord?periode=12s')
+    expect(lienOnglet('hygiene', 'annee')).toBe('/tableau-de-bord?onglet=hygiene&periode=annee')
   })
 })

@@ -1,21 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import ChoixSegmente from '../components/ChoixSegmente'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
-import LigneListe from '../components/LigneListe'
-import Liste from '../components/Liste'
 import Message from '../components/Message'
 import Page from '../components/Page'
 import { lireObjectifs, type Objectif } from '../features/objectifs/objectifs'
-import { lireCleIndicateur, listeIndicateur } from '../features/tableau-de-bord/dossiers-indicateur'
-import { objectifDeLAnnee } from '../features/tableau-de-bord/effort'
+import {
+  CLES_SOURCES,
+  lireCleIndicateur,
+  listeIndicateur,
+  ongletDeLIndicateur,
+  type CleIndicateur,
+  type CleListeSources,
+} from '../features/tableau-de-bord/dossiers-indicateur'
+import {
+  objectifDeLAnnee,
+  type CleIndicateur as CleEffort,
+} from '../features/tableau-de-bord/effort'
+import ListeEffort from '../features/tableau-de-bord/ListeEffort'
+import ListeSources from '../features/tableau-de-bord/ListeSources'
+import PageIndicateur, {
+  LigneDossier,
+  ListeDossiers,
+} from '../features/tableau-de-bord/PageIndicateur'
 import {
   bornesPeriode,
   lireDossiers,
   lirePeriode,
-  PERIODES,
-  type ClePeriode,
+  type ClePeriodeTableau,
   type Dossier,
 } from '../features/tableau-de-bord/pilotage'
 import { dateDuJour } from '../lib/dates'
@@ -26,19 +38,28 @@ type Lecture =
   | { phase: 'erreur'; message: string }
   | { phase: 'pret'; dossiers: Dossier[]; objectif: Objectif | null }
 
-/**
- * La liste des dossiers qui composent un chiffre du tableau de bord (étape 3.3) : par exemple
- * les ventes des « honoraires en attente d'acte », ou les estimations perdues d'une période.
- * Chaque ligne ouvre la fiche du dossier. L'adresse porte l'indicateur et la période
- * (`#/tableau-de-bord/attente-acte?periode=12m`) : le retour du navigateur ramène au
- * tableau de bord sur la même période.
- */
-export default function DossiersIndicateur() {
+const EFFORT: Record<string, CleEffort> = {
+  'effort-appels': 'appels',
+  'effort-portes': 'portes',
+  'effort-contacts': 'contacts',
+  'effort-estimations': 'estimations',
+}
+
+function estListeSources(cle: CleIndicateur): cle is CleListeSources {
+  return (CLES_SOURCES as readonly string[]).includes(cle)
+}
+
+/** Les listes des onglets Transformation et Revenu, calculées sur `pilotage_dossiers`. */
+function ListePilotage({
+  cle,
+  periode,
+  onPeriode,
+}: {
+  cle: CleIndicateur
+  periode: ClePeriodeTableau
+  onPeriode: (cle: ClePeriodeTableau) => void
+}) {
   const aujourdhui = dateDuJour()
-  const { cle: texteCle } = useParams()
-  const cle = lireCleIndicateur(texteCle)
-  const [parametres, setParametres] = useSearchParams()
-  const clePeriode = lirePeriode(parametres.get('periode'))
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
 
   useEffect(() => {
@@ -65,86 +86,92 @@ export default function DossiersIndicateur() {
 
   const liste = useMemo(
     () =>
-      lecture.phase !== 'pret' || cle === null
+      lecture.phase !== 'pret'
         ? null
-        : listeIndicateur(cle, lecture.dossiers, clePeriode, aujourdhui, lecture.objectif),
-    [lecture, cle, clePeriode, aujourdhui],
+        : listeIndicateur(cle, lecture.dossiers, periode, aujourdhui, lecture.objectif),
+    [lecture, cle, periode, aujourdhui],
   )
-
-  const retour = { vers: `/tableau-de-bord?periode=${clePeriode}`, libelle: 'Tableau de bord' }
-
-  if (cle === null) {
-    return (
-      <Page titre="Indicateur inconnu" retour={retour}>
-        <Message genre="erreur">Cet indicateur n'existe pas. Revenez au tableau de bord.</Message>
-      </Page>
-    )
-  }
-
-  const periode = bornesPeriode(clePeriode, aujourdhui)
+  const bornes = bornesPeriode(periode, aujourdhui)
   const vide = liste !== null && liste.groupes.every((groupe) => groupe.lignes.length === 0)
 
   return (
-    <Page titre={liste?.titre ?? 'Dossiers'} retour={retour}>
+    <PageIndicateur
+      onglet={ongletDeLIndicateur(cle)}
+      periode={periode}
+      titre={liste?.titre ?? 'Dossiers'}
+      nombre={liste?.nombre}
+      sousTitre={liste === null ? undefined : `${liste.resume} ${liste.explication}`}
+      onPeriode={liste?.selonPeriode === true ? onPeriode : undefined}
+    >
       {lecture.phase === 'erreur' ? (
         <Message genre="erreur">Les dossiers n'ont pas pu être lus. {lecture.message}</Message>
       ) : liste === null ? (
         <EtatChargement />
+      ) : vide ? (
+        <EtatVide titre="Aucun dossier">
+          Aucun dossier ne compose ce chiffre
+          {liste.selonPeriode ? ` sur ${bornes.libelle}` : ' pour le moment'}.
+        </EtatVide>
       ) : (
-        <>
-          <div className="flex flex-col gap-2">
-            <p className="text-base text-encre">{liste.resume}</p>
-            <p className="text-sm text-encre-douce">{liste.explication}</p>
-          </div>
-          {liste.selonPeriode && (
-            <div className="flex flex-col gap-1.5">
-              <ChoixSegmente
-                libelle="Période"
-                options={PERIODES.map((p) => ({
-                  valeur: p.cle,
-                  libelle: p.court,
-                  annonce: p.long,
-                }))}
-                valeur={clePeriode}
-                onChange={(valeur: ClePeriode) =>
-                  setParametres({ periode: valeur }, { replace: true })
-                }
-              />
-              <p className="text-xs text-encre-douce">Sur {periode.libelle}.</p>
-            </div>
-          )}
-          {vide ? (
-            <EtatVide titre="Aucun dossier">
-              Aucun dossier ne compose ce chiffre
-              {liste.selonPeriode ? ` sur ${periode.libelle}` : ' pour le moment'}.
-            </EtatVide>
-          ) : (
-            liste.groupes
-              .filter((groupe) => groupe.lignes.length > 0)
-              .map((groupe) => (
-                <section key={groupe.titre} className="flex flex-col gap-2">
-                  <h2 className="text-base font-semibold text-encre">
-                    {groupe.titre}{' '}
-                    <span className="font-normal text-encre-douce">({groupe.lignes.length})</span>
-                  </h2>
-                  <Liste>
-                    {groupe.lignes.map((ligne) => (
-                      <LigneListe
-                        key={ligne.cle}
-                        titre={ligne.titre}
-                        titreFiche={ligne.titre}
-                        detail={ligne.detail}
-                        detailSurDeuxLignes
-                        fin={ligne.fin ?? undefined}
-                        vers={ligne.vers ?? undefined}
-                      />
-                    ))}
-                  </Liste>
-                </section>
-              ))
-          )}
-        </>
+        liste.groupes
+          .filter((groupe) => groupe.lignes.length > 0)
+          .map((groupe) => (
+            <section key={groupe.titre} className="flex flex-col gap-2">
+              <h2 className="font-titre text-base font-bold text-encre">
+                {groupe.titre}{' '}
+                <span className="font-normal text-encre-douce">({groupe.lignes.length})</span>
+              </h2>
+              <ListeDossiers>
+                {groupe.lignes.map((ligne) => (
+                  <LigneDossier
+                    key={ligne.cle}
+                    titre={ligne.titre}
+                    detail={ligne.detail}
+                    fin={ligne.fin ?? undefined}
+                    vers={ligne.vers}
+                    personne={ligne.personne}
+                  />
+                ))}
+              </ListeDossiers>
+            </section>
+          ))
       )}
-    </Page>
+    </PageIndicateur>
   )
+}
+
+/**
+ * La liste des dossiers qui composent un chiffre du tableau de bord (étape 3.3 ; nouvelle
+ * interface, étape H.15, maquette t02). L'adresse porte l'indicateur et la période
+ * (`#/tableau-de-bord/effort-appels?periode=12s`) ; le fil ramène au tableau de bord, sur le
+ * même onglet et la même période. Chaque liste redit le chiffre de sa tuile.
+ */
+export default function DossiersIndicateur() {
+  const { cle: texteCle } = useParams()
+  const cle = lireCleIndicateur(texteCle)
+  const [parametres, setParametres] = useSearchParams()
+  const periode = lirePeriode(parametres.get('periode'))
+
+  function changerPeriode(suivante: ClePeriodeTableau) {
+    setParametres({ periode: suivante }, { replace: true })
+  }
+
+  if (cle === null) {
+    return (
+      <Page
+        titre="Indicateur inconnu"
+        retour={{ vers: '/tableau-de-bord', libelle: 'Tableau de bord' }}
+      >
+        <Message genre="erreur">Cet indicateur n'existe pas. Revenez au tableau de bord.</Message>
+      </Page>
+    )
+  }
+  const effort = EFFORT[cle]
+  if (effort !== undefined) {
+    return <ListeEffort key={cle} cle={effort} periode={periode} onPeriode={changerPeriode} />
+  }
+  if (estListeSources(cle)) {
+    return <ListeSources key={cle} cle={cle} periode={periode} onPeriode={changerPeriode} />
+  }
+  return <ListePilotage key={cle} cle={cle} periode={periode} onPeriode={changerPeriode} />
 }

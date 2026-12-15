@@ -40,3 +40,12 @@ export function etatDuCompteur(nombre: number, retard: boolean): EtatTuile {
   if (nombre <= 0) return 'neutre'
   return retard ? 'retard' : 'surveiller'
 }
+
+/**
+ * La part d'un objectif atteinte, entre 0 et 1, pour la barre d'une tuile « 34 / 40 »
+ * (maquette t01) ; `null` sans objectif utile (absent ou nul).
+ */
+export function partObjectifTuile(valeur: number, sur: number | null | undefined): number | null {
+  if (sur === null || sur === undefined || sur <= 0) return null
+  return Math.min(1, Math.max(0, valeur / sur))
+}
