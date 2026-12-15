@@ -104,3 +104,44 @@ export function enregistrerVigilance(
 ): Promise<Resultat<Transaction>> {
   return modifier(client, 'transactions', transactionId, valeurs)
 }
+
+/** Au plus autant d'échéances et de pièces lues pour la page Ventes (une lecture chacune). */
+export const MAX_LIGNES_SUIVI_VENTES = 1000
+
+/**
+ * Les échéanciers et les checklists de plusieurs ventes à la fois (page Ventes, étape H.13) :
+ * deux lectures, quel que soit le nombre de ventes, rangées par vente.
+ */
+export async function lireSuiviVentes(
+  client: SupabaseClient,
+  transactionIds: readonly string[],
+): Promise<Resultat<Map<string, DossierVente>>> {
+  const parVente = new Map<string, DossierVente>(
+    transactionIds.map((id) => [id, { echeances: [], pieces: [] }]),
+  )
+  if (transactionIds.length === 0) return { ok: true, donnees: parVente }
+  const ids = [...transactionIds]
+  const [echeances, pieces] = await Promise.all([
+    listerPage(client, 'transactions_echeances', {
+      filtres: [{ colonne: 'transaction_id', genre: 'parmi', valeur: ids }],
+      tri: [{ colonne: 'echeance_le' }, { colonne: 'created_at' }, { colonne: 'id' }],
+      debut: 0,
+      taille: MAX_LIGNES_SUIVI_VENTES,
+    }),
+    listerPage(client, 'transactions_pieces', {
+      filtres: [{ colonne: 'transaction_id', genre: 'parmi', valeur: ids }],
+      tri: [{ colonne: 'rang' }, { colonne: 'created_at' }, { colonne: 'id' }],
+      debut: 0,
+      taille: MAX_LIGNES_SUIVI_VENTES,
+    }),
+  ])
+  if (!echeances.ok) return echeances
+  if (!pieces.ok) return pieces
+  for (const echeance of echeances.donnees.lignes) {
+    parVente.get(echeance.transaction_id)?.echeances.push(echeance)
+  }
+  for (const piece of pieces.donnees.lignes) {
+    parVente.get(piece.transaction_id)?.pieces.push(piece)
+  }
+  return { ok: true, donnees: parVente }
+}

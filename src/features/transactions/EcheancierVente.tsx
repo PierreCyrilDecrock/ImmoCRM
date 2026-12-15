@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
 import { formaterDateCourte, formaterJourCourt } from '../../lib/dates'
@@ -17,6 +18,11 @@ type Props = {
   delaisProposes: boolean
   onOuvrir: (echeanceId: string) => void
   onAjouter: () => void
+  /**
+   * Sous une échéance dépassée, le geste qui la rattrape (« Appeler l’acquéreur », étape
+   * H.13) ; absent, rien.
+   */
+  actionRetard?: ReactNode
 }
 
 const ROND: Record<MomentDossier['etat'], string> = {
@@ -41,6 +47,7 @@ export default function EcheancierVente({
   delaisProposes,
   onOuvrir,
   onAjouter,
+  actionRetard,
 }: Props) {
   const ligne = (moment: MomentDossier) => {
     const date =
@@ -84,12 +91,20 @@ export default function EcheancierVente({
         ) : (
           <div className="flex min-h-11 items-start gap-3 px-2 py-1.5">{contenu}</div>
         )}
+        {moment.etat === 'en_retard' && modifiable && actionRetard !== undefined && (
+          <div className="pb-1.5 pl-8">{actionRetard}</div>
+        )}
       </li>
     )
   }
 
   return (
     <Carte titre="Échéancier">
+      {compromisSigne && delaisProposes && (
+        <p className="-mt-2 mb-2 text-sm text-encre-douce">
+          Créé au compromis · une tâche par échéance · alerte 7 jours avant
+        </p>
+      )}
       <ol className="-mx-2 flex flex-col">
         {passe.map(ligne)}
         {modifiable && (
