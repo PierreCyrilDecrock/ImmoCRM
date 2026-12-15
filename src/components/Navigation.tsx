@@ -8,8 +8,10 @@ import {
   menuActif,
   type EntreeNavigation,
 } from '../lib/navigation'
+import { familleDeLEntree } from '../lib/navigation-repli'
 import FeuilleMenu from './FeuilleMenu'
 import Icone from './Icone'
+import ZoneRepliable from './ZoneRepliable'
 
 /**
  * Pastille d'une entrée : le texte affiché (« 3 », « 9+ ») et ce qu'entendent les lecteurs
@@ -83,8 +85,9 @@ function EntreeColonne({
 /**
  * Colonne fixe de l'ordinateur et de la tablette tenue en largeur (1024 px et plus ; maquette
  * Nav) : le nom, la recherche, « Consigner » et « + Créer », puis Aujourd'hui et Tâches et
- * agenda, les quatre familles et « Consultés récemment » — ce milieu défile seul si la colonne
- * est trop haute pour l'écran —, enfin Réglages, l'utilisateur et l'état des enregistrements.
+ * agenda, les quatre familles et « Consultés récemment », zones repliables dont l'état est gardé
+ * sur l'appareil — ce milieu défile seul si la colonne reste trop haute pour l'écran —, enfin
+ * Réglages, l'utilisateur et l'état des enregistrements.
  * La page, à côté, est seule à défiler (règle 1).
  */
 function Colonne({
@@ -97,6 +100,9 @@ function Colonne({
   pastilles: Pastilles
   active: EntreeNavigation | null
 }) {
+  // La famille de la page en cours s'affiche ouverte, même repliée sur l'appareil.
+  const familleActive = familleDeLEntree(active)
+
   return (
     <nav
       aria-label="Navigation principale"
@@ -107,34 +113,37 @@ function Colonne({
         <span className="font-titre text-base font-extrabold tracking-tight">ImmoCRM</span>
       </p>
       {haut !== undefined && <div className="flex flex-col gap-2 px-3.5">{haut}</div>}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3.5 pb-4">
-        {FAMILLES_NAVIGATION.map((famille, rang) => {
-          const idTitre = `famille-navigation-${rang}`
-          return (
-            <section
-              key={famille.nom ?? 'quotidien'}
-              aria-labelledby={famille.nom === null ? undefined : idTitre}
-              className="flex flex-col gap-0.5"
+      {/*
+        « relative » : les textes réservés aux lecteurs d'écran (« sr-only », placés en absolu,
+        comme le genre des fiches récentes) restent dans ce milieu qui défile. Sans lui, ils se
+        rangeaient par rapport à l'écran entier et, une fois la colonne plus haute que l'écran,
+        allongeaient tout le document : second défilement et grand vide sous l'application.
+      */}
+      <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 pb-4">
+        {FAMILLES_NAVIGATION.map((famille) => {
+          const entrees = (
+            <ul className="flex flex-col gap-0.5">
+              {famille.entrees.map((entree) => (
+                <EntreeColonne
+                  key={entree.chemin}
+                  entree={entree}
+                  active={entree === active}
+                  pastille={pastilles[entree.chemin]}
+                />
+              ))}
+            </ul>
+          )
+          // Le quotidien (Aujourd'hui, Tâches et agenda) reste toujours visible.
+          return famille.nom === null ? (
+            <div key="quotidien">{entrees}</div>
+          ) : (
+            <ZoneRepliable
+              key={famille.nom}
+              nom={famille.nom}
+              active={famille.nom === familleActive}
             >
-              {famille.nom !== null && (
-                <h2
-                  id={idTitre}
-                  className="px-3 pt-1 pb-1 text-mini font-bold tracking-wider text-sur-inverse-doux uppercase"
-                >
-                  {famille.nom}
-                </h2>
-              )}
-              <ul className="flex flex-col gap-0.5">
-                {famille.entrees.map((entree) => (
-                  <EntreeColonne
-                    key={entree.chemin}
-                    entree={entree}
-                    active={entree === active}
-                    pastille={pastilles[entree.chemin]}
-                  />
-                ))}
-              </ul>
-            </section>
+              {entrees}
+            </ZoneRepliable>
           )
         })}
         {suite}

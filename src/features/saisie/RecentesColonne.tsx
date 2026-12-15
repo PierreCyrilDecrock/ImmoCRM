@@ -1,5 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import Icone from '../../components/Icone'
+import ZoneRepliable from '../../components/ZoneRepliable'
+import { GROUPE_RECENTES } from '../../lib/navigation-repli'
 import {
   adresseFiche,
   iconeFiche,
@@ -31,8 +33,8 @@ function Vignette({ fiche }: { fiche: FicheRecente }) {
 
 /**
  * « Consultés récemment », dans la colonne de navigation sur ordinateur (fond sombre, sous les
- * cinq familles) : les trois dernières fiches ouvertes, la plus récente en haut. Rien tant
- * qu'aucune fiche n'a été vue.
+ * cinq familles) : les trois dernières fiches ouvertes, la plus récente en haut, dans une zone
+ * repliable comme les familles. Rien tant qu'aucune fiche n'a été vue.
  */
 export default function RecentesColonne() {
   const { pathname } = useLocation()
@@ -40,16 +42,7 @@ export default function RecentesColonne() {
   if (fiches.length === 0) return null
 
   return (
-    <section
-      aria-labelledby="titre-recentes-colonne"
-      className="flex flex-col gap-0.5 border-t border-inverse-creux pt-4"
-    >
-      <h2
-        id="titre-recentes-colonne"
-        className="px-3 pb-1 text-mini font-bold tracking-wider text-sur-inverse-doux uppercase"
-      >
-        Consultés récemment
-      </h2>
+    <ZoneRepliable nom={GROUPE_RECENTES} className="border-t border-inverse-creux pt-3">
       <ul className="flex flex-col gap-0.5">
         {fiches.map((fiche) => {
           const adresse = adresseFiche(fiche)
@@ -76,6 +69,6 @@ export default function RecentesColonne() {
           )
         })}
       </ul>
-    </section>
+    </ZoneRepliable>
   )
 }

@@ -228,7 +228,11 @@ function Pages() {
  */
 export default function App() {
   return (
-    <div className="flex h-dvh flex-col bg-fond text-encre">
+    // « relative overflow-hidden » : rien de ce qui est placé en absolu dans l'application ne
+    // peut plus dépasser de l'écran et faire défiler le document entier (double défilement,
+    // vide sous l'application). Seules les zones prévues défilent : la page, le milieu de la
+    // colonne. Les fenêtres et les menus posés sur <body> ne sont pas concernés.
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-fond text-encre">
       <BandeauHorsLigne />
       {supabase === null ? (
         <ConfigurationManquante message={erreurConfigSupabase ?? 'Configuration absente.'} />
