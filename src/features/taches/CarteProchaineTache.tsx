@@ -56,55 +56,59 @@ export default function CarteProchaineTache({
   // L'éclair et la boucle, avec leur mot (règle 17), à la suite du jour.
   const marques = marquesTache(tache, aujourdhui)
   if (etendue) {
+    // La carte suit la place qu'on lui donne, pas la largeur de l'écran : dans une colonne
+    // étroite (tiers de la Vue d'ensemble d'un projet), les gestes passent sous le titre.
     return (
-      <section
-        aria-label={libelle}
-        className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 ring-1 ring-accent md:flex-row md:items-center md:gap-4 md:p-5"
-      >
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="text-xs font-semibold tracking-wide text-accent-fort uppercase">
-            {libelle}
-          </p>
-          <p className="text-base font-bold break-words text-encre">
-            {tache.titre}
-            <span className="font-normal text-encre-douce"> · </span>
-            <span className={enRetard ? 'text-danger' : ''}>
-              {libelleJour(tache.echeance, aujourdhui)}
-              {enRetard && ' · en retard'}
-            </span>
-            {horaire !== '' && <span>, {horaire}</span>}
-          </p>
-          {tache.motif !== '' && (
-            <p className="text-sm break-words text-encre-douce">Motif : {tache.motif}</p>
-          )}
-          {detail !== undefined && detail !== '' && (
-            <p className="text-sm break-words text-encre-douce">{detail}</p>
-          )}
-          {marques.length > 0 && (
-            <p className="text-sm text-encre-douce">
-              {marques.map((marque, rang) => (
-                <span key={marque.genre}>
-                  {rang > 0 && <span aria-hidden="true"> · </span>}
-                  <MarqueTache marque={marque} />
-                </span>
-              ))}
+      <div className="@container min-w-0">
+        <section
+          aria-label={libelle}
+          className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 ring-1 ring-accent md:p-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="text-xs font-semibold tracking-wide text-accent-fort uppercase">
+              {libelle}
             </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <ReportsRapides
-            aujourdhui={aujourdhui}
-            titre={tache.titre}
-            libellesCourts
-            desactive={occupee}
-            onReporter={onReporter}
-            onAutreDate={onAutreDate}
-          />
-          <Bouton icone="succes" disabled={occupee} onClick={onFait}>
-            C’est fait
-          </Bouton>
-        </div>
-      </section>
+            <p className="text-base font-bold break-words text-encre">
+              {tache.titre}
+              <span className="font-normal text-encre-douce"> · </span>
+              <span className={enRetard ? 'text-danger' : ''}>
+                {libelleJour(tache.echeance, aujourdhui)}
+                {enRetard && ' · en retard'}
+              </span>
+              {horaire !== '' && <span>, {horaire}</span>}
+            </p>
+            {tache.motif !== '' && (
+              <p className="text-sm break-words text-encre-douce">Motif : {tache.motif}</p>
+            )}
+            {detail !== undefined && detail !== '' && (
+              <p className="text-sm break-words text-encre-douce">{detail}</p>
+            )}
+            {marques.length > 0 && (
+              <p className="text-sm text-encre-douce">
+                {marques.map((marque, rang) => (
+                  <span key={marque.genre}>
+                    {rang > 0 && <span aria-hidden="true"> · </span>}
+                    <MarqueTache marque={marque} />
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ReportsRapides
+              aujourdhui={aujourdhui}
+              titre={tache.titre}
+              libellesCourts
+              desactive={occupee}
+              onReporter={onReporter}
+              onAutreDate={onAutreDate}
+            />
+            <Bouton icone="succes" disabled={occupee} onClick={onFait}>
+              C’est fait
+            </Bouton>
+          </div>
+        </section>
+      </div>
     )
   }
   return (
