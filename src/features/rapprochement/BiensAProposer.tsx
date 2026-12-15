@@ -64,7 +64,7 @@ export default function BiensAProposer({ groupes, total, onChangement }: Props) 
               ) : (
                 <Link
                   to={`/biens/${groupe.bienId}`}
-                  className="relative text-base font-semibold break-words text-encre underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="relative text-base font-semibold break-words text-encre underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
                 >
                   {adresseBien(groupe.bien)}
                 </Link>
@@ -85,7 +85,7 @@ export default function BiensAProposer({ groupes, total, onChangement }: Props) 
                 <li key={cle} className="flex items-center gap-2 py-1 pr-1">
                   <Link
                     to={`/projets/acquereurs/${acquereur.projetId}`}
-                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-2 hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-2 hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
                   >
                     <span className="text-base break-words text-encre">{nom}</span>
                     <span className="text-sm text-encre-douce">

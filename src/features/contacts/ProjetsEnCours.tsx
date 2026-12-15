@@ -139,7 +139,7 @@ export default function ProjetsEnCours({ contact, version, onToutVoir }: Props) 
         <button
           type="button"
           onClick={onToutVoir}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           Tout voir
         </button>
@@ -161,7 +161,7 @@ export default function ProjetsEnCours({ contact, version, onToutVoir }: Props) 
             <li key={projet.id} className="py-3 first:pt-0 last:pb-0">
               <Link
                 to={projet.vers}
-                className="-m-2 flex flex-col gap-2 rounded-xl p-2 hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                className="-m-2 flex flex-col gap-2 rounded-xl p-2 hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <Etiquette genre={projet.genre === 'vente' ? 'vendeur' : 'acquereur'}>

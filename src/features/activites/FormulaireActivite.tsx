@@ -203,7 +203,7 @@ export default function FormulaireActivite({
         ) : (
           <div className="flex min-h-11 flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-base font-semibold text-encre">
-              <Icone nom={iconeTypeActivite(brouillon.type)} className="size-5 text-accent" />
+              <Icone nom={iconeTypeActivite(brouillon.type)} className="size-5 text-accent-texte" />
               {libelleTypeActivite(brouillon.type)}
             </span>
             <Bouton variante="discret" onClick={() => setTypesVisibles(true)}>

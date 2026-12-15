@@ -68,7 +68,7 @@ export default function DerniersEchanges({ lien, version, onToutVoir }: Props) {
         <button
           type="button"
           onClick={onToutVoir}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           Toute l’activité ›
         </button>

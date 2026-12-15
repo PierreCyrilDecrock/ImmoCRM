@@ -470,7 +470,7 @@ export default function FicheProjetVendeur() {
                   <button
                     type="button"
                     onClick={() => choisirOnglet('details')}
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
                   >
                     Détails ›
                   </button>

@@ -145,7 +145,7 @@ export default function EtapeEtEnsuite({
         <>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium text-encre">Prochaine action proposée</p>
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-doux px-4 py-3 ring-2 ring-accent">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-doux px-4 py-3 ring-2 ring-accent-texte">
               <div className="min-w-0 flex-1 max-sm:basis-full">
                 <p className="text-base font-semibold break-words text-encre">{affichee.titre}</p>
                 <p className="text-sm text-encre-douce">
@@ -231,7 +231,7 @@ export default function EtapeEtEnsuite({
               Déjà prévu pour {prenom} : {texteDejaPrevu(suite, aujourdhui)}.{' '}
               <button
                 type="button"
-                className="min-h-11 font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                className="min-h-11 font-medium text-accent-texte underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
                 onClick={() => changerProchaine({ mode: 'deja_prevue' })}
               >
                 Ne rien ajouter

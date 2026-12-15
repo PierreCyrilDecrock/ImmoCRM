@@ -101,7 +101,7 @@ export default function FormulaireContact({
     <label className="flex min-h-11 items-center gap-3 self-start text-base text-encre">
       <input
         type="checkbox"
-        className="size-5 accent-accent"
+        className="size-5 accent-accent-texte"
         checked={societe}
         onChange={(evenement) => {
           const coche = evenement.target.checked

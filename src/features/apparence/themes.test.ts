@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { COULEURS_ORIGINE } from './couleurs'
+import { COULEURS_ORIGINE, contraste, lisibilites, paletteDuMode } from './couleurs'
 import {
   APPARENCE_PAR_DEFAUT,
   arrondi,
   avecTheme,
+  estThemeIntegre,
   FAMILLE_TITRES_ORIGINE,
   familleTitres,
   LARGEUR_ORDINATEUR,
@@ -17,6 +18,7 @@ import {
   resumeTheme,
   sansTheme,
   TAILLES_TEXTE_ORDINATEUR,
+  THEME_FORET,
   THEME_STANDARD,
   themeChoisi,
   tousLesThemes,
@@ -36,6 +38,7 @@ const ARDOISE: Theme = {
     sombre: COULEURS_ORIGINE.sombre,
   },
   police: 'atkinson',
+  policeTitres: null,
   taille: 'grande',
   arrondi: 'doux',
 }
@@ -95,6 +98,7 @@ describe('gestion des thèmes', () => {
   it('met « Standard » en tête de la liste', () => {
     expect(tousLesThemes({ themeChoisi: ID_STANDARD, themes: [ARDOISE] })).toEqual([
       THEME_STANDARD,
+      THEME_FORET,
       ARDOISE,
     ])
   })
@@ -221,5 +225,127 @@ describe('variables CSS', () => {
     expect(feuille).toContain(":root[data-mode='sombre']{")
     expect(feuille).toContain('--accent:#4fd1c5;')
     expect(feuille).not.toContain('--font-sans')
+  })
+})
+
+describe('thème Forêt', () => {
+  it('est fourni avec l’application, après « Standard », sans être gardé dans le compte', () => {
+    const noms = tousLesThemes({ themeChoisi: ID_STANDARD, themes: [ARDOISE] }).map((t) => t.nom)
+    expect(noms).toEqual(['Standard', 'Forêt', 'Ardoise'])
+    expect(estThemeIntegre(THEME_FORET.id)).toBe(true)
+    expect(estThemeIntegre('a1')).toBe(false)
+  })
+
+  it('peut être choisi, et un thème enregistré ne peut pas prendre sa place', () => {
+    const lu = lireApparenceCompte({ theme_choisi: THEME_FORET.id, themes: [] })
+    expect(themeChoisi(lu)).toBe(THEME_FORET)
+    expect(
+      lireApparenceCompte({
+        themes: [{ ...versColonne({ themeChoisi: '', themes: [ARDOISE] }).themes[0], id: 'foret' }],
+      }).themes,
+    ).toEqual([])
+  })
+
+  it('refuse le nom « Forêt » pour un thème créé', () => {
+    expect(validerNomTheme('forêt')).not.toBeNull()
+  })
+
+  it('a deux polices : Bricolage Grotesque pour les titres, Figtree pour le texte', () => {
+    expect(THEME_FORET.policeTitres).toBe('bricolage')
+    expect(THEME_FORET.police).toBe('figtree')
+    const variables = variablesFormes(THEME_FORET)
+    expect(variables['--font-titre']).toContain('Bricolage Grotesque Variable')
+    expect(variables['--font-sans']).toContain('Figtree Variable')
+    expect(resumeTheme(THEME_FORET)).toContain('Bricolage Grotesque et Figtree')
+    expect(feuilleDuTheme(THEME_FORET)).toContain('--font-titre')
+  })
+
+  it('garde une seule police pour les thèmes qui n’en choisissent pas deux', () => {
+    expect(familleTitres('atkinson', null)).toBe(familleTitres('atkinson'))
+    expect(familleTitres('inter', null)).toBe(FAMILLE_TITRES_ORIGINE)
+    expect(feuilleDuTheme(THEME_STANDARD)).toBe('')
+    expect(resumeTheme(ARDOISE)).toMatch(/^Atkinson Hyperlegible ·/)
+  })
+
+  it('enregistre et relit la police des titres', () => {
+    const colonne = versColonne({
+      themeChoisi: 'a1',
+      themes: [{ ...ARDOISE, policeTitres: 'lexend' }],
+    })
+    expect(lireApparenceCompte(colonne).themes[0]?.policeTitres).toBe('lexend')
+    expect(
+      lireApparenceCompte(versColonne({ themeChoisi: 'a1', themes: [ARDOISE] })).themes[0]
+        ?.policeTitres,
+    ).toBeNull()
+  })
+
+  for (const mode of ['clair', 'sombre'] as const) {
+    describe(`en ${mode}`, () => {
+      const palette = paletteDuMode(THEME_FORET.couleurs[mode], mode === 'sombre')
+
+      it('juge lisibles toutes les couleurs modifiables', () => {
+        for (const l of Object.values(lisibilites(palette))) expect(l.lisible).toBe(true)
+      })
+
+      it('lit chaque paire texte / fond à 4,5:1 au moins', () => {
+        const paires = [
+          ['encre', 'fond'],
+          ['encre', 'surface'],
+          ['encre', 'creux'],
+          ['encre-douce', 'fond'],
+          ['encre-douce', 'surface'],
+          ['accent-texte', 'surface'],
+          ['accent-texte', 'fond'],
+          ['accent-texte', 'accent-doux'],
+          ['accent-fort', 'accent-doux'],
+          ['sur-plein', 'accent'],
+          ['sur-inverse', 'inverse'],
+          ['sur-inverse-doux', 'inverse'],
+          ['sur-inverse', 'inverse-creux'],
+          ['sur-inverse-doux', 'inverse-creux'],
+          ['danger', 'fond'],
+          ['succes', 'fond'],
+          ['alerte', 'fond'],
+          ['vendeur', 'fond'],
+          ['acquereur', 'fond'],
+          ['danger', 'surface'],
+          ['danger', 'danger-doux'],
+          ['succes', 'surface'],
+          ['succes', 'succes-doux'],
+          ['alerte', 'surface'],
+          ['alerte', 'alerte-doux'],
+          ['vendeur', 'vendeur-doux'],
+          ['acquereur', 'acquereur-doux'],
+          ['nouveau', 'nouveau-doux'],
+        ] as const
+        for (const [texte, fond] of paires) {
+          expect(
+            contraste(palette[texte], palette[fond]),
+            `${texte} sur ${fond}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+      })
+
+      it('ne change ni le rouge, ni le vert, ni l’orange des états', () => {
+        const origine = paletteDuMode(COULEURS_ORIGINE[mode], mode === 'sombre')
+        for (const jeton of [
+          'danger',
+          'danger-doux',
+          'succes',
+          'succes-doux',
+          'alerte',
+          'alerte-doux',
+        ] as const) {
+          expect(palette[jeton]).toBe(origine[jeton])
+        }
+      })
+    })
+  }
+
+  it('ne pose jamais l’accent vert clair en texte sur fond clair', () => {
+    const palette = paletteDuMode(THEME_FORET.couleurs.clair, false)
+    expect(palette.accent).toBe('#d4f25a')
+    expect(palette['accent-texte']).not.toBe('#d4f25a')
+    expect(contraste(palette['sur-plein'], palette.accent)).toBeGreaterThanOrEqual(4.5)
   })
 })

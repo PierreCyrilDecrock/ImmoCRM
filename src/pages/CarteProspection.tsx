@@ -401,9 +401,9 @@ export default function CarteProspection() {
               type="button"
               onClick={autourDeMoi}
               disabled={recherchePosition}
-              className="absolute top-3 right-3 z-[900] inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 font-medium text-encre shadow-md ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+              className="absolute top-3 right-3 z-[900] inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 font-medium text-encre shadow-md ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte disabled:opacity-60"
             >
-              <Icone nom="itineraire" className="size-5 text-accent" />
+              <Icone nom="itineraire" className="size-5 text-accent-texte" />
               {recherchePosition ? 'Recherche…' : 'Autour de moi'}
             </button>
           )}
@@ -415,7 +415,7 @@ export default function CarteProspection() {
                 type="button"
                 aria-expanded={legendeOuverte}
                 onClick={() => setLegendeOuverte((o) => !o)}
-                className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <span className="flex -space-x-1" aria-hidden>
                   {CATEGORIES_CARTE.slice(0, 5).map((c) => (
@@ -444,7 +444,7 @@ export default function CarteProspection() {
                           aria-pressed={filtresEffectifs.categories.includes(categorie.valeur)}
                           onClick={() => toucher(categorie.valeur)}
                           title={categorie.detail}
-                          className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-sm hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent ${masquee ? 'text-encre-douce line-through' : 'text-encre'}`}
+                          className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-sm hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte ${masquee ? 'text-encre-douce line-through' : 'text-encre'}`}
                         >
                           <span
                             aria-hidden

@@ -132,7 +132,7 @@ export default function EtapeCeQuiSestDit({
         <label className="flex min-h-11 items-start gap-3 rounded-xl bg-creux px-3 py-2.5">
           <input
             type="checkbox"
-            className="mt-0.5 size-5 shrink-0 accent-accent"
+            className="mt-0.5 size-5 shrink-0 accent-accent-texte"
             checked={close !== null}
             onChange={(evenement) =>
               onChange({ relanceGardee: evenement.target.checked ? null : candidate.id })

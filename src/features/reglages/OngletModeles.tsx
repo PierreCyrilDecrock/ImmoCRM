@@ -215,7 +215,7 @@ function EditeurModele({
                       key={v.nom}
                       type="button"
                       title={`Exemple : ${v.exemple}`}
-                      className="min-h-9 rounded-full bg-surface px-3 text-sm text-encre ring-1 ring-bord hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent"
+                      className="min-h-9 rounded-full bg-surface px-3 text-sm text-encre ring-1 ring-bord hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent-texte"
                       onClick={() => inserer(v.nom)}
                     >
                       {`{${v.nom}}`}
@@ -229,7 +229,7 @@ function EditeurModele({
         <label className="flex min-h-11 items-start gap-3 text-base text-encre">
           <input
             type="checkbox"
-            className="mt-0.5 size-5 shrink-0 accent-accent"
+            className="mt-0.5 size-5 shrink-0 accent-accent-texte"
             checked={brouillon.prospection}
             onChange={(evenement) => changer({ prospection: evenement.target.checked })}
           />

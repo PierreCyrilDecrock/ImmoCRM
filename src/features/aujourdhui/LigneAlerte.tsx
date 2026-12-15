@@ -46,7 +46,7 @@ type Props = {
 export type IssueEcheance = 'renouveler' | 'renegocier' | 'cloturer'
 
 const CLASSES_LIGNE =
-  'flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent'
+  'flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /**
  * Une alerte de l'écran Aujourd'hui, avec le geste qui la traite. Chaque genre d'alerte a
@@ -368,7 +368,7 @@ export default function LigneAlerte({
       <li className="flex items-center gap-2 pr-1">
         <Link
           to={`/projets/${vendeur ? 'vendeurs' : 'acquereurs'}/${projet.projetId}`}
-          className="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone nom="pipelines" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -401,7 +401,7 @@ export default function LigneAlerte({
     <li className="flex items-center gap-2 pr-1">
       <Link
         to={`/contacts/${contact.id}`}
-        className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+        className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
       >
         <InitialesRole initiales={initialesDe(nom)} teinte={teinteRole(contact)} role={role} />
         <span className="min-w-0 flex-1">
@@ -417,7 +417,7 @@ export default function LigneAlerte({
         onClick={() => onPlanifier(contact)}
         aria-label={`Planifier une action avec ${nom}`}
         title="Planifier"
-        className="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-surface text-sm font-semibold text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:w-auto lg:rounded-lg lg:px-3"
+        className="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-surface text-sm font-semibold text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte lg:w-auto lg:rounded-lg lg:px-3"
       >
         <Icone nom="calendrier" className="size-5" />
         <span aria-hidden="true" className="hidden lg:inline">

@@ -30,7 +30,7 @@ export default function CarteBien({ bien, vignette, mandat, aujourdhui, etat }: 
     <Link
       to={`/biens/${bien.id}`}
       state={etatAvecTitre(etat, bien.adresse)}
-      className="group flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-bord hover:ring-bord-fort/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="group flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-bord hover:ring-bord-fort/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
     >
       <span className="relative block aspect-[16/10] overflow-hidden bg-creux">
         {vignette !== undefined ? (

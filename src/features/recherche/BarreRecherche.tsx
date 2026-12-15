@@ -58,7 +58,7 @@ export default function BarreRecherche({ disposition = 'bandeau' }: Props) {
           aria-haspopup="dialog"
           aria-expanded={ouverte}
           aria-keyshortcuts="/ Control+K Meta+K"
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-bord-fort bg-surface px-3 text-base text-encre-douce hover:border-encre-douce focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-bord-fort bg-surface px-3 text-base text-encre-douce hover:border-encre-douce focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone nom="recherche" className="size-5" />
           Rechercher un contact, un bien…

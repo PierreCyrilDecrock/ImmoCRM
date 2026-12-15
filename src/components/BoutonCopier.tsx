@@ -47,8 +47,8 @@ export default function BoutonCopier({ valeur, quoi }: Props) {
         type="button"
         onClick={() => void copier()}
         aria-label={`Copier ${quoi}`}
-        className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent ${
-          copie ? 'text-succes' : `text-accent ${VISIBLE_AU_SURVOL}`
+        className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent-texte ${
+          copie ? 'text-succes' : `text-accent-texte ${VISIBLE_AU_SURVOL}`
         }`}
       >
         <Icone nom={copie ? 'succes' : 'copier'} className="size-4" />

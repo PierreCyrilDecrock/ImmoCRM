@@ -121,7 +121,7 @@ function Contenu({
               <label className="flex min-h-12 items-center gap-3 py-2 text-base text-encre">
                 <input
                   type="checkbox"
-                  className="size-5 shrink-0 accent-accent"
+                  className="size-5 shrink-0 accent-accent-texte"
                   checked={cochees.includes(zone.id)}
                   onChange={() => basculer(zone.id)}
                 />

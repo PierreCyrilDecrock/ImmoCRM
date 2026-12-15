@@ -116,7 +116,7 @@ export default function BarreEtapes({
               ? undefined
               : `${anciennete.texte}${anciennete.alerte ? ', l’étape traîne' : ''}`,
           )}
-          className="-mx-1 flex min-h-11 flex-col gap-2 rounded-lg px-1 py-1 text-left min-[820px]:hidden hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="-mx-1 flex min-h-11 flex-col gap-2 rounded-lg px-1 py-1 text-left min-[820px]:hidden hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
         >
           <span
             aria-hidden="true"
@@ -226,7 +226,7 @@ export default function BarreEtapes({
                         }`
                       : `Passer à l’étape « ${etape.libelle} »`
                   }
-                  className="flex min-h-11 min-w-0 flex-col items-start justify-center gap-1 rounded-lg text-left md:px-0.5 hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:hover:bg-transparent"
+                  className="flex min-h-11 min-w-0 flex-col items-start justify-center gap-1 rounded-lg text-left md:px-0.5 hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-default disabled:hover:bg-transparent"
                 >
                   {contenu}
                 </button>
@@ -265,7 +265,7 @@ export default function BarreEtapes({
                     onClick={() => {
                       if (critereSortie.lien !== undefined) onRenseigner(critereSortie.lien.info)
                     }}
-                    className="-my-2.5 inline-flex min-h-11 items-center rounded text-left font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="-my-2.5 inline-flex min-h-11 items-center rounded text-left font-medium text-accent-texte underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
                   >
                     <span>
                       {critereSortie.lien.texte}
@@ -366,7 +366,7 @@ function ListeEtapes({
                 aria-hidden="true"
                 className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                   etape.etat === 'passee'
-                    ? 'bg-accent-doux text-accent'
+                    ? 'bg-accent-doux text-accent-texte'
                     : enCours
                       ? 'bg-accent text-sur-plein'
                       : 'text-encre-douce ring-2 ring-bord-fort/60 ring-inset'
@@ -387,7 +387,7 @@ function ListeEtapes({
                 {enCours && (
                   <span
                     className={`block text-sm ${
-                      anciennete?.alerte === true ? 'text-alerte' : 'text-accent'
+                      anciennete?.alerte === true ? 'text-alerte' : 'text-accent-texte'
                     }`}
                   >
                     Étape en cours
@@ -415,7 +415,7 @@ function ListeEtapes({
                   disabled={choix.desactive}
                   onClick={() => choix.onChoisir(etape.valeur)}
                   aria-label={`Passer à l’étape « ${etape.libelle} »`}
-                  className="flex min-h-11 w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+                  className="flex min-h-11 w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:opacity-60"
                 >
                   {contenu}
                 </button>

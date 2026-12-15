@@ -204,7 +204,7 @@ Repris du plan, puis complété par la lecture de `src/pages`, `src/features` et
 | Données fictives, activité simulée, vider le projet de test (projet de test seulement) | Réglages | Onglet Données et sauvegarde, projet de test seulement | H.17 |
 | Apparence : mode, zoom par appareil, thèmes du compte (police, taille, arrondis, couleurs, contraste vérifié) | Plus → Apparence | Réglages · Apparence et thème (g06) | H.17 |
 | Créer, modifier un thème avec aperçu **(ajout H.0)** | Plus → Apparence → thème | Réglages · Apparence et thème (g06), panneau « Modifier le thème » | H.17 |
-| Thème Forêt | (n'existe pas) | Thème Forêt (f00 à f1t01) | H.18 |
+| Thème Forêt | (n'existe pas) | Thème Forêt (f00 à f1t01), à choisir dans Réglages · Apparence | H.18 |
 
 ### Sans écran : ce qui tourne en arrière-plan
 

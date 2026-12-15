@@ -170,7 +170,7 @@ export default function ChampsRecherche({ saisie, erreurs, rubriques, focus, onC
               <label className="flex min-h-11 items-center gap-3 text-base text-encre">
                 <input
                   type="checkbox"
-                  className="size-5 accent-accent"
+                  className="size-5 accent-accent-texte"
                   checked={saisie.accordPrincipe}
                   onChange={(evenement) => onChange('accordPrincipe', evenement.target.checked)}
                 />

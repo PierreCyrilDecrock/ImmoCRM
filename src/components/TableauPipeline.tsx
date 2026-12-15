@@ -93,7 +93,7 @@ function EtapesVides<E extends string>({
                 aria-expanded={ouverte}
                 aria-controls={`${id}-critere`}
                 onClick={() => setMontree(basculerCritere(montree, etape))}
-                className="flex min-h-11 shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="flex min-h-11 shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
               >
                 <span
                   className={`inline-flex min-h-[1.875rem] items-center gap-1 rounded-full px-2.5 text-petit whitespace-nowrap ${
@@ -294,7 +294,7 @@ export default function TableauPipeline<E extends string, P>({
               data-etape={etape}
               aria-label={libelle}
               className={`flex min-h-64 min-w-48 flex-1 flex-col gap-2 self-stretch rounded-2xl p-2 ring-2 transition-colors ${
-                cible ? 'bg-accent-doux ring-accent' : 'bg-creux/60 ring-transparent'
+                cible ? 'bg-accent-doux ring-accent-texte' : 'bg-creux/60 ring-transparent'
               }`}
             >
               <header className="px-1 pt-1">
@@ -327,7 +327,7 @@ export default function TableauPipeline<E extends string, P>({
                 <button
                   type="button"
                   onClick={() => setDepliees((actuelles) => [...actuelles, etape])}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl text-sm font-medium text-accent hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl text-sm font-medium text-accent-texte hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
                 >
                   {libelleAutres(autres)}
                   <span className="sr-only"> dans « {libelle} »</span>
@@ -341,7 +341,7 @@ export default function TableauPipeline<E extends string, P>({
       {glisse !== null && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-50 max-w-56 -translate-x-1/2 -translate-y-1/2 truncate rounded-xl bg-surface px-3 py-2 font-semibold text-encre shadow-lg ring-2 ring-accent"
+          className="pointer-events-none fixed z-50 max-w-56 -translate-x-1/2 -translate-y-1/2 truncate rounded-xl bg-surface px-3 py-2 font-semibold text-encre shadow-lg ring-2 ring-accent-texte"
           style={{ left: glisse.x, top: glisse.y }}
         >
           {nomGlisse(glisse.projet)}

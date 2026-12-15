@@ -35,7 +35,7 @@ export default function LigneAnnonce({ annonce, vendeur, nomZone, aujourdhui, av
         <Link
           to={`/pige/${annonce.id}`}
           state={etatAvecTitre(null, titre)}
-          className="font-semibold break-words text-encre after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-accent"
+          className="font-semibold break-words text-encre after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           {titre}
         </Link>

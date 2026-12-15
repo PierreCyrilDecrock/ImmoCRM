@@ -83,7 +83,7 @@ export default function Tableau<L extends { id: string }>({
                 <Link
                   to={versLigne(ligne)}
                   state={etatLigne?.(ligne)}
-                  className="flex min-h-15 items-center gap-3 px-4 py-3 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  className="flex min-h-15 items-center gap-3 px-4 py-3 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
                 >
                   {contenu}
                   <Icone nom="chevron" className="size-5 shrink-0 text-encre-douce" />
@@ -145,7 +145,7 @@ export default function Tableau<L extends { id: string }>({
                         <Link
                           to={vers}
                           state={etat}
-                          className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
                         >
                           {contenu}
                         </Link>

@@ -37,7 +37,7 @@ type Props = {
 }
 
 const CLASSES_LIEN_CARTE =
-  'inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent'
+  'inline-flex min-h-11 items-center text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /**
  * L'onglet « Vue d'ensemble » de la fiche Contact (maquette c02, étape H.8), ce qu'on relit
@@ -136,7 +136,7 @@ export default function VueEnsembleContact({
                 aria-expanded={detail}
                 aria-controls={detail ? idDetail : undefined}
                 onClick={() => setDetail((ouvert) => !ouvert)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 Détail
                 <Icone

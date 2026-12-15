@@ -107,7 +107,7 @@ export default function CarteModelesChecklists() {
                 <button
                   type="button"
                   onClick={() => setFenetre({ ligne })}
-                  className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 py-1.5 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                  className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 py-1.5 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
                 >
                   <span className="block text-base break-words text-encre">{ligne.libelle}</span>
                   <span className="block text-sm text-encre-douce">

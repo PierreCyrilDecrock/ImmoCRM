@@ -42,7 +42,7 @@ export default function VoletHygiene({ compteurs, niveau = 2 }: Props) {
               <Link
                 to={LISTES_HYGIENE[compteur.cle]}
                 onClick={compteur.cle === 'sans_action' ? () => memoriserSansFiltre() : undefined}
-                className="flex w-full flex-col gap-1.5 rounded-2xl bg-surface p-4 ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex w-full flex-col gap-1.5 rounded-2xl bg-surface p-4 ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <span className="flex items-start justify-between gap-2">
                   <span className="text-sm font-medium text-encre-douce">{compteur.libelle}</span>

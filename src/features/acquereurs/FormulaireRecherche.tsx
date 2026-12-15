@@ -177,7 +177,7 @@ export default function FormulaireRecherche({ projet, champ, onFermer, onEnregis
           <label className="flex min-h-11 items-center gap-3 text-base text-encre">
             <input
               type="checkbox"
-              className="size-5 accent-accent"
+              className="size-5 accent-accent-texte"
               checked={brouillon.bienAVendre}
               onChange={(evenement) => changer('bienAVendre', evenement.target.checked)}
             />

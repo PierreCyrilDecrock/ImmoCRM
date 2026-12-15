@@ -179,11 +179,11 @@ export default function FusionContacts() {
     if (ligne.mode === 'choix' && ligne.bloc !== undefined) {
       const bloc = ligne.bloc
       return (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-bord-fort ring-inset has-checked:bg-accent-doux has-checked:ring-accent">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-bord-fort ring-inset has-checked:bg-accent-doux has-checked:ring-accent-texte">
           <input
             type="radio"
             name={`fusion-${bloc}`}
-            className="size-5 shrink-0 accent-accent"
+            className="size-5 shrink-0 accent-accent-texte"
             checked={choisie(bloc) === origine}
             onChange={() => setChoix({ ...choix, [bloc]: origine })}
           />
@@ -339,7 +339,7 @@ export default function FusionContacts() {
             renvoie vers celle-ci : rien n'est supprimé.
           </p>
           <details className="group mt-3">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-accent-texte focus-visible:outline-2 focus-visible:outline-accent-texte">
               Tout le détail
               <Icone nom="chevron" className="size-4 transition-transform group-open:rotate-90" />
             </summary>

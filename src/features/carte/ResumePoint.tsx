@@ -175,7 +175,7 @@ function ListeEndroit({
             <button
               type="button"
               onClick={() => onChoisir(bien.id)}
-              className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
             >
               <PuceCategorie categorie={categorie} />
               <span className="min-w-0 flex-1">
@@ -221,7 +221,7 @@ export default function ResumePoint({ points, choisi, onChoisir, onFermer }: Pro
           <button
             type="button"
             onClick={() => onChoisir(null)}
-            className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+            className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
           >
             <Icone nom="retour" className="size-5" />
             {points.length} biens à cet endroit
@@ -235,7 +235,7 @@ export default function ResumePoint({ points, choisi, onChoisir, onFermer }: Pro
           type="button"
           onClick={onFermer}
           aria-label="Fermer le résumé"
-          className="flex size-11 items-center justify-center rounded-full text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex size-11 items-center justify-center rounded-full text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone nom="fermer" className="size-5" />
         </button>

@@ -28,6 +28,8 @@
   --encre: #151821;
   --encre-douce: #5b6170;
   --accent: #2a44d4;
+  /* L'accent quand il sert de texte, de contour ou d'anneau de focus : lisible sur les cartes. */
+  --accent-texte: #2a44d4;
   --accent-fort: #1d32a8;
   --accent-doux: #eef1fd;
   --sur-plein: #ffffff;
@@ -80,6 +82,7 @@
     --encre: #eef0f3;
     --encre-douce: #a7adba;
     --accent: #8fa0ff;
+    --accent-texte: #8fa0ff;
     --accent-fort: #b7c2ff;
     --accent-doux: #1f2750;
     --sur-plein: #0e1015;
@@ -115,6 +118,7 @@
   --encre: #eef0f3;
   --encre-douce: #a7adba;
   --accent: #8fa0ff;
+  --accent-texte: #8fa0ff;
   --accent-fort: #b7c2ff;
   --accent-doux: #1f2750;
   --sur-plein: #0e1015;
@@ -167,6 +171,7 @@
   --color-encre: var(--encre);
   --color-encre-douce: var(--encre-douce);
   --color-accent: var(--accent);
+  --color-accent-texte: var(--accent-texte);
   --color-accent-fort: var(--accent-fort);
   --color-accent-doux: var(--accent-doux);
   --color-sur-plein: var(--sur-plein);

@@ -74,7 +74,7 @@ export default function LignesCoordonnees({
                   href={itineraire}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent-texte hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent-texte"
                 >
                   Itinéraire
                   <span className="sr-only"> (nouvel onglet)</span>

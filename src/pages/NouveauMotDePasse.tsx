@@ -68,7 +68,7 @@ export default function NouveauMotDePasse() {
         <button
           type="button"
           onClick={terminerRecuperation}
-          className="min-h-11 text-sm text-accent underline"
+          className="min-h-11 text-sm text-accent-texte underline"
         >
           Plus tard, garder mon mot de passe actuel
         </button>

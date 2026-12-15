@@ -64,7 +64,8 @@ export default function ApercuTheme({ variables, compact = false }: Props) {
               Alix <b className="font-semibold">Modèle</b>
             </span>
             <span className="truncate text-petit text-encre-douce">
-              Vendeur · <span className="font-medium text-accent underline">voir le bien</span>
+              Vendeur ·{' '}
+              <span className="font-medium text-accent-texte underline">voir le bien</span>
             </span>
           </span>
         </div>

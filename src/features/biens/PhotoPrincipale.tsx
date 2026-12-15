@@ -105,7 +105,7 @@ export default function PhotoPrincipale({ bienId, version, taille, description }
         type="button"
         onClick={() => setOuverte(0)}
         aria-label={`Voir les photos (${photos.length})`}
-        className={`${cadre} relative block overflow-hidden bg-creux ring-1 ring-bord focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
+        className={`${cadre} relative block overflow-hidden bg-creux ring-1 ring-bord focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte`}
       >
         {etat.apercu !== null && (
           <img src={etat.apercu} alt="" className="size-full object-cover" />

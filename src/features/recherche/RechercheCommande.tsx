@@ -236,7 +236,7 @@ export default function RechercheCommande({ onFermer }: Props) {
                 setSaisie('')
                 dialogue.current?.querySelector<HTMLInputElement>('input')?.focus()
               }}
-              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
             >
               <Icone nom="fermer" className="size-5" />
             </button>
@@ -245,7 +245,7 @@ export default function RechercheCommande({ onFermer }: Props) {
             type="button"
             onClick={onFermer}
             aria-label="Fermer la recherche"
-            className="flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
           >
             <span className="md:hidden">Fermer</span>
             <kbd className="hidden rounded-md px-1.5 py-0.5 font-sans text-xs ring-1 ring-bord-fort md:inline">
@@ -336,7 +336,7 @@ export default function RechercheCommande({ onFermer }: Props) {
               onFermer()
               ouvrirMenuCreation()
             }}
-            className="rounded-md px-1 hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md px-1 hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
           >
             N créer
           </button>

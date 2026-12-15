@@ -30,7 +30,7 @@ function EntreeFeuille({
         aria-current={active ? 'page' : undefined}
         // La page déjà ouverte ne change pas d'adresse : la feuille se ferme quand même.
         onClick={onChoisir}
-        className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-base focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+        className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-base focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte ${
           active
             ? 'bg-accent-doux font-semibold text-accent-fort'
             : 'font-medium text-encre hover:bg-creux'

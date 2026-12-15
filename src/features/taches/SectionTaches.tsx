@@ -147,7 +147,7 @@ export default function SectionTaches(props: Props) {
           // de lien vers la page Tâches, qui pousserait l'historique hors du premier écran.
           <Link
             to="/taches"
-            className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-accent underline-offset-2 hover:underline"
+            className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-accent-texte underline-offset-2 hover:underline"
           >
             Toutes les tâches
           </Link>

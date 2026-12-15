@@ -11,7 +11,7 @@ Ce tableau suit les 20 étapes du [plan de développement de la nouvelle interfa
 | Fondations | H.0 à H.4 | 5 sur 5 | terminée |
 | Quotidien | H.5 et H.6 | 2 sur 2 | terminée |
 | Rubriques | H.7 à H.17 | 11 sur 11 | terminée |
-| Finitions et recette | H.18 (facultative) et H.19 | 0 sur 2 | à faire |
+| Finitions et recette | H.18 (facultative) et H.19 | 1 sur 2 | en cours |
 
 La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergement), qui vérifiera la nouvelle interface.
 
@@ -38,7 +38,7 @@ La phase H se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | H.16 | Mon activité | m01 à m03 | terminée | 15/12/2026 | [#112](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/112) | Trois pages. Commissions et frais : « Une aide, pas une comptabilité… », année, Export tableur (.csv) (même tableur), Nouvelle dépense ; onglets chiffrés Synthèse (tuiles, commissions avec écart nommé, « Honoraires à préciser », frais par catégorie, tableau par mois), Commissions, Frais (ticket), Trajets (aller et retour doublé). Formation et échéances en deux cartes, « Renouvelée », mêmes règles ; le résumé des commissions passe dans la Synthèse. Fiches inactives : « Tri du trimestre · dernier tri le … », seuil en menu, « J'ai fait le tri », onglets Prospects et contacts, Clients avec une vente, dix par dix. Aucune migration. |
 | H.2 (correctif) | Double défilement et menu repliable | Nav | terminée | 15/12/2026 | [#113](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/113) | Plus de second défilement ni de vide sous l'application : les textes pour lecteurs d'écran de « Consultés récemment » sortaient de la colonne et allongeaient le document dès que la colonne dépassait l'écran ; le milieu de la colonne les garde (`relative`) et la coquille ne laisse plus rien dépasser (`relative overflow-hidden`). Colonne : Portefeuille, Prospection, Pilotage, Mon activité et Consultés récemment se replient d'un clic sur leur titre, état gardé sur l'appareil ; la famille de la page en cours s'affiche ouverte. Aucune migration. |
 | H.17 | Réglages en six onglets | g01 à g06 | terminée | 15/12/2026 | [#114](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/114) | Une page `/reglages/<onglet>` à six onglets (Général, Automatisations, Modèles de messages, Agenda du téléphone, Données et sauvegarde, Apparence), `/reglages` ouvrant Général ; les anciennes adresses mènent au bon onglet. Général : nom, mention d'agent commercial (« L'ajouter » y place le curseur), marge au-dessus du budget, délai des fiches inactives, compte (version, déconnexion), une barre d'enregistrement et la confirmation de départ. Automatisations (barre et confirmation inchangées) avec les modèles de checklists sous la règle « Mise en vente ». Modèles : liste à gauche et éditeur à droite sur ordinateur, fenêtre ailleurs. Agenda : aide par appareil. Données : export, usage, projet TEST ou RÉEL, contrôle d'accès, outils de test sur le projet de test seulement. Apparence : mode, zoom, thèmes. Aucune migration. |
-| H.18 | Thème Forêt (facultative) | f00 à f1t01 | à faire | | | |
+| H.18 | Thème Forêt (facultative) | f00 à f1t01 | terminée | 15/12/2026 | [#115](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/115) | « Forêt » fourni avec l'application, entre « Standard » et les thèmes créés (fond #EFEAE0, texte #0F2E27, accent #D4F25A, navigation #0F2E27, surface #FFFCF6, version sombre, arrondis 12 px) ; il ne se modifie pas, seul son choix est gardé dans le compte. L'éditeur gagne « Police des titres » (avec « Comme le texte ») et « Police du texte » ; Forêt : Bricolage Grotesque et Figtree (`@fontsource-variable`), chargées seulement quand le thème est en service ou ouvert dans l'éditeur ; les thèmes existants gardent une seule police. Nouvelle couleur `accent-texte` : l'accent clair ne sert qu'en fond de bouton (texte foncé), liens, contours et anneaux de focus prennent un vert profond calculé ; gris de texte ajusté pour rester à 4,5:1 sur un fond beige. Contraste vérifié par test pour chaque paire, clair et sombre ; rouge, vert et orange inchangés. Aucune migration. |
 | H.19 | Recette de la nouvelle interface, version 4.0.0 | Tous | à faire | | | |
 
 ## Écarts et décisions
@@ -50,7 +50,7 @@ Décisions prises dans le plan (modifiables) :
 - Navigation au téléphone : barre du bas Aujourd'hui, Tâches, Contacts, Biens, Menu ; « Menu » ouvre une feuille avec les cinq familles et Réglages.
 - Nouveautés des maquettes non construites pendant la refonte : importer des contacts, historique des tris, écarter un bien correspondant (et refuser un acquéreur correspondant), filtres des projets (le tri des contacts par prochaine action a été construit à l'étape H.7, à la demande de son prompt). Liste complète dans [nouvelle-interface.md](nouvelle-interface.md).
 - Phase H avant l'étape 4.7.
-- Thème Forêt facultatif (H.18).
+- Thème Forêt facultatif (H.18) : fait.
 
 Écarts relevés à l'étape H.0 (14/12/2026) :
 

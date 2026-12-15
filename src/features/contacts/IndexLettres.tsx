@@ -103,7 +103,7 @@ export default function IndexLettres({ entrees, onChoisir, liste }: Props) {
                 onClick={(evenement) => {
                   if (evenement.detail === 0) onChoisir(entree)
                 }}
-                className="flex max-h-11 min-h-0 flex-1 basis-0 items-center justify-end pr-2 text-xs leading-none font-semibold text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                className="flex max-h-11 min-h-0 flex-1 basis-0 items-center justify-end pr-2 text-xs leading-none font-semibold text-accent-texte focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
               >
                 {entree.lettre}
               </button>

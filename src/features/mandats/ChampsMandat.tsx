@@ -161,7 +161,7 @@ export default function ChampsMandat({
         <label className={CASE}>
           <input
             type="checkbox"
-            className="size-5 accent-accent"
+            className="size-5 accent-accent-texte"
             checked={brouillon.reconduction}
             onChange={(evenement) => changer('reconduction', evenement.target.checked)}
           />
@@ -234,7 +234,7 @@ export default function ChampsMandat({
         <label className={CASE}>
           <input
             type="checkbox"
-            className="size-5 accent-accent"
+            className="size-5 accent-accent-texte"
             checked={brouillon.horsEtablissement}
             onChange={(evenement) =>
               onChange({
@@ -257,7 +257,7 @@ export default function ChampsMandat({
             <label className={CASE}>
               <input
                 type="checkbox"
-                className="size-5 accent-accent"
+                className="size-5 accent-accent-texte"
                 checked={brouillon.demandeExpresse}
                 onChange={(evenement) => changer('demandeExpresse', evenement.target.checked)}
               />

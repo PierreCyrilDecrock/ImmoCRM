@@ -84,7 +84,7 @@ export default function EcheancierVente({
           <button
             type="button"
             onClick={() => onOuvrir(echeanceId)}
-            className="flex min-h-11 w-full items-start gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex min-h-11 w-full items-start gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
           >
             {contenu}
           </button>
@@ -109,7 +109,7 @@ export default function EcheancierVente({
         {passe.map(ligne)}
         {modifiable && (
           <li className="px-2">
-            <p className="my-1 flex items-center gap-2 text-xs font-semibold text-accent">
+            <p className="my-1 flex items-center gap-2 text-xs font-semibold text-accent-texte">
               <span aria-hidden="true" className="h-px flex-1 bg-accent" />
               Aujourd’hui
               <span aria-hidden="true" className="h-px flex-1 bg-accent" />

@@ -28,7 +28,7 @@ type Props = {
 
 const COULEURS = {
   secondaire: 'bg-surface text-encre shadow-xs ring-1 ring-inset ring-bord-fort/40 hover:bg-creux',
-  discret: 'text-accent hover:bg-accent-doux',
+  discret: 'text-accent-texte hover:bg-accent-doux',
   principal: 'bg-accent text-sur-plein shadow-sm shadow-accent/25 hover:bg-accent-fort',
   inverse:
     'bg-inverse-creux text-sur-inverse ring-1 ring-inset ring-sur-inverse-doux/30 hover:bg-sur-inverse/20',
@@ -50,7 +50,7 @@ export default function LienBouton({
   'aria-label': libelle,
 }: Props) {
   const forme = dessinSeul ? 'size-11 shrink-0 rounded-full' : 'min-h-11 gap-1.5 rounded-lg px-3'
-  const classes = `inline-flex items-center justify-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${forme} ${COULEURS[variante]}`
+  const classes = `inline-flex items-center justify-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte ${forme} ${COULEURS[variante]}`
   const bulle = dessinSeul && typeof children === 'string' ? children : undefined
   const contenu = (
     <>

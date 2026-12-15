@@ -103,7 +103,7 @@ export default function TemperatureContact({
 }
 
 const CLASSES_ELEMENT =
-  'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-encre hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent md:min-h-11'
+  'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-encre hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte md:min-h-11'
 
 /**
  * La puce de l'en-tête : la toucher ouvre Froid, Tiède, Chaud, dans une feuille montant du bas
@@ -150,7 +150,7 @@ function PuceAChoisir({
       >
         <JaugeTemperature jauge={jaugeTemperature(option.valeur)} />
         <span className={`flex-1 ${choisie ? 'font-semibold' : ''}`}>{option.libelle}</span>
-        {choisie && <Icone nom="succes" className="size-5 shrink-0 text-accent" />}
+        {choisie && <Icone nom="succes" className="size-5 shrink-0 text-accent-texte" />}
       </button>
     )
   })
@@ -170,7 +170,7 @@ function PuceAChoisir({
         // déborde en haut et en bas sans pousser la ligne).
         className={`relative inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-sm whitespace-nowrap ${
           puce.jauge?.attenue === true ? 'text-encre-douce' : 'text-encre'
-        } ${puce.jauge?.gras === true ? 'font-semibold' : 'font-medium'} ring-1 ring-bord-fort/40 ring-inset after:absolute after:inset-x-0 after:-inset-y-2.5 hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${
+        } ${puce.jauge?.gras === true ? 'font-semibold' : 'font-medium'} ring-1 ring-bord-fort/40 ring-inset after:absolute after:inset-x-0 after:-inset-y-2.5 hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:opacity-60 ${
           ouvert ? 'bg-creux' : 'bg-surface'
         }`}
       >

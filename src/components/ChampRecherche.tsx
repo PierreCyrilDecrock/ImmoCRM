@@ -69,7 +69,7 @@ export default function ChampRecherche({
           type="button"
           aria-label="Effacer la recherche"
           onClick={() => onChange('')}
-          className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-encre-douce hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-encre-douce hover:text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
         >
           <Icone nom="fermer" className="size-5" />
         </button>

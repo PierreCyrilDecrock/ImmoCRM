@@ -75,7 +75,7 @@ export default function HistoriqueParJour({
                     <button
                       type="button"
                       onClick={() => setOuverte(affichee)}
-                      className="flex w-full min-w-0 items-start gap-3 rounded-2xl bg-surface p-3 text-left ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="flex w-full min-w-0 items-start gap-3 rounded-2xl bg-surface p-3 text-left ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
                     >
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-doux text-accent-fort">
                         <Icone nom={iconeTypeActivite(activite.type)} className="size-5" />
@@ -92,7 +92,10 @@ export default function HistoriqueParJour({
                             {horaireActivite(activite)}
                           </span>
                           {/* Toute la carte s'ouvre ; le mot dit ce qu'elle permet (étape H.8). */}
-                          <span className="text-sm font-semibold text-accent" aria-hidden="true">
+                          <span
+                            className="text-sm font-semibold text-accent-texte"
+                            aria-hidden="true"
+                          >
                             Corriger
                           </span>
                         </span>

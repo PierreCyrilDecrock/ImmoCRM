@@ -32,6 +32,7 @@ import {
   ARRONDIS,
   memesThemes,
   nomLibre,
+  estThemeIntegre,
   nouveauTheme,
   NOMBRE_MAX_THEMES,
   police,
@@ -106,7 +107,7 @@ function BoutonRetablir({ onClick, annonce }: { onClick: () => void; annonce: st
       type="button"
       onClick={onClick}
       aria-label={annonce}
-      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
     >
       <Icone nom="retablir" className="size-[1.125rem]" />
       Rétablir
@@ -114,16 +115,52 @@ function BoutonRetablir({ onClick, annonce }: { onClick: () => void; annonce: st
   )
 }
 
-/** Les quatre polices, en cartes : chacune se montre dans sa propre police. */
-function ChoixPolice({ valeur, onChange }: { valeur: IdPolice; onChange: (id: IdPolice) => void }) {
+/**
+ * Les polices, en cartes : chacune se montre dans sa propre police. Pour les titres, une carte
+ * « Comme le texte » (valeur `null`) vient en premier.
+ */
+function ChoixPolice({
+  valeur,
+  onChange,
+  libelle,
+  commeLeTexte = false,
+}: {
+  valeur: IdPolice | null
+  onChange: (id: IdPolice | null) => void
+  libelle: string
+  commeLeTexte?: boolean
+}) {
   const nom = useId()
   return (
     <fieldset className="grid grid-cols-2 gap-2">
-      <legend className="sr-only">Police</legend>
+      <legend className="sr-only">{libelle}</legend>
+      {commeLeTexte && (
+        <label className="group flex min-h-24 cursor-pointer flex-col gap-1 rounded-xl bg-surface p-2.5 ring-1 ring-bord ring-inset has-checked:bg-accent-doux/50 has-checked:ring-2 has-checked:ring-accent-texte has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-texte">
+          <input
+            type="radio"
+            name={nom}
+            value="texte"
+            checked={valeur === null}
+            onChange={() => onChange(null)}
+            className="sr-only"
+          />
+          <span className="flex h-7 items-center gap-1.5">
+            <span aria-hidden="true" className="flex-1 text-2xl leading-none font-semibold">
+              Aa
+            </span>
+            <span
+              aria-hidden="true"
+              className="size-5 shrink-0 rounded-full border-2 border-bord-fort bg-surface group-has-checked:border-[6px] group-has-checked:border-accent-texte"
+            />
+          </span>
+          <span className="text-sm leading-tight font-semibold text-encre">Comme le texte</span>
+          <span className="text-xs text-encre-douce">Une seule police pour tout.</span>
+        </label>
+      )}
       {POLICES.map((p) => (
         <label
           key={p.id}
-          className="group flex min-h-24 cursor-pointer flex-col gap-1 rounded-xl bg-surface p-2.5 ring-1 ring-bord ring-inset has-checked:bg-accent-doux/50 has-checked:ring-2 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+          className="group flex min-h-24 cursor-pointer flex-col gap-1 rounded-xl bg-surface p-2.5 ring-1 ring-bord ring-inset has-checked:bg-accent-doux/50 has-checked:ring-2 has-checked:ring-accent-texte has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-texte"
           // La police montrée est celle de la carte, pas celle du thème en service.
           style={{ fontFamily: p.famille }}
         >
@@ -139,14 +176,14 @@ function ChoixPolice({ valeur, onChange }: { valeur: IdPolice; onChange: (id: Id
             <span aria-hidden="true" className="flex-1 text-2xl leading-none font-semibold">
               Aa
             </span>
-            {p.id === THEME_STANDARD.police && (
+            {!commeLeTexte && p.id === THEME_STANDARD.police && (
               <span className="font-sans">
                 <Etiquette>Origine</Etiquette>
               </span>
             )}
             <span
               aria-hidden="true"
-              className="size-5 shrink-0 rounded-full border-2 border-bord-fort bg-surface group-has-checked:border-[6px] group-has-checked:border-accent"
+              className="size-5 shrink-0 rounded-full border-2 border-bord-fort bg-surface group-has-checked:border-[6px] group-has-checked:border-accent-texte"
             />
           </span>
           <span className="text-sm leading-tight font-semibold text-encre">{p.nom}</span>
@@ -241,7 +278,12 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
   const tailleEcran = useTailleEcran()
   const [brouillon, setBrouillon] = useState<Theme>(initial)
   const [modeApercu, setModeApercu] = useState<ModeApercu>(sombre ? 'sombre' : 'clair')
-  const [ouverts, setOuverts] = useState({ police: true, taille: true, arrondi: true })
+  const [ouverts, setOuverts] = useState({
+    policeTitres: true,
+    police: true,
+    taille: true,
+    arrondi: true,
+  })
   const [erreurNom, setErreurNom] = useState<string | undefined>(undefined)
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -368,7 +410,32 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
               Valables en mode clair comme en mode sombre.
             </p>
             <Volet
-              titre="Police"
+              titre="Police des titres"
+              resume={
+                brouillon.policeTitres === null
+                  ? 'Comme le texte'
+                  : police(brouillon.policeTitres).nom
+              }
+              ouvert={ouverts.policeTitres}
+              onBasculer={() => basculer('policeTitres')}
+              action={
+                brouillon.policeTitres !== THEME_STANDARD.policeTitres && (
+                  <BoutonRetablir
+                    onClick={() => changer({ policeTitres: THEME_STANDARD.policeTitres })}
+                    annonce="Rétablir la police des titres d’origine"
+                  />
+                )
+              }
+            >
+              <ChoixPolice
+                libelle="Police des titres"
+                commeLeTexte
+                valeur={brouillon.policeTitres}
+                onChange={(id) => changer({ policeTitres: id })}
+              />
+            </Volet>
+            <Volet
+              titre="Police du texte"
               resume={police(brouillon.police).nom}
               ouvert={ouverts.police}
               onBasculer={() => basculer('police')}
@@ -376,12 +443,16 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
                 brouillon.police !== THEME_STANDARD.police && (
                   <BoutonRetablir
                     onClick={() => changer({ police: THEME_STANDARD.police })}
-                    annonce="Rétablir la police d’origine"
+                    annonce="Rétablir la police du texte d’origine"
                   />
                 )
               }
             >
-              <ChoixPolice valeur={brouillon.police} onChange={(id) => changer({ police: id })} />
+              <ChoixPolice
+                libelle="Police du texte"
+                valeur={brouillon.police}
+                onChange={(id) => changer({ police: id ?? THEME_STANDARD.police })}
+              />
               <p className="text-petit text-encre-douce">
                 Les polices sont servies avec le site, comme Inter : rien n'est demandé à un service
                 extérieur.
@@ -547,7 +618,7 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
             <button
               type="button"
               onClick={() => setConfirmation(true)}
-              className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-moyen font-semibold text-danger hover:bg-danger-doux focus-visible:outline-2 focus-visible:outline-accent"
+              className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-moyen font-semibold text-danger hover:bg-danger-doux focus-visible:outline-2 focus-visible:outline-accent-texte"
             >
               <Icone nom="supprimer" className="size-[1.125rem]" />
               Supprimer ce thème
@@ -632,6 +703,16 @@ export default function ModifierTheme() {
         initial={nouveauTheme(idNouveau, nomLibre(apparence.themes))}
         nouveau
       />
+    )
+  }
+  if (estThemeIntegre(id)) {
+    return (
+      <Page titre="Modifier le thème" retour={RETOUR}>
+        <Message genre="info">
+          Ce thème est fourni avec l'application : il ne se modifie pas. Créez un thème pour en
+          faire un à vous.
+        </Message>
+      </Page>
     )
   }
   const theme = apparence.themes.find((t) => t.id === id)

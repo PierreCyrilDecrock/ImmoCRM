@@ -46,7 +46,7 @@ export default function ChoixIllustre<V extends string>({
       {options.map((option) => (
         <label
           key={option.valeur}
-          className="flex min-h-20 min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-0.5 pt-2.5 pb-1.5 text-encre-douce hover:text-encre has-checked:bg-surface has-checked:font-semibold has-checked:text-encre has-checked:shadow-sm has-checked:ring-1 has-checked:ring-bord has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+          className="flex min-h-20 min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-lg px-0.5 pt-2.5 pb-1.5 text-encre-douce hover:text-encre has-checked:bg-surface has-checked:font-semibold has-checked:text-encre has-checked:shadow-sm has-checked:ring-1 has-checked:ring-bord has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-texte"
         >
           <input
             type="radio"

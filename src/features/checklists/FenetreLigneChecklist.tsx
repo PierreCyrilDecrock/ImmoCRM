@@ -118,7 +118,7 @@ export default function FenetreLigneChecklist({ mandatId, ligne, rang, onFermer,
         <label className="flex min-h-11 items-center gap-3 text-base text-encre">
           <input
             type="checkbox"
-            className="size-5 accent-accent"
+            className="size-5 accent-accent-texte"
             checked={saisie.avecEcheance}
             onChange={(evenement) => changer('avecEcheance', evenement.target.checked)}
           />
@@ -136,7 +136,7 @@ export default function FenetreLigneChecklist({ mandatId, ligne, rang, onFermer,
         <label className="flex min-h-11 items-center gap-3 text-base text-encre">
           <input
             type="checkbox"
-            className="size-5 accent-accent"
+            className="size-5 accent-accent-texte"
             checked={saisie.faite}
             onChange={(evenement) => changer('faite', evenement.target.checked)}
           />

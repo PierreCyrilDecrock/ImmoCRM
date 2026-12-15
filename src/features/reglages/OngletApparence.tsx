@@ -17,10 +17,10 @@ import {
 } from '../apparence/appareil'
 import { useApparence } from '../apparence/apparence-contexte'
 import { CLES_COULEURS } from '../apparence/couleurs'
-import { ID_STANDARD, resumeTheme, tousLesThemes } from '../apparence/themes'
+import { estThemeIntegre, ID_STANDARD, resumeTheme, tousLesThemes } from '../apparence/themes'
 
 const CLASSES_PAS =
-  'flex min-h-11 w-13 shrink-0 items-center justify-center rounded-lg text-encre hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-bord-fort disabled:hover:bg-transparent'
+  'flex min-h-11 w-13 shrink-0 items-center justify-center rounded-lg text-encre hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:text-bord-fort disabled:hover:bg-transparent'
 
 /** Le bouton « Rétablir » d'un réglage modifié. */
 function BoutonRetablir({ onClick, annonce }: { onClick: () => void; annonce: string }) {
@@ -29,7 +29,7 @@ function BoutonRetablir({ onClick, annonce }: { onClick: () => void; annonce: st
       type="button"
       onClick={onClick}
       aria-label={annonce}
-      className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+      className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
     >
       <Icone nom="retablir" className="size-[1.125rem]" />
       Rétablir
@@ -85,7 +85,7 @@ function ReglageZoom() {
           <span
             key={cran}
             className={`flex flex-col items-center gap-1 text-mini tabular-nums ${
-              cran === zoom ? 'font-bold text-accent' : 'text-encre-douce'
+              cran === zoom ? 'font-bold text-accent-texte' : 'text-encre-douce'
             }`}
           >
             <span className="size-1.5 rounded-full bg-current" />
@@ -117,15 +117,16 @@ function ListeThemes() {
         {tousLesThemes(apparence).map((theme) => {
           const couleurs = sombre ? theme.couleurs.sombre : theme.couleurs.clair
           const standard = theme.id === ID_STANDARD
+          const integre = estThemeIntegre(theme.id)
           return (
             <li key={theme.id} className="flex items-center">
-              <label className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent">
+              <label className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent-texte">
                 <input
                   type="radio"
                   name="theme"
                   checked={apparence.themeChoisi === theme.id}
                   onChange={() => void choisir(theme.id)}
-                  className="size-5 shrink-0 accent-accent"
+                  className="size-5 shrink-0 accent-accent-texte"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="flex flex-wrap items-center gap-2 text-base font-medium break-words text-encre">
@@ -145,11 +146,11 @@ function ListeThemes() {
                   <span className="text-sm text-encre-douce">{resumeTheme(theme)}</span>
                 </span>
               </label>
-              {!standard && (
+              {!integre && (
                 <Link
                   to={`/reglages/apparence/themes/${theme.id}`}
                   aria-label={`Modifier le thème ${theme.nom}`}
-                  className="mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-moyen font-semibold text-accent hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent"
+                  className="mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-moyen font-semibold text-accent-texte hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent-texte"
                 >
                   Modifier
                   <Icone nom="chevron" className="size-[1.125rem]" />
@@ -216,8 +217,8 @@ export default function OngletApparence() {
           )}
           <p className="text-petit text-encre-douce">
             Un thème réunit les couleurs, la police, la taille du texte et les arrondis. Un nouveau
-            thème part des réglages d'origine ; on ne change que ce qu'on veut. « Standard » ne se
-            modifie pas et reste toujours disponible.
+            thème part des réglages d'origine ; on ne change que ce qu'on veut. « Standard » et «
+            Forêt » ne se modifient pas et restent toujours disponibles.
           </p>
           <Message genre="info">
             Le thème choisi et vos thèmes sont enregistrés dans votre compte : ils s'appliquent sur

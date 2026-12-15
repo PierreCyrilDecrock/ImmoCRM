@@ -56,7 +56,7 @@ function FormeAppel({ contact, onAppel, surInverse = false, rond = false }: Prop
           to={`/contacts/${contact.id}`}
           title="Sans accord pour être appelé"
           aria-label={`Appel bloqué : ${nom} n'a pas donné son accord. Ouvrir la fiche`}
-          className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+          className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone nom="telephone" className="size-5 opacity-60" />
           <span

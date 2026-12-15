@@ -59,7 +59,7 @@ export default function ChampEtiquettes({
                 type="button"
                 aria-label={`Retirer l'étiquette ${etiquette}`}
                 onClick={() => onChange(etiquettes.filter((e) => e !== etiquette))}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-creux py-1 pr-2 pl-4 text-base font-medium text-encre ring-1 ring-bord-fort ring-inset hover:bg-danger-doux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-creux py-1 pr-2 pl-4 text-base font-medium text-encre ring-1 ring-bord-fort ring-inset hover:bg-danger-doux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
               >
                 {etiquette}
                 <Icone nom="fermer" className="size-5 text-encre-douce" />
@@ -86,7 +86,7 @@ export default function ChampEtiquettes({
         <button
           type="button"
           onClick={valider}
-          className="min-h-11 shrink-0 rounded-lg px-3 text-base font-semibold text-accent hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-11 shrink-0 rounded-lg px-3 text-base font-semibold text-accent-texte hover:bg-accent-doux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           Ajouter
         </button>

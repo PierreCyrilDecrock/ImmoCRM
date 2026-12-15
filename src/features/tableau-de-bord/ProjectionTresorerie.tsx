@@ -112,7 +112,7 @@ export default function ProjectionTresorerie({ mois }: Props) {
         </div>
       </div>
       <details className="group rounded-xl bg-creux/60 ring-1 ring-bord">
-        <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte">
           Voir les chiffres mois par mois
         </summary>
         <div className="overflow-x-auto px-3 pb-3">

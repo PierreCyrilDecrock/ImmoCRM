@@ -302,7 +302,7 @@ export default function Revue() {
                   type="button"
                   onClick={() => allerA(i)}
                   aria-current={courante ? 'step' : undefined}
-                  className={`flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte ${
                     courante
                       ? 'bg-encre text-surface'
                       : passee
@@ -422,7 +422,7 @@ export default function Revue() {
                 <label className="flex min-h-11 items-center gap-3 text-base text-encre">
                   <input
                     type="checkbox"
-                    className="size-5 accent-accent"
+                    className="size-5 accent-accent-texte"
                     checked={programmer}
                     onChange={(evenement) => setProgrammer(evenement.target.checked)}
                   />

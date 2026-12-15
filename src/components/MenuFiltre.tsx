@@ -29,8 +29,10 @@ export default function MenuFiltre<V extends string>({
   const choisi = valeur !== '' && optionVide !== undefined
   return (
     <span
-      className={`relative inline-flex min-h-11 items-center rounded-full bg-surface text-base ring-1 lg:text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${
-        choisi ? 'font-semibold text-accent ring-accent' : 'text-encre ring-bord-fort/40'
+      className={`relative inline-flex min-h-11 items-center rounded-full bg-surface text-base ring-1 lg:text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-texte ${
+        choisi
+          ? 'font-semibold text-accent-texte ring-accent-texte'
+          : 'text-encre ring-bord-fort/40'
       }`}
     >
       <label htmlFor={id} className="pointer-events-none pl-3.5 whitespace-nowrap">

@@ -288,7 +288,7 @@ export default function PhotosBien({
                     }}
                     className={`rounded-lg ${
                       visee === photo.id && glissee !== photo.id
-                        ? 'ring-2 ring-accent ring-offset-2'
+                        ? 'ring-2 ring-accent-texte ring-offset-2'
                         : ''
                     } ${glissee === photo.id ? 'opacity-50' : ''} ${rangeable ? 'cursor-grab' : ''}`}
                   >
@@ -296,7 +296,7 @@ export default function PhotosBien({
                       type="button"
                       onClick={() => ouvrir(photo)}
                       aria-label={`Photo ${rang + 1} sur ${photos.length}${rang === 0 ? ', photo principale' : ''}`}
-                      className="relative block aspect-square w-full overflow-hidden rounded-lg bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="relative block aspect-square w-full overflow-hidden rounded-lg bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
                     >
                       {vignettes.has(photo.chemin_vignette) && (
                         <img

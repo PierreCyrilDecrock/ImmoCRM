@@ -91,7 +91,7 @@ export default function CartePipeline({
       <Link
         to={vers}
         state={etatAvecTitre(etat, titreFiche)}
-        className="flex min-w-0 flex-col gap-0.5 rounded-xl p-3 break-words hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        className="flex min-w-0 flex-col gap-0.5 rounded-xl p-3 break-words hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
       >
         <span
           className={`flex flex-wrap items-baseline justify-between gap-x-2 ${onSaisir === undefined ? '' : 'pr-8'}`}

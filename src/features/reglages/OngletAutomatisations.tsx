@@ -102,7 +102,7 @@ function LigneRegle({
           aria-expanded={ouverte}
           aria-controls={id}
           onClick={onBasculer}
-          className="-ml-2 flex min-h-14 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+          className="-ml-2 flex min-h-14 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone
             nom="chevron"

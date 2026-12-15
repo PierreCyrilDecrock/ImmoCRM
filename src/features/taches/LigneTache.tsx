@@ -146,7 +146,7 @@ export default function LigneTache({
           type="button"
           onClick={onOuvrir}
           aria-describedby={idDetail}
-          className="min-w-0 text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent"
+          className="min-w-0 text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent-texte"
         >
           <span
             className={`line-clamp-3 min-w-0 text-base font-medium break-words ${aFaire ? 'text-encre' : 'text-encre-douce line-through'}`}

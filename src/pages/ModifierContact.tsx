@@ -225,7 +225,7 @@ export default function ModifierContact() {
               key={section.id}
               type="button"
               onClick={() => allerA(section.id)}
-              className="inline-flex min-h-11 items-center rounded-full bg-surface px-3.5 text-sm font-medium text-encre ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 items-center rounded-full bg-surface px-3.5 text-sm font-medium text-encre ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
             >
               {section.libelle}
             </button>
@@ -241,7 +241,7 @@ export default function ModifierContact() {
                   <button
                     type="button"
                     onClick={() => allerA(section.id)}
-                    className="-ml-px flex min-h-11 w-full items-center border-l-2 border-transparent px-3 text-left text-sm font-medium text-encre-douce hover:border-bord-fort hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+                    className="-ml-px flex min-h-11 w-full items-center border-l-2 border-transparent px-3 text-left text-sm font-medium text-encre-douce hover:border-bord-fort hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
                   >
                     {section.libelle}
                   </button>

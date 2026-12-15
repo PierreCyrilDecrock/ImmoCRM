@@ -51,7 +51,8 @@ Repères (étape H.1, d'après les maquettes) : fond `#f3f4f6` (sombre `#0e1015`
 | `bord-fort` | Contour des champs et des boutons secondaires | `border-bord-fort` |
 | `encre` | Texte principal | `text-encre` |
 | `encre-douce` | Texte secondaire, aides, dessins | `text-encre-douce` |
-| `accent` | Action principale, liens, élément actif | `bg-accent`, `text-accent` |
+| `accent` | Fond de l'action principale et de l'élément actif (texte posé dessus : `sur-plein`) | `bg-accent` |
+| `accent-texte` | Accent en texte, contour ou anneau de focus : égal à `accent` sauf si celui-ci est trop clair pour une carte (thème Forêt, étape H.18) | `text-accent-texte`, `outline-accent-texte` |
 | `accent-fort` | Survol de l'accent, texte sur `accent-doux` | `hover:bg-accent-fort` |
 | `accent-doux` | Fond de l'entrée de navigation active, message d'information | `bg-accent-doux` |
 | `sur-plein` | Texte posé sur `accent` ou `danger` | `text-sur-plein` |

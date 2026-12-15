@@ -42,7 +42,7 @@ const ouiNon = (valeur: boolean) => (valeur ? 'Oui' : 'Non')
 const montant = (euros: number, unite = '') => `${formaterPrix(euros)}${unite}`
 
 const CLASSES_LIEN_CARTE =
-  'inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent'
+  'inline-flex min-h-11 items-center text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /** Un diagnostic (DPE ou GES) sur une ligne : « Classe C · 150 kWh/m²/an · le 4 mai 2026 ». */
 function diagnostic(

@@ -47,7 +47,7 @@ function LoupeRecherche() {
       aria-expanded={ouverte}
       aria-keyshortcuts="/ Control+K Meta+K"
       onClick={() => ouvrir(bouton.current)}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
+      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte lg:hidden"
     >
       <Icone nom="recherche" className="size-5" />
     </button>
@@ -94,7 +94,7 @@ export default function Page({
             {retour !== undefined ? (
               <Link
                 to={retour.vers}
-                className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent"
+                className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <Icone nom="retour" className="size-5" />
                 {retour.libelle}

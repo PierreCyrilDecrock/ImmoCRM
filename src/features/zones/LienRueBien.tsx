@@ -40,7 +40,7 @@ export default function LienRueBien({
   const lien = (
     <Link
       to={`/zones/${noms.rue.id}`}
-      className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-accent-fort underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+      className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-accent-fort underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
     >
       <Icone nom="lieu" className="size-4 shrink-0" />
       <span>

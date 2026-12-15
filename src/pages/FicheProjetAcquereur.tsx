@@ -600,7 +600,7 @@ export default function FicheProjetAcquereur() {
     <button
       type="button"
       onClick={() => choisirOnglet(cible)}
-      className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+      className="inline-flex min-h-11 items-center text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
     >
       {texte}
     </button>

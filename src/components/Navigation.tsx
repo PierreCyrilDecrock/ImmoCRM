@@ -202,7 +202,7 @@ function CaseBarre({
 }
 
 const CLASSE_CASE =
-  'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-micro tracking-tighter min-[360px]:text-mini min-[360px]:tracking-tight md:text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'
+  'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-micro tracking-tighter min-[360px]:text-mini min-[360px]:tracking-tight md:text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte'
 
 /**
  * Navigation principale (étape H.2). Sur ordinateur, la colonne fixe des cinq familles

@@ -18,7 +18,7 @@ import {
 // Police, taille du texte, arrondis
 // ---------------------------------------------------------------------------
 
-export type IdPolice = 'inter' | 'atkinson' | 'lexend' | 'literata'
+export type IdPolice = 'inter' | 'atkinson' | 'lexend' | 'literata' | 'bricolage' | 'figtree'
 
 export type Police = {
   id: IdPolice
@@ -28,7 +28,7 @@ export type Police = {
   description: string
 }
 
-/** Les quatre polices proposées, servies avec le site (paquets `@fontsource-variable/…`). */
+/** Les six polices proposées, servies avec le site (paquets `@fontsource-variable/…`). */
 export const POLICES: readonly Police[] = [
   {
     id: 'inter',
@@ -55,6 +55,18 @@ export const POLICES: readonly Police[] = [
     famille: "'Literata Variable', Georgia, ui-serif, serif",
     description: 'Avec empattements, comme un livre : plus classique.',
   },
+  {
+    id: 'bricolage',
+    nom: 'Bricolage Grotesque',
+    famille: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
+    description: 'Caractère affirmé, pensée pour les titres.',
+  },
+  {
+    id: 'figtree',
+    nom: 'Figtree',
+    famille: "'Figtree Variable', ui-sans-serif, system-ui, sans-serif",
+    description: 'Géométrique et chaleureuse, claire en petit corps.',
+  },
 ]
 
 /**
@@ -64,8 +76,12 @@ export const POLICES: readonly Police[] = [
 export const FAMILLE_TITRES_ORIGINE =
   "'Manrope Variable', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
-/** La police des titres d'un thème : Manrope avec Inter, sinon la police choisie. */
-export function familleTitres(id: IdPolice): string {
+/**
+ * La police des titres d'un thème : celle choisie pour les titres ; sans choix (`null`, les
+ * thèmes d'avant H.18), la police du texte, avec Manrope à la place d'Inter.
+ */
+export function familleTitres(texte: IdPolice, titres: IdPolice | null = null): string {
+  const id = titres ?? texte
   return id === 'inter' ? FAMILLE_TITRES_ORIGINE : police(id).famille
 }
 
@@ -183,7 +199,10 @@ export type Theme = {
   id: string
   nom: string
   couleurs: { clair: CouleursBase; sombre: CouleursBase }
+  /** Police du texte. */
   police: IdPolice
+  /** Police des titres ; `null` : la même que le texte (thèmes d'avant H.18). */
+  policeTitres: IdPolice | null
   taille: IdTaille
   arrondi: IdArrondi
 }
@@ -196,8 +215,51 @@ export const THEME_STANDARD: Theme = {
   nom: 'Standard',
   couleurs: { clair: COULEURS_ORIGINE.clair, sombre: COULEURS_ORIGINE.sombre },
   police: 'inter',
+  policeTitres: null,
   taille: 'normale',
   arrondi: 'doux',
+}
+
+export const ID_FORET = 'foret'
+
+/**
+ * Le thème Forêt (étape H.18), fourni avec l'application : vert très sombre, crème et vert
+ * anis, Bricolage Grotesque pour les titres et Figtree pour le texte, arrondis de 12 px.
+ * Le vert anis ne sert qu'en fond (boutons, onglet actif), avec un texte foncé : le texte
+ * d'action des cartes prend un vert plus profond (`accent-texte`, voir `couleurs.ts`).
+ * Il ne se modifie pas et n'est pas gardé dans le compte : seul son choix l'est.
+ */
+export const THEME_FORET: Theme = {
+  id: ID_FORET,
+  nom: 'Forêt',
+  couleurs: {
+    clair: {
+      accent: '#d4f25a',
+      fond: '#efeae0',
+      surface: '#fffcf6',
+      encre: '#0f2e27',
+      inverse: '#0f2e27',
+    },
+    sombre: {
+      accent: '#d4f25a',
+      fond: '#0a1a16',
+      surface: '#12281f',
+      encre: '#efeae0',
+      inverse: '#1c4036',
+    },
+  },
+  police: 'figtree',
+  policeTitres: 'bricolage',
+  taille: 'normale',
+  arrondi: 'doux',
+}
+
+/** Les thèmes fournis avec l'application, dans l'ordre de la liste (jamais modifiés). */
+export const THEMES_INTEGRES: readonly Theme[] = [THEME_STANDARD, THEME_FORET]
+
+/** Vrai pour un thème fourni (« Standard », « Forêt ») : il ne se modifie pas. */
+export function estThemeIntegre(id: string): boolean {
+  return THEMES_INTEGRES.some((t) => t.id === id)
 }
 
 /** Ce que le compte garde : le thème choisi et les thèmes créés (« Standard » n'y est pas). */
@@ -242,11 +304,15 @@ function lireParmi<T extends string>(valeur: unknown, ids: readonly T[], defaut:
   return ids.find((id) => id === valeur) ?? defaut
 }
 
+function lirePoliceTitres(valeur: unknown): IdPolice | null {
+  return POLICES.find((p) => p.id === valeur)?.id ?? null
+}
+
 /** Un thème lu dans la base ; `null` s'il est inutilisable (sans identifiant). */
 export function lireTheme(valeur: unknown): Theme | null {
   if (!estObjet(valeur)) return null
   const id = valeur.id
-  if (typeof id !== 'string' || id.length === 0 || id === ID_STANDARD) return null
+  if (typeof id !== 'string' || id.length === 0 || estThemeIntegre(id)) return null
   const nom =
     typeof valeur.nom === 'string' ? valeur.nom.trim().slice(0, LONGUEUR_MAX_NOM_THEME) : ''
   const couleurs = estObjet(valeur.couleurs) ? valeur.couleurs : {}
@@ -262,6 +328,7 @@ export function lireTheme(valeur: unknown): Theme | null {
       POLICES.map((p) => p.id),
       'inter',
     ),
+    policeTitres: lirePoliceTitres(valeur.police_titres ?? valeur.policeTitres),
     taille: lireParmi(
       valeur.taille,
       TAILLES.map((t) => t.id),
@@ -290,7 +357,9 @@ export function lireApparenceCompte(valeur: unknown): ApparenceCompte {
   }
   const choisi = valeur.theme_choisi
   const themeChoisi =
-    typeof choisi === 'string' && themes.some((t) => t.id === choisi) ? choisi : ID_STANDARD
+    typeof choisi === 'string' && (estThemeIntegre(choisi) || themes.some((t) => t.id === choisi))
+      ? choisi
+      : ID_STANDARD
   return { themeChoisi, themes: themes.slice(0, NOMBRE_MAX_THEMES) }
 }
 
@@ -302,6 +371,7 @@ export function versColonne(apparence: ApparenceCompte): {
     nom: string
     couleurs: { clair: CouleursBase; sombre: CouleursBase }
     police: IdPolice
+    police_titres: IdPolice | null
     taille: IdTaille
     arrondi: IdArrondi
   }[]
@@ -313,20 +383,25 @@ export function versColonne(apparence: ApparenceCompte): {
       nom: t.nom,
       couleurs: { clair: { ...t.couleurs.clair }, sombre: { ...t.couleurs.sombre } },
       police: t.police,
+      police_titres: t.policeTitres,
       taille: t.taille,
       arrondi: t.arrondi,
     })),
   }
 }
 
-/** « Standard » d'abord, puis les thèmes créés. */
+/** Les thèmes fournis d'abord (« Standard », « Forêt »), puis les thèmes créés. */
 export function tousLesThemes(apparence: ApparenceCompte): Theme[] {
-  return [THEME_STANDARD, ...apparence.themes]
+  return [...THEMES_INTEGRES, ...apparence.themes]
 }
 
 /** Le thème en service. */
 export function themeChoisi(apparence: ApparenceCompte): Theme {
-  return apparence.themes.find((t) => t.id === apparence.themeChoisi) ?? THEME_STANDARD
+  return (
+    THEMES_INTEGRES.find((t) => t.id === apparence.themeChoisi) ??
+    apparence.themes.find((t) => t.id === apparence.themeChoisi) ??
+    THEME_STANDARD
+  )
 }
 
 /** Un nouveau thème, aux réglages d'origine. */
@@ -352,6 +427,9 @@ export function validerNomTheme(nom: string): string | null {
   }
   if (propre.toLowerCase() === THEME_STANDARD.nom.toLowerCase()) {
     return '« Standard » est le nom du thème d’origine : choisissez-en un autre.'
+  }
+  if (propre.toLowerCase() === THEME_FORET.nom.toLowerCase()) {
+    return '« Forêt » est le nom d’un thème fourni : choisissez-en un autre.'
   }
   return null
 }
@@ -380,6 +458,7 @@ export function memesThemes(a: Theme, b: Theme): boolean {
   return (
     a.nom.trim() === b.nom.trim() &&
     a.police === b.police &&
+    a.policeTitres === b.policeTitres &&
     a.taille === b.taille &&
     a.arrondi === b.arrondi &&
     memesCouleurs(a.couleurs.clair, b.couleurs.clair) &&
@@ -387,9 +466,14 @@ export function memesThemes(a: Theme, b: Theme): boolean {
   )
 }
 
-/** « Lexend · texte grand · arrondis doux ». */
+/** « Lexend · texte grand · arrondis doux » ; « Bricolage Grotesque et Figtree · … » si deux polices. */
 export function resumeTheme(theme: Theme): string {
-  return `${police(theme.police).nom} · texte ${taille(theme.taille).adjectif} · arrondis ${arrondi(theme.arrondi).nom.toLowerCase()}`
+  const titres = theme.policeTitres
+  const polices =
+    titres !== null && titres !== theme.police
+      ? `${police(titres).nom} et ${police(theme.police).nom}`
+      : police(theme.police).nom
+  return `${polices} · texte ${taille(theme.taille).adjectif} · arrondis ${arrondi(theme.arrondi).nom.toLowerCase()}`
 }
 
 // ---------------------------------------------------------------------------
@@ -404,7 +488,7 @@ function arrondir(valeur: number): string {
 export function variablesFormes(theme: Theme): Record<string, string> {
   const variables: Record<string, string> = {
     '--font-sans': police(theme.police).famille,
-    '--font-titre': familleTitres(theme.police),
+    '--font-titre': familleTitres(theme.police, theme.policeTitres),
   }
   const echelle = taille(theme.taille).echelle
   for (const [nom, rem] of Object.entries(TAILLES_TEXTE)) {
@@ -463,6 +547,7 @@ export function feuilleDuTheme(theme: Theme): string {
   const regles: string[] = []
   const formesOrigine =
     theme.police === THEME_STANDARD.police &&
+    theme.policeTitres === THEME_STANDARD.policeTitres &&
     theme.taille === THEME_STANDARD.taille &&
     theme.arrondi === THEME_STANDARD.arrondi
   if (!formesOrigine) {

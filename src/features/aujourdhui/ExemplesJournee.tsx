@@ -324,7 +324,7 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
         <button
           type="button"
           onClick={exemple('Voir les 4 dans Contacts')}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-texte underline-offset-2 hover:underline"
         >
           Voir les 4 dans Contacts ›
         </button>
