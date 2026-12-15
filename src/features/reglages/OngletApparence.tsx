@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom'
-import Carte from '../components/Carte'
-import ChoixSegmente from '../components/ChoixSegmente'
-import Etiquette from '../components/Etiquette'
-import Icone from '../components/Icone'
-import LienBouton from '../components/LienBouton'
-import Message from '../components/Message'
-import { useNotifications } from '../components/notifications-contexte'
-import Page from '../components/Page'
-import ApercuTheme from '../features/apparence/ApercuTheme'
+import Carte from '../../components/Carte'
+import ChoixSegmente from '../../components/ChoixSegmente'
+import Etiquette from '../../components/Etiquette'
+import Icone from '../../components/Icone'
+import LienBouton from '../../components/LienBouton'
+import Message from '../../components/Message'
+import { useNotifications } from '../../components/notifications-contexte'
+import ApercuTheme from '../apparence/ApercuTheme'
 import {
   cranVoisin,
   CRANS_ZOOM,
@@ -15,10 +14,10 @@ import {
   explicationZoom,
   MODES,
   ZOOM_ORIGINE,
-} from '../features/apparence/appareil'
-import { useApparence } from '../features/apparence/apparence-contexte'
-import { CLES_COULEURS } from '../features/apparence/couleurs'
-import { ID_STANDARD, resumeTheme, tousLesThemes } from '../features/apparence/themes'
+} from '../apparence/appareil'
+import { useApparence } from '../apparence/apparence-contexte'
+import { CLES_COULEURS } from '../apparence/couleurs'
+import { ID_STANDARD, resumeTheme, tousLesThemes } from '../apparence/themes'
 
 const CLASSES_PAS =
   'flex min-h-11 w-13 shrink-0 items-center justify-center rounded-lg text-encre hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-bord-fort disabled:hover:bg-transparent'
@@ -165,14 +164,14 @@ function ListeThemes() {
 }
 
 /**
- * Page « Apparence » (menu Plus) : le mode et le zoom de cet appareil, puis le thème du
+ * Réglages → onglet Apparence : le mode et le zoom de cet appareil, puis le thème du
  * compte (couleurs, police, taille du texte, arrondis), partagé entre les appareils.
  */
-export default function Apparence() {
+export default function OngletApparence() {
   const { preferences, changerMode, appareilSombre, etat } = useApparence()
 
   return (
-    <Page titre="Apparence" retour={{ vers: '/reglages', libelle: 'Réglages' }}>
+    <>
       <section aria-label="Aperçu">
         <ApercuTheme />
       </section>
@@ -226,6 +225,6 @@ export default function Apparence() {
           </Message>
         </div>
       </Carte>
-    </Page>
+    </>
   )
 }

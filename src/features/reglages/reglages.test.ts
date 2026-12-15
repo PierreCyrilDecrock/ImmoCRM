@@ -50,6 +50,7 @@ describe('lireReglages', () => {
         mention_agent_commercial: 'Agent commercial fictif',
         automatisations: REGLAGES_PAR_DEFAUT.automatisations,
         formation_objectif: 14,
+        inactives_mois: 36,
       },
     })
   })
@@ -87,6 +88,7 @@ describe('enregistrerReglages', () => {
         mention_agent_commercial: '',
         automatisations: REGLAGES_PAR_DEFAUT.automatisations,
         formation_objectif: 14,
+        inactives_mois: 36,
       },
     })
     expect(appels).toContainEqual([

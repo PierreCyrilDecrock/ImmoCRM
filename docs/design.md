@@ -341,6 +341,8 @@ La logique est pure et testée (`echange.ts`, qui réunit l'ancien `consigner-ec
 - « Revenir aux réglages conseillés » reste, en bas (bouton `discret`) : il remet les conseils dans les champs, la barre propose ensuite d'enregistrer.
 - La page « Composants de l'interface » montre l'interrupteur (allumé, éteint, indisponible), un champ qui grandit et la barre d'enregistrement.
 
+**Réglages** (`src/pages/Reglages.tsx`, étape H.17) : une page à six onglets soulignés (`Onglets`, forme `soulignee`) dont l'onglet est dans l'adresse (`/reglages/<onglet>`, `onglets-reglages.ts`). Chaque onglet est un composant de `src/features/reglages/` (`OngletGeneral`, `OngletAutomatisations`, `OngletModeles`, `OngletApparence`, `OngletDonnees`) ou la carte `CarteAgenda`. Général et Automatisations ont chacun leur `BarreEnregistrement` et leur `ConfirmationDepart` (une seule barre par onglet) ; changer d'onglet avec une modification en attente ouvre la même question que quitter la page. Modèles de messages : liste et éditeur côte à côte à partir de 1024 px (`EditeurModele`, en fenêtre ailleurs).
+
 **Fiche de la vente** (`src/pages/FicheTransaction.tsx` ; étapes 2.3 et 2.4, revue par l'étape G.3, proposition 3 de la revue n° 3). Chaque date ne s'y écrit qu'une fois (règle 4) :
 
 - **L'en-tête se lit en mots** (règle 13) : la pastille d'état, puis **l'adresse du bien en titre** (deux lignes au plus, `titreFicheMandat`) ; dessous, « Vente à 210 000 € » en encre, puis les parties en gris, « Camille Exemple, vendeur → Noa Fictif, acquéreur » (« … et Lou Essai, acquéreurs » à deux ; `lignePartiesVente`), chaque partie se repliant d'un bloc. Plus de ligne « Prochaine échéance » : l'échéancier la dit.

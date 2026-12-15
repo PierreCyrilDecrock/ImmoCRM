@@ -292,10 +292,10 @@ Adresses nouvelles, sans ancienne page :
 | `/projets` | Projets vendeurs et acquéreurs (`?onglet=vendeurs` par défaut, `acquereurs`) | p01 | H.2, puis H.12 |
 | `/ventes` | Liste des ventes (ancien onglet Transactions de Pipelines) | p04 | H.2, puis H.13 |
 | `/mandats` | Redirige vers `/biens?vue=mandats` (le fil d'Ariane « Mandats » de b07 y mène) | b02 | H.2 |
-| `/reglages/agenda` | Onglet Agenda du téléphone (aujourd'hui une section de Réglages) | g04 | H.17 |
-| `/reglages/donnees` | Onglet Données et sauvegarde (export, usage, projet connecté, sécurité, outils de test) | g05 | H.17 |
+| `/reglages/agenda` | Onglet Agenda du téléphone | g04 | H.17 (fait) |
+| `/reglages/donnees` | Onglet Données et sauvegarde (export, usage, projet connecté, sécurité, outils de test) | g05 | H.17 (fait) |
 
-Tant que H.17 n'a pas découpé la page Réglages, `/reglages/agenda` et `/reglages/donnees` ouvrent `/reglages` à la bonne section.
+Depuis H.17, Réglages est une page à six onglets : `/reglages` (Général), `/reglages/automatisations`, `/reglages/modeles`, `/reglages/agenda`, `/reglages/donnees`, `/reglages/apparence` ; l'éditeur de thème reste une sous-page de l'onglet Apparence.
 
 ### Écrans hors session
 

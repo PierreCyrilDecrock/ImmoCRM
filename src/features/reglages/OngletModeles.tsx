@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import Bouton from '../components/Bouton'
-import ChampSaisie from '../components/ChampSaisie'
-import ChampTexteLong from '../components/ChampTexteLong'
-import ChoixSegmente from '../components/ChoixSegmente'
-import EtatChargement from '../components/EtatChargement'
-import Etiquette from '../components/Etiquette'
-import FenetreModale from '../components/FenetreModale'
-import LigneListe from '../components/LigneListe'
-import Liste from '../components/Liste'
-import Message from '../components/Message'
-import { useNotifications } from '../components/notifications-contexte'
-import Page from '../components/Page'
+import Bouton from '../../components/Bouton'
+import ChampSaisie from '../../components/ChampSaisie'
+import ChampTexteLong from '../../components/ChampTexteLong'
+import ChoixSegmente from '../../components/ChoixSegmente'
+import EtatChargement from '../../components/EtatChargement'
+import Etiquette from '../../components/Etiquette'
+import FenetreModale from '../../components/FenetreModale'
+import LigneListe from '../../components/LigneListe'
+import Liste from '../../components/Liste'
+import Message from '../../components/Message'
+import { useNotifications } from '../../components/notifications-contexte'
 import {
   creerModeleMessage,
   lireModelesMessages,
@@ -18,7 +17,7 @@ import {
   modifierModeleMessage,
   retablirModeleMessage,
   retirerModeleMessage,
-} from '../features/messages/messages'
+} from '../messages/messages'
 import {
   brouillonModele,
   CANAUX_MESSAGE,
@@ -34,9 +33,10 @@ import {
   type BrouillonModele,
   type ErreursModele,
   type ModeleMessage,
-} from '../features/messages/modeles'
-import { dateDuJour } from '../lib/dates'
-import { exigerSupabase } from '../lib/supabase'
+} from '../messages/modeles'
+import { dateDuJour } from '../../lib/dates'
+import { useTailleEcran } from '../../lib/ecran'
+import { exigerSupabase } from '../../lib/supabase'
 
 type Etat =
   | { phase: 'chargement' }
@@ -51,12 +51,15 @@ function extrait(texte: string): string {
   return texte.split('\n').find((ligne) => ligne.trim() !== '') ?? ''
 }
 
-function FenetreModele({
+function EditeurModele({
+  enFenetre,
   modele,
   signature,
   onFermer,
   onEnregistre,
 }: {
+  /** Dans une fenêtre (téléphone, tablette) ou à droite de la liste (ordinateur). */
+  enFenetre: boolean
   modele: ModeleMessage | null
   signature: string
   onFermer: () => void
@@ -140,22 +143,19 @@ function FenetreModele({
     })
   }
 
-  return (
-    <FenetreModale
-      ouverte
-      titre={modele === null ? 'Nouveau modèle' : modele.nom}
-      onFermer={onFermer}
-      pied={
-        <>
-          <Bouton type="submit" form="formulaire-modele" pleineLargeur disabled={envoi}>
-            {envoi ? 'Enregistrement…' : 'Enregistrer'}
-          </Bouton>
-          <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
-            Fermer
-          </Bouton>
-        </>
-      }
-    >
+  const titre = modele === null ? 'Nouveau modèle' : modele.nom
+  const pied = (
+    <>
+      <Bouton type="submit" form="formulaire-modele" pleineLargeur={enFenetre} disabled={envoi}>
+        {envoi ? 'Enregistrement…' : 'Enregistrer'}
+      </Bouton>
+      <Bouton variante="secondaire" pleineLargeur={enFenetre} onClick={onFermer}>
+        Fermer
+      </Bouton>
+    </>
+  )
+  const corps = (
+    <>
       <form
         id="formulaire-modele"
         noValidate
@@ -264,7 +264,7 @@ function FenetreModele({
         <div className="mt-6 flex flex-col gap-2 border-t border-bord pt-4 md:flex-row">
           {modele.usage !== null && (
             <Bouton variante="secondaire" icone="retablir" disabled={envoi} onClick={retablir}>
-              Revenir au texte conseillé
+              Rétablir le texte conseillé
             </Bouton>
           )}
           {retrait ? (
@@ -283,17 +283,34 @@ function FenetreModele({
           )}
         </div>
       )}
+    </>
+  )
+
+  if (!enFenetre) {
+    return (
+      <section aria-label={titre} className="rounded-2xl bg-surface p-4 ring-1 ring-bord md:p-5">
+        <h2 className="mb-3 text-lg font-bold tracking-tight text-encre">{titre}</h2>
+        {corps}
+        <div className="mt-4 flex flex-col gap-2 md:flex-row">{pied}</div>
+      </section>
+    )
+  }
+  return (
+    <FenetreModale ouverte titre={titre} onFermer={onFermer} pied={pied}>
+      {corps}
     </FenetreModale>
   )
 }
 
 /**
- * Réglages → Modèles de messages (étape 2.8) : créer, modifier et retirer les modèles, avec un
- * aperçu rempli sur un contact fictif. Les modèles de départ reviennent à leur texte conseillé
- * d'un geste.
+ * Réglages → onglet Modèles de messages (étape 2.8, mise en page de l'étape H.17) : créer,
+ * modifier et retirer les modèles, avec un aperçu rempli sur un contact fictif. Les modèles de
+ * départ reviennent à leur texte conseillé d'un geste. Sur ordinateur, la liste est à gauche et
+ * l'éditeur à droite ; au téléphone et sur tablette, un modèle s'ouvre dans une fenêtre.
  */
-export default function ModelesMessages() {
+export default function OngletModeles() {
   const { notifier } = useNotifications()
+  const ordinateur = useTailleEcran() === 'ordinateur'
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [ouvert, setOuvert] = useState<Ouvert | null>(null)
 
@@ -325,19 +342,23 @@ export default function ModelesMessages() {
       }
     })
     notifier('succes', message)
-    setOuvert(rester ? { modele } : null)
+    // À droite de la liste, l'éditeur reste sur le modèle enregistré ; dans une fenêtre, elle se ferme.
+    setOuvert((rester || ordinateur) && modele.archived_at === null ? { modele } : null)
   }
 
+  const editeur = ouvert !== null && etat.phase === 'pret' && (
+    <EditeurModele
+      key={ouvert.modele?.id ?? 'nouveau'}
+      enFenetre={!ordinateur}
+      modele={ouvert.modele}
+      signature={etat.signature}
+      onFermer={() => setOuvert(null)}
+      onEnregistre={remplacer}
+    />
+  )
+
   return (
-    <Page
-      titre="Modèles de messages"
-      retour={{ vers: '/reglages', libelle: 'Réglages' }}
-      actions={
-        <Bouton icone="ajouter" onClick={() => setOuvert({ modele: null })}>
-          Nouveau modèle
-        </Bouton>
-      }
-    >
+    <>
       <Message genre="info">
         Un message part d’un modèle rempli avec les données de la fiche ; vous le relisez, puis
         l’envoyez depuis l’application de SMS ou de messagerie de votre téléphone. Le CRM n’envoie
@@ -347,36 +368,50 @@ export default function ModelesMessages() {
       {etat.phase === 'erreur' && (
         <Message genre="erreur">Les modèles n'ont pas pu être lus. {etat.message}</Message>
       )}
-      {etat.phase === 'pret' &&
-        (etat.modeles.length === 0 ? (
-          <Message genre="info">
-            Aucun modèle : touchez « Nouveau modèle » pour en créer un.
-          </Message>
-        ) : (
-          <Liste>
-            {etat.modeles.map((modele) => (
-              <LigneListe
-                key={modele.id}
-                icone={modele.canal === 'courriel' ? 'courriel' : 'sms'}
-                titre={modele.nom}
-                detail={extrait(modele.texte)}
-                finDetail={
-                  modele.prospection ? <Etiquette genre="alerte">Prospection</Etiquette> : undefined
-                }
-                onAction={() => setOuvert({ modele })}
-              />
+      {etat.phase === 'pret' && (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-3">
+            <div>
+              <Bouton
+                icone="ajouter"
+                variante="secondaire"
+                onClick={() => setOuvert({ modele: null })}
+              >
+                Nouveau modèle
+              </Bouton>
+            </div>
+            {etat.modeles.length === 0 ? (
+              <Message genre="info">
+                Aucun modèle : touchez « Nouveau modèle » pour en créer un.
+              </Message>
+            ) : (
+              <Liste>
+                {etat.modeles.map((modele) => (
+                  <LigneListe
+                    key={modele.id}
+                    icone={modele.canal === 'courriel' ? 'courriel' : 'sms'}
+                    titre={modele.nom}
+                    detail={extrait(modele.texte)}
+                    finDetail={
+                      modele.prospection ? (
+                        <Etiquette genre="alerte">Prospection</Etiquette>
+                      ) : undefined
+                    }
+                    onAction={() => setOuvert({ modele })}
+                  />
+                ))}
+              </Liste>
+            )}
+          </div>
+          {ordinateur &&
+            (editeur || (
+              <p className="rounded-2xl bg-creux p-4 text-sm text-encre-douce">
+                Choisissez un modèle dans la liste pour le modifier, ou créez-en un.
+              </p>
             ))}
-          </Liste>
-        ))}
-      {ouvert !== null && etat.phase === 'pret' && (
-        <FenetreModele
-          key={ouvert.modele?.id ?? 'nouveau'}
-          modele={ouvert.modele}
-          signature={etat.signature}
-          onFermer={() => setOuvert(null)}
-          onEnregistre={remplacer}
-        />
+        </div>
       )}
-    </Page>
+      {!ordinateur && editeur}
+    </>
   )
 }

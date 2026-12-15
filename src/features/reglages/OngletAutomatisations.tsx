@@ -1,15 +1,14 @@
 import { useEffect, useId, useState } from 'react'
-import BarreEnregistrement from '../components/BarreEnregistrement'
-import Bouton from '../components/Bouton'
-import ChampSaisie from '../components/ChampSaisie'
-import ConfirmationDepart from '../components/ConfirmationDepart'
-import EtatChargement from '../components/EtatChargement'
-import Etiquette from '../components/Etiquette'
-import Icone from '../components/Icone'
-import Interrupteur from '../components/Interrupteur'
-import Message from '../components/Message'
-import { useNotifications } from '../components/notifications-contexte'
-import Page from '../components/Page'
+import BarreEnregistrement from '../../components/BarreEnregistrement'
+import Bouton from '../../components/Bouton'
+import ChampSaisie from '../../components/ChampSaisie'
+import ConfirmationDepart from '../../components/ConfirmationDepart'
+import EtatChargement from '../../components/EtatChargement'
+import Etiquette from '../../components/Etiquette'
+import Icone from '../../components/Icone'
+import Interrupteur from '../../components/Interrupteur'
+import Message from '../../components/Message'
+import { useNotifications } from '../../components/notifications-contexte'
 import {
   AUTOMATISATIONS_PAR_DEFAUT,
   ecartAuConseil,
@@ -24,15 +23,12 @@ import {
   type IdRegle,
   type Regle,
   type ReglagesAutomatisations,
-} from '../features/automatisations/regles'
-import CarteRelances from '../features/relances/CarteRelances'
-import {
-  DELAIS_PAR_DEFAUT,
-  nombreDelaisModifies,
-  type DelaisRelance,
-} from '../features/relances/delais'
-import { enregistrerReglages, lireReglages } from '../features/reglages/reglages'
-import { exigerSupabase } from '../lib/supabase'
+} from '../automatisations/regles'
+import CarteModelesChecklists from '../checklists/CarteModelesChecklists'
+import CarteRelances from '../relances/CarteRelances'
+import { DELAIS_PAR_DEFAUT, nombreDelaisModifies, type DelaisRelance } from '../relances/delais'
+import { enregistrerReglages, lireReglages } from '../reglages/reglages'
+import { exigerSupabase } from '../../lib/supabase'
 
 /** Les délais saisis, en texte tant qu'ils ne sont pas enregistrés. */
 type Saisie = Record<string, Record<string, string>>
@@ -154,6 +150,7 @@ function LigneRegle({
           {regle.remarque !== undefined && (
             <p className="text-sm text-encre-douce">{regle.remarque}</p>
           )}
+          {regle.id === 'checklist_mise_en_vente' && <CarteModelesChecklists />}
         </div>
       )}
     </li>
@@ -161,13 +158,13 @@ function LigneRegle({
 }
 
 /**
- * Réglages → Automatisations (étape 2.6 ; une règle par ligne depuis l'étape G.5) : chaque
+ * Réglages → onglet Automatisations (étape 2.6 ; une règle par ligne depuis l'étape G.5) : chaque
  * règle du moteur s'active ou se désactive d'un interrupteur, et ses délais se règlent en
  * dépliant sa ligne ; le rythme des relances suit. Dès qu'une valeur change, une barre collée
  * en bas propose d'enregistrer le tout ; quitter la page sans enregistrer demande
  * confirmation. Un changement vaut pour les prochains déclenchements.
  */
-export default function Automatisations() {
+export default function OngletAutomatisations() {
   const { notifier } = useNotifications()
   const [enregistres, setEnregistres] = useState<Enregistres | null>(null)
   const [actives, setActives] = useState<Record<string, boolean>>({})
@@ -242,7 +239,7 @@ export default function Automatisations() {
   }
 
   return (
-    <Page titre="Automatisations" retour={{ vers: '/reglages', libelle: 'Réglages' }}>
+    <>
       <Message genre="info">
         Le CRM crée des tâches et des rappels, jamais un envoi sans vous ; un changement vaut pour
         les prochains déclenchements.
@@ -303,6 +300,6 @@ export default function Automatisations() {
           />
         </>
       )}
-    </Page>
+    </>
   )
 }
