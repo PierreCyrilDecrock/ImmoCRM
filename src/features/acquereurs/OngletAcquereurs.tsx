@@ -4,9 +4,15 @@ import EtatVide from '../../components/EtatVide'
 import Etiquette from '../../components/Etiquette'
 import LigneListe from '../../components/LigneListe'
 import Liste from '../../components/Liste'
+import Bouton from '../../components/Bouton'
 import Message from '../../components/Message'
-import Onglets from '../../components/Onglets'
 import SuiteListe from '../../components/SuiteListe'
+import {
+  filtrerProjets,
+  nombreFiltres,
+  type FiltresProjets,
+  type VuePipeline,
+} from '../projets/onglet-projets'
 import { useListePaginee, type LecteurPage } from '../../lib/liste-paginee'
 import { exigerSupabase } from '../../lib/supabase'
 import { nomComplet } from '../contacts/contacts'
@@ -20,7 +26,6 @@ import {
   type EtatProjetAcquereur,
 } from './pipeline-acquereur'
 import {
-  compterProjetsAcquereursParEtat,
   JOURS_OFFRES_VISIBLES,
   lirePageProjetsAcquereursParEtat,
   lirePipelineAcquereur,
@@ -31,9 +36,14 @@ import {
 import TableauPipelineAcquereur from './TableauPipelineAcquereur'
 
 type Props = {
-  vue: EtatProjetAcquereur
-  onVue: (vue: EtatProjetAcquereur) => void
   aujourdhui: string
+  /** Colonnes ou Liste (tablette et ordinateur). */
+  vue: VuePipeline
+  filtres: FiltresProjets
+  /** « Retirer les filtres », quand aucun projet ne passe. */
+  onRetirerFiltres: () => void
+  /** Change après un changement d'étape : la page relit ses compteurs. */
+  onChangement: () => void
 }
 
 type Tableau =
@@ -46,7 +56,7 @@ const lirePage: LecteurPage<ProjetAcquereurAffiche> = (cle, debut, compter) => {
   return lirePageProjetsAcquereursParEtat(exigerSupabase(), { etat, debut, compter })
 }
 
-function ListeHorsPipeline({
+export function ListeHorsPipeline({
   etat,
   version,
 }: {
@@ -106,19 +116,26 @@ function ListeHorsPipeline({
 
 /**
  * Onglet Acquéreurs de la page Projets, sur le modèle de l'onglet Vendeurs : les
- * recherches en cours par étape (demande, qualification, sélection, visites), puis les
- * projets à recontacter, perdus et gagnés (offre acceptée).
+ * recherches en cours par étape (demande, qualification, sélection, visites), en colonnes ou
+ * en liste, filtrées comme les vendeurs. Les projets à recontacter, perdus et gagnés (offre
+ * acceptée) sont dans les onglets de la page (`ListeHorsPipeline`).
  */
-export default function OngletAcquereurs({ vue, onVue, aujourdhui }: Props) {
+export default function OngletAcquereurs({
+  aujourdhui,
+  vue,
+  filtres,
+  onRetirerFiltres,
+  onChangement,
+}: Props) {
   const [tableau, setTableau] = useState<Tableau>({ phase: 'chargement' })
-  const [comptes, setComptes] = useState<Record<EtatProjetAcquereur, number | null> | null>(null)
   const [version, setVersion] = useState(0)
-  const relire = useCallback(() => setVersion((v) => v + 1), [])
+  const relire = useCallback(() => {
+    setVersion((v) => v + 1)
+    onChangement()
+  }, [onChangement])
   const changement = useChangementEtapeAcquereur(relire)
 
-  const enCours = vue === 'actif'
   useEffect(() => {
-    if (!enCours) return
     let actif = true
     void lirePipelineAcquereur(exigerSupabase(), aujourdhui).then((resultat) => {
       if (!actif) return
@@ -131,38 +148,14 @@ export default function OngletAcquereurs({ vue, onVue, aujourdhui }: Props) {
     return () => {
       actif = false
     }
-  }, [enCours, aujourdhui, version])
+  }, [aujourdhui, version])
 
-  useEffect(() => {
-    let actif = true
-    void compterProjetsAcquereursParEtat(exigerSupabase()).then((resultat) => {
-      if (actif) setComptes(resultat)
-    })
-    return () => {
-      actif = false
-    }
-  }, [version])
-
-  const vues: { valeur: EtatProjetAcquereur; libelle: string; compteur?: number | null }[] = [
-    { valeur: 'actif', libelle: 'En cours', compteur: comptes?.actif },
-    { valeur: 'a_recontacter', libelle: 'À recontacter', compteur: comptes?.a_recontacter },
-    { valeur: 'perdu', libelle: 'Perdus', compteur: comptes?.perdu },
-    { valeur: 'gagne', libelle: 'Gagnés', compteur: comptes?.gagne },
-  ]
+  // Les filtres portent sur les projets déjà lus : aucune lecture de plus.
+  const affiches = tableau.phase === 'pret' ? filtrerProjets(tableau.projets, filtres) : []
 
   return (
     <>
-      <Onglets
-        forme="pastilles"
-        libelle="Projets acquéreurs"
-        options={vues}
-        valeur={vue}
-        onChange={onVue}
-      />
-
-      {vue !== 'actif' ? (
-        <ListeHorsPipeline etat={vue} version={version} />
-      ) : tableau.phase === 'chargement' ? (
+      {tableau.phase === 'chargement' ? (
         <EtatChargement />
       ) : tableau.phase === 'erreur' ? (
         <Message genre="erreur">Le pipeline n'a pas pu être lu. {tableau.message}</Message>
@@ -170,6 +163,12 @@ export default function OngletAcquereurs({ vue, onVue, aujourdhui }: Props) {
         <EtatVide icone="pipelines" titre="Aucune recherche en cours">
           Un projet acquéreur est une recherche. Il naît d'une demande (appel ou portail), saisie
           ici en un écran, ou depuis la fiche d'un contact, rubrique « Projets d'achat ».
+        </EtatVide>
+      ) : affiches.length === 0 && nombreFiltres(filtres) > 0 ? (
+        <EtatVide icone="pipelines" titre="Aucun projet ne correspond aux filtres">
+          <Bouton variante="secondaire" icone="fermer" onClick={onRetirerFiltres}>
+            Retirer les filtres
+          </Bouton>
         </EtatVide>
       ) : (
         <>
@@ -180,15 +179,13 @@ export default function OngletAcquereurs({ vue, onVue, aujourdhui }: Props) {
             </Message>
           )}
           <TableauPipelineAcquereur
-            projets={tableau.projets}
+            projets={affiches}
             aujourdhui={aujourdhui}
             onDeposer={changement.demander}
             enCours={changement.enCours}
+            vue={vue}
           />
           <p className="text-sm text-encre-douce">
-            <span className="hidden md:inline">
-              Glissez une carte par sa poignée pour changer son étape.{' '}
-            </span>
             La colonne « Visites » montre aussi les offres acceptées des {JOURS_OFFRES_VISIBLES}{' '}
             derniers jours ; toutes sont dans « Gagnés ».
           </p>

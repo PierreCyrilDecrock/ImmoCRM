@@ -427,9 +427,15 @@ describe('aideEtapeSuivanteAcquereur', () => {
 })
 
 describe('criteresOffre', () => {
-  it('demande au moins une visite consignée pour noter l’offre acceptée', () => {
-    expect(criteresOffre(0)).toEqual([{ libelle: 'Au moins une visite consignée', acquis: false }])
-    expect(criteresOffre(3)).toEqual([{ libelle: 'Au moins une visite consignée', acquis: true }])
+  it('demande une visite consignée et une offre enregistrée pour noter l’offre acceptée', () => {
+    expect(criteresOffre(0, 0)).toEqual([
+      { libelle: 'Au moins une visite consignée', acquis: false },
+      { libelle: 'Offre enregistrée', acquis: false },
+    ])
+    expect(criteresOffre(3, 1)).toEqual([
+      { libelle: 'Au moins une visite consignée', acquis: true },
+      { libelle: 'Offre enregistrée', acquis: true },
+    ])
   })
 })
 

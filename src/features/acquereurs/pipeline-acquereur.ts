@@ -744,10 +744,14 @@ export function aideEtapeSuivanteAcquereur(
 }
 
 /**
- * À la dernière étape (« Visites »), ce que demande l'acceptation d'une offre : au moins une
- * visite consignée (la base le vérifie quand le projet est gagné), en liste comme les
- * critères de sortie.
+ * À la dernière étape (« Visites »), ce que demande l'acceptation d'une offre (« Pour noter
+ * une offre acceptée : », maquette p03) : au moins une visite consignée (la base le vérifie
+ * quand le projet est gagné), puis une offre enregistrée qui attend sa réponse (on accepte une
+ * offre notée). En liste comme les critères de sortie.
  */
-export function criteresOffre(nbVisites: number): CritereSortie[] {
-  return [{ libelle: 'Au moins une visite consignée', acquis: nbVisites > 0 }]
+export function criteresOffre(nbVisites: number, nbOffresOuvertes: number): CritereSortie[] {
+  return [
+    { libelle: 'Au moins une visite consignée', acquis: nbVisites > 0 },
+    { libelle: 'Offre enregistrée', acquis: nbOffresOuvertes > 0 },
+  ]
 }

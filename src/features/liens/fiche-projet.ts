@@ -5,25 +5,36 @@ import type { VideTaches } from '../taches/a-venir'
 import type { GenreProjet } from './lien-projet'
 
 /**
- * Fiches Projet de vente et Projet d'achat (étape D.7) : leurs onglets, sur le modèle de la
- * fiche Contact. La deuxième place revient, comme sur les fiches Contact et Bien, à ce qui
- * est lié au projet : les biens proposés d'un projet d'achat.
+ * Fiches Projet de vente et Projet d'achat (étape D.7, refaites à l'étape H.12, maquettes p02
+ * et p03) : leurs onglets, gardés dans l'adresse (`?onglet=`). Les deux s'ouvrent sur la Vue
+ * d'ensemble ; le projet d'achat a en plus « Biens proposés » (offres, sélection, biens
+ * correspondants) et « Sa recherche » à la place de « Détails et notes ».
  */
 
-export type OngletProjet = 'activite' | 'biens' | 'taches' | 'details'
+export type OngletProjet = 'vue' | 'activite' | 'biens' | 'taches' | 'details' | 'recherche'
 
 export const LIBELLES_ONGLETS_PROJET: Record<OngletProjet, string> = {
+  vue: 'Vue d’ensemble',
   activite: 'Activité',
   biens: 'Biens proposés',
   taches: 'Tâches',
-  details: 'Détails',
+  details: 'Détails et notes',
+  recherche: 'Sa recherche',
 }
 
-/** Les mêmes onglets sur tous les écrans ; « Biens proposés » pour un projet d'achat. */
+/** Les onglets de la fiche, les mêmes sur tous les écrans (touches 1 à 5). */
 export function ongletsProjet(genre: GenreProjet): readonly OngletProjet[] {
   return genre === 'acquereur'
-    ? ['activite', 'biens', 'taches', 'details']
-    : ['activite', 'taches', 'details']
+    ? ['vue', 'activite', 'biens', 'taches', 'recherche']
+    : ['vue', 'activite', 'taches', 'details']
+}
+
+/**
+ * Les onglets d'avant gardés dans des liens : « Détails » d'un projet d'achat est devenu « Sa
+ * recherche » ; « Biens proposés » d'un projet de vente n'a jamais existé (sa Vue d'ensemble).
+ */
+export function anciensOngletsProjet(genre: GenreProjet): Readonly<Record<string, OngletProjet>> {
+  return genre === 'acquereur' ? { details: 'recherche' } : { biens: 'vue', recherche: 'details' }
 }
 
 /** Le haut d'une fiche projet : une ligne au-dessus du titre (type et contact), et le titre. */
@@ -44,17 +55,37 @@ export function enTeteProjetVendeur(bien: string | null, vendeur: string | null)
 }
 
 /**
- * Projet d'achat : l'acquéreur en titre, « Projet d'achat » au-dessus, avec le co-acquéreur
- * s'il y en a un (« Projet d'achat · avec Dominique Essai »).
+ * Projet d'achat (maquette p03) : l'acquéreur en titre, suivi de ce qu'il cherche en bref
+ * (`recherche`, « T4 Rennes centre, 300 k€ ») ; « Projet d'achat » au-dessus, avec le
+ * co-acquéreur s'il y en a un (« Projet d'achat · co-acquéreur : Dominique Essai »).
  */
 export function enTeteProjetAcquereur(
   acquereur: string | null,
   coAcquereur: string | null,
+  recherche = '',
 ): EnTeteProjet {
+  const nom = acquereur ?? 'Projet d’achat'
   return {
-    surtitre: coAcquereur === null ? 'Projet d’achat' : `Projet d’achat · avec ${coAcquereur}`,
-    titre: acquereur ?? 'Projet d’achat',
+    surtitre:
+      coAcquereur === null ? 'Projet d’achat' : `Projet d’achat · co-acquéreur : ${coAcquereur}`,
+    titre: recherche === '' ? nom : `${nom} · ${recherche}`,
   }
+}
+
+/**
+ * Ce que cherche un acquéreur, en bref, pour le titre de sa fiche : le type de bien et le
+ * premier secteur, puis le budget maximum (« Appartement Villefictive, 300 k€ »). Vide si rien
+ * n'est noté.
+ */
+export function rechercheEnBref(projet: {
+  types: readonly string[]
+  secteurs: readonly string[]
+  budgetMax: string | null
+}): string {
+  const quoi = [projet.types.join(' ou '), projet.secteurs[0] ?? '']
+    .filter((morceau) => morceau !== '')
+    .join(' ')
+  return [quoi, projet.budgetMax ?? ''].filter((morceau) => morceau !== '').join(', ')
 }
 
 /**

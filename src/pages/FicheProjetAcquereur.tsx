@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import BarreActionsFiche from '../components/BarreActionsFiche'
 import BarreEtapes from '../components/BarreEtapes'
 import Bouton from '../components/Bouton'
@@ -7,15 +7,14 @@ import Carte from '../components/Carte'
 import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
 import FenetreModale from '../components/FenetreModale'
-import Icone from '../components/Icone'
 import Information from '../components/Information'
 import LienAction from '../components/LienAction'
 import LienBouton from '../components/LienBouton'
-import MenuActions from '../components/MenuActions'
+import EnTetePage from '../components/EnTetePage'
+import type { ElementMenu } from '../components/MenuActions'
+import Onglets from '../components/Onglets'
 import Message from '../components/Message'
-import NavigationFiche from '../components/NavigationFiche'
 import { useNotifications } from '../components/notifications-contexte'
-import OngletsFiche from '../components/OngletsFiche'
 import Page from '../components/Page'
 import BiensProposes from '../features/acquereurs/BiensProposes'
 import {
@@ -39,6 +38,7 @@ import {
   libelleUrgence,
   resumeEtatAcquereur,
   resumeOrigine,
+  resumeRecherche,
   type InfoPassageAcquereur,
 } from '../features/acquereurs/pipeline-acquereur'
 import {
@@ -51,27 +51,35 @@ import {
 import SortieProjetAcquereur from '../features/acquereurs/SortieProjetAcquereur'
 import SectionJournal from '../features/activites/SectionJournal'
 import { cartesDeLAppareil } from '../features/aujourdhui/journee'
-import { adresseBien } from '../features/biens/biens'
+import { adresseBien, libelleType } from '../features/biens/biens'
+import DerniersEchanges from '../features/contacts/DerniersEchanges'
 import { nomComplet, type Contact } from '../features/contacts/contacts'
 import SelecteurContact from '../features/contacts/SelecteurContact'
+import FenetreAcceptation from '../features/transactions/FenetreAcceptation'
 import FenetreOffre from '../features/transactions/FenetreOffre'
 import SectionOffres from '../features/transactions/SectionOffres'
-import type { Transaction } from '../features/transactions/regles-transaction'
-import { listerTransactionsLiees } from '../features/transactions/transactions'
+import {
+  offreOuverte,
+  type Offre,
+  type Transaction,
+} from '../features/transactions/regles-transaction'
+import { listerOffres, listerTransactionsLiees } from '../features/transactions/transactions'
 import { estPortable, lienSms } from '../features/contacts/telephone'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursFiche, type CompteursFiche } from '../features/liens/compteurs-fiche'
+import { CarteBienProjet, CarteContactsProjet } from '../features/liens/CartesProjet'
 import {
+  anciensOngletsProjet,
   enTeteProjetAcquereur,
   LIBELLES_ONGLETS_PROJET,
   ongletsProjet,
+  rechercheEnBref,
   pastilleEtatProjet,
   ALERTE_PROJET,
   PLANIFIER_PROJET,
   videTachesProjet,
   type OngletProjet,
 } from '../features/liens/fiche-projet'
-import LiensProjet from '../features/liens/LiensProjet'
 import { useSuiteProjet } from '../features/liens/suite-projet'
 import { ancienneteFrise } from '../features/projets/pipeline-vendeur'
 import { lienDeFiche } from '../features/liens/fiche-origine'
@@ -92,10 +100,10 @@ import {
   useRaccourcisFiche,
   useTitreChargement,
 } from '../lib/fiche'
-import { formaterNombre, formaterPrix } from '../lib/nombres'
+import { formaterNombre, formaterPrix, montantCourt } from '../lib/nombres'
+import { cleDeLEtat } from '../lib/parcours'
 import BiensCorrespondants from '../features/rapprochement/BiensCorrespondants'
 import { exigerSupabase } from '../lib/supabase'
-import { CLASSES_LIEN } from '../features/contacts/coordonnees'
 
 type Etat =
   | { phase: 'chargement' }
@@ -107,6 +115,8 @@ type Etat =
       nbVisites: number
       /** La vente ouverte par l'offre acceptée (la plus récente), s'il y en a une. */
       transaction: Transaction | null
+      /** Les offres qui attendent une réponse (« Offre acceptée… » de la frise). */
+      offresOuvertes: Offre[]
     }
 
 const RETOUR = { vers: '/projets?onglet=acquereurs', libelle: 'Projets' }
@@ -115,6 +125,7 @@ const RETOUR = { vers: '/projets?onglet=acquereurs', libelle: 'Projets' }
 const TACHES_DANS_ACTIVITE = 3
 
 const ONGLETS = ongletsProjet('acquereur')
+const ANCIENS_ONGLETS = anciensOngletsProjet('acquereur')
 
 /** « mar. 17 nov. 2026 à 14 h 30 » : l'instant de réception, à l'heure de Paris. */
 function momentReception(instant: string): string {
@@ -123,17 +134,15 @@ function momentReception(instant: string): string {
 }
 
 /**
- * Fiche d'un projet d'achat (étapes D.7 et E.7), pleine page sur tous les écrans. La question
- * de la fiche est « qu'est-ce qui manque pour avancer ? » : en haut, l'acquéreur en titre
- * (« Projet d'achat » au-dessus, Modifier et le menu « … »), puis la frise des étapes
- * (l'étape en cours, écrite là seulement, avec son ancienneté), les critères pour passer à la
- * suivante et le bouton « Passer à … » ; aux visites, ce que demande une offre et
- * « Nouvelle offre… » (étape 2.3 : les offres se suivent dans l'onglet Biens proposés ; une
- * offre acceptée ouvre la transaction). « À recontacter » et « Perdu » sont dans le menu « … ». Dessous,
- * acquéreur et demande, la prochaine action, puis les onglets Activité, Biens proposés,
- * Tâches, Détails (touches 1 à 4). Sur ordinateur, depuis le pipeline, « 2 sur 5 » et deux
- * flèches (K, J). Sur téléphone, acquéreur et demande sont en tête de Détails, et Appeler,
- * SMS et Consigner en bas de l'écran.
+ * Fiche d'un projet d'achat (étape H.12, maquette p03). En-tête sur toute la largeur : le fil
+ * « Projets › Acquéreurs › acquéreur » et, depuis le pipeline sur ordinateur, « 2 sur 5 dans
+ * « Visites » » (K, J) ; « Projet d'achat · co-acquéreur : … » au-dessus de l'acquéreur et de
+ * sa recherche en bref ; Appeler, « Consigner un échange » et le menu « … ». Dessous, la frise
+ * des étapes et ses critères ; aux visites, « Pour noter une offre acceptée : » et « Offre
+ * acceptée… » (l'acceptation ouvre la vente, comme avant). Puis les onglets, gardés dans
+ * l'adresse (touches 1 à 5) : Vue d'ensemble, Activité, Biens proposés (offres, sélection,
+ * biens correspondants), Tâches, Sa recherche. Au téléphone, Appeler, SMS et Consigner sont en
+ * bas de l'écran.
  */
 export default function FicheProjetAcquereur() {
   const { id = '' } = useParams()
@@ -151,6 +160,8 @@ export default function FicheProjetAcquereur() {
   const [champ, setChamp] = useState<InfoPassageAcquereur | undefined>(undefined)
   const [sortie, setSortie] = useState<'a_recontacter' | 'perdu' | null>(null)
   const [offre, setOffre] = useState(false)
+  /** L'offre à accepter, ouverte par « Offre acceptée… » de la frise. */
+  const [acceptation, setAcceptation] = useState<Offre | null>(null)
   const [archivage, setArchivage] = useState(false)
   const [coAcquereur, setCoAcquereur] = useState(false)
   const [envoi, setEnvoi] = useState(false)
@@ -172,7 +183,8 @@ export default function FicheProjetAcquereur() {
   })
   useConsultation(etat.phase === 'pret' ? ficheDeProjetAcquereur(etat.affiche) : null)
 
-  const [onglet, choisirOnglet] = useOngletFiche(ONGLETS)
+  const location = useLocation()
+  const [onglet, choisirOnglet] = useOngletFiche(ONGLETS, ANCIENS_ONGLETS)
   // Le parcours de la colonne du pipeline d'où l'on vient.
   const parcours = useParcoursFiche({
     domaine: 'projets-acquereurs',
@@ -187,11 +199,12 @@ export default function FicheProjetAcquereur() {
     let actif = true
     async function charger(): Promise<Etat> {
       const client = exigerSupabase()
-      const [lu, proposes, visites, transactions] = await Promise.all([
+      const [lu, proposes, visites, transactions, offres] = await Promise.all([
         lireProjetAcquereurAffiche(client, id),
         listerBiensProposes(client, id),
         compterVisitesProjet(client, id),
         listerTransactionsLiees(client, { projetAcquereurIds: [id] }),
+        listerOffres(client, { projetAcquereurIds: [id] }),
       ])
       if (!lu.ok) return { phase: 'erreur', message: lu.erreur.message }
       if (!proposes.ok) return { phase: 'erreur', message: proposes.erreur.message }
@@ -201,6 +214,9 @@ export default function FicheProjetAcquereur() {
         proposes: proposes.donnees,
         nbVisites: visites.ok ? visites.donnees : 0,
         transaction: transactions.ok ? (transactions.donnees[0] ?? null) : null,
+        offresOuvertes: offres.ok
+          ? offres.donnees.map((lue) => lue.offre).filter((lue) => offreOuverte(lue))
+          : [],
       }
     }
     void charger().then((suivant) => {
@@ -237,7 +253,7 @@ export default function FicheProjetAcquereur() {
     )
   }
 
-  const { affiche, proposes, nbVisites, transaction } = etat
+  const { affiche, proposes, nbVisites, transaction, offresOuvertes } = etat
   const { projet, contact, bienOrigine } = affiche
   const archive = projet.archived_at !== null
   const actif = projet.etat === 'actif' && !archive
@@ -260,9 +276,16 @@ export default function FicheProjetAcquereur() {
     ),
   }
   const titre = contact === null ? "Projet d'achat" : `Achat — ${nomComplet(contact)}`
+  const acquereur = contact === null ? null : nomComplet(contact)
+  // « Thomas Moreau · T4 Rennes centre, 300 k€ » : l'acquéreur et sa recherche en bref.
   const enTete = enTeteProjetAcquereur(
-    contact === null ? null : nomComplet(contact),
+    acquereur,
     affiche.coAcquereur === null ? null : nomComplet(affiche.coAcquereur),
+    rechercheEnBref({
+      types: projet.types_biens.map(libelleType),
+      secteurs: projet.secteurs,
+      budgetMax: projet.budget_max === null ? null : montantCourt(projet.budget_max),
+    }),
   )
   const pastille = pastilleEtatProjet({
     etat: projet.etat,
@@ -275,6 +298,32 @@ export default function FicheProjetAcquereur() {
   )
   const appel = appelFiche(personnes, 'contact introuvable')
   const portable = contact?.telephones.find(estPortable) ?? contact?.telephones[0]
+  const horsDuPipeline = (projet.etat === 'a_recontacter' || projet.etat === 'perdu') && !archive
+  // « 2 sur 5 dans « Visites » » : la colonne du pipeline d'où l'on vient.
+  const colonne = cleDeLEtat(location.state)
+  const position =
+    parcours === null
+      ? null
+      : colonne !== null && estEtapeAcquereur(colonne)
+        ? `${parcours.position} dans « ${libelleEtapeAcquereur(colonne)} »`
+        : parcours.position
+
+  function modifier(info?: InfoPassageAcquereur) {
+    setChamp(info)
+    setModification(true)
+  }
+
+  /**
+   * « Offre acceptée… » de la frise : une seule offre en attente, sa fenêtre d'acceptation
+   * (la vente s'ouvre) ; plusieurs, l'onglet Biens proposés où elles sont ; aucune, la saisie
+   * d'une offre, qui s'accepte ensuite.
+   */
+  function offreAcceptee() {
+    const [seule, ...autres] = offresOuvertes
+    if (seule !== undefined && autres.length === 0) setAcceptation(seule)
+    else if (seule !== undefined) choisirOnglet('biens')
+    else setOffre(true)
+  }
 
   async function executer(action: () => Promise<{ ok: boolean; message?: string }>) {
     setEnvoi(true)
@@ -348,23 +397,10 @@ export default function FicheProjetAcquereur() {
     </Message>
   )
 
-  const modifier = archive ? null : (
-    <Bouton
-      variante="secondaire"
-      onClick={() => {
-        setChamp(undefined)
-        setModification(true)
-      }}
-    >
-      <Icone nom="modifier" className="size-5 md:hidden" />
-      <span className="max-md:sr-only">Modifier</span>
-    </Bouton>
-  )
-  // Les gestes rares : sortir du pipeline (projet en cours), archiver.
-  const menu = archive ? null : (
-    <MenuActions
-      libelle="Autres actions sur le projet"
-      elements={[
+  // Le menu « … » : sortir du pipeline ou y revenir, modifier la recherche, archiver.
+  const menu: ElementMenu[] = archive
+    ? []
+    : [
         ...(actif
           ? [
               {
@@ -375,29 +411,25 @@ export default function FicheProjetAcquereur() {
               { libelle: 'Perdu…', icone: 'fermer' as const, onChoisir: () => setSortie('perdu') },
             ]
           : []),
+        ...(horsDuPipeline
+          ? [
+              {
+                libelle: 'Remettre dans le pipeline',
+                icone: 'retablir' as const,
+                desactive: envoi,
+                onChoisir: reprendre,
+              },
+            ]
+          : []),
+        { libelle: 'Modifier la recherche', icone: 'modifier', onChoisir: () => modifier() },
         { libelle: 'Archiver', icone: 'archiver', onChoisir: () => setArchivage(true) },
-      ]}
-    />
-  )
-
-  // Le type de projet (et le co-acquéreur), avec l'état hors du pipeline ; puis l'acquéreur.
-  const identite = (
-    <div className="flex min-w-0 flex-col gap-1">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
-        {pastille !== null && <Etiquette genre={pastille.genre}>{pastille.texte}</Etiquette>}
-        <span>{enTete.surtitre}</span>
-      </p>
-      <h1 className="text-titre-fiche leading-tight font-bold tracking-tight break-words text-encre md:text-titre">
-        {enTete.titre}
-      </h1>
-    </div>
-  )
+      ]
 
   // La frise des étapes, ce qu'il faut pour la suivante et le bouton qui y fait passer ; aux
-  // visites, ce que demande l'offre acceptée ; l'offre acceptée une fois notée.
+  // visites, ce que demande l'offre acceptée et « Offre acceptée… » ; l'offre acceptée notée.
   const offrePossible = actif && aide === null
   const etapes = dansLePipeline && (
-    <Carte>
+    <div className="rounded-2xl bg-creux/60 p-4 ring-1 ring-bord md:p-5">
       <BarreEtapes
         etapes={etatsEtapes(ETAPES_ACQUEREUR, projet.etape, projet.etat === 'gagne')}
         anciennete={
@@ -410,7 +442,10 @@ export default function FicheProjetAcquereur() {
                 criteres: aide.criteres,
               }
             : offrePossible
-              ? { titre: 'Avant une offre', criteres: criteresOffre(nbVisites) }
+              ? {
+                  titre: 'Pour noter une offre acceptée',
+                  criteres: criteresOffre(nbVisites, offresOuvertes.length),
+                }
               : undefined
         }
         suivante={
@@ -441,13 +476,12 @@ export default function FicheProjetAcquereur() {
             choisirOnglet('biens')
             return
           }
-          setChamp(info)
-          setModification(true)
+          modifier(info)
         }}
       />
       {offrePossible && (
         <div className="mt-3">
-          <Bouton onClick={() => setOffre(true)}>Nouvelle offre…</Bouton>
+          <Bouton onClick={offreAcceptee}>Offre acceptée…</Bouton>
         </div>
       )}
       {projet.etat === 'gagne' && (
@@ -471,10 +505,10 @@ export default function FicheProjetAcquereur() {
           </div>
         </div>
       )}
-    </Carte>
+    </div>
   )
 
-  const horsPipeline = (projet.etat === 'a_recontacter' || projet.etat === 'perdu') && !archive && (
+  const horsPipeline = horsDuPipeline && (
     <Carte titre="Hors du pipeline">
       <dl className="divide-y divide-bord">
         <Information nom="Étape atteinte">{libelleEtapeAcquereur(projet.etape)}</Information>
@@ -495,81 +529,130 @@ export default function FicheProjetAcquereur() {
     </Carte>
   )
 
-  const liens = (
-    <LiensProjet
-      titre="Acquéreur et demande"
-      contact={{ role: 'Acquéreur', fiche: contact }}
-      bien={bienOrigine === null ? undefined : { role: 'Bien concerné', fiche: bienOrigine }}
-      cartes={cartes}
-
-      apres={
-        coAcquereur &&
-        contact !== null && (
-          <div className="mt-3 flex flex-col gap-2">
-            <SelecteurContact
-              libelle="Chercher le co-acquéreur"
-              sauf={contact.id}
-              autoFocus
-              onChoisir={choisirCoAcquereur}
-            />
-            <div>
-              <Bouton variante="discret" onClick={() => setCoAcquereur(false)}>
-                Fermer la recherche
-              </Bouton>
-            </div>
+  // Contact : l'acquéreur, le co-acquéreur (ajouter, retirer), l'origine de la demande.
+  const contacts = (
+    <CarteContactsProjet contact={contact} coAcquereur={affiche.coAcquereur}>
+      {!archive && contact !== null && (
+        <div className="flex flex-wrap gap-2">
+          {affiche.coAcquereur === null ? (
+            <Bouton variante="discret" icone="ajouter" onClick={() => setCoAcquereur(true)}>
+              Ajouter un co-acquéreur
+            </Bouton>
+          ) : (
+            <Bouton variante="discret" disabled={envoi} onClick={() => choisirCoAcquereur(null)}>
+              Retirer le co-acquéreur
+            </Bouton>
+          )}
+        </div>
+      )}
+      {coAcquereur && contact !== null && (
+        <div className="flex flex-col gap-2">
+          <SelecteurContact
+            libelle="Chercher le co-acquéreur"
+            sauf={contact.id}
+            autoFocus
+            onChoisir={choisirCoAcquereur}
+          />
+          <div>
+            <Bouton variante="discret" onClick={() => setCoAcquereur(false)}>
+              Fermer la recherche
+            </Bouton>
           </div>
-        )
-      }
-    >
-      <Information nom="Co-acquéreur">
-        {affiche.coAcquereur !== null ? (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Link to={`/contacts/${affiche.coAcquereur.id}`} className={CLASSES_LIEN}>
-              {nomComplet(affiche.coAcquereur)}
-            </Link>
-            {!archive && (
-              <Bouton variante="discret" disabled={envoi} onClick={() => choisirCoAcquereur(null)}>
-                Retirer
-              </Bouton>
-            )}
-          </span>
-        ) : archive ? (
-          'Aucun'
-        ) : (
-          <Bouton variante="discret" icone="ajouter" onClick={() => setCoAcquereur(true)}>
-            Ajouter un co-acquéreur
-          </Bouton>
-        )}
-      </Information>
-      {(projet.origine !== null || projet.portail !== '') && (
-        <Information nom="Origine">{resumeOrigine(projet)}</Information>
+        </div>
       )}
-      {projet.recue_le !== null && (
-        <Information nom="Reçue le">{momentReception(projet.recue_le)}</Information>
+      {(projet.origine !== null || projet.portail !== '' || projet.recue_le !== null) && (
+        <dl className="divide-y divide-bord border-t border-bord">
+          {(projet.origine !== null || projet.portail !== '') && (
+            <Information nom="Origine">{resumeOrigine(projet)}</Information>
+          )}
+          {projet.recue_le !== null && (
+            <Information nom="Reçue le">{momentReception(projet.recue_le)}</Information>
+          )}
+        </dl>
       )}
-    </LiensProjet>
+    </CarteContactsProjet>
   )
 
-  const prochaineAction = (
-    <ProchaineTacheFiche
-      fiche={{ projet: origine }}
-      version={version}
-      onChangement={toutRelire}
-      libelle="Prochaine action"
-      vide={ALERTE_PROJET}
-      alerte={actif}
-      // Rien pour ce projet mais une action ailleurs : pas d'orange, « À venir » le dit en gris.
-      masquerSiVide={suite.forme !== 'alerte'}
-      libelleCreer={PLANIFIER_PROJET}
-      lectureSeule={archive}
-    />
-  )
+  const prochaineAction =
+    suite.forme === 'phrase' ? (
+      // Rien pour ce projet, mais le contact a une action ailleurs : une phrase grise.
+      <Carte titre="Prochaine action">
+        <p className="text-sm text-encre-douce">{suite.phrase}</p>
+      </Carte>
+    ) : (
+      <ProchaineTacheFiche
+        fiche={{ projet: origine }}
+        version={version}
+        onChangement={toutRelire}
+        libelle="Prochaine action"
+        vide={ALERTE_PROJET}
+        alerte={actif}
+        masquerSiVide={suite.forme !== 'alerte'}
+        libelleCreer={PLANIFIER_PROJET}
+        etendue={!telephone}
+        lectureSeule={archive}
+      />
+    )
   const ligneDates = (
     <p className="text-sm text-encre-douce">{ligneDatesFiche(projet, aujourdhui, true)}</p>
   )
+  const lienOnglet = (cible: OngletProjet, texte: string) => (
+    <button
+      type="button"
+      onClick={() => choisirOnglet(cible)}
+      className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      {texte}
+    </button>
+  )
+  const resume = resumeRecherche(projet)
 
   function contenuOnglet(choisi: OngletProjet): ReactNode {
     switch (choisi) {
+      case 'vue':
+      case 'details':
+        return (
+          <>
+            {telephone && prochaineAction}
+            <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {!telephone && prochaineAction}
+              {contacts}
+              {bienOrigine !== null ? (
+                <CarteBienProjet titre="Bien concerné" bien={bienOrigine} cartes={cartes} />
+              ) : (
+                <Carte titre="Sélection" action={lienOnglet('biens', 'Voir ›')}>
+                  <p className="text-sm text-encre-douce">
+                    {proposes.length === 0
+                      ? 'Aucun bien proposé pour l’instant.'
+                      : `${proposes.length} ${proposes.length > 1 ? 'biens proposés' : 'bien proposé'}.`}
+                  </p>
+                </Carte>
+              )}
+            </div>
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <Carte titre="Sa recherche" action={lienOnglet('recherche', 'Tout voir ›')}>
+                {resume === '' ? (
+                  <p className="text-sm text-encre-douce">
+                    Rien de noté pour l'instant : le budget, les critères et le financement se
+                    notent avec « Modifier la recherche », dans le menu « … ».
+                  </p>
+                ) : (
+                  <p className="text-base text-encre">{resume}</p>
+                )}
+                {projet.financement !== null && (
+                  <p className="mt-1 text-sm text-encre-douce">
+                    {libelleFinancement(projet.financement)}
+                  </p>
+                )}
+              </Carte>
+              <DerniersEchanges
+                lien={{ projetAcquereurId: projet.id }}
+                version={version}
+                onToutVoir={() => choisirOnglet('activite')}
+              />
+            </div>
+          </>
+        )
       case 'activite':
         return (
           <>
@@ -588,7 +671,7 @@ export default function FicheProjetAcquereur() {
               onChangement={toutRelire}
               titre="À venir"
               limite={TACHES_DANS_ACTIVITE}
-              // La prochaine action, montrée au-dessus des onglets, n'est pas répétée.
+              // La prochaine action est dans la Vue d'ensemble : elle n'est pas répétée.
               sansLaPremiere
               onVoirTout={() => choisirOnglet('taches')}
               vide={videTachesProjet(suite, 'a_venir', archive)}
@@ -603,9 +686,17 @@ export default function FicheProjetAcquereur() {
           </>
         )
       case 'biens':
+        // Maquette p03 : les offres d'abord, puis la sélection et les biens correspondants.
         return (
           <>
+            <SectionOffres
+              cible={cibleOffre}
+              lectureSeule={!actif}
+              version={version}
+              onChangement={toutRelire}
+            />
             <BiensProposes
+              titre="Sélection"
               projetId={projet.id}
               proposes={proposes}
               lectureSeule={!actif}
@@ -617,12 +708,6 @@ export default function FicheProjetAcquereur() {
               version={version}
               onChangement={toutRelire}
               lectureSeule={!actif}
-            />
-            <SectionOffres
-              cible={cibleOffre}
-              lectureSeule={!actif}
-              version={version}
-              onChangement={toutRelire}
             />
           </>
         )
@@ -636,15 +721,23 @@ export default function FicheProjetAcquereur() {
             libelleAjout={PLANIFIER_PROJET}
           />
         )
-      case 'details':
+      case 'recherche':
         return (
           <>
-            {telephone && liens}
-            <Carte titre="La recherche">
+            <Carte
+              titre="Sa recherche"
+              action={
+                archive ? undefined : (
+                  <Bouton variante="discret" icone="modifier" onClick={() => modifier()}>
+                    Modifier
+                  </Bouton>
+                )
+              }
+            >
               {renseignees.length === 0 && projet.notes === '' ? (
                 <p className="text-sm text-encre-douce">
-                  Rien de noté pour l'instant. Touchez « Modifier » pour indiquer le budget, les
-                  critères et le financement.
+                  Rien de noté pour l'instant. « Modifier » indique le budget, les critères et le
+                  financement.
                 </p>
               ) : (
                 <dl className="divide-y divide-bord">
@@ -667,27 +760,11 @@ export default function FicheProjetAcquereur() {
     }
   }
 
-  const compteurDe: Record<OngletProjet, number | null | undefined> = {
+  const compteurDe: Partial<Record<OngletProjet, number | null | undefined>> = {
     activite: compteurs?.activites,
     biens: proposes.length,
     taches: compteurs?.taches,
-    details: undefined,
   }
-  const ongletsFiche = (
-    <OngletsFiche
-      id="onglets-fiche-projet"
-      libelle="Rubriques du projet"
-      options={ONGLETS.map((valeur) => ({
-        valeur,
-        libelle: LIBELLES_ONGLETS_PROJET[valeur],
-        compteur: compteurDe[valeur],
-      }))}
-      valeur={onglet}
-      onChange={choisirOnglet}
-    >
-      {contenuOnglet(onglet)}
-    </OngletsFiche>
-  )
 
   const fenetres = (
     <>
@@ -724,6 +801,17 @@ export default function FicheProjetAcquereur() {
           }}
         />
       )}
+      {acceptation !== null && (
+        // Comme depuis la rubrique Offres : la vente s'ouvre, puis sa fiche.
+        <FenetreAcceptation
+          offre={acceptation}
+          onFermer={() => setAcceptation(null)}
+          onFait={() => {
+            setAcceptation(null)
+            toutRelire()
+          }}
+        />
+      )}
       <FenetreModale
         ouverte={archivage}
         titre="Archiver ce projet ?"
@@ -748,52 +836,99 @@ export default function FicheProjetAcquereur() {
     </>
   )
 
-  // Pleine page sur tous les écrans : l'en-tête, la frise des étapes en premier, puis le reste
-  // et les onglets dessous. Pas de colonne de profil : la frise a toute la largeur.
   return (
     <Page
       fiche
       titre={titre}
-      retour={RETOUR}
-      finRetour={
-        parcours !== null && (
-          <NavigationFiche
-            position={parcours.position}
-            quoi="la colonne du pipeline"
-            enCours={parcours.enCours}
-            onPrecedent={parcours.onPrecedent}
-            onSuivant={parcours.onSuivant}
-          />
-        )
-      }
       enTete={
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">{identite}</div>
-          <div className="flex shrink-0 gap-2">
-            {modifier}
-            {menu}
-          </div>
-        </div>
+        <EnTetePage
+          fil={[
+            { libelle: 'Projets', vers: '/projets' },
+            { libelle: 'Acquéreurs', vers: RETOUR.vers },
+            { libelle: acquereur ?? 'Projet d’achat' },
+          ]}
+          {...(parcours === null || position === null
+            ? {}
+            : {
+                parcours: {
+                  position,
+                  quoi: 'la colonne du pipeline',
+                  enCours: parcours.enCours,
+                  ...(parcours.onPrecedent === undefined
+                    ? {}
+                    : { onPrecedent: parcours.onPrecedent }),
+                  ...(parcours.onSuivant === undefined ? {} : { onSuivant: parcours.onSuivant }),
+                },
+              })}
+          surtitre={
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {pastille !== null && <Etiquette genre={pastille.genre}>{pastille.texte}</Etiquette>}
+              <span>{enTete.surtitre}</span>
+            </span>
+          }
+          titre={enTete.titre}
+          {...(telephone
+            ? {}
+            : {
+                autresActions: (
+                  <LienBouton
+                    icone="telephone"
+                    variante="secondaire"
+                    href={appel.lien}
+                    aria-label={appel.annonce}
+                  >
+                    Appeler
+                  </LienBouton>
+                ),
+                ...(archive
+                  ? {}
+                  : {
+                      action: (
+                        <Bouton
+                          icone="journal"
+                          onClick={() =>
+                            echange.ouvrir({ fiche: { projet: origine }, contacts: personnes })
+                          }
+                        >
+                          Consigner un échange
+                        </Bouton>
+                      ),
+                    }),
+              })}
+          {...(menu.length === 0
+            ? {}
+            : { menu: { libelle: 'Autres actions sur le projet', elements: menu } })}
+        >
+          {etapes}
+          <Onglets
+            libelle="Rubriques du projet"
+            forme="soulignee"
+            options={ONGLETS.map((valeur) => ({
+              valeur,
+              libelle: LIBELLES_ONGLETS_PROJET[valeur],
+              compteur: compteurDe[valeur],
+            }))}
+            valeur={onglet}
+            onChange={choisirOnglet}
+            panneau="onglets-fiche-projet"
+          />
+        </EnTetePage>
       }
     >
       {message}
-      {etapes}
       {horsPipeline}
-      {telephone ? (
-        prochaineAction
-      ) : (
-        <div
-          className={`grid items-start gap-4 ${suite.forme === 'phrase' ? '' : 'lg:grid-cols-2'}`}
-        >
-          {liens}
-          {prochaineAction}
-        </div>
-      )}
-      {ongletsFiche}
+      <div
+        id="onglets-fiche-projet"
+        role="tabpanel"
+        aria-labelledby={`onglets-fiche-projet-${onglet}`}
+        className="flex min-w-0 flex-col gap-4"
+      >
+        {contenuOnglet(onglet)}
+      </div>
       {telephone && (
         <BarreActionsFiche libelle={`Actions sur ${titre}`}>
           <div className="flex flex-[2]">
-            {/* Un seul bouton bleu : « Passer à … » ou « Nouvelle offre… » l'est quand il est là. */}
+            {/* Un seul bouton bleu : « Passer à … » ou « Offre acceptée… » l'est quand il est là. */}
             <LienAction
               libelle="Appeler"
               icone="telephone"

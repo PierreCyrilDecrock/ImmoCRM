@@ -1,8 +1,12 @@
 import { useEffect } from 'react'
 import TableauPipeline from '../../components/TableauPipeline'
+import { CARTES_PAR_COLONNE } from '../../components/tableau-pipeline'
 import { memoriserParcours } from '../../lib/parcours'
 import { montantVendeur, titresCarteVendeur, totalColonne } from './carte-pipeline'
 import CarteProjet from './CarteProjet'
+import { projetVendeurEnLigne } from './en-ligne-vendeur'
+import type { VuePipeline } from './onglet-projets'
+import TableauEtape from './TableauEtape'
 import {
   estEtapeVendeur,
   ETAPES_VENDEUR,
@@ -18,10 +22,21 @@ type Props = {
   onDeposer: (affiche: ProjetVendeurAffiche, cible: EtapeVendeur) => void
   /** Projet en cours d'enregistrement : sa carte est estompée. */
   enCours: string | null
+  /** Colonnes ou Liste (tablette et ordinateur). */
+  vue: VuePipeline
 }
 
-/** Le pipeline vendeur : une colonne par étape (liste groupée sur téléphone). */
-export default function TableauPipelineVendeur({ projets, aujourdhui, onDeposer, enCours }: Props) {
+/**
+ * Le pipeline vendeur : une colonne par étape (au plus six cartes, puis « + N autres »), ou un
+ * tableau par étape (vue Liste) ; liste groupée sur téléphone.
+ */
+export default function TableauPipelineVendeur({
+  projets,
+  aujourdhui,
+  onDeposer,
+  enCours,
+  vue,
+}: Props) {
   const colonnes = grouperParEtape(projets).map(({ etape, projets: dansEtape }) => {
     const { libelle, critere } = ETAPES_VENDEUR.find((e) => e.valeur === etape) ?? {
       libelle: etape,
@@ -53,6 +68,17 @@ export default function TableauPipelineVendeur({ projets, aujourdhui, onDeposer,
       )}
       onDeposer={onDeposer}
       enCours={enCours}
+      vue={vue}
+      maxParColonne={CARTES_PAR_COLONNE}
+      tableauEtape={(colonne) => (
+        <TableauEtape
+          etape={colonne.libelle}
+          lignes={colonne.projets.map((affiche) => ({
+            id: affiche.id,
+            ...projetVendeurEnLigne(affiche, aujourdhui),
+          }))}
+        />
+      )}
     />
   )
 }

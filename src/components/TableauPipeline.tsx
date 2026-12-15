@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { masqueFondu, useSuitesCachees } from './defilement'
-import { basculerCritere, separerEtapes } from './tableau-pipeline'
+import { basculerCritere, cartesVisibles, libelleAutres, separerEtapes } from './tableau-pipeline'
 
 /** Une colonne du tableau : une étape, son critère de sortie et ses projets. */
 export type ColonnePipeline<E extends string, P> = {
@@ -44,6 +44,18 @@ type Props<E extends string, P> = {
   onDeposer: (projet: P, cible: E) => void
   /** Projet en cours d'enregistrement : sa carte est estompée. */
   enCours: string | null
+  /**
+   * Au plus autant de cartes par colonne, puis « + N autres » qui déplie la colonne (page
+   * Projets, maquette p01) ; sans lui, toutes les cartes.
+   */
+  maxParColonne?: number
+  /**
+   * Tablette et ordinateur : `colonnes` (par défaut, glisser-déposer) ou `liste`, un tableau
+   * par étape (`tableauEtape`). Le téléphone garde sa liste groupée.
+   */
+  vue?: 'colonnes' | 'liste'
+  /** Vue `liste` : le tableau des projets d'une étape (non vide). */
+  tableauEtape?: (colonne: ColonnePipeline<E, P>) => ReactNode
 }
 
 /**
@@ -125,7 +137,11 @@ export default function TableauPipeline<E extends string, P>({
   carte,
   onDeposer,
   enCours,
+  maxParColonne,
+  vue = 'colonnes',
+  tableauEtape,
 }: Props<E, P>) {
+  const [depliees, setDepliees] = useState<readonly E[]>([])
   const [glisse, setGlisse] = useState<{ projet: P; x: number; y: number } | null>(null)
   const { pleines, vides } = separerEtapes(colonnes)
   const [survol, setSurvol] = useState<E | null>(null)
@@ -227,19 +243,57 @@ export default function TableauPipeline<E extends string, P>({
         ))}
       </div>
 
+      {/* Tablette et ordinateur, vue Liste : un tableau par étape, sans glisser. */}
+      {vue === 'liste' && tableauEtape !== undefined && (
+        <div className="hidden flex-col gap-6 md:flex">
+          {colonnes.map((colonne) => (
+            <section
+              key={colonne.etape}
+              aria-label={colonne.libelle}
+              className="flex flex-col gap-2"
+            >
+              <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="text-lg font-semibold text-encre">{colonne.libelle}</h2>
+                <span className="text-sm font-medium text-encre tabular-nums">
+                  {colonne.total === undefined ? (
+                    colonne.projets.length
+                  ) : (
+                    <>
+                      <span aria-hidden="true">{colonne.total.texte}</span>
+                      <span className="sr-only">{colonne.total.annonce}</span>
+                    </>
+                  )}
+                </span>
+                <span className="text-sm text-encre-douce">{colonne.critere}</span>
+              </header>
+              {colonne.projets.length === 0 ? (
+                <p className="text-sm text-encre-douce">Aucun projet à cette étape.</p>
+              ) : (
+                tableauEtape(colonne)
+              )}
+            </section>
+          ))}
+        </div>
+      )}
+
       {/* Tablette et ordinateur : une colonne par étape. */}
       <div
         ref={tableau}
-        className={`relative hidden gap-3 overflow-x-auto pb-2 md:flex ${glisse !== null ? 'cursor-grabbing select-none' : ''}`}
+        className={`relative hidden items-start gap-3 overflow-x-auto pb-2 ${vue === 'liste' && tableauEtape !== undefined ? '' : 'md:flex'} ${glisse !== null ? 'cursor-grabbing select-none' : ''}`}
       >
         {colonnes.map(({ etape, libelle, critere, total, projets }) => {
           const cible = glisse !== null && survol === etape && etapeDe(glisse.projet) !== etape
+          // Au plus `maxParColonne` cartes, puis « + N autres » ; la carte glissée reste.
+          const { visibles, autres } =
+            maxParColonne === undefined
+              ? { visibles: projets, autres: 0 }
+              : cartesVisibles(projets, depliees.includes(etape), maxParColonne)
           return (
             <section
               key={etape}
               data-etape={etape}
               aria-label={libelle}
-              className={`flex min-h-64 min-w-48 flex-1 flex-col gap-2 rounded-2xl p-2 ring-2 transition-colors ${
+              className={`flex min-h-64 min-w-48 flex-1 flex-col gap-2 self-stretch rounded-2xl p-2 ring-2 transition-colors ${
                 cible ? 'bg-accent-doux ring-accent' : 'bg-creux/60 ring-transparent'
               }`}
             >
@@ -261,7 +315,7 @@ export default function TableauPipeline<E extends string, P>({
                 )}
                 <p className="text-xs text-encre-douce">{critere}</p>
               </header>
-              {projets.map((projet) => (
+              {visibles.map((projet) => (
                 <div key={cle(projet)}>
                   {carte(projet, {
                     estompee: glisseId === cle(projet) || enCours === cle(projet),
@@ -269,6 +323,16 @@ export default function TableauPipeline<E extends string, P>({
                   })}
                 </div>
               ))}
+              {autres > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setDepliees((actuelles) => [...actuelles, etape])}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl text-sm font-medium text-accent hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {libelleAutres(autres)}
+                  <span className="sr-only"> dans « {libelle} »</span>
+                </button>
+              )}
             </section>
           )
         })}

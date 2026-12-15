@@ -4,9 +4,15 @@ import EtatVide from '../../components/EtatVide'
 import Etiquette from '../../components/Etiquette'
 import LigneListe from '../../components/LigneListe'
 import Liste from '../../components/Liste'
+import Bouton from '../../components/Bouton'
 import Message from '../../components/Message'
-import Onglets from '../../components/Onglets'
 import SuiteListe from '../../components/SuiteListe'
+import {
+  filtrerProjets,
+  nombreFiltres,
+  type FiltresProjets,
+  type VuePipeline,
+} from './onglet-projets'
 import { useListePaginee, type LecteurPage } from '../../lib/liste-paginee'
 import { exigerSupabase } from '../../lib/supabase'
 import { adresseBien } from '../biens/biens'
@@ -21,7 +27,6 @@ import {
   type EtatProjet,
 } from './pipeline-vendeur'
 import {
-  compterProjetsParEtat,
   lirePageProjetsParEtat,
   lirePipelineVendeur,
   MAX_PROJETS_PIPELINE,
@@ -31,9 +36,14 @@ import {
 import TableauPipelineVendeur from './TableauPipeline'
 
 type Props = {
-  vue: EtatProjet
-  onVue: (vue: EtatProjet) => void
   aujourdhui: string
+  /** Colonnes ou Liste (tablette et ordinateur). */
+  vue: VuePipeline
+  filtres: FiltresProjets
+  /** « Retirer les filtres », quand aucun projet ne passe. */
+  onRetirerFiltres: () => void
+  /** Change après un changement d'étape : la page relit ses compteurs. */
+  onChangement: () => void
 }
 
 type Tableau =
@@ -48,7 +58,7 @@ const lirePage: LecteurPage<ProjetVendeurAffiche> = (cle, debut, compter) => {
 }
 
 /** Les projets sortis du pipeline : à recontacter (par date), perdus, gagnés. */
-function ListeHorsPipeline({
+export function ListeHorsPipeline({
   etat,
   version,
 }: {
@@ -103,20 +113,27 @@ function ListeHorsPipeline({
 }
 
 /**
- * Onglet Vendeurs de la page Projets : les projets en cours en colonnes par étape
- * (glisser-déposer sur tablette et ordinateur, liste groupée sur téléphone), puis les
- * projets à recontacter, perdus et gagnés.
+ * Onglet Vendeurs de la page Projets (étape H.12) : les projets en cours en colonnes par étape
+ * (glisser-déposer) ou en liste sur tablette et ordinateur, en liste groupée sur téléphone,
+ * filtrés sur la température, la source ou l’absence d’action. Les projets sortis du pipeline
+ * sont dans les onglets À recontacter, Perdus et Gagnés (`ListeHorsPipeline`).
  */
-export default function OngletVendeurs({ vue, onVue, aujourdhui }: Props) {
+export default function OngletVendeurs({
+  aujourdhui,
+  vue,
+  filtres,
+  onRetirerFiltres,
+  onChangement,
+}: Props) {
   const [tableau, setTableau] = useState<Tableau>({ phase: 'chargement' })
-  const [comptes, setComptes] = useState<Record<EtatProjet, number | null> | null>(null)
   const [version, setVersion] = useState(0)
-  const relire = useCallback(() => setVersion((v) => v + 1), [])
+  const relire = useCallback(() => {
+    setVersion((v) => v + 1)
+    onChangement()
+  }, [onChangement])
   const changement = useChangementEtape(relire)
 
-  const enCours = vue === 'actif'
   useEffect(() => {
-    if (!enCours) return
     let actif = true
     void lirePipelineVendeur(exigerSupabase(), aujourdhui).then((resultat) => {
       if (!actif) return
@@ -129,38 +146,14 @@ export default function OngletVendeurs({ vue, onVue, aujourdhui }: Props) {
     return () => {
       actif = false
     }
-  }, [enCours, aujourdhui, version])
+  }, [aujourdhui, version])
 
-  useEffect(() => {
-    let actif = true
-    void compterProjetsParEtat(exigerSupabase()).then((resultat) => {
-      if (actif) setComptes(resultat)
-    })
-    return () => {
-      actif = false
-    }
-  }, [version])
-
-  const vues: { valeur: EtatProjet; libelle: string; compteur?: number | null }[] = [
-    { valeur: 'actif', libelle: 'En cours', compteur: comptes?.actif },
-    { valeur: 'a_recontacter', libelle: 'À recontacter', compteur: comptes?.a_recontacter },
-    { valeur: 'perdu', libelle: 'Perdus', compteur: comptes?.perdu },
-    { valeur: 'gagne', libelle: 'Gagnés', compteur: comptes?.gagne },
-  ]
+  // Les filtres portent sur les projets déjà lus : aucune lecture de plus.
+  const affiches = tableau.phase === 'pret' ? filtrerProjets(tableau.projets, filtres) : []
 
   return (
     <>
-      <Onglets
-        forme="pastilles"
-        libelle="Projets vendeurs"
-        options={vues}
-        valeur={vue}
-        onChange={onVue}
-      />
-
-      {vue !== 'actif' ? (
-        <ListeHorsPipeline etat={vue} version={version} />
-      ) : tableau.phase === 'chargement' ? (
+      {tableau.phase === 'chargement' ? (
         <EtatChargement />
       ) : tableau.phase === 'erreur' ? (
         <Message genre="erreur">Le pipeline n'a pas pu être lu. {tableau.message}</Message>
@@ -168,6 +161,12 @@ export default function OngletVendeurs({ vue, onVue, aujourdhui }: Props) {
         <EtatVide icone="pipelines" titre="Aucun projet vendeur en cours">
           Un projet vendeur est l'intention de vendre un bien. Il se crée ici ou depuis la fiche
           d'un contact, rubrique « Projets de vente ».
+        </EtatVide>
+      ) : affiches.length === 0 && nombreFiltres(filtres) > 0 ? (
+        <EtatVide icone="pipelines" titre="Aucun projet ne correspond aux filtres">
+          <Bouton variante="secondaire" icone="fermer" onClick={onRetirerFiltres}>
+            Retirer les filtres
+          </Bouton>
         </EtatVide>
       ) : (
         <>
@@ -178,15 +177,13 @@ export default function OngletVendeurs({ vue, onVue, aujourdhui }: Props) {
             </Message>
           )}
           <TableauPipelineVendeur
-            projets={tableau.projets}
+            projets={affiches}
             aujourdhui={aujourdhui}
             onDeposer={changement.demander}
             enCours={changement.enCours}
+            vue={vue}
           />
           <p className="text-sm text-encre-douce">
-            <span className="hidden md:inline">
-              Glissez une carte par sa poignée pour changer son étape.{' '}
-            </span>
             La colonne « Mandat signé » montre les mandats des {JOURS_GAGNES_VISIBLES} derniers
             jours ; tous sont dans « Gagnés ».
           </p>
