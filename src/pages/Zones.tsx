@@ -2,26 +2,45 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import ChampRecherche from '../components/ChampRecherche'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
 import LienBouton from '../components/LienBouton'
 import Message from '../components/Message'
+import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
+import Tableau, { type ColonneAffichee } from '../components/Tableau'
+import FenetreChoixRegroupement from '../features/zones/FenetreChoixRegroupement'
+import FenetreRegrouper from '../features/zones/FenetreRegrouper'
 import FenetreZone from '../features/zones/FenetreZone'
-import LigneZone from '../features/zones/LigneZone'
 import { useZones } from '../features/zones/lecture-zones'
-import { aplatirArbre, construireArbre, filtrerArbre, TYPES_ZONE } from '../features/zones/zones'
+import {
+  derniereActionCourte,
+  detailZone,
+  ONGLETS_ZONES,
+  zoneDansOnglet,
+  type OngletZones,
+} from '../features/zones/liste-zones'
+import {
+  aplatirArbre,
+  construireArbre,
+  zoneCorrespond,
+  type NoeudZone,
+  type Zone,
+} from '../features/zones/zones'
 import { dateDuJour } from '../lib/dates'
-import { accorder } from '../lib/nombres'
+import { etatAvecTitre } from '../lib/navigation'
+import { formaterNombre } from '../lib/nombres'
 
-/** Au-delà de ce nombre de zones, un champ permet d'en chercher une. */
-const SEUIL_RECHERCHE = 8
+type LigneZoneTableau = NoeudZone & { id: string }
 
 /**
- * Prospection → Zones : l'arbre secteur, quartier, rue. Chaque zone montre ses biens connus,
- * par statut, ses contacts liés, sa dernière action, ses mandats et ses ventes (sous-zones
- * comprises). Les rues naissent avec les biens ; les quartiers et les secteurs se créent ici
- * pour les regrouper.
+ * Prospection → Zones (étape H.14, maquette r02). Les rues se rangent en quartiers, les
+ * quartiers en secteurs ; onglets Secteurs, Quartiers et « Rues seules » (celles qui ne sont
+ * dans aucune zone), dans l'adresse (`?onglet=quartiers`). Un tableau Zone, Biens, Mandats,
+ * Ventes, Dernière action (« à reprendre » au-delà de 30 jours, sous-zones comprises) ; une
+ * recherche par nom ou commune. « Regrouper des rues » choisit la zone qui les reçoit, puis les
+ * rues ; « Nouvelle zone » crée un quartier ou un secteur.
  */
 export default function Zones() {
   const aujourdhui = dateDuJour()
@@ -29,47 +48,97 @@ export default function Zones() {
   const { lecture, relire } = useZones()
   const [recherche, setRecherche] = useState('')
   const [creation, setCreation] = useState(false)
-  // Les secteurs sont dépliés à l'ouverture : on voit d'emblée leurs quartiers.
-  const [basculees, setBasculees] = useState<ReadonlySet<string>>(new Set())
+  const [regroupement, setRegroupement] = useState<'choix' | Zone | null>(null)
 
   const arbre = useMemo(
     () => (lecture.phase === 'pret' ? construireArbre(lecture.zones, lecture.syntheses) : []),
     [lecture],
   )
-  const toutes = aplatirArbre(arbre)
-  const enRecherche = recherche.trim() !== ''
-  const visibles = enRecherche ? filtrerArbre(arbre, recherche) : arbre
-  // En recherche, tout est déplié pour montrer les zones trouvées.
-  const ouvertes = new Set(
-    toutes
-      .filter((n) => n.enfants.length > 0)
-      .filter((n) => enRecherche || (n.zone.type === 'secteur') !== basculees.has(n.zone.id))
-      .map((n) => n.zone.id),
-  )
+  const toutes = useMemo(() => aplatirArbre(arbre), [arbre])
+  // La recherche garde les zones dont le nom ou la commune contient le texte.
+  const trouvees = useMemo(() => {
+    if (recherche.trim() === '') return toutes
+    return toutes.filter((n) => zoneCorrespond(n.zone, recherche))
+  }, [toutes, recherche])
 
-  function basculer(id: string) {
-    setBasculees((b) => {
-      const suite = new Set(b)
-      if (suite.has(id)) suite.delete(id)
-      else suite.add(id)
-      return suite
-    })
-  }
+  const parOnglet = (onglet: OngletZones): LigneZoneTableau[] =>
+    trouvees.filter((n) => zoneDansOnglet(n.zone, onglet)).map((n) => ({ ...n, id: n.zone.id }))
 
-  const compte = TYPES_ZONE.map(({ valeur, libelle }) => {
-    const nombre = toutes.filter((n) => n.zone.type === valeur).length
-    return nombre === 0 ? null : accorder(nombre, libelle.toLowerCase())
-  }).filter((texte): texte is string => texte !== null)
+  const colonnes: ColonneAffichee<LigneZoneTableau>[] = [
+    {
+      cle: 'zone',
+      titre: 'Zone',
+      largeur: '34%',
+      rendu: (n) => (
+        <span className="flex min-w-0 flex-col">
+          <span className="font-semibold break-words text-encre">{n.zone.nom}</span>
+          <span className="text-sm text-encre-douce">{detailZone(n)}</span>
+        </span>
+      ),
+    },
+    {
+      cle: 'biens',
+      titre: 'Biens',
+      droite: true,
+      rendu: (n) => <Nombre valeur={n.synthese.biens} mot="bien" />,
+    },
+    {
+      cle: 'mandats',
+      titre: 'Mandats',
+      droite: true,
+      rendu: (n) => <Nombre valeur={n.synthese.mandats} mot="mandat" />,
+    },
+    {
+      cle: 'ventes',
+      titre: 'Ventes',
+      droite: true,
+      masqueeTablette: true,
+      rendu: (n) => <Nombre valeur={n.synthese.ventes} mot="vente" />,
+    },
+    {
+      cle: 'action',
+      titre: 'Dernière action',
+      largeur: '26%',
+      telephone: 'fin',
+      rendu: (n) => {
+        const action = derniereActionCourte(n.synthese, aujourdhui)
+        if (action === null) return <span className="text-encre-douce">Aucune</span>
+        return (
+          <span className="flex flex-col">
+            <span className={action.aReprendre ? 'text-encre-douce' : 'text-encre'}>
+              {action.texte}
+            </span>
+            {action.aReprendre && (
+              <span className="text-sm font-semibold text-alerte">à reprendre</span>
+            )}
+          </span>
+        )
+      },
+    },
+  ]
 
   return (
     <Page
       titre="Zones"
-      actions={
-        lecture.phase === 'pret' && (
-          <Bouton variante="secondaire" icone="ajouter" onClick={() => setCreation(true)}>
-            Nouvelle zone
-          </Bouton>
-        )
+      enTete={
+        <EnTetePage
+          titre="Zones"
+          sousTitre="Les rues se rangent en quartiers, les quartiers en secteurs. Une zone sans action depuis 30 jours est à reprendre."
+          autresActions={
+            lecture.phase === 'pret' ? (
+              <Bouton variante="secondaire" onClick={() => setRegroupement('choix')}>
+                Regrouper des rues
+              </Bouton>
+            ) : undefined
+          }
+          action={
+            lecture.phase === 'pret' ? (
+              <Bouton icone="ajouter" onClick={() => setCreation(true)}>
+                Nouvelle zone
+              </Bouton>
+            ) : undefined
+          }
+        />
       }
     >
       {lecture.phase === 'chargement' ? (
@@ -91,48 +160,98 @@ export default function Zones() {
         </EtatVide>
       ) : (
         <>
-          <p className="text-sm text-encre-douce">
-            {compte.join(' · ')}. Les rues naissent avec les biens ; regroupez-les en quartiers et
-            en secteurs.
-          </p>
-          {toutes.length > SEUIL_RECHERCHE && (
+          <div className="md:max-w-sm">
             <ChampRecherche
-              libelle="Chercher une zone"
+              libelle="Chercher une zone ou une rue"
+              placeholder="Chercher une zone ou une rue"
               valeur={recherche}
               onChange={setRecherche}
             />
-          )}
-          {visibles.length === 0 ? (
-            <p className="text-base text-encre-douce">
-              Aucune zone ne correspond à « {recherche.trim()} ».
-            </p>
-          ) : (
-            <ul className="rounded-2xl bg-surface p-1 ring-1 ring-bord md:p-2">
-              {visibles.map((noeud) => (
-                <LigneZone
-                  key={noeud.zone.id}
-                  noeud={noeud}
-                  aujourdhui={aujourdhui}
-                  ouvertes={ouvertes}
-                  onBasculer={basculer}
-                />
-              ))}
-            </ul>
-          )}
+          </div>
+          <OngletsPage
+            libelle="Zones"
+            id="zones-onglet"
+            defaut="secteurs"
+            options={ONGLETS_ZONES.map((o) => ({
+              ...o,
+              compteur: trouvees.filter((n) => zoneDansOnglet(n.zone, o.valeur)).length,
+            }))}
+          >
+            {(onglet) => (
+              <Tableau
+                libelle={ONGLETS_ZONES.find((o) => o.valeur === onglet)?.libelle ?? 'Zones'}
+                colonnes={colonnes}
+                lignes={parOnglet(onglet)}
+                versLigne={(n) => `/zones/${n.id}`}
+                etatLigne={(n) => etatAvecTitre(null, n.zone.nom)}
+                vide={
+                  <p className="rounded-2xl bg-surface p-4 text-base text-encre-douce ring-1 ring-bord">
+                    {recherche.trim() !== ''
+                      ? `Aucune zone de cet onglet ne correspond à « ${recherche.trim()} ».`
+                      : VIDE[onglet]}
+                  </p>
+                }
+              />
+            )}
+          </OngletsPage>
         </>
       )}
       {lecture.phase === 'pret' && (
-        <FenetreZone
-          ouverte={creation}
-          onFermer={() => setCreation(false)}
-          zones={lecture.zones}
-          onEnregistree={(zone) => {
-            setCreation(false)
-            relire()
-            navigate(`/zones/${zone.id}`)
-          }}
-        />
+        <>
+          <FenetreZone
+            ouverte={creation}
+            onFermer={() => setCreation(false)}
+            zones={lecture.zones}
+            onEnregistree={(zone) => {
+              setCreation(false)
+              relire()
+              navigate(`/zones/${zone.id}`)
+            }}
+          />
+          <FenetreChoixRegroupement
+            ouverte={regroupement === 'choix'}
+            onFermer={() => setRegroupement(null)}
+            zones={lecture.zones}
+            onChoisie={(cible) => setRegroupement(cible)}
+            onNouvelleZone={() => {
+              setRegroupement(null)
+              setCreation(true)
+            }}
+          />
+          {regroupement !== null && regroupement !== 'choix' && (
+            <FenetreRegrouper
+              ouverte
+              onFermer={() => setRegroupement(null)}
+              cible={regroupement}
+              zones={lecture.zones}
+              onRegroupees={() => {
+                setRegroupement(null)
+                relire()
+              }}
+            />
+          )}
+        </>
       )}
     </Page>
+  )
+}
+
+const VIDE: Record<OngletZones, string> = {
+  secteurs: 'Aucun secteur. Un secteur réunit des quartiers : « Nouvelle zone » en crée un.',
+  quartiers: 'Aucun quartier. Un quartier réunit des rues : « Nouvelle zone » en crée un.',
+  rues: 'Toutes les rues sont rangées dans un quartier ou un secteur.',
+}
+
+/** Un nombre de la ligne, gris quand il vaut zéro ; lu avec son mot. */
+function Nombre({ valeur, mot }: { valeur: number; mot: string }) {
+  return (
+    <span className={`tabular-nums ${valeur === 0 ? 'text-encre-douce' : 'text-encre'}`}>
+      {formaterNombre(valeur)}
+      <span className="sr-only">
+        {' '}
+        {mot}
+        {valeur > 1 ? 's' : ''}
+      </span>
+    </span>
   )
 }

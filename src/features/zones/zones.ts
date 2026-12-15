@@ -234,6 +234,11 @@ export function filtrerArbre(noeuds: readonly NoeudZone[], texte: string): Noeud
   return noeuds.map(garder).filter((n): n is NoeudZone => n !== null)
 }
 
+/** Le nom ou la commune de la zone contient-il le texte cherché (sans accents ni casse) ? */
+export function zoneCorrespond(zone: Pick<Zone, 'nom' | 'commune'>, texte: string): boolean {
+  return normaliser(`${zone.nom} ${zone.commune}`).includes(normaliser(texte))
+}
+
 function normaliser(texte: string): string {
   return texte
     .normalize('NFD')

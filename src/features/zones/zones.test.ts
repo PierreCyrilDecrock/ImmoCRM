@@ -15,6 +15,7 @@ import {
   resumeCompteurs,
   SYNTHESE_VIDE,
   validerZone,
+  zoneCorrespond,
   zonesARegrouper,
   brouillonZoneVide,
   type BienRue,
@@ -244,5 +245,13 @@ describe('saisie d’une zone', () => {
         valeurs: { nom: 'Gare', type: 'quartier', parent_id: 's1', commune: '', notes: '' },
       },
     )
+  })
+})
+
+describe('zoneCorrespond', () => {
+  it('cherche sans accents ni casse, dans le nom et la commune', () => {
+    expect(zoneCorrespond({ nom: 'Quartier Sainte-Anne', commune: '' }, 'sainte anne')).toBe(true)
+    expect(zoneCorrespond({ nom: 'Rue des Lilas', commune: 'Villefictive' }, 'villef')).toBe(true)
+    expect(zoneCorrespond({ nom: 'Thabor', commune: '' }, 'gare')).toBe(false)
   })
 })

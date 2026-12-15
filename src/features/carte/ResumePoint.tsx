@@ -5,7 +5,15 @@ import { listerPage } from '../../lib/donnees'
 import { dateDuJour, depuisLeMoment, formaterDate } from '../../lib/dates'
 import { formaterPrix } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
-import { communeBien, libelleEtage, libelleTypes, lireBien, type Bien } from '../biens/biens'
+import { cartesDeLAppareil, lienItineraire } from '../aujourdhui/journee'
+import {
+  adresseBien,
+  communeBien,
+  libelleEtage,
+  libelleTypes,
+  lireBien,
+  type Bien,
+} from '../biens/biens'
 import PastilleStatut from '../biens/PastilleStatut'
 import { listerProprietaires } from '../biens/proprietaires'
 import { nomComplet } from '../contacts/contacts'
@@ -33,7 +41,10 @@ function phraseEchange(dernierEchange: string | null): string {
   return `Dernier échange ${depuisLeMoment(dernierEchange, aujourdhui)} (${formaterDate(dernierEchange)})`
 }
 
-/** Le résumé d'un bien touché sur la carte : adresse, statut, dernier échange, lien vers sa fiche. */
+/**
+ * Le résumé d'un bien touché sur la carte : adresse, statut, dernier échange, puis « Ouvrir la
+ * fiche » et « Itinéraire » (étape H.14, maquette r01).
+ */
 function ResumeBien({ point }: { point: PointCarte }) {
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
 
@@ -97,9 +108,18 @@ function ResumeBien({ point }: { point: PointCarte }) {
         </p>
       )}
       <p className="text-sm text-encre-douce">{phraseEchange(point.dernierEchange)}</p>
-      <div className="pt-1">
+      <div className="flex flex-wrap gap-2 pt-1">
         <LienBouton icone="chevron" vers={`/biens/${bien.id}`} variante="principal">
           Ouvrir la fiche
+        </LienBouton>
+        <LienBouton
+          icone="itineraire"
+          variante="secondaire"
+          nouvelOnglet
+          href={lienItineraire(adresseBien(bien), cartesDeLAppareil(navigator.userAgent))}
+          aria-label={`Itinéraire jusqu’au ${bien.adresse}`}
+        >
+          Itinéraire
         </LienBouton>
       </div>
     </div>
