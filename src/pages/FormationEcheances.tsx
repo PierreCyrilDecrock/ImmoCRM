@@ -4,25 +4,21 @@ import BarreAvancement from '../components/BarreAvancement'
 import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
 import ChampSaisie from '../components/ChampSaisie'
-import ChoixSegmente from '../components/ChoixSegmente'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
-import Icone from '../components/Icone'
-import LienBouton from '../components/LienBouton'
+import Etiquette from '../components/Etiquette'
 import LigneListe from '../components/LigneListe'
 import Liste from '../components/Liste'
+import MenuFiltre from '../components/MenuFiltre'
 import Message from '../components/Message'
 import Page from '../components/Page'
 import { useNotifications } from '../components/notifications-contexte'
-import { commissionsDeLAnnee } from '../features/finances/commissions'
-import { listerDepenses } from '../features/finances/depenses'
-import { formaterCentimes, formaterKilometres } from '../features/finances/montants'
-import { synthese, type Synthese } from '../features/finances/synthese'
-import { listerTrajets } from '../features/finances/trajets'
 import {
   libelleNature,
   listerEcheances,
   NATURES_ECHEANCE,
+  type PalierEcheance,
   palierEcheance,
   phraseEcheancePro,
   type EcheancePro,
@@ -35,12 +31,9 @@ import {
   formaterHeures,
   lireObjectif,
   listerFormations,
-  phraseCompteur,
-  phraseReste,
   type Formation,
 } from '../features/obligations/formations'
 import { enregistrerReglages, lireReglages } from '../features/reglages/reglages'
-import { lireDossiers } from '../features/tableau-de-bord/pilotage'
 import { dateDuJour, formaterDate } from '../lib/dates'
 import { formaterDecimal } from '../lib/nombres'
 import type { Resultat } from '../lib/donnees'
@@ -74,15 +67,24 @@ function selonBloc<D>(bloc: Bloc<D>, quoi: string, afficher: (donnees: D) => Rea
   return afficher(bloc.donnees)
 }
 
+/** Couleur du texte et fond d'une échéance selon son palier (60 j ambre, 30 j et dépassée rouge). */
+function teintePalier(palier: PalierEcheance | null): { texte: string; fond: string } {
+  if (palier === null) return { texte: 'text-encre-douce', fond: '' }
+  if (palier === 60) return { texte: 'font-semibold text-alerte', fond: 'bg-alerte-doux' }
+  return { texte: 'font-semibold text-danger', fond: 'bg-danger-doux' }
+}
+
 /**
- * Mon activité (étape 4.5) : les obligations personnelles du mandataire et ses chiffres, en
- * une page. La formation continue de l'année (compteur face à l'objectif réglable, formations
- * suivies), les échéances professionnelles (attestation d'habilitation, assurance RCP, autres)
- * et le résumé des commissions et des frais, qui mène à leur page détaillée.
+ * Formation et échéances (étape 4.5, page à part à l'étape H.16, maquette m02) : les
+ * obligations personnelles du mandataire. La formation continue de l'année (compteur face à
+ * l'objectif réglable, formations suivies avec la photo de l'attestation) et les échéances
+ * professionnelles (attestation d'habilitation, assurance RCP, autres : alerte 60 jours
+ * avant, rappel à 30, rouge une fois dépassée). Le résumé des commissions qui était ici vit
+ * désormais dans la Synthèse de Commissions et frais.
  *
  * Les chiffres légaux (14 heures par an) sont à faire valider : ils restent réglables.
  */
-export default function MonActivite() {
+export default function FormationEcheances() {
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
   const anneeEnCours = Number(aujourdhui.slice(0, 4))
@@ -94,7 +96,6 @@ export default function MonActivite() {
   const [objectif, setObjectif] = useState<Bloc<number>>({ phase: 'chargement' })
   const [formations, setFormations] = useState<Bloc<Formation[]>>({ phase: 'chargement' })
   const [echeances, setEcheances] = useState<Bloc<EcheancePro[]>>({ phase: 'chargement' })
-  const [chiffres, setChiffres] = useState<Bloc<Synthese>>({ phase: 'chargement' })
   const [version, setVersion] = useState(0)
   const relire = useCallback(() => setVersion((v) => v + 1), [])
   const [fenetre, setFenetre] = useState<Fenetre>(null)
@@ -115,25 +116,10 @@ export default function MonActivite() {
     void listerEcheances(client).then((r) => {
       if (actif) setEcheances(versBloc(r.ok ? { ok: true, donnees: r.donnees.lignes } : r))
     })
-    void Promise.all([
-      lireDossiers(client, aujourdhui),
-      listerDepenses(client, annee),
-      listerTrajets(client, annee),
-    ]).then(([dossiers, depenses, trajets]) => {
-      if (!actif) return
-      if (!dossiers.ok) return setChiffres(versBloc(dossiers))
-      if (!depenses.ok) return setChiffres(versBloc(depenses))
-      if (!trajets.ok) return setChiffres(versBloc(trajets))
-      const commissions = commissionsDeLAnnee(dossiers.donnees, annee, anneeEnCours)
-      setChiffres({
-        phase: 'pret',
-        donnees: synthese(annee, commissions, depenses.donnees, trajets.donnees),
-      })
-    })
     return () => {
       actif = false
     }
-  }, [annee, anneeEnCours, aujourdhui, version])
+  }, [annee, version])
 
   async function enregistrerObjectif(evenement: FormEvent) {
     evenement.preventDefault()
@@ -157,11 +143,12 @@ export default function MonActivite() {
   }
 
   const choixAnnee = (
-    <ChoixSegmente
+    <MenuFiltre
       libelle="Année"
       options={annees.map((a) => ({ valeur: String(a), libelle: String(a) }))}
       valeur={String(annee)}
-      onChange={(valeur) =>
+      onChange={(valeur) => {
+        if (valeur === '') return
         setParametres(
           (actuels) => {
             const suivants = new URLSearchParams(actuels)
@@ -170,7 +157,7 @@ export default function MonActivite() {
           },
           { replace: true },
         )
-      }
+      }}
     />
   )
 
@@ -192,35 +179,34 @@ export default function MonActivite() {
     'des formations',
     ({ objectif: heures, formations: liste }) => {
       const compteur = compteurFormation(liste, annee, heures)
+      const passee = annee < anneeEnCours
       return (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <p className="text-2xl font-bold tracking-tight text-encre tabular-nums">
-              {phraseCompteur(compteur)}
-            </p>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <p className="font-titre text-3xl font-extrabold tracking-tight text-encre tabular-nums">
+                {formaterHeures(compteur.heures)}
+              </p>
+              <p className="text-encre-douce">
+                sur {formaterHeures(compteur.objectif)} {passee ? `en ${annee}` : 'cette année'}
+              </p>
+              <span className="ml-auto">
+                {compteur.atteint ? (
+                  <Etiquette genre="succes">Objectif atteint</Etiquette>
+                ) : (
+                  <Etiquette genre="alerte">
+                    {formaterHeures(compteur.reste)} {passee ? 'manquées' : 'manquantes'}
+                  </Etiquette>
+                )}
+              </span>
+            </div>
             <BarreAvancement
               libelle={`Heures de formation en ${annee}`}
               faites={Math.min(compteur.heures, compteur.objectif)}
               total={compteur.objectif}
             />
-            <p className={`text-sm ${compteur.atteint ? 'text-succes' : 'text-encre-douce'}`}>
-              {phraseReste(compteur, aujourdhui)}
-            </p>
           </div>
-          {saisieObjectif === null ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-encre-douce">
-                Objectif : {formaterHeures(heures)} par année civile
-              </p>
-              <Bouton
-                variante="sobre"
-                icone="modifier"
-                onClick={() => setSaisieObjectif(formaterDecimal(heures))}
-              >
-                Modifier l’objectif
-              </Bouton>
-            </div>
-          ) : (
+          {saisieObjectif !== null && (
             <form
               noValidate
               className="flex flex-wrap items-end gap-2"
@@ -259,18 +245,18 @@ export default function MonActivite() {
               {liste.map((f) => (
                 <LigneListe
                   key={f.id}
-                  icone="objectif"
-                  titre={`${formaterHeures(f.heures)} · ${f.intitule}`}
+                  titre={f.intitule}
                   titreSurDeuxLignes
                   finTitre={
-                    f.justificatif === null ? undefined : (
-                      <span className="inline-flex items-center gap-1 text-sm text-encre-douce">
-                        <Icone nom="photo" className="size-4" />
-                        <span className="sr-only">Attestation jointe</span>
-                      </span>
-                    )
+                    <span className="font-semibold text-encre tabular-nums">
+                      {formaterHeures(f.heures)}
+                    </span>
                   }
-                  detail={[formaterDate(f.suivie_le), f.organisme]
+                  detail={[
+                    formaterDate(f.suivie_le),
+                    f.organisme === '' ? '' : `organisme ${f.organisme}`,
+                    f.justificatif === null ? '' : 'attestation jointe',
+                  ]
                     .filter((m) => m !== '')
                     .join(' · ')}
                   onAction={() => setFenetre({ genre: 'formation', formation: f })}
@@ -278,17 +264,25 @@ export default function MonActivite() {
               ))}
             </Liste>
           )}
-          <Bouton
-            variante="secondaire"
-            icone="ajouter"
-            onClick={() => setFenetre({ genre: 'formation' })}
-          >
-            Ajouter une formation
-          </Bouton>
+          <div>
+            <Bouton icone="ajouter" onClick={() => setFenetre({ genre: 'formation' })}>
+              Ajouter une formation
+            </Bouton>
+          </div>
         </div>
       )
     },
   )
+
+  const modifierObjectif =
+    blocObjectif.phase === 'pret' && saisieObjectif === null ? (
+      <Bouton
+        variante="discret"
+        onClick={() => setSaisieObjectif(formaterDecimal(blocObjectif.donnees.objectif))}
+      >
+        Modifier l’objectif
+      </Bouton>
+    ) : undefined
 
   // --- Échéances professionnelles ------------------------------------------
   const listeEcheances = selonBloc(echeances, 'des échéances', (liste) => (
@@ -311,82 +305,82 @@ export default function MonActivite() {
           </span>
         </EtatVide>
       ) : (
-        <Liste>
+        <ul className="flex flex-col gap-1">
           {liste.map((e) => {
             const palier = palierEcheance(e.fin_le, aujourdhui)
-            const couleur =
-              palier === null ? 'text-encre-douce' : palier === 60 ? 'text-alerte' : 'text-danger'
+            const teinte = teintePalier(palier)
+            const precision =
+              e.libelle === libelleNature(e.nature)
+                ? e.note
+                : [libelleNature(e.nature), e.note].filter((m) => m !== '').join(' · ')
             return (
-              <LigneListe
+              <li
                 key={e.id}
-                icone="document"
-                titre={e.libelle}
-                titreSurDeuxLignes
-                detail={
-                  <span className={palier === null ? undefined : `font-semibold ${couleur}`}>
+                className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 ${teinte.fond}`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setFenetre({ genre: 'echeance', echeance: e })}
+                  className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center text-left focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <span className="font-semibold text-encre">{e.libelle}</span>
+                  <span className={`text-sm ${teinte.texte}`}>
                     {phraseEcheancePro(e.fin_le, aujourdhui)}
+                    {palier === 60 && ' · alerte affichée (60 j)'}
+                    {palier === 30 && ' · rappel (30 j)'}
                   </span>
-                }
-                sousDetail={
-                  e.libelle === libelleNature(e.nature)
-                    ? e.note || undefined
-                    : [libelleNature(e.nature), e.note].filter((m) => m !== '').join(' · ')
-                }
-                onAction={() => setFenetre({ genre: 'echeance', echeance: e })}
-              />
+                  {precision !== '' && (
+                    <span className="text-sm text-encre-douce">{precision}</span>
+                  )}
+                </button>
+                {palier !== null && (
+                  <Bouton
+                    variante="secondaire"
+                    onClick={() => setFenetre({ genre: 'echeance', echeance: e })}
+                    title="Reporter la date de fin : l’alerte disparaît"
+                  >
+                    Renouvelée
+                  </Bouton>
+                )}
+              </li>
             )
           })}
-        </Liste>
+        </ul>
       )}
-      <Bouton
-        variante={liste.length === 0 ? 'sobre' : 'secondaire'}
-        icone="ajouter"
-        onClick={() => setFenetre({ genre: 'echeance', nature: 'autre' })}
-      >
-        {liste.length === 0 ? 'Autre échéance' : 'Ajouter une échéance'}
-      </Bouton>
+      <div>
+        <Bouton
+          variante="secondaire"
+          icone="ajouter"
+          onClick={() => setFenetre({ genre: 'echeance', nature: 'autre' })}
+        >
+          {liste.length === 0 ? 'Autre échéance' : 'Ajouter une échéance'}
+        </Bouton>
+      </div>
       <p className="text-sm text-encre-douce">
-        Renouvelée ? Touchez l’échéance et reportez sa date de fin : l’alerte disparaît.
+        Alerte 60 jours avant, rappel à 30 jours même reportée, rouge une fois dépassée. Renouvelée
+        ? Reportez sa date de fin : l’alerte disparaît.
       </p>
-    </div>
-  ))
-
-  // --- Commissions et frais -------------------------------------------------
-  const resume = selonBloc(chiffres, 'des commissions et des frais', ({ total }) => (
-    <div className="flex flex-col gap-4">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { libelle: 'Encaissé', valeur: formaterCentimes(total.encaisse) },
-          { libelle: 'Frais', valeur: formaterCentimes(total.frais) },
-          { libelle: 'Encaissé moins frais', valeur: formaterCentimes(total.solde) },
-          { libelle: 'Kilomètres', valeur: formaterKilometres(total.kilometres) },
-        ].map((c) => (
-          <div key={c.libelle} className="flex min-w-0 flex-col gap-1 rounded-xl bg-creux p-3">
-            <dt className="text-sm text-encre-douce">{c.libelle}</dt>
-            <dd className="text-lg font-bold text-encre tabular-nums">{c.valeur}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-sm text-encre-douce">
-        Une aide, pas une comptabilité : sans TVA, charges ni impôt.
-      </p>
-      <LienBouton variante="secondaire" icone="euro" vers={`/finances?annee=${annee}`}>
-        Commissions et frais en détail
-      </LienBouton>
     </div>
   ))
 
   return (
-    <Page titre="Formation et échéances">
-      {choixAnnee}
-      <Carte titre={`Formation continue ${annee}`}>{formation}</Carte>
-      <Carte titre="Échéances professionnelles">{listeEcheances}</Carte>
-      <Carte titre={`Commissions et frais ${annee}`}>{resume}</Carte>
-      <p className="text-sm text-encre-douce">
-        Les obligations (14 heures de formation par an, renouvellement de l’attestation
-        d’habilitation et de l’assurance RCP) sont résumées de mémoire : à faire valider. L’objectif
-        et les échéances restent réglables.
-      </p>
+    <Page
+      titre="Formation et échéances"
+      large
+      enTete={
+        <EnTetePage
+          titre="Formation et échéances"
+          sousTitre="Vos obligations personnelles. Les chiffres légaux sont résumés de mémoire : à faire valider."
+          autresActions={choixAnnee}
+        />
+      }
+    >
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Carte titre="Formation continue" action={modifierObjectif}>
+          {formation}
+        </Carte>
+        <Carte titre="Échéances professionnelles">{listeEcheances}</Carte>
+      </div>
       {fenetre?.genre === 'formation' && (
         <FenetreFormation
           formation={fenetre.formation}

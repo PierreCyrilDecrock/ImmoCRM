@@ -6,6 +6,7 @@ import {
   dureeLisible,
   finConservation,
   prochainTri,
+  resumeFicheInactive,
   separer,
   triAFaire,
   type FicheInactive,
@@ -120,5 +121,22 @@ describe('ancienneté', () => {
     expect(anciennete('2023-12-13', AUJOURDHUI)).toBe('il y a 3 ans')
     expect(anciennete('2023-12-14', AUJOURDHUI)).toBe('il y a 2 ans et 11 mois')
     expect(anciennete('2026-12-01', AUJOURDHUI)).toBe('il y a moins d’un mois')
+  })
+})
+
+describe('ligne d’une fiche inactive', () => {
+  it('rôles, dernier échange et source', () => {
+    expect(resumeFicheInactive(fiche({ dernier_contact_le: '2023-10-02' }), AUJOURDHUI)).toBe(
+      'Vendeur · dernier échange le 2 oct. 2023 · boitage',
+    )
+  })
+
+  it('sans rôle ni source', () => {
+    expect(
+      resumeFicheInactive(
+        fiche({ roles: [], dernier_contact_le: '2023-05-05', source: null }),
+        AUJOURDHUI,
+      ),
+    ).toBe('Prospect · dernier échange le 5 mai 2023')
   })
 })
