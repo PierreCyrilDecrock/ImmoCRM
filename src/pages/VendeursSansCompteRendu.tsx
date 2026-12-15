@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
-import LigneListe from '../components/LigneListe'
-import Liste from '../components/Liste'
 import Message from '../components/Message'
-import Page from '../components/Page'
 import {
   JOURS_COMPTE_RENDU,
   lireVendeursSansCompteRendu,
   type VendeurSansCompteRendu,
 } from '../features/tableau-de-bord/hygiene'
+import PageIndicateur, {
+  LigneDossier,
+  ListeDossiers,
+} from '../features/tableau-de-bord/PageIndicateur'
+import { lirePeriode } from '../features/tableau-de-bord/pilotage'
 import { dateDuJour, depuisQuand, ecartJours, formaterDateCourte } from '../lib/dates'
-import { accorder } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
 
 type Lecture =
@@ -20,12 +22,15 @@ type Lecture =
   | { phase: 'pret'; vendeurs: VendeurSansCompteRendu[] }
 
 /**
- * Volet Hygiène (étape 3.4) : la liste des vendeurs sans compte rendu récent. Chaque ligne
- * mène à la préparation du compte rendu de son mandat ; une fois l'envoi consigné, le vendeur
- * sort de la liste.
+ * Onglet Hygiène (étape 3.4 ; nouvelle interface, étape H.15, maquette t02) : les vendeurs
+ * sans compte rendu depuis quinze jours, le plus ancien d'abord. Un cas des dossiers d'un
+ * indicateur : chaque ligne ouvre directement le compte rendu à envoyer ; une fois l'envoi
+ * consigné, le vendeur sort de la liste.
  */
 export default function VendeursSansCompteRendu() {
   const aujourdhui = dateDuJour()
+  const [parametres] = useSearchParams()
+  const periode = lirePeriode(parametres.get('periode'))
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
 
   useEffect(() => {
@@ -44,9 +49,12 @@ export default function VendeursSansCompteRendu() {
   }, [])
 
   return (
-    <Page
-      titre="Vendeurs sans compte rendu"
-      retour={{ vers: '/tableau-de-bord', libelle: 'Tableau de bord' }}
+    <PageIndicateur
+      onglet="hygiene"
+      periode={periode}
+      titre={`Vendeurs sans compte rendu depuis ${JOURS_COMPTE_RENDU} jours`}
+      nombre={lecture.phase === 'pret' ? lecture.vendeurs.length : undefined}
+      sousTitre="Doit tendre vers zéro. Chaque ligne ouvre directement le compte rendu à envoyer."
     >
       {lecture.phase === 'chargement' ? (
         <EtatChargement />
@@ -57,30 +65,20 @@ export default function VendeursSansCompteRendu() {
           Chaque mandat actif a reçu son compte rendu depuis moins de {JOURS_COMPTE_RENDU} jours.
         </EtatVide>
       ) : (
-        <>
-          <p className="text-sm text-encre-douce">
-            {accorder(lecture.vendeurs.length, 'mandat actif', 'mandats actifs')} sans compte rendu
-            au vendeur depuis {JOURS_COMPTE_RENDU} jours ou plus, le plus ancien d’abord.
-          </p>
-          <Liste>
-            {lecture.vendeurs.map((v) => (
-              <LigneListe
-                key={v.mandatId}
-                icone="document"
-                titre={v.vendeur ?? 'Vendeur non renseigné'}
-                detail={v.titre}
-                finDetail={`Dernier envoi ou début : ${formaterDateCourte(v.dernierLe, aujourdhui)}`}
-                fin={
-                  <span className="text-sm font-medium whitespace-nowrap text-alerte">
-                    {depuisQuand(ecartJours(v.dernierLe, aujourdhui))}
-                  </span>
-                }
-                vers={`/mandats/${v.mandatId}/compte-rendu`}
-              />
-            ))}
-          </Liste>
-        </>
+        <ListeDossiers>
+          {lecture.vendeurs.map((v) => (
+            <LigneDossier
+              key={v.mandatId}
+              personne={v.vendeur}
+              titre={`${v.vendeur ?? 'Vendeur non renseigné'} · ${v.titre}`}
+              detail={`Dernier envoi ou début du mandat le ${formaterDateCourte(v.dernierLe, aujourdhui)} · ${depuisQuand(ecartJours(v.dernierLe, aujourdhui))}`}
+              vers={`/mandats/${v.mandatId}/compte-rendu`}
+              geste="Préparer le compte rendu"
+              icone="document"
+            />
+          ))}
+        </ListeDossiers>
       )}
-    </Page>
+    </PageIndicateur>
   )
 }

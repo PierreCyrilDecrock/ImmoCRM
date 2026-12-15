@@ -286,6 +286,28 @@ export function remerciementsAFaire(
 }
 
 // ---------------------------------------------------------------------------
+// Les tuiles de l'onglet Sources (étape H.15)
+// ---------------------------------------------------------------------------
+
+/**
+ * Les quatre chiffres de l'onglet Sources, comptés comme leurs listes : les demandes entrantes
+ * reçues sur la période, les prescripteurs qui ont recommandé quelqu'un sur la période, les
+ * remerciements à faire, les proches de la sphère personnelle sans nouvelles.
+ */
+export function chiffresSources(
+  donnees: Pick<DonneesSources, 'demandes' | 'recommandations' | 'sphere'>,
+  periode: Pick<Periode, 'debut' | 'fin'>,
+  aujourdhui: string,
+): { demandes: number; prescripteurs: number; remerciements: number; sphere: number } {
+  return {
+    demandes: donnees.demandes.length,
+    prescripteurs: meilleursPrescripteurs(donnees.recommandations, periode).length,
+    remerciements: remerciementsAFaire(donnees.recommandations, aujourdhui).length,
+    sphere: donnees.sphere.total,
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Lecture
 // ---------------------------------------------------------------------------
 
@@ -301,7 +323,11 @@ export type DonneesSources = {
 export const SPHERE_MONTREE = 10
 
 /** Les proches de la sphère personnelle sans échange depuis `JOURS_SPHERE` jours. */
-export function lireSphereSansNouvelles(client: SupabaseClient, aujourdhui: string) {
+export function lireSphereSansNouvelles(
+  client: SupabaseClient,
+  aujourdhui: string,
+  taille: number = SPHERE_MONTREE,
+) {
   return listerPage(client, 'contacts', {
     filtres: [
       { colonne: 'source', genre: 'egal', valeur: 'sphere_personnelle' },
@@ -313,7 +339,7 @@ export function lireSphereSansNouvelles(client: SupabaseClient, aujourdhui: stri
     ],
     tri: [{ colonne: 'dernier_contact_le' }, { colonne: 'id' }],
     debut: 0,
-    taille: SPHERE_MONTREE,
+    taille,
     compter: true,
   })
 }

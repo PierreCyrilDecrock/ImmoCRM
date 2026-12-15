@@ -2,6 +2,7 @@ import { formaterDateCourte } from '../../lib/dates'
 import { accorder, formaterPrix } from '../../lib/nombres'
 import { libelleTypeMandat } from '../mandats/regles-mandat'
 import type { Objectif } from '../objectifs/objectifs'
+import type { CleIndicateur as CleEffort } from './effort'
 import {
   bornesPeriode,
   lienDossier,
@@ -13,6 +14,7 @@ import {
 import { calculerRevenu, HORIZONS, type Encaissement, type Revenu } from './revenu'
 import {
   calculerTransformation,
+  chiffresTransformation,
   ETAPES,
   formaterDelai,
   type CleEtape,
@@ -37,6 +39,39 @@ export type CleIndicateur =
   | 'encaisse'
   | 'portefeuille'
   | `projection-${(typeof HORIZONS)[number]}`
+  | CleListeEffort
+  | CleListeSources
+
+/** Les listes de l'onglet Effort (étape H.15) : une par tuile. */
+export type CleListeEffort = `effort-${CleEffort}`
+
+/** Les listes de l'onglet Sources (étape H.15) : une par tuile. */
+export type CleListeSources =
+  'sources-demandes' | 'sources-prescripteurs' | 'sources-remerciements' | 'sources-sphere'
+
+export const CLES_SOURCES: readonly CleListeSources[] = [
+  'sources-demandes',
+  'sources-prescripteurs',
+  'sources-remerciements',
+  'sources-sphere',
+]
+
+/** L'onglet du tableau de bord d'où vient une liste, pour le fil d'Ariane et le retour. */
+export type OngletTableau = 'effort' | 'transformation' | 'revenu' | 'sources' | 'hygiene'
+
+export function ongletDeLIndicateur(cle: CleIndicateur): OngletTableau {
+  if (cle.startsWith('effort-')) return 'effort'
+  if (cle.startsWith('sources-')) return 'sources'
+  if (
+    cle === 'attente-acte' ||
+    cle === 'a-encaisser' ||
+    cle === 'encaisse' ||
+    cle === 'portefeuille' ||
+    cle.startsWith('projection-')
+  )
+    return 'revenu'
+  return 'transformation'
+}
 
 export type LigneIndicateur = {
   cle: string
@@ -45,12 +80,16 @@ export type LigneIndicateur = {
   /** Montant ou durée, à droite de la ligne. */
   fin: string | null
   vers: string | null
+  /** La personne du dossier, pour ses initiales ; `null` si elle n'est pas connue. */
+  personne?: string | null
 }
 
 export type GroupeIndicateur = { titre: string; lignes: LigneIndicateur[] }
 
 export type ListeIndicateur = {
   titre: string
+  /** Le chiffre de la tuile, redit en tête de la liste (« 3 », « 5 sur 11 », « 42 000 € »). */
+  nombre: string | number
   /** Le chiffre redit en une phrase. */
   resume: string
   /** Ce que comprend l'indicateur. */
@@ -71,6 +110,10 @@ const CLES_FIXES: readonly CleIndicateur[] = [
   'portefeuille',
   ...HORIZONS.map((mois): CleIndicateur => `projection-${mois}`),
   ...ETAPES.map(({ cle }): CleIndicateur => `etape-${cle}`),
+  ...(['appels', 'portes', 'contacts', 'estimations'] as const).map(
+    (cle): CleIndicateur => `effort-${cle}`,
+  ),
+  ...CLES_SOURCES,
 ]
 
 /** Lit la clé d'un indicateur écrite dans l'adresse ; `null` si elle est inconnue. */
@@ -96,6 +139,7 @@ function ligne(
     detail,
     fin,
     vers: lienDossier(dossier),
+    personne: dossier.personne,
   }
 }
 
@@ -129,7 +173,7 @@ function listeEtape(
 ): ListeIndicateur {
   const etape = transformation.etapes.find((e) => e.cle === cle)
   if (etape === undefined)
-    return { titre: '', resume: '', explication: '', selonPeriode: true, groupes: [] }
+    return { titre: '', nombre: 0, resume: '', explication: '', selonPeriode: true, groupes: [] }
   const groupe = (titre: string, issue: DossierEtape['issue']) => ({
     titre,
     lignes: etape.dossiers
@@ -138,6 +182,7 @@ function listeEtape(
   })
   return {
     titre: etape.libelle,
+    nombre: etape.dossiers.length,
     resume: `${etape.entree.charAt(0).toLocaleUpperCase('fr')}${etape.entree.slice(1)} sur la période : ${etape.dossiers.length}. Gagnés : ${etape.gagnes} (${etape.sortie}) · perdus : ${etape.perdus} · en cours : ${etape.enCours}.`,
     explication:
       'Le taux se calcule sur les dossiers tranchés (gagnés ou perdus) ; ceux qui sont encore en cours ne comptent pas encore.',
@@ -182,6 +227,7 @@ export function listeIndicateur(
   const transformation = calculerTransformation(dossiers, periode)
   const revenu: Revenu = calculerRevenu(dossiers, aujourdhui, objectif)
   const jour = (date: string) => formaterDateCourte(date, aujourdhui)
+  const chiffres = chiffresTransformation(transformation)
 
   if (cle.startsWith('etape-')) {
     const etape = ETAPES.find((e) => `etape-${e.cle}` === cle)
@@ -194,12 +240,13 @@ export function listeIndicateur(
         e.dossiers.filter((d) => d.issue === 'perdu').map((d) => ({ etape: e, d })),
       )
       return {
-        titre: 'Motifs de perte',
+        titre: 'Dossiers perdus',
+        nombre: chiffres.perdus,
         resume: `${accorder(perdus.length, 'dossier perdu', 'dossiers perdus')} sur ${periode.libelle}.`,
         explication: 'Les dossiers perdus à chaque étape, rangés par motif.',
         selonPeriode: true,
-        groupes: transformation.motifs.map(({ motif, nombre }) => ({
-          titre: `${motif} (${nombre})`,
+        groupes: transformation.motifs.map(({ motif }) => ({
+          titre: motif,
           lignes: perdus
             .filter(({ d }) => d.motif === motif)
             .map(({ etape, d }) =>
@@ -218,6 +265,7 @@ export function listeIndicateur(
       })
       return {
         titre: 'Mandats exclusifs',
+        nombre: chiffres.exclusifs,
         resume: `${exclusifs} exclusifs sur ${accorder(mandats.length, 'mandat signé', 'mandats signés')}${
           semiExclusifs > 0 ? `, ${semiExclusifs} semi-exclusifs` : ''
         }, ${simples} simples.`,
@@ -234,6 +282,7 @@ export function listeIndicateur(
       const { visites, offres, biens } = transformation.visites
       return {
         titre: 'Visites par offre',
+        nombre: chiffres.visites,
         resume: `${accorder(visites, 'visite')} et ${accorder(offres, 'offre')} sur ${periode.libelle}.`,
         explication:
           'Les visites viennent du journal (activités « Visite » liées à un bien) ; les offres, des offres enregistrées sur les biens.',
@@ -255,7 +304,8 @@ export function listeIndicateur(
     case 'delai': {
       const { ventes, moyenne } = transformation.delai
       return {
-        titre: 'Délai de vente',
+        titre: 'Délai moyen de vente',
+        nombre: chiffres.delai,
         resume:
           moyenne === null
             ? `${accorder(ventes.length, 'vente')} sur ${periode.libelle} : trop peu pour une moyenne.`
@@ -280,6 +330,7 @@ export function listeIndicateur(
       const { dossiers: ventes, total, sansMontant } = revenu.enAttente
       return {
         titre: 'Honoraires en attente d’acte',
+        nombre: formaterPrix(total),
         resume: `${formaterPrix(total)} sur ${accorder(ventes.length, 'vente en cours', 'ventes en cours')}${
           sansMontant > 0 ? `, dont ${sansMontant} sans montant` : ''
         }.`,
@@ -309,6 +360,7 @@ export function listeIndicateur(
       const { dossiers: ventes, total } = revenu.aEncaisser
       return {
         titre: 'Actes signés, honoraires à encaisser',
+        nombre: formaterPrix(total),
         resume: `${formaterPrix(total)} sur ${accorder(ventes.length, 'vente')}.`,
         explication:
           'Les ventes signées chez le notaire dont l’encaissement n’est pas encore noté.',
@@ -330,7 +382,8 @@ export function listeIndicateur(
     case 'encaisse': {
       const { dossiers: ventes, total, annee } = revenu.encaisse
       return {
-        titre: `Chiffre d’affaires ${annee}`,
+        titre: `Encaissé en ${annee}`,
+        nombre: formaterPrix(total),
         resume: `${formaterPrix(total)} encaissés en ${annee}, sur ${accorder(ventes.length, 'vente')}.`,
         explication: 'Les honoraires dont l’encaissement est noté cette année.',
         selonPeriode: false,
@@ -352,6 +405,7 @@ export function listeIndicateur(
       const pf = revenu.portefeuille
       return {
         titre: 'Portefeuille de mandats',
+        nombre: formaterPrix(pf.pondere ?? pf.brut),
         resume: `${accorder(pf.dossiers.length, 'mandat actif', 'mandats actifs')} sans vente : ${formaterPrix(pf.brut)}${
           pf.pondere === null ? '' : `, soit ${formaterPrix(pf.pondere)} une fois pondérés`
         }.`,
@@ -380,10 +434,11 @@ export function listeIndicateur(
   // Projections à 3 et 6 mois.
   const horizon = revenu.projection.horizons.find((h) => `projection-${h.mois}` === cle)
   if (horizon === undefined) {
-    return { titre: '', resume: '', explication: '', selonPeriode: false, groupes: [] }
+    return { titre: '', nombre: 0, resume: '', explication: '', selonPeriode: false, groupes: [] }
   }
   return {
     titre: `Trésorerie à ${horizon.mois} mois`,
+    nombre: formaterPrix(horizon.signe + horizon.potentiel),
     resume: `D’ici le ${jour(horizon.jusquAu)} : ${formaterPrix(horizon.signe)} signés${
       horizon.potentiel > 0 ? ` et ${formaterPrix(horizon.potentiel)} potentiels` : ''
     }.`,
@@ -392,4 +447,28 @@ export function listeIndicateur(
     selonPeriode: false,
     groupes: listeEncaissements(horizon.encaissements, aujourdhui),
   }
+}
+
+/** Les onglets du tableau de bord, dans l'ordre de la maquette t01. */
+export const ONGLETS_TABLEAU: readonly { valeur: OngletTableau; libelle: string }[] = [
+  { valeur: 'effort', libelle: 'Effort' },
+  { valeur: 'transformation', libelle: 'Transformation' },
+  { valeur: 'revenu', libelle: 'Revenu' },
+  { valeur: 'sources', libelle: 'Sources' },
+  { valeur: 'hygiene', libelle: 'Hygiène' },
+]
+
+/** Le nom d'un onglet (« Hygiène »), pour le fil d'Ariane d'une liste. */
+export function libelleOnglet(onglet: OngletTableau): string {
+  return ONGLETS_TABLEAU.find((o) => o.valeur === onglet)?.libelle ?? ''
+}
+
+/**
+ * L'adresse du tableau de bord ouvert sur un onglet et une période : le retour d'une liste.
+ * L'onglet Effort, par défaut, n'est pas écrit.
+ */
+export function lienOnglet(onglet: OngletTableau, periode: ClePeriode): string {
+  return onglet === 'effort'
+    ? `/tableau-de-bord?periode=${periode}`
+    : `/tableau-de-bord?onglet=${onglet}&periode=${periode}`
 }

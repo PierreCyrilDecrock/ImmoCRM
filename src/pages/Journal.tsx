@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
-import ChoixSegmente from '../components/ChoixSegmente'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
+import MenuFiltre from '../components/MenuFiltre'
 import Message from '../components/Message'
 import Page from '../components/Page'
 import SuiteListe from '../components/SuiteListe'
@@ -22,11 +23,13 @@ import FormulaireActivite from '../features/activites/FormulaireActivite'
 import { filtreTypes } from '../features/activites/historique'
 import {
   bornesPeriode,
+  joursComplets,
   PERIODE_PAR_DEFAUT,
   PERIODES,
   type Periode,
 } from '../features/activites/periodes'
 import { dateDuJour } from '../lib/dates'
+import { formaterNombre } from '../lib/nombres'
 import { useListePaginee, type LecteurPage } from '../lib/liste-paginee'
 import { exigerSupabase } from '../lib/supabase'
 
@@ -42,14 +45,18 @@ function lireTypes(cle: string) {
   return lireTypesActivites(exigerSupabase(), critere)
 }
 
-function nombreActivites(total: number): string {
-  return total === 1 ? '1 activité' : `${total.toLocaleString('fr-FR')} activités`
+/** « 4 sur 266 » : les échanges montrés et leur nombre total (maquette t06). */
+function nombreActivites(montrees: number, total: number): string {
+  if (montrees >= total) return total === 1 ? '1 activité' : `${formaterNombre(total)} activités`
+  return `${formaterNombre(montrees)} sur ${formaterNombre(total)}`
 }
 
 /**
- * Page Journal : toutes les activités consignées (appels, messages, visites, notes…), du
- * plus récent au plus ancien, filtrables par période (commande segmentée « 7 j · 30 j ·
- * 3 mois · Tout ») et par type (pastilles « Appels 3 », comme l'historique des fiches).
+ * Page Journal (nouvelle interface, étape H.15, maquette t06) : toutes les activités
+ * consignées (appels, messages, visites, portes, notes…), du plus récent au plus ancien, jour
+ * par jour, filtrables par période (menu « Période : 30 derniers jours ») et par type
+ * (pastilles « Appels 112 »). La liste se lit par pages et ne montre que des journées
+ * entières : « Afficher les jours précédents » lit la suite.
  */
 export default function Journal() {
   const aujourdhui = dateDuJour()
@@ -74,31 +81,40 @@ export default function Journal() {
   const pastilles = filtreTypes(comptes, type)
   const filtre = periode !== 'tout' || type !== ''
 
+  const montrees = joursComplets(journal.lignes, journal.resteALire)
+
   return (
     <Page
       titre="Journal"
-      actions={
-        // Une seule façon de créer par écran : sous 1024 px, le « + » flottant (Nouvelle activité).
-        <div className="hidden lg:block">
-          <Bouton icone="ajouter" onClick={() => setSaisie(true)}>
-            Consigner
-          </Bouton>
-        </div>
+      large
+      enTete={
+        <EnTetePage
+          titre="Journal"
+          sousTitre="Tous les échanges"
+          autresActions={
+            <MenuFiltre
+              libelle="Période"
+              options={PERIODES.map((p) => ({ valeur: p.valeur, libelle: p.annonce }))}
+              valeur={periode}
+              onChange={(valeur) => {
+                if (valeur !== '') setPeriode(valeur)
+              }}
+            />
+          }
+          action={
+            // Une seule façon de créer par écran : sous 1024 px, le « + » flottant (Nouvelle activité).
+            <span className="hidden lg:inline-flex">
+              <Bouton variante="principal" icone="ajouter" onClick={() => setSaisie(true)}>
+                Consigner
+              </Bouton>
+            </span>
+          }
+        />
       }
     >
-      <div className="flex flex-col gap-3">
-        <div className="md:max-w-sm">
-          <ChoixSegmente
-            libelle="Période"
-            options={PERIODES}
-            valeur={periode}
-            onChange={setPeriode}
-          />
-        </div>
-        {pastilles !== null && (
-          <FiltreTypes pastilles={pastilles} valeur={type} onChange={setType} bord="page" />
-        )}
-      </div>
+      {pastilles !== null && (
+        <FiltreTypes pastilles={pastilles} valeur={type} onChange={setType} bord="page" />
+      )}
 
       {journal.chargement ? (
         <EtatChargement libelle="Lecture du journal…" />
@@ -120,24 +136,30 @@ export default function Journal() {
         </EtatVide>
       ) : (
         <div className={journal.rafraichissement ? 'opacity-60' : undefined}>
-          {journal.total !== null && (
-            <p className="mb-2 text-sm text-encre-douce">{nombreActivites(journal.total)}</p>
-          )}
           <Carte>
             <div className="-mx-4 -my-2">
               <FilActivites
-                activites={journal.lignes}
+                activites={montrees}
                 aujourdhui={aujourdhui}
                 onChangement={() => setVersion((v) => v + 1)}
               />
             </div>
           </Carte>
-          <SuiteListe
-            resteALire={journal.resteALire}
-            suiteEnCours={journal.suiteEnCours}
-            erreurSuite={journal.erreurSuite}
-            chargerSuite={journal.chargerSuite}
-          />
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {journal.total !== null && (
+              <p className="text-sm text-encre-douce" aria-live="polite">
+                {nombreActivites(montrees.length, journal.total)}
+              </p>
+            )}
+            <SuiteListe
+              resteALire={journal.resteALire}
+              suiteEnCours={journal.suiteEnCours}
+              erreurSuite={journal.erreurSuite}
+              chargerSuite={journal.chargerSuite}
+              libelle="Afficher les jours précédents"
+              automatique={false}
+            />
+          </div>
         </div>
       )}
 

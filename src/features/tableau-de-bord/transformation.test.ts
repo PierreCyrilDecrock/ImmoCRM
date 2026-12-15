@@ -14,6 +14,7 @@ import {
   calculerTransformation,
   compterMotifs,
   etapeFaible,
+  chiffresTransformation,
   formaterDelai,
   texteTaux,
 } from './transformation'
@@ -28,10 +29,29 @@ describe('périodes', () => {
     expect(bornesPeriode('annee', AUJOURDHUI)).toMatchObject({ debut: '2026-01-01' })
   })
 
-  it('lit la période de l’adresse, 12 mois par défaut', () => {
-    expect(lirePeriode('3m')).toBe('3m')
-    expect(lirePeriode('n’importe quoi')).toBe('12m')
-    expect(lirePeriode(null)).toBe('12m')
+  it('va du lundi de la semaine, du lundi d’il y a onze semaines ou du 1er janvier (H.15)', () => {
+    // Le 12 décembre 2026 est un samedi : la semaine commence le lundi 7.
+    expect(bornesPeriode('semaine', AUJOURDHUI)).toMatchObject({
+      debut: '2026-12-07',
+      fin: AUJOURDHUI,
+      libelle: 'cette semaine',
+    })
+    expect(bornesPeriode('12s', AUJOURDHUI)).toMatchObject({
+      debut: '2026-09-21',
+      fin: AUJOURDHUI,
+      libelle: 'les 12 dernières semaines',
+    })
+    expect(bornesPeriode('semaine', '2026-12-07')).toMatchObject({ debut: '2026-12-07' })
+  })
+
+  it('lit la période de l’adresse, 12 semaines par défaut ; les anciennes en mois mènent à la plus proche', () => {
+    expect(lirePeriode('semaine')).toBe('semaine')
+    expect(lirePeriode('annee')).toBe('annee')
+    expect(lirePeriode('3m')).toBe('12s')
+    expect(lirePeriode('6m')).toBe('12s')
+    expect(lirePeriode('12m')).toBe('annee')
+    expect(lirePeriode('n’importe quoi')).toBe('12s')
+    expect(lirePeriode(null)).toBe('12s')
   })
 })
 
@@ -222,5 +242,29 @@ describe('lecture et liens', () => {
     expect(lienDossier({ genre: 'visites', id: null, bienId: 'B' })).toBe('/biens/B')
     expect(lireCleIndicateur('attente-acte')).toBe('attente-acte')
     expect(lireCleIndicateur('rien')).toBeNull()
+  })
+})
+
+describe('chiffres des tuiles de l’onglet Transformation (H.15)', () => {
+  it('redit chaque tuile comme sa liste : exclusifs « n sur m », perdus en nombre', () => {
+    const t = calculerTransformation(JEU, PERIODE_12M)
+    const chiffres = chiffresTransformation(t)
+    expect(chiffres.exclusifs).toBe(
+      t.exclusifs.mandats.length === 0
+        ? '0'
+        : `${t.exclusifs.exclusifs} sur ${t.exclusifs.mandats.length}`,
+    )
+    expect(chiffres.perdus).toBe(t.etapes.reduce((n, e) => n + e.perdus, 0))
+    expect(chiffres.delai).toBe(t.delai.moyenne === null ? '—' : formaterDelai(t.delai.moyenne))
+  })
+
+  it('écrit un tiret sans offre, et « 0 » sans mandat', () => {
+    const t = calculerTransformation([], PERIODE_12M)
+    expect(chiffresTransformation(t)).toEqual({
+      exclusifs: '0',
+      visites: '—',
+      delai: '—',
+      perdus: 0,
+    })
   })
 })

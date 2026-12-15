@@ -51,3 +51,19 @@ export function libelleJourActivite(date: string, aujourdhui: string): string {
   if (date === ajouterJours(aujourdhui, -1)) return 'Hier'
   return formaterJourCourt(date, aujourdhui)
 }
+
+/**
+ * Les lignes du journal à montrer quand la suite reste à lire (étape H.15, maquette t06) :
+ * seulement des journées entières, la dernière journée lue pouvant être coupée par la page.
+ * Si tout ce qui est lu tient en une seule journée, tout est montré.
+ */
+export function joursComplets<A extends { activite: { date_activite: string } }>(
+  lignes: readonly A[],
+  resteALire: boolean,
+): A[] {
+  const derniere = lignes.at(-1)
+  if (!resteALire || derniere === undefined) return [...lignes]
+  const jour = derniere.activite.date_activite
+  const completes = lignes.filter((l) => l.activite.date_activite !== jour)
+  return completes.length === 0 ? [...lignes] : completes
+}

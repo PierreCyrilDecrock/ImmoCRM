@@ -24,6 +24,13 @@ export type VendeurSansCompteRendu = {
 
 export type CleHygiene = 'sans_action' | 'en_retard' | 'vendeurs'
 
+/** La liste qui ramène chaque compteur à zéro (règle 9 : un compteur mène à ce qu'il compte). */
+export const LISTES_HYGIENE: Record<CleHygiene, string> = {
+  sans_action: '/contacts?onglet=sans_action',
+  en_retard: '/taches?vue=en_retard',
+  vendeurs: '/tableau-de-bord/vendeurs-sans-compte-rendu',
+}
+
 export type CompteurHygiene = {
   cle: CleHygiene
   libelle: string

@@ -16,7 +16,14 @@ const PERIODES = [
   { valeur: 'douze', libelle: '12 semaines' },
 ] as const satisfies readonly { valeur: Periode; libelle: string }[]
 
-type Props = { semaines: readonly SemaineEffort[] }
+type Props = {
+  semaines: readonly SemaineEffort[]
+  /**
+   * La période choisie ailleurs (tableau de bord, étape H.15) : toutes les semaines données
+   * comptent et la commande Semaine / 12 semaines n'est pas montrée. « cette semaine ».
+   */
+  libellePeriode?: string
+}
 
 /**
  * La répartition du temps par type d'activité (étape 3.2), à partir des durées saisies dans le
@@ -24,15 +31,27 @@ type Props = { semaines: readonly SemaineEffort[] }
  * la part du temps au bout et la durée dans le nom. Les activités sans durée ne comptent pas :
  * leur nombre est dit sous les barres, pour que la lecture reste honnête.
  */
-export default function RepartitionTemps({ semaines }: Props) {
+export default function RepartitionTemps({ semaines, libellePeriode }: Props) {
   const [periode, setPeriode] = useState<Periode>('douze')
   const courante = semaineCourante(semaines)
-  const retenues = periode === 'semaine' ? (courante === null ? [] : [courante]) : semaines
+  const retenues =
+    libellePeriode === undefined && periode === 'semaine'
+      ? courante === null
+        ? []
+        : [courante]
+      : semaines
   const { parts, total, sansDuree } = repartitionTemps(retenues)
 
   return (
     <div className="flex flex-col gap-4">
-      <ChoixSegmente libelle="Période" options={PERIODES} valeur={periode} onChange={setPeriode} />
+      {libellePeriode === undefined && (
+        <ChoixSegmente
+          libelle="Période"
+          options={PERIODES}
+          valeur={periode}
+          onChange={setPeriode}
+        />
+      )}
       {total === 0 ? (
         <p className="text-sm text-encre-douce">
           Aucune durée saisie sur cette période. La durée se note dans le formulaire d'une activité
@@ -42,7 +61,12 @@ export default function RepartitionTemps({ semaines }: Props) {
         <>
           <p className="text-sm text-encre-douce">
             <span className="font-semibold text-encre">{dureeArrondie(total)}</span> notées{' '}
-            {periode === 'semaine' ? 'cette semaine' : 'sur les 12 dernières semaines'}.
+            {libellePeriode !== undefined
+              ? libellePeriode
+              : periode === 'semaine'
+                ? 'cette semaine'
+                : 'sur les 12 dernières semaines'}
+            .
           </p>
           <ul className="flex flex-col gap-3">
             {parts.map((part) => (

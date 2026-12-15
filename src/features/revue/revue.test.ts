@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   brouillonRevueVide,
   constatDossier,
+  creneauxParRevue,
+  detailConstat,
   dossiersAReprendre,
+  groupesRevue,
+  libelleAvancementRevue,
+  libelleCreneauBloque,
+  semaineDuCreneau,
   ETAPES_REVUE,
   libelleEtapeDossier,
   libelleCreneauxRevue,
@@ -245,5 +251,69 @@ describe('revues passées', () => {
     expect(libelleCreneauxRevue(0)).toBe('Aucun créneau de prospection bloqué')
     expect(libelleCreneauxRevue(1)).toBe('1 créneau de prospection bloqué')
     expect(libelleCreneauxRevue(3)).toBe('3 créneaux de prospection bloqués')
+  })
+})
+
+describe('étape Pipelines, nouvelle interface (étape H.15)', () => {
+  const dossiers = [
+    dossier({ id: 'a', prochaineAction: null, derniereActivite: '2026-11-20' }),
+    dossier({ id: 'b', prochaineAction: '2026-12-15', derniereActivite: '2026-12-10' }),
+    dossier({ id: 'c', prochaineAction: '2026-12-01' }),
+    dossier({ id: 'd', prochaineAction: '2026-12-17', derniereActivite: '2026-12-11' }),
+    dossier({ id: 'e', genre: 'acquereur', prochaineAction: null }),
+  ]
+
+  it('range les dossiers d’un pipeline : un geste d’abord, puis à jour, puis déjà revus', () => {
+    const groupes = groupesRevue(dossiers, 'vendeur', ['d'], AUJOURDHUI)
+    expect(groupes.aGeste.map((d) => d.id)).toEqual(['a', 'c'])
+    expect(groupes.aJour.map((d) => d.id)).toEqual(['b'])
+    expect(groupes.revus.map((d) => d.id)).toEqual(['d'])
+  })
+
+  it('explique chaque constat en quelques mots', () => {
+    expect(detailConstat(dossiers[0] as DossierRevue, AUJOURDHUI)).toBe(
+      'dernier échange il y a 22 jours',
+    )
+    expect(detailConstat(dossiers[2] as DossierRevue, AUJOURDHUI)).toBe('prévue le 1 déc.')
+    expect(detailConstat(dossiers[1] as DossierRevue, AUJOURDHUI)).toMatch(/^prochaine action /)
+  })
+
+  it('dit l’avancement de la revue', () => {
+    expect(libelleAvancementRevue(11, 19)).toBe('11 dossiers sur 19 passés en revue')
+    expect(libelleAvancementRevue(1, 1)).toBe('1 dossier sur 1 passé en revue')
+    expect(libelleAvancementRevue(0, 4)).toBe('0 dossier sur 4 passé en revue')
+  })
+})
+
+describe('créneaux d’une revue passée (étape H.15, maquette t04)', () => {
+  const creneau = { jour: '2026-12-14', heure: '09:00', duree: 60, type: 'pige' as const, cle: 'x' }
+
+  const motif = tacheDeCreneau(creneau, '2026-12-07').motif ?? ''
+
+  it('retrouve la revue dans le motif de la tâche du créneau', () => {
+    expect(semaineDuCreneau(motif)).toBe('2026-12-07')
+    expect(semaineDuCreneau('Autre motif')).toBeNull()
+  })
+
+  it('écrit « Lun. 9 h · Pige 1 h » et range les créneaux par revue', () => {
+    const pige = {
+      titre: 'Prospection : Pige',
+      motif,
+      echeance: '2026-12-14',
+      heure: '09:00:00',
+      duree: 60,
+    }
+    const appels = {
+      titre: 'Prospection : Appels (sphère, anciens clients)',
+      motif,
+      echeance: '2026-12-17',
+      heure: '10:00:00',
+      duree: 90,
+    }
+    expect(libelleCreneauBloque(pige)).toBe('Lun. 9 h · Pige 1 h')
+    expect(libelleCreneauBloque(appels)).toBe('Jeu. 10 h · Appels 1 h 30')
+    const parRevue = creneauxParRevue([appels, pige, { ...pige, motif: 'Sans revue' }])
+    expect(parRevue.get('2026-12-07')).toEqual(['Lun. 9 h · Pige 1 h', 'Jeu. 10 h · Appels 1 h 30'])
+    expect(parRevue.size).toBe(1)
   })
 })

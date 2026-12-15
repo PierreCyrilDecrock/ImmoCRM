@@ -1,6 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { appeler, type Resultat } from '../../lib/donnees'
-import { ajouterJours, formaterDuree } from '../../lib/dates'
+import {
+  ajouterJours,
+  ecartJours,
+  finDeSemaine,
+  formaterDuree,
+  jourDeSemaine,
+} from '../../lib/dates'
 import {
   calculerChaine,
   effortDuCalcul,
@@ -8,6 +14,7 @@ import {
   type Parametres,
 } from '../objectifs/calcul'
 import type { Objectif } from '../objectifs/objectifs'
+import type { ClePeriodeTableau } from './pilotage'
 
 /**
  * Le volet Effort du tableau de bord (étape 3.2) : « est-ce que je travaille assez ? ».
@@ -212,6 +219,51 @@ export function hautHistorique(
 /** Le dimanche qui clôt la semaine commencée le lundi donné. */
 export function finDeLaSemaine(lundi: string): string {
   return ajouterJours(lundi, 6)
+}
+
+// ---------------------------------------------------------------------------
+// Période du tableau de bord (étape H.15)
+// ---------------------------------------------------------------------------
+
+/** Les semaines entières d'une période : leur nombre et leurs bornes (du lundi au dimanche). */
+export type SemainesPeriode = { nombre: number; debut: string; fin: string }
+
+/**
+ * Les semaines d'effort d'une période du tableau de bord : la semaine en cours, les douze
+ * dernières (celle-ci comprise), ou toutes celles de l'année, depuis la semaine qui contient
+ * le 1er janvier. L'effort se compte par semaine entière, comme `effort_hebdomadaire`.
+ */
+export function semainesDeLaPeriode(cle: ClePeriodeTableau, aujourdhui: string): SemainesPeriode {
+  const lundi = ajouterJours(aujourdhui, 1 - jourDeSemaine(aujourdhui))
+  const fin = finDeSemaine(aujourdhui)
+  let nombre = 1
+  if (cle === '12s') nombre = SEMAINES_HISTORIQUE
+  if (cle === 'annee') {
+    const premier = `${aujourdhui.slice(0, 4)}-01-01`
+    const lundiPremier = ajouterJours(premier, 1 - jourDeSemaine(premier))
+    nombre = ecartJours(lundiPremier, lundi) / 7 + 1
+  }
+  return { nombre, debut: ajouterJours(lundi, -7 * (nombre - 1)), fin }
+}
+
+/** Les quatre indicateurs additionnés sur les `nombre` dernières semaines de l'historique. */
+export function sommeEffort(
+  semaines: readonly SemaineEffort[],
+  nombre: number,
+): Record<CleIndicateur, number> {
+  const retenues = semaines.slice(-nombre)
+  const somme = (cle: CleIndicateur) => retenues.reduce((total, s) => total + s[cle], 0)
+  return {
+    appels: somme('appels'),
+    portes: somme('portes'),
+    contacts: somme('contacts'),
+    estimations: somme('estimations'),
+  }
+}
+
+/** L'objectif d'une période : l'objectif de la semaine, autant de fois qu'il y a de semaines. */
+export function objectifSurPeriode(objectif: number | null, nombre: number): number | null {
+  return objectif === null ? null : objectif * nombre
 }
 
 // ---------------------------------------------------------------------------
