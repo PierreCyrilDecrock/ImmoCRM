@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { creer, listerPage, type Ligne, type Resultat } from '../../lib/donnees'
+import { creer, listerPage, modifier, type Ligne, type Resultat } from '../../lib/donnees'
 import { formaterDate } from '../../lib/dates'
 import type { Contact } from './contacts'
 
@@ -124,4 +124,22 @@ export async function listerAppelsSansAccord(
   })
   if (!resultat.ok) return resultat
   return { ok: true, donnees: resultat.donnees.lignes }
+}
+
+/**
+ * Note l'accord (ou le refus) donné par la personne, avec sa date et la façon dont il a été
+ * obtenu (la base exige les deux pour un « oui »). « inconnu » efface la date et la preuve.
+ */
+export function changerAccordAppel(
+  client: SupabaseClient,
+  contactId: string,
+  accord: 'oui' | 'non' | 'inconnu',
+  jour: string,
+  preuve: string,
+): Promise<Resultat<Contact>> {
+  return modifier(client, 'contacts', contactId, {
+    accord_appel: accord,
+    accord_appel_date: accord === 'inconnu' ? null : jour,
+    accord_appel_preuve: accord === 'inconnu' ? '' : preuve.slice(0, 500),
+  })
 }

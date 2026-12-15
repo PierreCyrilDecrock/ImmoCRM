@@ -2,21 +2,22 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import Carte from '../components/Carte'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
 import Etiquette from '../components/Etiquette'
 import LienBouton from '../components/LienBouton'
 import LigneListe from '../components/LigneListe'
 import Liste from '../components/Liste'
-import MenuActions from '../components/MenuActions'
 import Message from '../components/Message'
 import { useNotifications } from '../components/notifications-contexte'
+import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
+import Tuile from '../components/Tuile'
 import FenetreAnnonce from '../features/campagnes/FenetreAnnonce'
 import FenetreCampagne from '../features/campagnes/FenetreCampagne'
 import {
   BILAN_VIDE,
-  formaterTaux,
   libelleReponsePige,
   libelleTypeCampagne,
   lireAnnonces,
@@ -27,9 +28,8 @@ import {
   phraseSuiviAnnonce,
   portesARevoir,
   rattacherContact,
-  RESULTATS_PORTE,
   retirerCampagne,
-  tauxRetour,
+  ruesDeLaZone,
   titreAnnonce,
   type AnnoncePige,
   type BilanCampagne,
@@ -37,160 +37,251 @@ import {
   type Porte,
 } from '../features/campagnes/campagnes'
 import { useCampagnes } from '../features/campagnes/lecture-campagnes'
+import {
+  formaterTauxCourt,
+  partsResultatsPortes,
+  ruesDeLaCampagne,
+  tauxRetourCampagne,
+} from '../features/campagnes/liste-campagnes'
 import { nomComplet, type Contact } from '../features/contacts/contacts'
+import InitialesRole from '../features/contacts/InitialesRole'
+import { rolesDuContact, teinteRole } from '../features/contacts/ligne-contact'
+import { initialesDe } from '../features/saisie/recents'
 import SelecteurContact from '../features/contacts/SelecteurContact'
 import { useZones } from '../features/zones/lecture-zones'
 import type { Zone } from '../features/zones/zones'
 import { dateDuJour, formaterDateCourte } from '../lib/dates'
-import { titreTransmis } from '../lib/navigation'
-import { formaterNombre, formaterPrix } from '../lib/nombres'
+import { etatAvecTitre, titreTransmis } from '../lib/navigation'
+import { accorder, formaterNombre, formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
 
-type Chiffre = { libelle: string; valeur: string; aide?: string }
+type Lu<T> =
+  { phase: 'chargement' } | { phase: 'erreur'; message: string } | { phase: 'pret'; donnees: T }
 
-/** Les chiffres du bilan, selon le type : effort, contacts, retour, estimations, mandats. */
-function chiffresBilan(campagne: Campagne, bilan: BilanCampagne): Chiffre[] {
-  const contacts = {
-    libelle: bilan.contacts > 1 ? 'contacts' : 'contact',
+type TuileBilan = { valeur: string; libelle: string; detail?: string }
+
+/** Les tuiles du bilan, selon le type : l'effort, les contacts, le retour, les suites. */
+function tuilesBilan(campagne: Campagne, bilan: BilanCampagne): TuileBilan[] {
+  const taux = tauxRetourCampagne(campagne, bilan)
+  const contacts: TuileBilan = {
     valeur: formaterNombre(bilan.contacts),
+    libelle:
+      campagne.type === 'porte_a_porte'
+        ? bilan.contacts > 1
+          ? 'Contacts créés'
+          : 'Contact créé'
+        : bilan.contacts > 1
+          ? 'Contacts venus'
+          : 'Contact venu',
   }
-  const suite: Chiffre[] = [
+  const retour: TuileBilan = {
+    valeur: taux === null ? '—' : formaterTauxCourt(taux),
+    libelle: 'Taux de retour',
+    detail:
+      taux === null && campagne.type === 'boitage' ? 'Indiquez le nombre d’exemplaires' : undefined,
+  }
+  const suites: TuileBilan[] = [
     {
-      libelle: bilan.estimations > 1 ? 'estimations' : 'estimation',
       valeur: formaterNombre(bilan.estimations),
+      libelle: bilan.estimations > 1 ? 'Estimations' : 'Estimation',
     },
-    { libelle: bilan.mandats > 1 ? 'mandats' : 'mandat', valeur: formaterNombre(bilan.mandats) },
+    { valeur: formaterNombre(bilan.mandats), libelle: bilan.mandats > 1 ? 'Mandats' : 'Mandat' },
   ]
   switch (campagne.type) {
-    case 'boitage': {
-      const taux = tauxRetour(bilan.contacts, campagne.exemplaires)
+    case 'boitage':
       return [
         {
-          libelle: 'exemplaires',
           valeur: campagne.exemplaires === null ? '—' : formaterNombre(campagne.exemplaires),
+          libelle: 'Exemplaires',
+          detail: campagne.support === '' ? undefined : campagne.support,
         },
         contacts,
-        {
-          libelle: 'taux de retour',
-          valeur: taux === null ? '—' : formaterTaux(taux),
-          aide: taux === null ? 'Indiquez le nombre d’exemplaires distribués.' : undefined,
-        },
-        ...suite,
+        retour,
+        ...suites,
       ]
-    }
     case 'porte_a_porte':
       return [
-        { libelle: bilan.portes > 1 ? 'portes' : 'porte', valeur: formaterNombre(bilan.portes) },
+        {
+          valeur: formaterNombre(bilan.portes),
+          libelle: bilan.portes > 1 ? 'Portes frappées' : 'Porte frappée',
+        },
         contacts,
-        ...suite,
+        retour,
+        ...suites,
       ]
     case 'pige':
       return [
         {
-          libelle: bilan.annonces > 1 ? 'annonces' : 'annonce',
           valeur: formaterNombre(bilan.annonces),
+          libelle: bilan.annonces > 1 ? 'Annonces' : 'Annonce',
         },
-        { libelle: bilan.appels > 1 ? 'appels' : 'appel', valeur: formaterNombre(bilan.appels) },
-        { libelle: 'rendez-vous', valeur: formaterNombre(bilan.rendezVous) },
+        { valeur: formaterNombre(bilan.appels), libelle: bilan.appels > 1 ? 'Appels' : 'Appel' },
+        { valeur: formaterNombre(bilan.rendezVous), libelle: 'Rendez-vous' },
         contacts,
-        ...suite,
+        ...suites,
       ]
     default:
       return [
-        { libelle: bilan.appels > 1 ? 'appels' : 'appel', valeur: formaterNombre(bilan.appels) },
+        { valeur: formaterNombre(bilan.appels), libelle: bilan.appels > 1 ? 'Appels' : 'Appel' },
         contacts,
-        ...suite,
+        retour,
+        ...suites,
       ]
   }
 }
 
-/** Les portes à revoir d'un porte-à-porte, par rue et numéro. */
-function PortesARevoir({ campagne, zones }: { campagne: Campagne; zones: readonly Zone[] }) {
-  const [portes, setPortes] = useState<Porte[] | null>(null)
-  const [erreur, setErreur] = useState<string | null>(null)
-  const aujourdhui = dateDuJour()
-
+/** Lit une liste à l'ouverture de la fiche (et à chaque `tour`). */
+function useLecture<T>(
+  lire: () => Promise<{ ok: true; donnees: T } | { ok: false; erreur: { message: string } }>,
+  cles: readonly unknown[],
+): Lu<T> {
+  const [lu, setLu] = useState<Lu<T>>({ phase: 'chargement' })
   useEffect(() => {
     let actif = true
-    void lirePortes(exigerSupabase(), campagne.id).then((resultat) => {
+    void lire().then((resultat) => {
       if (!actif) return
-      if (resultat.ok) setPortes(portesARevoir(resultat.donnees))
-      else setErreur(resultat.erreur.message)
+      setLu(
+        resultat.ok
+          ? { phase: 'pret', donnees: resultat.donnees }
+          : { phase: 'erreur', message: resultat.erreur.message },
+      )
     })
     return () => {
       actif = false
     }
-  }, [campagne.id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, cles)
+  return lu
+}
 
-  if (erreur !== null)
-    return <Message genre="erreur">Les portes n’ont pas pu être lues. {erreur}</Message>
-  if (portes === null || portes.length === 0) return null
+/** Le résultat des portes en barres : Absent, Pas intéressé, À revoir, Contact créé. */
+function ResultatPortes({ bilan }: { bilan: BilanCampagne }) {
+  const parts = partsResultatsPortes(bilan)
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="portes-a-revoir">
-      <h2 id="portes-a-revoir" className="text-lg font-semibold text-encre">
-        Portes à revoir
-        <span className="ml-2 text-base font-normal text-encre-douce tabular-nums">
-          {portes.length}
-        </span>
-      </h2>
-      <ul className="flex flex-col divide-y divide-bord rounded-2xl bg-surface ring-1 ring-bord">
-        {portes.map((p) => (
-          <li key={p.id} className="flex min-h-12 items-center gap-3 px-4 py-2 text-base">
-            <span className="font-semibold text-encre tabular-nums">
-              {p.porte_numero || 's. n.'}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-encre">
-              {zones.find((z) => z.id === p.zone_id)?.nom ?? 'Rue retirée'}
-            </span>
-            <span className="text-sm text-encre-douce">
-              {formaterDateCourte(p.date_activite, aujourdhui)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Carte titre="Résultat des portes">
+      {bilan.portes === 0 ? (
+        <p className="text-base text-encre-douce">
+          Aucune porte notée pour l’instant : « Mode terrain » les note une à une.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {parts.map((p) => (
+            <li key={p.valeur} className="flex flex-col gap-1">
+              <span className="flex items-baseline justify-between gap-3 text-base">
+                <span className="text-encre">{p.libelle}</span>
+                <span className="font-semibold text-encre tabular-nums">
+                  {formaterNombre(p.nombre)}
+                </span>
+              </span>
+              <span aria-hidden className="h-1.5 rounded-full bg-creux">
+                <span
+                  className={`block h-1.5 rounded-full ${p.valeur === 'contact_cree' ? 'bg-succes' : p.valeur === 'a_revoir' ? 'bg-accent' : 'bg-encre-douce'}`}
+                  style={{
+                    width: `${p.nombre === 0 ? 0 : Math.max(2, Math.round(p.part * 100))}%`,
+                  }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Carte>
+  )
+}
+
+/** Un contact de la campagne : initiales colorées selon le rôle, nom, adresse. */
+function LigneContact({ contact }: { contact: Contact }) {
+  return (
+    <LigneListe
+      debut={
+        <InitialesRole
+          initiales={initialesDe(nomComplet(contact))}
+          teinte={teinteRole(contact)}
+          role={rolesDuContact(contact)}
+        />
+      }
+      titre={nomComplet(contact)}
+      titreFiche={nomComplet(contact)}
+      detail={contact.adresse === '' ? 'Fiche créée' : contact.adresse}
+      vers={`/contacts/${contact.id}`}
+    />
+  )
+}
+
+/** « Rattacher un contact » : chercher la fiche de la personne qui s'est manifestée. */
+function Rattacher({ campagne, onRattache }: { campagne: Campagne; onRattache: () => void }) {
+  const { notifier } = useNotifications()
+  const [choix, setChoix] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  async function rattacher(contact: Contact) {
+    const resultat = await rattacherContact(exigerSupabase(), contact.id, campagne.id)
+    if (!resultat.ok) {
+      setErreur(resultat.erreur.message)
+      return
+    }
+    setChoix(false)
+    setErreur(null)
+    notifier('succes', `${nomComplet(contact)} rattaché à la campagne`)
+    onRattache()
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {erreur !== null && <Message genre="erreur">{erreur}</Message>}
+      {choix ? (
+        <div className="flex flex-col gap-2 md:max-w-md">
+          <SelecteurContact
+            libelle="Chercher le contact qui s’est manifesté"
+            autoFocus
+            onChoisir={(contact) => void rattacher(contact)}
+          />
+          <div>
+            <Bouton variante="discret" onClick={() => setChoix(false)}>
+              Annuler
+            </Bouton>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Bouton variante="secondaire" icone="ajouter" onClick={() => setChoix(true)}>
+            Rattacher un contact
+          </Bouton>
+        </div>
+      )}
+    </div>
   )
 }
 
 /** Les annonces d'une campagne de pige. */
-function AnnoncesCampagne({ campagne, zones }: { campagne: Campagne; zones: Zone[] }) {
+function AnnoncesCampagne({
+  campagne,
+  zones,
+  annonces,
+}: {
+  campagne: Campagne
+  zones: readonly Zone[]
+  annonces: Lu<AnnoncePige[]>
+}) {
   const navigate = useNavigate()
   const aujourdhui = dateDuJour()
-  const [annonces, setAnnonces] = useState<AnnoncePige[] | null>(null)
-  const [erreur, setErreur] = useState<string | null>(null)
   const [creation, setCreation] = useState(false)
-
-  useEffect(() => {
-    let actif = true
-    void lireAnnonces(exigerSupabase(), campagne.id).then((resultat) => {
-      if (!actif) return
-      if (resultat.ok) setAnnonces(ordonnerAnnonces(resultat.donnees, aujourdhui))
-      else setErreur(resultat.erreur.message)
-    })
-    return () => {
-      actif = false
-    }
-  }, [campagne.id, aujourdhui])
-
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="annonces-campagne">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="annonces-campagne" className="text-lg font-semibold text-encre">
-          Annonces
-        </h2>
+    <section className="flex flex-col gap-3" aria-label="Annonces de la campagne">
+      <div>
         <Bouton variante="secondaire" icone="ajouter" onClick={() => setCreation(true)}>
-          Nouvelle annonce
+          Noter une annonce
         </Bouton>
       </div>
-      {erreur !== null ? (
-        <Message genre="erreur">Les annonces n’ont pas pu être lues. {erreur}</Message>
-      ) : annonces === null ? (
+      {annonces.phase === 'erreur' ? (
+        <Message genre="erreur">Les annonces n’ont pas pu être lues. {annonces.message}</Message>
+      ) : annonces.phase === 'chargement' ? (
         <EtatChargement />
-      ) : annonces.length === 0 ? (
+      ) : annonces.donnees.length === 0 ? (
         <p className="text-base text-encre-douce">Aucune annonce dans cette campagne.</p>
       ) : (
         <Liste>
-          {annonces.map((a) => {
+          {ordonnerAnnonces(annonces.donnees, aujourdhui).map((a) => {
             const titre = titreAnnonce(a, zones.find((z) => z.id === a.zone_id)?.nom ?? null)
             return (
               <LigneListe
@@ -220,7 +311,7 @@ function AnnoncesCampagne({ campagne, zones }: { campagne: Campagne; zones: Zone
       <FenetreAnnonce
         ouverte={creation}
         onFermer={() => setCreation(false)}
-        zones={zones}
+        zones={[...zones]}
         campagnes={[{ valeur: campagne.id, libelle: campagne.nom }]}
         campagneInitiale={campagne.id}
         onEnregistree={(annonce) => {
@@ -232,99 +323,91 @@ function AnnoncesCampagne({ campagne, zones }: { campagne: Campagne; zones: Zone
   )
 }
 
-/** Les contacts venus de la campagne ; on y rattache un contact qui s'est manifesté. */
-function ContactsCampagne({ campagne, onChange }: { campagne: Campagne; onChange: () => void }) {
-  const { notifier } = useNotifications()
-  const [contacts, setContacts] = useState<Contact[] | null>(null)
-  const [erreur, setErreur] = useState<string | null>(null)
-  const [choix, setChoix] = useState(false)
-  const [tour, setTour] = useState(0)
-
-  useEffect(() => {
-    let actif = true
-    void lireContactsCampagne(exigerSupabase(), campagne.id).then((resultat) => {
-      if (!actif) return
-      if (resultat.ok) setContacts(resultat.donnees)
-      else setErreur(resultat.erreur.message)
-    })
-    return () => {
-      actif = false
-    }
-  }, [campagne.id, tour])
-
-  async function rattacher(contact: Contact) {
-    const resultat = await rattacherContact(exigerSupabase(), contact.id, campagne.id)
-    if (!resultat.ok) {
-      setErreur(resultat.erreur.message)
-      return
-    }
-    setChoix(false)
-    notifier('succes', `${nomComplet(contact)} rattaché à la campagne`)
-    setTour((t) => t + 1)
-    onChange()
-  }
-
+/** Les rues d'un porte-à-porte, puis les portes à revoir. */
+function RuesCampagne({
+  campagne,
+  zones,
+  portes,
+}: {
+  campagne: Campagne
+  zones: readonly Zone[]
+  portes: Lu<Porte[]>
+}) {
+  const aujourdhui = dateDuJour()
+  if (portes.phase === 'chargement') return <EtatChargement />
+  if (portes.phase === 'erreur')
+    return <Message genre="erreur">Les portes n’ont pas pu être lues. {portes.message}</Message>
+  const rues = ruesDeLaCampagne(portes.donnees, ruesDeLaZone(campagne.zone_id, zones), zones)
+  const aRevoir = portesARevoir(portes.donnees)
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="contacts-campagne">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="contacts-campagne" className="text-lg font-semibold text-encre">
-          Contacts venus de la campagne
-          {contacts !== null && contacts.length > 0 && (
-            <span className="ml-2 text-base font-normal text-encre-douce tabular-nums">
-              {contacts.length}
-            </span>
-          )}
-        </h2>
-        {!choix && (
-          <Bouton variante="secondaire" icone="ajouter" onClick={() => setChoix(true)}>
-            Rattacher un contact
-          </Bouton>
-        )}
-      </div>
-      {choix && (
-        <div className="flex flex-col gap-2 md:max-w-md">
-          <SelecteurContact
-            libelle="Chercher le contact qui s’est manifesté"
-            autoFocus
-            onChoisir={(contact) => void rattacher(contact)}
-          />
-          <Bouton variante="discret" onClick={() => setChoix(false)}>
-            Annuler
-          </Bouton>
-        </div>
-      )}
-      {erreur !== null && <Message genre="erreur">{erreur}</Message>}
-      {contacts === null ? (
-        erreur === null && <EtatChargement />
-      ) : contacts.length === 0 ? (
-        <p className="text-base text-encre-douce">
-          {campagne.type === 'boitage'
-            ? 'Personne pour l’instant. Rattachez ici chaque personne qui appelle après avoir reçu le support : elle compte dans le taux de retour.'
-            : 'Personne pour l’instant.'}
-        </p>
+    <div className="flex flex-col gap-5">
+      {rues.length === 0 ? (
+        <EtatVide icone="lieu" titre="Aucune rue pour l’instant">
+          La campagne n’a pas de zone et aucune porte n’est notée : « Mode terrain » choisit la rue.
+        </EtatVide>
       ) : (
         <Liste>
-          {contacts.map((c) => (
+          {rues.map((rue) => (
             <LigneListe
-              key={c.id}
-              icone="contacts"
-              titre={nomComplet(c)}
-              titreFiche={nomComplet(c)}
-              detail={c.adresse === '' ? 'Fiche créée' : c.adresse}
-              vers={`/contacts/${c.id}`}
+              key={rue.id}
+              icone="lieu"
+              titre={rue.nom}
+              titreFiche={rue.nom}
+              detail={
+                rue.portes === 0
+                  ? 'Pas encore parcourue'
+                  : [
+                      accorder(rue.portes, 'porte frappée', 'portes frappées'),
+                      rue.aRevoir > 0 ? `${rue.aRevoir} à revoir` : '',
+                      rue.derniereLe === null
+                        ? ''
+                        : `dernière le ${formaterDateCourte(rue.derniereLe, aujourdhui)}`,
+                    ]
+                      .filter((m) => m !== '')
+                      .join(' · ')
+              }
+              sousDetail={rue.horsZone ? 'Hors de la zone de la campagne' : undefined}
+              vers={`/zones/${rue.id}`}
+              etat={etatAvecTitre(null, rue.nom)}
             />
           ))}
         </Liste>
       )}
-    </section>
+      {aRevoir.length > 0 && (
+        <section className="flex flex-col gap-2" aria-labelledby="portes-a-revoir">
+          <h2 id="portes-a-revoir" className="text-lg font-semibold text-encre">
+            Portes à revoir
+            <span className="ml-2 text-base font-normal text-encre-douce tabular-nums">
+              {aRevoir.length}
+            </span>
+          </h2>
+          <ul className="flex flex-col divide-y divide-bord rounded-2xl bg-surface ring-1 ring-bord">
+            {aRevoir.map((p) => (
+              <li key={p.id} className="flex min-h-12 items-center gap-3 px-4 py-2 text-base">
+                <span className="font-semibold text-encre tabular-nums">
+                  {p.porte_numero || 's. n.'}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-encre">
+                  {zones.find((z) => z.id === p.zone_id)?.nom ?? 'Rue retirée'}
+                </span>
+                <span className="text-sm text-encre-douce">
+                  {formaterDateCourte(p.date_activite, aujourdhui)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   )
 }
 
 /**
- * La fiche d'une campagne : son type, sa zone, ses dates, et son bilan (effort fourni,
- * contacts, taux de retour d'un boitage, estimations, mandats). Un porte-à-porte ouvre le mode
- * terrain et liste ses portes à revoir ; une pige liste ses annonces ; toutes listent les
- * contacts qui en sont venus.
+ * La fiche d'une campagne (étape H.14, maquette r05). En tête, le fil « Campagnes › … », le
+ * type, la zone et les dates, « Modifier » et, pour un porte-à-porte, « Mode terrain » ; le
+ * retrait dans « … ». Onglets dans l'adresse : Bilan (tuiles, résultat des portes, contacts
+ * de la campagne), Rues (porte-à-porte : rues parcourues, portes à revoir), Annonces (pige),
+ * Contacts (Rattacher un contact), Notes.
  */
 export default function FicheCampagne() {
   const { id = '' } = useParams()
@@ -336,11 +419,32 @@ export default function FicheCampagne() {
   const zones = useZones().lecture
   const [modification, setModification] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const retour = { vers: '/campagnes', libelle: 'Campagnes' }
+  const [tourContacts, setTourContacts] = useState(0)
+
+  const campagne = lecture.phase === 'pret' ? lecture.campagnes.find((c) => c.id === id) : undefined
+  const type = campagne?.type ?? null
+  const contacts = useLecture(() => lireContactsCampagne(exigerSupabase(), id), [id, tourContacts])
+  const portes = useLecture<Porte[]>(
+    () =>
+      type === 'porte_a_porte'
+        ? lirePortes(exigerSupabase(), id)
+        : Promise.resolve({ ok: true as const, donnees: [] }),
+    [id, type],
+  )
+  const annonces = useLecture<AnnoncePige[]>(
+    () =>
+      type === 'pige'
+        ? lireAnnonces(exigerSupabase(), id)
+        : Promise.resolve({ ok: true as const, donnees: [] }),
+    [id, type],
+  )
+
+  const fil = (titre: string) => [{ libelle: 'Campagnes', vers: '/campagnes' }, { libelle: titre }]
 
   if (lecture.phase !== 'pret') {
+    const titre = titreTransmis(state) ?? 'Campagne'
     return (
-      <Page titre={titreTransmis(state) ?? 'Campagne'} retour={retour}>
+      <Page titre={titre} enTete={<EnTetePage titre={titre} fil={fil(titre)} />}>
         {lecture.phase === 'chargement' ? (
           <EtatChargement />
         ) : (
@@ -349,10 +453,12 @@ export default function FicheCampagne() {
       </Page>
     )
   }
-  const campagne = lecture.campagnes.find((c) => c.id === id)
   if (campagne === undefined) {
     return (
-      <Page titre="Campagne introuvable" retour={retour}>
+      <Page
+        titre="Campagne introuvable"
+        enTete={<EnTetePage titre="Campagne introuvable" fil={fil('Campagne introuvable')} />}
+      >
         <EtatVide icone="lieu" titre="Cette campagne n’existe plus">
           Elle a peut-être été retirée.
         </EtatVide>
@@ -363,7 +469,12 @@ export default function FicheCampagne() {
   const listeZones = zones.phase === 'pret' ? zones.zones : []
   const zone = listeZones.find((z) => z.id === campagne.zone_id)
   const bilan = lecture.bilans.get(campagne.id) ?? BILAN_VIDE
-  const chiffres = chiffresBilan(campagne, bilan)
+  const porteAPorte = campagne.type === 'porte_a_porte'
+  const listeContacts = contacts.phase === 'pret' ? contacts.donnees : null
+  const rattache = () => {
+    setTourContacts((t) => t + 1)
+    relire()
+  }
 
   async function retirer() {
     if (campagne === undefined) return
@@ -376,97 +487,181 @@ export default function FicheCampagne() {
     navigate('/campagnes', { replace: true })
   }
 
+  const surtitre = (
+    <>
+      {libelleTypeCampagne(campagne.type)}
+      {zone !== undefined && (
+        <>
+          {' · zone '}
+          <Link
+            to={`/zones/${zone.id}`}
+            className="font-medium text-accent-fort underline-offset-2 hover:underline"
+          >
+            {zone.nom}
+          </Link>
+        </>
+      )}
+      {' · '}
+      {periodeCampagne(campagne, aujourdhui)}
+    </>
+  )
+
+  const nombreRues =
+    portes.phase === 'pret'
+      ? ruesDeLaCampagne(portes.donnees, ruesDeLaZone(campagne.zone_id, listeZones), listeZones)
+          .length
+      : null
+
+  const options = [
+    { valeur: 'bilan' as const, libelle: 'Bilan' },
+    ...(porteAPorte ? [{ valeur: 'rues' as const, libelle: 'Rues', compteur: nombreRues }] : []),
+    ...(campagne.type === 'pige'
+      ? [
+          {
+            valeur: 'annonces' as const,
+            libelle: 'Annonces',
+            compteur: annonces.phase === 'pret' ? annonces.donnees.length : null,
+          },
+        ]
+      : []),
+    { valeur: 'contacts' as const, libelle: 'Contacts', compteur: listeContacts?.length ?? null },
+    { valeur: 'notes' as const, libelle: 'Notes' },
+  ]
+
+  const listeDesContacts = (limite: number | null) =>
+    contacts.phase === 'chargement' ? (
+      <EtatChargement />
+    ) : contacts.phase === 'erreur' ? (
+      <Message genre="erreur">Les contacts n’ont pas pu être lus. {contacts.message}</Message>
+    ) : contacts.donnees.length === 0 ? (
+      <p className="text-base text-encre-douce">
+        {campagne.type === 'boitage'
+          ? 'Personne pour l’instant. Rattachez ici chaque personne qui appelle après avoir reçu le support : elle compte dans le taux de retour.'
+          : 'Personne pour l’instant.'}
+      </p>
+    ) : (
+      <Liste>
+        {(limite === null ? contacts.donnees : contacts.donnees.slice(0, limite)).map((c) => (
+          <LigneContact key={c.id} contact={c} />
+        ))}
+      </Liste>
+    )
+
   return (
     <Page
       titre={campagne.nom}
-      retour={retour}
-      actions={
-        <MenuActions
-          libelle={`Actions sur ${campagne.nom}`}
-          elements={[
-            { libelle: 'Modifier', icone: 'modifier', onChoisir: () => setModification(true) },
-            {
-              libelle: 'Retirer la campagne',
-              icone: 'archiver',
-              danger: true,
-              onChoisir: () => void retirer(),
-            },
-          ]}
+      enTete={
+        <EnTetePage
+          titre={campagne.nom}
+          fil={fil(campagne.nom)}
+          surtitre={surtitre}
+          autresActions={
+            <Bouton variante="secondaire" icone="modifier" onClick={() => setModification(true)}>
+              Modifier
+            </Bouton>
+          }
+          action={
+            porteAPorte ? (
+              <LienBouton
+                icone="lieu"
+                variante="principal"
+                vers={`/campagnes/${campagne.id}/terrain`}
+              >
+                Mode terrain
+              </LienBouton>
+            ) : undefined
+          }
+          menu={{
+            libelle: `Actions sur ${campagne.nom}`,
+            elements: [
+              {
+                libelle: 'Retirer la campagne',
+                icone: 'archiver',
+                danger: true,
+                onChoisir: () => void retirer(),
+              },
+            ],
+          }}
         />
       }
     >
-      <p className="-mt-2 text-sm text-encre-douce">
-        {libelleTypeCampagne(campagne.type)}
-        {zone !== undefined && (
-          <>
-            {' · '}
-            <Link
-              to={`/zones/${zone.id}`}
-              className="font-medium text-accent-fort underline-offset-2 hover:underline"
-            >
-              {zone.nom}
-            </Link>
-          </>
-        )}
-        {' · '}
-        {periodeCampagne(campagne, aujourdhui)}
-      </p>
       {erreur !== null && <Message genre="erreur">{erreur}</Message>}
 
-      <section
-        aria-label="Bilan de la campagne"
-        className="flex flex-col gap-3 rounded-2xl bg-surface p-4 ring-1 ring-bord md:p-5"
+      <OngletsPage
+        libelle="Rubriques de la campagne"
+        id="campagne-onglet"
+        defaut="bilan"
+        options={options}
       >
-        <dl className="grid grid-cols-3 gap-3 md:grid-cols-6">
-          {chiffres.map((c) => (
-            <div key={c.libelle} className="flex flex-col-reverse items-center text-center">
-              <dt className="text-sm text-encre-douce">{c.libelle}</dt>
-              <dd className="text-2xl font-bold text-encre tabular-nums">{c.valeur}</dd>
+        {(onglet) =>
+          onglet === 'rues' ? (
+            <RuesCampagne campagne={campagne} zones={listeZones} portes={portes} />
+          ) : onglet === 'annonces' ? (
+            <AnnoncesCampagne campagne={campagne} zones={listeZones} annonces={annonces} />
+          ) : onglet === 'contacts' ? (
+            <section className="flex flex-col gap-3" aria-label="Contacts de la campagne">
+              <Rattacher campagne={campagne} onRattache={rattache} />
+              {listeDesContacts(null)}
+            </section>
+          ) : onglet === 'notes' ? (
+            <Carte titre="Notes">
+              <div className="flex flex-col items-start gap-3">
+                {campagne.objectif !== '' && (
+                  <p className="text-base text-encre">
+                    <span className="text-encre-douce">Objectif : </span>
+                    {campagne.objectif}
+                  </p>
+                )}
+                {campagne.type === 'boitage' && campagne.support !== '' && (
+                  <p className="text-base text-encre">
+                    <span className="text-encre-douce">Support : </span>
+                    {campagne.support}
+                  </p>
+                )}
+                {campagne.notes === '' ? (
+                  <p className="text-base text-encre-douce">Aucune note.</p>
+                ) : (
+                  <p className="text-base whitespace-pre-line text-encre">{campagne.notes}</p>
+                )}
+                <Bouton variante="discret" icone="modifier" onClick={() => setModification(true)}>
+                  {campagne.notes === '' ? 'Écrire une note' : 'Modifier'}
+                </Bouton>
+              </div>
+            </Carte>
+          ) : (
+            <div className="flex flex-col gap-5">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+                {tuilesBilan(campagne, bilan).map((t) => (
+                  <Tuile key={t.libelle} valeur={t.valeur} libelle={t.libelle} detail={t.detail} />
+                ))}
+              </div>
+              {bilan.derniereActiviteLe !== null && (
+                <p className="-mt-2 text-sm text-encre-douce">
+                  Dernière activité le {formaterDateCourte(bilan.derniereActiviteLe, aujourdhui)}.
+                </p>
+              )}
+              <div className={`grid gap-5 ${porteAPorte ? 'lg:grid-cols-2' : ''}`}>
+                {porteAPorte && <ResultatPortes bilan={bilan} />}
+                <Carte titre="Contacts de la campagne">
+                  <div className="flex flex-col gap-3">
+                    {listeDesContacts(3)}
+                    {listeContacts !== null && listeContacts.length > 3 && (
+                      <Link
+                        to="?onglet=contacts"
+                        replace
+                        className="inline-flex min-h-11 items-center self-start rounded-lg px-2 font-medium text-accent-fort hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        Voir les {listeContacts.length} contacts
+                      </Link>
+                    )}
+                    <Rattacher campagne={campagne} onRattache={rattache} />
+                  </div>
+                </Carte>
+              </div>
             </div>
-          ))}
-        </dl>
-        {campagne.type === 'porte_a_porte' && bilan.portes > 0 && (
-          <p className="text-sm text-encre-douce">
-            {RESULTATS_PORTE.filter((r) => bilan.portesParResultat[r.valeur] > 0)
-              .map((r) => `${r.libelle} : ${formaterNombre(bilan.portesParResultat[r.valeur])}`)
-              .join(' · ')}
-          </p>
-        )}
-        {chiffres.find((c) => c.aide !== undefined)?.aide !== undefined && (
-          <p className="text-sm text-encre-douce">{chiffres.find((c) => c.aide)?.aide}</p>
-        )}
-        <p className="text-sm text-encre-douce">
-          {campagne.objectif !== '' && <>Objectif : {campagne.objectif}. </>}
-          {bilan.derniereActiviteLe !== null &&
-            `Dernière activité le ${formaterDateCourte(bilan.derniereActiviteLe, aujourdhui)}.`}
-          {campagne.type === 'boitage' &&
-            campagne.support !== '' &&
-            ` Support : ${campagne.support}.`}
-        </p>
-        {campagne.type === 'porte_a_porte' && (
-          <div className="flex">
-            <LienBouton
-              icone="lieu"
-              variante="principal"
-              vers={`/campagnes/${campagne.id}/terrain`}
-            >
-              Mode terrain
-            </LienBouton>
-          </div>
-        )}
-      </section>
-
-      {campagne.type === 'porte_a_porte' && (
-        <PortesARevoir campagne={campagne} zones={listeZones} />
-      )}
-      {campagne.type === 'pige' && <AnnoncesCampagne campagne={campagne} zones={listeZones} />}
-      <ContactsCampagne campagne={campagne} onChange={relire} />
-
-      {campagne.notes !== '' && (
-        <Carte titre="Notes">
-          <p className="text-base whitespace-pre-line text-encre">{campagne.notes}</p>
-        </Carte>
-      )}
+          )
+        }
+      </OngletsPage>
 
       <FenetreCampagne
         ouverte={modification}

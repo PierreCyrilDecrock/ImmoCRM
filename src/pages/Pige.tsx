@@ -1,48 +1,52 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Bouton from '../components/Bouton'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
-import Etiquette from '../components/Etiquette'
-import LigneListe from '../components/LigneListe'
-import Liste from '../components/Liste'
 import Message from '../components/Message'
+import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
 import FenetreAnnonce from '../features/campagnes/FenetreAnnonce'
-import RegleDemarchage from '../features/campagnes/RegleDemarchage'
+import LigneAnnonce from '../features/campagnes/LigneAnnonce'
 import {
-  etatAnnonce,
-  libelleReponsePige,
   lireAnnonces,
+  lireVendeursAnnonces,
   ordonnerAnnonces,
-  phraseSuiviAnnonce,
-  REPONSES_PIGE,
-  titreAnnonce,
+  REGLE_PIGE,
   type AnnoncePige,
-  type EtatAnnonce,
 } from '../features/campagnes/campagnes'
 import { useOptionsCampagnes } from '../features/campagnes/lecture-campagnes'
+import {
+  ONGLETS_PIGE,
+  ongletDeLAnnonce,
+  ongletPigeParDefaut,
+  type OngletPige,
+} from '../features/campagnes/liste-pige'
+import type { Contact } from '../features/contacts/contacts'
 import { useZones } from '../features/zones/lecture-zones'
 import { dateDuJour } from '../lib/dates'
-import { formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
 
 type Lecture =
   | { phase: 'chargement' }
   | { phase: 'erreur'; message: string }
-  | { phase: 'pret'; annonces: AnnoncePige[] }
+  | { phase: 'pret'; annonces: AnnoncePige[]; vendeurs: Map<string, Contact> }
 
-const SECTIONS: readonly { etats: EtatAnnonce[]; titre: string }[] = [
-  { etats: ['a_rappeler'], titre: 'À rappeler' },
-  { etats: ['a_appeler'], titre: 'Pas encore appelées' },
-  { etats: ['rappel_prevu', 'en_cours'], titre: 'En cours' },
-  { etats: ['close'], titre: 'Closes' },
-]
+const VIDE: Record<OngletPige, string> = {
+  a_appeler: 'Toutes les annonces ont été appelées.',
+  a_rappeler: 'Aucun rappel dû aujourd’hui.',
+  en_cours: 'Aucune annonce en cours de suivi.',
+  closes: 'Aucune annonce close.',
+}
 
 /**
- * Prospection → Pige : les annonces de particuliers saisies à la main, les rappels dus en
- * tête. Chaque annonce dit son prix, sa réponse et son suivi d'appels ; elle s'ouvre pour
- * appeler (dans le respect du consentement) et noter la réponse.
+ * Prospection → Pige (étape H.14, maquette r07) : les annonces de particuliers notées à la
+ * main, en quatre onglets dans l'adresse (Pas encore appelées, À rappeler, En cours, Closes) ;
+ * sans onglet choisi, les rappels dus s'ouvrent d'abord s'il y en a. Chaque ligne dit le
+ * bien, le site, le jour où elle a été notée et le refus de démarchage ; « Ouvrir
+ * l'annonce » et « Appeler » quand l'appel est permis. La règle du démarchage est rappelée
+ * en pied de page.
  */
 export default function Pige() {
   const aujourdhui = dateDuJour()
@@ -54,13 +58,21 @@ export default function Pige() {
 
   useEffect(() => {
     let actif = true
-    void lireAnnonces(exigerSupabase()).then((resultat) => {
+    const client = exigerSupabase()
+    void lireAnnonces(client).then(async (resultat) => {
       if (!actif) return
-      setLecture(
-        resultat.ok
-          ? { phase: 'pret', annonces: resultat.donnees }
-          : { phase: 'erreur', message: resultat.erreur.message },
-      )
+      if (!resultat.ok) {
+        setLecture({ phase: 'erreur', message: resultat.erreur.message })
+        return
+      }
+      // Sans les fiches des vendeurs, les lignes restent lisibles (sans Appeler).
+      const vendeurs = await lireVendeursAnnonces(client, resultat.donnees)
+      if (!actif) return
+      setLecture({
+        phase: 'pret',
+        annonces: resultat.donnees,
+        vendeurs: vendeurs.ok ? vendeurs.donnees : new Map(),
+      })
     })
     return () => {
       actif = false
@@ -69,19 +81,27 @@ export default function Pige() {
 
   const listeZones = zones.phase === 'pret' ? zones.zones : []
   const annonces = lecture.phase === 'pret' ? ordonnerAnnonces(lecture.annonces, aujourdhui) : []
+  const parOnglet = (onglet: OngletPige) =>
+    annonces.filter((a) => ongletDeLAnnonce(a, aujourdhui) === onglet)
+  const aRappeler = parOnglet('a_rappeler')
+  const enRetard = aRappeler.some((a) => a.rappel_le !== null && a.rappel_le < aujourdhui)
 
   return (
     <Page
       titre="Pige"
-      actions={
-        lecture.phase === 'pret' && (
-          <Bouton variante="secondaire" icone="ajouter" onClick={() => setCreation(true)}>
-            Nouvelle annonce
-          </Bouton>
-        )
+      enTete={
+        <EnTetePage
+          titre="Pige"
+          action={
+            lecture.phase === 'pret' ? (
+              <Bouton icone="ajouter" onClick={() => setCreation(true)}>
+                Noter une annonce
+              </Bouton>
+            ) : undefined
+          }
+        />
       }
     >
-      <RegleDemarchage />
       {lecture.phase === 'chargement' ? (
         <EtatChargement />
       ) : lecture.phase === 'erreur' ? (
@@ -92,7 +112,7 @@ export default function Pige() {
           titre="Aucune annonce pour l’instant"
           action={
             <Bouton icone="ajouter" onClick={() => setCreation(true)}>
-              Nouvelle annonce
+              Noter une annonce
             </Bouton>
           }
         >
@@ -100,66 +120,53 @@ export default function Pige() {
           automatiquement.
         </EtatVide>
       ) : (
-        SECTIONS.map((section) => {
-          const dedans = annonces.filter((a) => section.etats.includes(etatAnnonce(a, aujourdhui)))
-          if (dedans.length === 0) return null
-          return (
-            <section key={section.titre} className="flex flex-col gap-2">
-              <h2 className="text-lg font-semibold text-encre">
-                {section.titre}
-                <span className="ml-2 text-base font-normal text-encre-douce tabular-nums">
-                  {dedans.length}
-                </span>
-              </h2>
-              <Liste>
-                {dedans.map((annonce) => {
-                  const zone = listeZones.find((z) => z.id === annonce.zone_id)
-                  const genre =
-                    REPONSES_PIGE.find((r) => r.valeur === annonce.reponse)?.genre ?? 'neutre'
-                  const titre = titreAnnonce(annonce, zone?.nom ?? null)
-                  return (
-                    <LigneListe
-                      key={annonce.id}
-                      icone="biens"
-                      titre={titre}
-                      titreSurDeuxLignes
-                      titreFiche={titre}
-                      finTitre={
-                        annonce.reponse === '' ? undefined : (
-                          <Etiquette genre={genre}>{libelleReponsePige(annonce.reponse)}</Etiquette>
-                        )
-                      }
-                      detail={
-                        <>
-                          {annonce.prix !== null && (
-                            <span className="text-encre tabular-nums">
-                              {formaterPrix(annonce.prix)}
-                              {' · '}
-                            </span>
-                          )}
-                          <span
-                            className={
-                              etatAnnonce(annonce, aujourdhui) === 'a_rappeler' &&
-                              annonce.rappel_le !== null &&
-                              annonce.rappel_le < aujourdhui
-                                ? 'text-danger'
-                                : ''
-                            }
-                          >
-                            {phraseSuiviAnnonce(annonce, aujourdhui)}
-                          </span>
-                        </>
-                      }
-                      sousDetail={annonce.ville === '' ? undefined : annonce.ville}
-                      vers={`/pige/${annonce.id}`}
-                    />
-                  )
-                })}
-              </Liste>
-            </section>
-          )
-        })
+        <OngletsPage
+          libelle="Annonces de la pige"
+          id="pige-onglet"
+          defaut={ongletPigeParDefaut(aRappeler.length)}
+          options={ONGLETS_PIGE.map((o) => ({
+            ...o,
+            compteur:
+              o.valeur === 'a_appeler' || o.valeur === 'a_rappeler'
+                ? parOnglet(o.valeur).length
+                : undefined,
+            retard: o.valeur === 'a_rappeler' && enRetard,
+          }))}
+        >
+          {(onglet) => {
+            const lignes = parOnglet(onglet)
+            return lignes.length === 0 ? (
+              <p className="rounded-2xl bg-surface p-4 text-base text-encre-douce ring-1 ring-bord">
+                {VIDE[onglet]}
+              </p>
+            ) : (
+              <ul
+                aria-label={ONGLETS_PIGE.find((o) => o.valeur === onglet)?.libelle}
+                className="flex flex-col divide-y divide-bord overflow-hidden rounded-2xl bg-surface ring-1 ring-bord"
+              >
+                {lignes.map((annonce) => (
+                  <LigneAnnonce
+                    key={annonce.id}
+                    annonce={annonce}
+                    vendeur={
+                      annonce.contact_id === null
+                        ? null
+                        : (lecture.vendeurs.get(annonce.contact_id) ?? null)
+                    }
+                    nomZone={listeZones.find((z) => z.id === annonce.zone_id)?.nom ?? null}
+                    aujourdhui={aujourdhui}
+                    avecSuivi={onglet !== 'a_appeler'}
+                  />
+                ))}
+              </ul>
+            )
+          }}
+        </OngletsPage>
       )}
+      <p className="text-sm text-encre-douce">
+        <span className="font-semibold text-encre">Règle du démarchage : </span>
+        {REGLE_PIGE} La fiche de l’annonce exige le motif avant d’enregistrer un appel sans accord.
+      </p>
       <FenetreAnnonce
         ouverte={creation}
         onFermer={() => setCreation(false)}

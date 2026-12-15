@@ -265,6 +265,31 @@ export function zonesContenues(
   return contenues
 }
 
+/**
+ * Toucher une situation dans la colonne des filtres (étape H.14, maquette r01) : sans filtre,
+ * elle est **isolée** (seule montrée) ; une situation déjà montrée se retire, une autre
+ * s'ajoute. Retirer la dernière remontre tout. L'ordre suit la légende.
+ */
+export function toucherCategorie(
+  actuelles: readonly CategorieCarte[],
+  categorie: CategorieCarte,
+): CategorieCarte[] {
+  const suivantes = actuelles.includes(categorie)
+    ? actuelles.filter((c) => c !== categorie)
+    : [...actuelles, categorie]
+  return CATEGORIES_CARTE.map((c) => c.valeur).filter((c) => suivantes.includes(c))
+}
+
+/** En tête de la carte : « 64 biens placés · 3 sans position ». */
+export function resumePlacement(places: number, aPlacer: number): string {
+  const nombre = (n: number) => n.toLocaleString('fr-FR')
+  const debut =
+    places === 0
+      ? 'Aucun bien placé'
+      : `${nombre(places)} bien${places > 1 ? 's' : ''} placé${places > 1 ? 's' : ''}`
+  return aPlacer === 0 ? debut : `${debut} · ${nombre(aPlacer)} sans position`
+}
+
 /** Les points qui passent tous les filtres. */
 export function filtrerPoints(
   points: readonly PointCarte[],

@@ -955,6 +955,64 @@ export function noterAppelPige(
   })
 }
 
+/** Les fiches des vendeurs liés aux annonces (accord, opposition, téléphone), lues d'un coup. */
+export async function lireVendeursAnnonces(
+  client: SupabaseClient,
+  annonces: readonly Pick<AnnoncePige, 'contact_id'>[],
+): Promise<Resultat<Map<string, Ligne<'contacts'>>>> {
+  const ids = [...new Set(annonces.flatMap((a) => (a.contact_id === null ? [] : [a.contact_id])))]
+  const vendeurs = new Map<string, Ligne<'contacts'>>()
+  // Par paquets de 200 : l'adresse de la requête reste courte.
+  for (let debut = 0; debut < ids.length; debut += 200) {
+    const resultat = await listerPage(client, 'contacts', {
+      archives: 'avec',
+      filtres: [{ colonne: 'id', genre: 'parmi', valeur: ids.slice(debut, debut + 200) }],
+      tri: [{ colonne: 'id' }],
+      debut: 0,
+      taille: 200,
+    })
+    if (!resultat.ok) return resultat
+    for (const contact of resultat.donnees.lignes) vendeurs.set(contact.id, contact)
+  }
+  return { ok: true, donnees: vendeurs }
+}
+
+/** Un appel noté sur une annonce : une activité « appel » du journal du vendeur. */
+export type AppelAnnonce = Pick<
+  Ligne<'activites'>,
+  'id' | 'date_activite' | 'heure' | 'resultat' | 'compte_rendu' | 'created_at'
+>
+
+/** Les appels notés sur une annonce, les plus récents d'abord (100 au plus). */
+export async function lireAppelsAnnonce(
+  client: SupabaseClient,
+  annonceId: string,
+): Promise<Resultat<AppelAnnonce[]>> {
+  const resultat = await listerPage(client, 'activites', {
+    filtres: [{ colonne: 'annonce_id', genre: 'egal', valeur: annonceId }],
+    tri: [
+      { colonne: 'date_activite', croissant: false },
+      { colonne: 'heure', croissant: false },
+      { colonne: 'created_at', croissant: false },
+      { colonne: 'id' },
+    ],
+    debut: 0,
+    taille: 100,
+  })
+  if (!resultat.ok) return resultat
+  return {
+    ok: true,
+    donnees: resultat.donnees.lignes.map((l) => ({
+      id: l.id,
+      date_activite: l.date_activite,
+      heure: l.heure,
+      resultat: l.resultat,
+      compte_rendu: l.compte_rendu,
+      created_at: l.created_at,
+    })),
+  }
+}
+
 /** La règle du démarchage téléphonique, rappelée sur les écrans de la pige (étape 1.3). */
 export const REGLE_PIGE =
   'Depuis août 2026, appeler un particulier pour prospecter sans son accord préalable est interdit, même s’il a publié une annonce. Écrivez-lui d’abord par la messagerie du site ; appelez seulement s’il l’a accepté (accord noté sur sa fiche) ou s’il a demandé à être rappelé (motif noté le jour de l’appel). Une personne opposée au démarchage n’est jamais appelée.'

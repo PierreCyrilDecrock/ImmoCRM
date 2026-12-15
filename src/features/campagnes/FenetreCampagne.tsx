@@ -32,6 +32,8 @@ type Props = {
   zones: readonly Zone[]
   /** La campagne à modifier ; absente : une nouvelle campagne. */
   campagne?: Campagne
+  /** Pour une nouvelle campagne : la zone déjà choisie (« Nouvelle campagne ici »). */
+  zoneInitiale?: string
   onEnregistree: (campagne: Campagne) => void
 }
 
@@ -45,6 +47,7 @@ export default function FenetreCampagne({
   onFermer,
   zones,
   campagne,
+  zoneInitiale,
   onEnregistree,
 }: Props) {
   return (
@@ -56,6 +59,7 @@ export default function FenetreCampagne({
       <Contenu
         zones={zones}
         campagne={campagne}
+        zoneInitiale={zoneInitiale}
         onAnnuler={onFermer}
         onEnregistree={onEnregistree}
       />
@@ -66,11 +70,13 @@ export default function FenetreCampagne({
 function Contenu({
   zones,
   campagne,
+  zoneInitiale,
   onAnnuler,
   onEnregistree,
 }: {
   zones: readonly Zone[]
   campagne: Campagne | undefined
+  zoneInitiale: string | undefined
   onAnnuler: () => void
   onEnregistree: (campagne: Campagne) => void
 }) {
@@ -78,7 +84,11 @@ function Contenu({
   const aujourdhui = dateDuJour()
   const [brouillon, setBrouillon] = useState<BrouillonCampagne>(() =>
     campagne === undefined
-      ? { ...brouillonCampagneVide(aujourdhui), nom: nomPropose('boitage', null) }
+      ? {
+          ...brouillonCampagneVide(aujourdhui),
+          zone_id: zoneInitiale ?? '',
+          nom: nomPropose('boitage', zones.find((z) => z.id === zoneInitiale)?.nom ?? null),
+        }
       : brouillonCampagneDepuis(campagne),
   )
   // Tant que le nom n'a pas été touché, il suit le type et la zone.

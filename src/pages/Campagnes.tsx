@@ -1,30 +1,45 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Bouton from '../components/Bouton'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
-import LigneListe from '../components/LigneListe'
-import Liste from '../components/Liste'
 import Message from '../components/Message'
+import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
+import Tableau, { type ColonneAffichee } from '../components/Tableau'
 import FenetreCampagne from '../features/campagnes/FenetreCampagne'
 import {
   BILAN_VIDE,
-  campagneEnCours,
   libelleTypeCampagne,
   ordonnerCampagnes,
-  periodeCampagne,
-  resumeBilan,
+  type BilanCampagne,
   type Campagne,
 } from '../features/campagnes/campagnes'
 import { useCampagnes } from '../features/campagnes/lecture-campagnes'
+import {
+  estimationsMandats,
+  formaterTauxCourt,
+  ligneDatesCampagne,
+  ONGLETS_CAMPAGNES,
+  ongletDeLaCampagne,
+  tauxRetourCampagne,
+  texteEffort,
+  type OngletCampagnes,
+} from '../features/campagnes/liste-campagnes'
 import { useZones } from '../features/zones/lecture-zones'
 import { dateDuJour } from '../lib/dates'
+import { etatAvecTitre } from '../lib/navigation'
+import { formaterNombre } from '../lib/nombres'
+
+type LigneCampagne = { id: string; campagne: Campagne; bilan: BilanCampagne; zone: string | null }
 
 /**
- * Prospection → Campagnes : les opérations de boitage, de porte-à-porte, d'appels et de pige,
- * en cours d'abord. Chaque ligne dit son type, sa zone, ses dates et son bilan en une ligne
- * (effort, contacts, taux de retour d'un boitage, estimations, mandats).
+ * Prospection → Campagnes (étape H.14, maquette r04) : les boitages, porte-à-porte, appels et
+ * piges, en deux onglets, En cours et Terminées (dans l'adresse, `?onglet=terminees`). Un
+ * tableau par onglet : la campagne et ses dates, le type, l'effort (portes, exemplaires,
+ * appels, annonces), les contacts venus, le taux de retour et « estimations · mandats ».
+ * « Nouvelle campagne » ouvre la fenêtre de création.
  */
 export default function Campagnes() {
   const aujourdhui = dateDuJour()
@@ -34,50 +49,113 @@ export default function Campagnes() {
   const [creation, setCreation] = useState(false)
   const listeZones = zones.phase === 'pret' ? zones.zones : []
 
-  function ligne(campagne: Campagne) {
-    const bilan =
-      lecture.phase === 'pret' ? (lecture.bilans.get(campagne.id) ?? BILAN_VIDE) : BILAN_VIDE
-    const zone = listeZones.find((z) => z.id === campagne.zone_id)
-    return (
-      <LigneListe
-        key={campagne.id}
-        icone={campagne.type === 'pige' || campagne.type === 'appels' ? 'telephone' : 'lieu'}
-        titre={campagne.nom}
-        titreSurDeuxLignes
-        detail={resumeBilan(campagne, bilan)}
-        sousDetail={[
-          libelleTypeCampagne(campagne.type),
-          zone?.nom,
-          periodeCampagne(campagne, aujourdhui),
-        ]
-          .filter((m) => m !== undefined)
-          .join(' · ')}
-        vers={`/campagnes/${campagne.id}`}
-        titreFiche={campagne.nom}
-      />
-    )
-  }
+  const lignes: LigneCampagne[] =
+    lecture.phase === 'pret'
+      ? ordonnerCampagnes(lecture.campagnes, aujourdhui).map((campagne) => ({
+          id: campagne.id,
+          campagne,
+          bilan: lecture.bilans.get(campagne.id) ?? BILAN_VIDE,
+          zone: listeZones.find((z) => z.id === campagne.zone_id)?.nom ?? null,
+        }))
+      : []
+  const parOnglet = (onglet: OngletCampagnes) =>
+    lignes.filter((l) => ongletDeLaCampagne(l.campagne, aujourdhui) === onglet)
 
-  const campagnes = lecture.phase === 'pret' ? ordonnerCampagnes(lecture.campagnes, aujourdhui) : []
-  const enCours = campagnes.filter((c) => campagneEnCours(c, aujourdhui))
-  const terminees = campagnes.filter((c) => !campagneEnCours(c, aujourdhui))
+  const colonnes: ColonneAffichee<LigneCampagne>[] = [
+    {
+      cle: 'campagne',
+      titre: 'Campagne',
+      largeur: '30%',
+      rendu: ({ campagne, zone }) => (
+        <span className="flex min-w-0 flex-col">
+          <span className="font-semibold break-words text-encre">{campagne.nom}</span>
+          <span className="text-sm text-encre-douce">
+            {ligneDatesCampagne(campagne, aujourdhui)}
+            {zone !== null && <span className="md:hidden"> · {zone}</span>}
+          </span>
+        </span>
+      ),
+    },
+    {
+      cle: 'type',
+      titre: 'Type',
+      rendu: ({ campagne }) => libelleTypeCampagne(campagne.type),
+    },
+    {
+      cle: 'effort',
+      titre: 'Effort',
+      rendu: ({ campagne, bilan }) => (
+        <span className="tabular-nums">{texteEffort(campagne, bilan)}</span>
+      ),
+    },
+    {
+      cle: 'contacts',
+      titre: 'Contacts',
+      droite: true,
+      rendu: ({ bilan }) => (
+        <span className="tabular-nums">
+          {formaterNombre(bilan.contacts)}
+          <span className="md:hidden"> contact{bilan.contacts > 1 ? 's' : ''}</span>
+        </span>
+      ),
+    },
+    {
+      cle: 'retour',
+      titre: 'Retour',
+      droite: true,
+      masqueeTablette: true,
+      telephone: 'fin',
+      rendu: ({ campagne, bilan }) => {
+        const taux = tauxRetourCampagne(campagne, bilan)
+        return taux === null ? (
+          <span className="text-encre-douce">—</span>
+        ) : (
+          <span className="tabular-nums">
+            <span className="sr-only md:hidden">Retour </span>
+            {formaterTauxCourt(taux)}
+          </span>
+        )
+      },
+    },
+    {
+      cle: 'resultats',
+      titre: 'Estimations · mandats',
+      droite: true,
+      telephone: 'masquee',
+      rendu: ({ bilan }) => {
+        const resultat = estimationsMandats(bilan)
+        return (
+          <span className="tabular-nums">
+            <span aria-hidden>{resultat.texte}</span>
+            <span className="sr-only">{resultat.annonce}</span>
+          </span>
+        )
+      },
+    },
+  ]
 
   return (
     <Page
       titre="Campagnes"
-      actions={
-        lecture.phase === 'pret' && (
-          <Bouton variante="secondaire" icone="ajouter" onClick={() => setCreation(true)}>
-            Nouvelle campagne
-          </Bouton>
-        )
+      large
+      enTete={
+        <EnTetePage
+          titre="Campagnes"
+          action={
+            lecture.phase === 'pret' ? (
+              <Bouton icone="ajouter" onClick={() => setCreation(true)}>
+                Nouvelle campagne
+              </Bouton>
+            ) : undefined
+          }
+        />
       }
     >
       {lecture.phase === 'chargement' ? (
         <EtatChargement />
       ) : lecture.phase === 'erreur' ? (
         <Message genre="erreur">Les campagnes n’ont pas pu être lues. {lecture.message}</Message>
-      ) : campagnes.length === 0 ? (
+      ) : lignes.length === 0 ? (
         <EtatVide
           icone="lieu"
           titre="Aucune campagne pour l’instant"
@@ -91,24 +169,34 @@ export default function Campagnes() {
           campagne mesure son effort et ce qu’elle rapporte.
         </EtatVide>
       ) : (
-        <>
-          {enCours.length > 0 && (
-            <section className="flex flex-col gap-2" aria-labelledby="campagnes-en-cours">
-              <h2 id="campagnes-en-cours" className="text-lg font-semibold text-encre">
-                En cours
-              </h2>
-              <Liste>{enCours.map(ligne)}</Liste>
-            </section>
+        <OngletsPage
+          libelle="Campagnes"
+          id="campagnes-onglet"
+          defaut="en_cours"
+          options={ONGLETS_CAMPAGNES.map((o) => ({ ...o, compteur: parOnglet(o.valeur).length }))}
+        >
+          {(onglet) => (
+            <>
+              <Tableau
+                libelle={onglet === 'en_cours' ? 'Campagnes en cours' : 'Campagnes terminées'}
+                colonnes={colonnes}
+                lignes={parOnglet(onglet)}
+                versLigne={({ id }) => `/campagnes/${id}`}
+                etatLigne={({ campagne }) => etatAvecTitre(null, campagne.nom)}
+                vide={
+                  <p className="rounded-2xl bg-surface p-4 text-base text-encre-douce ring-1 ring-bord">
+                    {onglet === 'en_cours'
+                      ? 'Aucune campagne en cours. « Nouvelle campagne » en lance une.'
+                      : 'Aucune campagne terminée.'}
+                  </p>
+                }
+              />
+              <p className="text-sm text-encre-douce">
+                Retour : contacts venus pour cent portes, exemplaires, appels ou annonces.
+              </p>
+            </>
           )}
-          {terminees.length > 0 && (
-            <section className="flex flex-col gap-2" aria-labelledby="campagnes-terminees">
-              <h2 id="campagnes-terminees" className="text-lg font-semibold text-encre">
-                Terminées
-              </h2>
-              <Liste>{terminees.map(ligne)}</Liste>
-            </section>
-          )}
-        </>
+        </OngletsPage>
       )}
       <FenetreCampagne
         ouverte={creation}

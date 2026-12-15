@@ -9,10 +9,9 @@ import {
   useState,
 } from 'react'
 import Bouton from '../components/Bouton'
-import Carte from '../components/Carte'
-import ChampChoix from '../components/ChampChoix'
-import ChoixMultiple from '../components/ChoixMultiple'
+import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
+import FenetreModale from '../components/FenetreModale'
 import Icone from '../components/Icone'
 import Message from '../components/Message'
 import { useNotifications } from '../components/notifications-contexte'
@@ -26,13 +25,16 @@ import {
   filtrerPoints,
   lireCarte,
   nombreFiltres,
+  resumePlacement,
+  toucherCategorie,
   zonesContenues,
-  type AncienneteEchange,
   type CategorieCarte,
   type DonneesCarte,
   type FiltresCarte,
 } from '../features/carte/carte'
-import PlacerBiens from '../features/carte/PlacerBiens'
+import FiltresSecteur from '../features/carte/FiltresSecteur'
+import MessagePlacement from '../features/carte/MessagePlacement'
+import { libellePlacer, usePlacementBiens } from '../features/carte/placement-biens'
 import ResumePoint from '../features/carte/ResumePoint'
 import {
   construireArbre,
@@ -107,6 +109,8 @@ function optionsZones(zones: readonly Zone[]): { valeur: string; libelle: string
 /** Place gardée sous la carte : la barre de navigation sur téléphone, une marge ailleurs. */
 const MARGE_BAS_TELEPHONE = 88
 const MARGE_BAS = 24
+/** Sur ordinateur, la marge du bas de la page (40 px). */
+const MARGE_BAS_ORDINATEUR = 40
 const HAUTEUR_MIN = 320
 
 /**
@@ -115,7 +119,7 @@ const HAUTEUR_MIN = 320
  */
 function useHauteurRestante(
   cadre: React.RefObject<HTMLDivElement | null>,
-  telephone: boolean,
+  ecran: 'telephone' | 'tablette' | 'ordinateur',
   declencheurs: readonly unknown[],
 ): number {
   const [hauteur, setHauteur] = useState(480)
@@ -126,14 +130,20 @@ function useHauteurRestante(
       // Position dans la page, défilement compris : la carte se mesure depuis le haut.
       const zone = element.closest('main')
       const haut = element.getBoundingClientRect().top + (zone?.scrollTop ?? 0)
-      const reste = window.innerHeight - haut - (telephone ? MARGE_BAS_TELEPHONE : MARGE_BAS)
+      const marge =
+        ecran === 'telephone'
+          ? MARGE_BAS_TELEPHONE
+          : ecran === 'ordinateur'
+            ? MARGE_BAS_ORDINATEUR
+            : MARGE_BAS
+      const reste = window.innerHeight - haut - marge
       setHauteur(Math.max(HAUTEUR_MIN, Math.round(reste)))
     }
     mesurer()
     window.addEventListener('resize', mesurer)
     return () => window.removeEventListener('resize', mesurer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cadre, telephone, ...declencheurs])
+  }, [cadre, ecran, ...declencheurs])
   return hauteur
 }
 
@@ -147,25 +157,31 @@ function messagePosition(erreur: GeolocationPositionError): string {
 }
 
 /**
- * Carte du secteur (Prospection, étape 3.7) : chaque bien connu, coloré selon sa situation
- * (jamais contacté, déjà contacté, en veille, en estimation, en mandat, vendu, retiré), avec
- * la légende, les filtres (statut, type, zone, ancienneté du dernier échange), le regroupement
- * des points nombreux, le résumé d'un point touché et « Autour de moi ».
+ * Carte du secteur (Prospection, étape 3.7 ; mise en page de l'étape H.14, maquette r01) :
+ * chaque bien connu, coloré selon sa situation (jamais contacté, déjà contacté, en veille, en
+ * estimation, en mandat, vendu, retiré). En tête, « 64 biens placés · 3 sans position »,
+ * « Placer les 3 biens » et « Autour de moi ». Sur ordinateur, les filtres à gauche (situation
+ * à toucher pour l'isoler, type, zone, dernier échange) et la carte sur le reste de la hauteur,
+ * sans second défilement ; au téléphone et à la tablette, la carte sur toute la largeur, les
+ * filtres dans une feuille, la légende sur la carte et « Autour de moi » en bouton flottant.
+ * Toucher un point ouvre son résumé (Ouvrir la fiche, Itinéraire).
  */
 export default function CarteProspection() {
   const { notifier } = useNotifications()
   const tactile = !useSurvolPossible()
+  const ecran = useTailleEcran()
+  const ordinateur = ecran === 'ordinateur'
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
   const [tour, setTour] = useState(0)
   const [filtres, setFiltres] = useState<FiltresCarte>(filtresGardes)
-  const [filtresOuverts, setFiltresOuverts] = useState(false)
+  const [feuilleFiltres, setFeuilleFiltres] = useState(false)
   const [legendeOuverte, setLegendeOuverte] = useState(!tactile)
   const [touches, setTouches] = useState<string[]>([])
   const [choisi, setChoisi] = useState<string | null>(null)
   const [maPosition, setMaPosition] = useState<MaPosition | null>(null)
   const [recherchePosition, setRecherchePosition] = useState(false)
-  const telephone = useTailleEcran() === 'telephone'
   const cadreCarte = useRef<HTMLDivElement>(null)
+  const placement = usePlacementBiens(() => setTour((t) => t + 1))
 
   useEffect(() => {
     let actif = true
@@ -193,6 +209,7 @@ export default function CarteProspection() {
   }, [])
 
   const zones = useMemo(() => (lecture.phase === 'pret' ? lecture.zones : []), [lecture])
+  const listeZones = useMemo(() => optionsZones(zones), [zones])
   // Une zone gardée qui n'existe plus est oubliée.
   const zoneConnue = filtres.zoneId !== null && zones.some((z) => z.id === filtres.zoneId)
   const zoneId = zoneConnue ? filtres.zoneId : null
@@ -203,7 +220,7 @@ export default function CarteProspection() {
     () => (zoneId === null ? null : zonesContenues(zones, zoneId)),
     [zones, zoneId],
   )
-  // Les comptes de la légende suivent tous les filtres sauf celui des couleurs.
+  // Les nombres de la situation suivent tous les filtres sauf celui des situations.
   const horsCouleurs = useMemo(
     () =>
       filtrerPoints(
@@ -253,34 +270,32 @@ export default function CarteProspection() {
     )
   }
 
-  function basculerCategorie(categorie: CategorieCarte) {
-    const actuelles = filtresEffectifs.categories
-    const suivantes = actuelles.includes(categorie)
-      ? actuelles.filter((c) => c !== categorie)
-      : [...actuelles, categorie]
+  function toucher(categorie: CategorieCarte) {
     changerFiltres({
       ...filtresEffectifs,
-      categories: CATEGORIES_CARTE.map((c) => c.valeur).filter((c) => suivantes.includes(c)),
+      categories: toucherCategorie(filtresEffectifs.categories, categorie),
     })
   }
 
   const nbFiltres = nombreFiltres(filtresEffectifs)
-  const hauteurCarte = useHauteurRestante(cadreCarte, telephone, [
+  const aPlacer = lecture.phase === 'pret' ? lecture.donnees.aPlacer : 0
+  const hauteurCarte = useHauteurRestante(cadreCarte, ecran, [
     lecture.phase,
-    filtresOuverts,
-    lecture.phase === 'pret' ? lecture.donnees.aPlacer : 0,
+    aPlacer,
+    placement.etat.phase,
   ])
 
+  const enTeteSimple = <EnTetePage titre="Carte du secteur" />
   if (lecture.phase === 'chargement') {
     return (
-      <Page titre="Carte du secteur">
+      <Page titre="Carte du secteur" large enTete={enTeteSimple}>
         <EtatChargement />
       </Page>
     )
   }
   if (lecture.phase === 'erreur') {
     return (
-      <Page titre="Carte du secteur">
+      <Page titre="Carte du secteur" large enTete={enTeteSimple}>
         <Message genre="erreur">La carte n'a pas pu être lue. {lecture.message}</Message>
       </Page>
     )
@@ -288,89 +303,80 @@ export default function CarteProspection() {
 
   const total = tous.length
   const resume =
-    total === 0
-      ? 'Aucun bien placé'
-      : affiches.length === total
-        ? `${total.toLocaleString('fr-FR')} bien${total > 1 ? 's' : ''}`
-        : `${affiches.length.toLocaleString('fr-FR')} sur ${total.toLocaleString('fr-FR')} biens`
+    affiches.length === total
+      ? null
+      : `${affiches.length.toLocaleString('fr-FR')} sur ${total.toLocaleString('fr-FR')} biens montrés`
+  const placementEnCours = placement.etat.phase === 'en_cours'
 
   return (
-    <Page titre="Carte du secteur" large>
-      <div className="flex flex-col gap-3">
-        {lecture.donnees.aPlacer > 0 && (
-          <PlacerBiens aPlacer={lecture.donnees.aPlacer} onFini={() => setTour((t) => t + 1)} />
+    <Page
+      titre="Carte du secteur"
+      large
+      enTete={
+        <EnTetePage
+          titre="Carte du secteur"
+          sousTitre={resumePlacement(total, aPlacer)}
+          autresActions={
+            aPlacer > 0 ? (
+              <Bouton
+                variante="secondaire"
+                icone="lieu"
+                disabled={placementEnCours}
+                onClick={placement.placer}
+              >
+                {libellePlacer(aPlacer)}
+              </Bouton>
+            ) : undefined
+          }
+          action={
+            ordinateur ? (
+              <Bouton icone="itineraire" onClick={autourDeMoi} disabled={recherchePosition}>
+                {recherchePosition ? 'Recherche…' : 'Autour de moi'}
+              </Bouton>
+            ) : undefined
+          }
+        />
+      }
+    >
+      <MessagePlacement placement={placement} aPlacer={aPlacer} />
+
+      <div className="flex min-w-0 flex-col gap-3 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        {ordinateur && (
+          <aside aria-label="Filtres de la carte" className="flex flex-col gap-3">
+            <FiltresSecteur
+              filtres={filtresEffectifs}
+              onChange={changerFiltres}
+              comptes={comptes}
+              zones={listeZones}
+            />
+            {resume !== null && (
+              <p className="text-sm text-encre-douce" aria-live="polite">
+                {resume}
+              </p>
+            )}
+          </aside>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Bouton
-            variante="secondaire"
-            icone="filtrer"
-            aria-expanded={filtresOuverts}
-            aria-controls="filtres-carte"
-            onClick={() => setFiltresOuverts((o) => !o)}
-          >
-            {nbFiltres > 0 ? `Filtres (${nbFiltres})` : 'Filtres'}
-          </Bouton>
-          {nbFiltres > 0 && (
-            <Bouton variante="discret" onClick={() => changerFiltres(FILTRES_CARTE_VIDES)}>
-              Tout afficher
+        {!ordinateur && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Bouton
+              variante="secondaire"
+              icone="filtrer"
+              aria-haspopup="dialog"
+              onClick={() => setFeuilleFiltres(true)}
+            >
+              {nbFiltres > 0 ? `Filtres (${nbFiltres})` : 'Filtres'}
             </Bouton>
-          )}
-          <p className="ml-auto text-sm text-encre-douce" aria-live="polite">
-            {resume}
-          </p>
-        </div>
-
-        {filtresOuverts && (
-          <div id="filtres-carte">
-            <Carte titre="Filtres">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <ChoixMultiple
-                    libelle="Situation"
-                    options={CATEGORIES_CARTE}
-                    valeurs={filtresEffectifs.categories}
-                    onChange={(categories) => changerFiltres({ ...filtresEffectifs, categories })}
-                    aide="Aucune choisie : toutes. La légende de la carte fait la même chose."
-                  />
-                </div>
-                <ChoixMultiple
-                  libelle="Type de bien"
-                  options={TYPES_BIEN}
-                  valeurs={filtresEffectifs.types.filter(
-                    (t): t is (typeof TYPES_BIEN)[number]['valeur'] =>
-                      TYPES_BIEN.some((o) => o.valeur === t),
-                  )}
-                  onChange={(types) => changerFiltres({ ...filtresEffectifs, types })}
-                />
-                <ChampChoix
-                  libelle="Dernier échange"
-                  options={ANCIENNETES_ECHANGE}
-                  value={filtresEffectifs.anciennete}
-                  onChange={(evenement) => {
-                    const anciennete: AncienneteEchange =
-                      ANCIENNETES_ECHANGE.find((a) => a.valeur === evenement.target.value)
-                        ?.valeur ?? 'toutes'
-                    changerFiltres({ ...filtresEffectifs, anciennete })
-                  }}
-                />
-                <div className="md:col-span-2">
-                  <ChampChoix
-                    libelle="Zone"
-                    optionVide="Toutes les zones"
-                    options={optionsZones(zones)}
-                    value={filtresEffectifs.zoneId ?? ''}
-                    onChange={(evenement) =>
-                      changerFiltres({
-                        ...filtresEffectifs,
-                        zoneId: evenement.target.value === '' ? null : evenement.target.value,
-                      })
-                    }
-                    aide="Un secteur ou un quartier montre aussi les biens de ses rues."
-                  />
-                </div>
-              </div>
-            </Carte>
+            {nbFiltres > 0 && (
+              <Bouton variante="discret" onClick={() => changerFiltres(FILTRES_CARTE_VIDES)}>
+                Tout afficher
+              </Bouton>
+            )}
+            {resume !== null && (
+              <p className="ml-auto text-sm text-encre-douce" aria-live="polite">
+                {resume}
+              </p>
+            )}
           </div>
         )}
 
@@ -389,69 +395,73 @@ export default function CarteProspection() {
             />
           </Suspense>
 
-          {/* « Autour de moi » : sur téléphone et tablette, en haut à droite de la carte. */}
-          <button
-            type="button"
-            onClick={autourDeMoi}
-            disabled={recherchePosition}
-            className="absolute top-3 right-3 z-[900] inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 font-medium text-encre shadow-md ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60 lg:hidden"
-          >
-            <Icone nom="itineraire" className="size-5 text-accent" />
-            {recherchePosition ? 'Recherche…' : 'Autour de moi'}
-          </button>
-
-          {/* Légende : chaque ligne montre ou cache sa couleur. */}
-          <div className="absolute bottom-6 left-2 z-[900] max-w-[calc(100%-1rem)] rounded-2xl bg-surface/95 shadow-md ring-1 ring-bord">
+          {/* « Autour de moi » : sur téléphone et tablette, en bouton flottant sur la carte. */}
+          {!ordinateur && (
             <button
               type="button"
-              aria-expanded={legendeOuverte}
-              onClick={() => setLegendeOuverte((o) => !o)}
-              className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={autourDeMoi}
+              disabled={recherchePosition}
+              className="absolute top-3 right-3 z-[900] inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 font-medium text-encre shadow-md ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
             >
-              <span className="flex -space-x-1" aria-hidden>
-                {CATEGORIES_CARTE.slice(0, 5).map((c) => (
-                  <span
-                    key={c.valeur}
-                    className={`size-3 rounded-full ring-2 ring-surface ${c.classe}`}
-                  />
-                ))}
-              </span>
-              Légende
-              <Icone
-                nom="chevron"
-                className={`ml-auto size-4 text-encre-douce transition-transform ${legendeOuverte ? '-rotate-90' : 'rotate-90'}`}
-              />
+              <Icone nom="itineraire" className="size-5 text-accent" />
+              {recherchePosition ? 'Recherche…' : 'Autour de moi'}
             </button>
-            {legendeOuverte && (
-              <ul className="flex flex-col px-1 pb-1">
-                {CATEGORIES_CARTE.map((categorie) => {
-                  const masquee =
-                    filtresEffectifs.categories.length > 0 &&
-                    !filtresEffectifs.categories.includes(categorie.valeur)
-                  return (
-                    <li key={categorie.valeur}>
-                      <button
-                        type="button"
-                        aria-pressed={!masquee}
-                        onClick={() => basculerCategorie(categorie.valeur)}
-                        title={categorie.detail}
-                        className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-sm hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent ${masquee ? 'text-encre-douce line-through' : 'text-encre'}`}
-                      >
-                        <span
-                          aria-hidden
-                          className={`size-3.5 shrink-0 rounded-full ring-2 ring-carte-contour ${categorie.classe} ${masquee ? 'opacity-30' : ''}`}
-                        />
-                        <span className="flex-1">{categorie.libelle}</span>
-                        <span className="pl-3 text-encre-douce tabular-nums">
-                          {comptes[categorie.valeur].toLocaleString('fr-FR')}
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
+          )}
+
+          {/* Légende, au téléphone et à la tablette : chaque ligne isole sa couleur. */}
+          {!ordinateur && (
+            <div className="absolute bottom-6 left-2 z-[900] max-w-[calc(100%-1rem)] rounded-2xl bg-surface/95 shadow-md ring-1 ring-bord">
+              <button
+                type="button"
+                aria-expanded={legendeOuverte}
+                onClick={() => setLegendeOuverte((o) => !o)}
+                className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <span className="flex -space-x-1" aria-hidden>
+                  {CATEGORIES_CARTE.slice(0, 5).map((c) => (
+                    <span
+                      key={c.valeur}
+                      className={`size-3 rounded-full ring-2 ring-surface ${c.classe}`}
+                    />
+                  ))}
+                </span>
+                Légende
+                <Icone
+                  nom="chevron"
+                  className={`ml-auto size-4 text-encre-douce transition-transform ${legendeOuverte ? '-rotate-90' : 'rotate-90'}`}
+                />
+              </button>
+              {legendeOuverte && (
+                <ul className="flex flex-col px-1 pb-1">
+                  {CATEGORIES_CARTE.map((categorie) => {
+                    const masquee =
+                      filtresEffectifs.categories.length > 0 &&
+                      !filtresEffectifs.categories.includes(categorie.valeur)
+                    return (
+                      <li key={categorie.valeur}>
+                        <button
+                          type="button"
+                          aria-pressed={filtresEffectifs.categories.includes(categorie.valeur)}
+                          onClick={() => toucher(categorie.valeur)}
+                          title={categorie.detail}
+                          className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-sm hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent ${masquee ? 'text-encre-douce line-through' : 'text-encre'}`}
+                        >
+                          <span
+                            aria-hidden
+                            className={`size-3.5 shrink-0 rounded-full ring-2 ring-carte-contour ${categorie.classe} ${masquee ? 'opacity-30' : ''}`}
+                          />
+                          <span className="flex-1">{categorie.libelle}</span>
+                          <span className="pl-3 text-encre-douce tabular-nums">
+                            {comptes[categorie.valeur].toLocaleString('fr-FR')}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
 
           {pointsTouches.length > 0 && (
             <ResumePoint
@@ -462,19 +472,38 @@ export default function CarteProspection() {
             />
           )}
         </div>
-
-        {total === 0 && (
-          <p className="text-encre-douce">
-            Aucun bien n'est encore placé. Chaque bien enregistré avec une adresse reconnue apparaît
-            ici ; sa position se corrige depuis sa fiche.
-          </p>
-        )}
-        <p className="text-sm text-encre-douce">
-          Fond de carte OpenStreetMap. Pour trouver la position d'un bien, seule son adresse
-          (numéro, voie, code postal, ville) est envoyée au service public d'adresses (Base Adresse
-          Nationale) : jamais un nom ni un téléphone.
-        </p>
       </div>
+
+      {total === 0 && (
+        <p className="text-encre-douce">
+          Aucun bien n'est encore placé. Chaque bien enregistré avec une adresse reconnue apparaît
+          ici ; sa position se corrige depuis sa fiche.
+        </p>
+      )}
+      <p className="text-sm text-encre-douce">
+        Fond de carte OpenStreetMap. Pour trouver la position d'un bien, seule son adresse (numéro,
+        voie, code postal, ville) est envoyée au service public d'adresses (Base Adresse Nationale)
+        : jamais un nom ni un téléphone.
+      </p>
+
+      <FenetreModale
+        ouverte={feuilleFiltres}
+        titre="Filtres de la carte"
+        onFermer={() => setFeuilleFiltres(false)}
+        feuille
+        pied={
+          <Bouton pleineLargeur onClick={() => setFeuilleFiltres(false)}>
+            {`Voir ${affiches.length.toLocaleString('fr-FR')} bien${affiches.length > 1 ? 's' : ''}`}
+          </Bouton>
+        }
+      >
+        <FiltresSecteur
+          filtres={filtresEffectifs}
+          onChange={changerFiltres}
+          comptes={comptes}
+          zones={listeZones}
+        />
+      </FenetreModale>
     </Page>
   )
 }

@@ -15,6 +15,8 @@ import {
   zonesContenues,
   type PointCarte,
   type PointEcran,
+  resumePlacement,
+  toucherCategorie,
 } from './carte'
 
 describe('categorieBien : la couleur d’un bien', () => {
@@ -335,5 +337,20 @@ describe('bulles de regroupement', () => {
     expect(nombreCourt(5000)).toBe('5 k')
     expect(libelleGroupe(1)).toBe('1 bien — toucher pour approcher')
     expect(libelleGroupe(1234)).toContain('234 biens')
+  })
+})
+
+describe('toucherCategorie et resumePlacement (étape H.14)', () => {
+  it('isole une situation, puis ajoute ou retire', () => {
+    expect(toucherCategorie([], 'jamais')).toEqual(['jamais'])
+    expect(toucherCategorie(['jamais'], 'mandat')).toEqual(['jamais', 'mandat'])
+    expect(toucherCategorie(['mandat', 'jamais'], 'mandat')).toEqual(['jamais'])
+    // Retirer la dernière remontre tout.
+    expect(toucherCategorie(['jamais'], 'jamais')).toEqual([])
+  })
+  it('résume les biens placés', () => {
+    expect(resumePlacement(64, 3)).toBe('64 biens placés · 3 sans position')
+    expect(resumePlacement(1, 0)).toBe('1 bien placé')
+    expect(resumePlacement(0, 2)).toBe('Aucun bien placé · 2 sans position')
   })
 })
