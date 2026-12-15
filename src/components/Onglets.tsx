@@ -49,7 +49,7 @@ const CLASSES_GROUPE = {
 /** Le bouton d'un onglet, selon la forme et selon qu'il est choisi. */
 function classesOnglet(forme: keyof typeof CLASSES_GROUPE, actif: boolean): string {
   const commun =
-    'inline-flex shrink-0 items-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+    'inline-flex shrink-0 items-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte'
   if (forme === 'soulignee') {
     // Le trait du choix actif recouvre le filet du groupe.
     return `${commun} -mb-px min-h-11 border-b-2 text-base ${

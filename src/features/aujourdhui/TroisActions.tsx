@@ -175,9 +175,9 @@ export default function TroisActions({ jour }: Props) {
             setDeplie(true)
             setEdition(0)
           }}
-          className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-surface px-4 py-2 text-left ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait"
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-surface px-4 py-2 text-left ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte disabled:cursor-wait"
         >
-          <Icone nom="ajouter" className="size-6 text-accent" />
+          <Icone nom="ajouter" className="size-6 text-accent-texte" />
           <span className="min-w-0 flex-1 text-base font-semibold text-encre">
             Choisir mes trois actions du jour
           </span>
@@ -235,7 +235,7 @@ export default function TroisActions({ jour }: Props) {
                       ? `« ${texte} » est faite : la remettre à faire`
                       : `Marquer « ${texte} » comme faite`
                 }
-                className="group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                className="group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent-texte disabled:opacity-40"
               >
                 <span
                   className={`flex size-6 items-center justify-center rounded-full border-2 ${
@@ -255,7 +255,7 @@ export default function TroisActions({ jour }: Props) {
                   }}
                   disabled={etat !== 'pret'}
                   onClick={() => setEdition(rang)}
-                  className={`min-h-11 min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-base break-words hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent ${priorite.faite ? 'text-encre-douce line-through' : 'text-encre'}`}
+                  className={`min-h-11 min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-base break-words hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte ${priorite.faite ? 'text-encre-douce line-through' : 'text-encre'}`}
                 >
                   {texte}
                   <span className="sr-only"> ({NOMS_PRIORITES[rang].toLowerCase()}, modifier)</span>

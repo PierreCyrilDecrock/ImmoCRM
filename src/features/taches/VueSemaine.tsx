@@ -44,8 +44,10 @@ function CaseGrille({
       <button
         type="button"
         onClick={onOuvrir}
-        className={`flex w-full min-w-0 flex-col rounded-lg px-2 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-accent ${
-          rendezVous ? 'bg-accent-doux text-encre hover:ring-1 hover:ring-accent' : 'hover:bg-creux'
+        className={`flex w-full min-w-0 flex-col rounded-lg px-2 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-accent-texte ${
+          rendezVous
+            ? 'bg-accent-doux text-encre hover:ring-1 hover:ring-accent-texte'
+            : 'hover:bg-creux'
         }`}
       >
         {rendezVous && (
@@ -80,7 +82,7 @@ function ColonneJour({
   return (
     <section
       aria-label={formaterJourLong(jour.date)}
-      className={`flex min-w-0 flex-col gap-2 rounded-2xl p-2 ring-1 ${estAujourdhui ? 'bg-surface ring-accent' : 'bg-surface ring-bord'}`}
+      className={`flex min-w-0 flex-col gap-2 rounded-2xl p-2 ring-1 ${estAujourdhui ? 'bg-surface ring-accent-texte' : 'bg-surface ring-bord'}`}
     >
       <h3
         aria-current={estAujourdhui ? 'date' : undefined}
@@ -88,7 +90,7 @@ function ColonneJour({
       >
         <span className="text-sm font-medium text-encre-douce">{nom}</span>
         <span
-          className={`font-titre text-lg font-bold tabular-nums ${estAujourdhui ? 'text-accent' : 'text-encre'}`}
+          className={`font-titre text-lg font-bold tabular-nums ${estAujourdhui ? 'text-accent-texte' : 'text-encre'}`}
         >
           {numero}
         </span>
@@ -229,7 +231,7 @@ export default function VueSemaine({
                   <h3
                     id={`jour-${jour.date}`}
                     aria-current={estAujourdhui ? 'date' : undefined}
-                    className={`mb-2 text-base font-semibold ${estAujourdhui ? 'text-accent' : 'text-encre'}`}
+                    className={`mb-2 text-base font-semibold ${estAujourdhui ? 'text-accent-texte' : 'text-encre'}`}
                   >
                     {formaterJourLong(jour.date)}
                     {estAujourdhui && (

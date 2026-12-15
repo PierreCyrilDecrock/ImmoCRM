@@ -77,7 +77,7 @@ export default function EnTetePage({
               {retour !== null && (
                 <Link
                   to={retour.vers}
-                  className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent md:hidden"
+                  className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte md:hidden"
                 >
                   <Icone nom="retour" className="size-5" />
                   {retour.libelle}
@@ -91,7 +91,7 @@ export default function EnTetePage({
                       {maillon.vers !== undefined ? (
                         <Link
                           to={maillon.vers}
-                          className="relative font-medium text-accent before:absolute before:-inset-y-3 before:inset-x-0 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                          className="relative font-medium text-accent-texte before:absolute before:-inset-y-3 before:inset-x-0 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
                         >
                           {maillon.libelle}
                         </Link>

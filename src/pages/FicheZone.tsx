@@ -594,7 +594,7 @@ function ApercuLignes({
         <Link
           to={`?onglet=${onglet}`}
           replace
-          className="mx-2 inline-flex min-h-11 items-center self-start rounded-lg px-2 font-medium text-accent-fort hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+          className="mx-2 inline-flex min-h-11 items-center self-start rounded-lg px-2 font-medium text-accent-fort hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           {reste === 1 ? `Voir ${mot[0]}` : `Voir les ${reste} ${mot[1]}`}
         </Link>

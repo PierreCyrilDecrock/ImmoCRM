@@ -132,7 +132,7 @@ export default function FenetreModale({
                 type="button"
                 onClick={onFermer}
                 aria-label="Fermer"
-                className="flex size-11 items-center justify-center rounded-lg text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex size-11 items-center justify-center rounded-lg text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <Icone nom="fermer" />
               </button>

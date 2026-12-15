@@ -171,7 +171,7 @@ export default function SortieProjet({ projet, genre, onFermer, onFait }: Props)
                   <label className="flex min-h-11 items-center gap-3 text-base text-encre">
                     <input
                       type="checkbox"
-                      className="size-5 accent-accent"
+                      className="size-5 accent-accent-texte"
                       checked={saisie.relancer}
                       onChange={(evenement) => changer('relancer', evenement.target.checked)}
                     />

@@ -66,7 +66,7 @@ export default function LigneChecklistMandat({
           type="button"
           disabled={!modifiable}
           onClick={onOuvrir}
-          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left enabled:hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left enabled:hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span

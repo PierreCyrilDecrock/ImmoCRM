@@ -199,9 +199,9 @@ export default function Projets() {
               type="button"
               aria-pressed={filtres.sansAction}
               onClick={() => changerFiltres({ sansAction: !filtres.sansAction })}
-              className={`inline-flex min-h-11 items-center rounded-full bg-surface px-3.5 text-base ring-1 lg:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-11 items-center rounded-full bg-surface px-3.5 text-base ring-1 lg:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte ${
                 filtres.sansAction
-                  ? 'font-semibold text-accent ring-accent'
+                  ? 'font-semibold text-accent-texte ring-accent-texte'
                   : 'text-encre ring-bord-fort/40 hover:bg-creux'
               }`}
             >

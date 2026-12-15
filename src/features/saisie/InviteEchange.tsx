@@ -30,12 +30,14 @@ export default function InviteEchange({ contact, brouillon, onOuvrir }: Props) {
         type="button"
         aria-haspopup="dialog"
         onClick={() => onOuvrir()}
-        className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-surface px-4 text-left text-base text-encre-douce ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-surface px-4 text-left text-base text-encre-douce ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
       >
-        <Icone nom="journal" className="size-5 shrink-0 text-accent" />
+        <Icone nom="journal" className="size-5 shrink-0 text-accent-texte" />
         <span className="min-w-0 flex-1 truncate">{invite}</span>
         {brouillon && (
-          <span className="shrink-0 text-sm font-medium text-accent">Brouillon à reprendre</span>
+          <span className="shrink-0 text-sm font-medium text-accent-texte">
+            Brouillon à reprendre
+          </span>
         )}
       </button>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Consigner directement">

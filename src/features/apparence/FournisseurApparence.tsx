@@ -29,6 +29,7 @@ import {
 import {
   APPARENCE_PAR_DEFAUT,
   avecTheme,
+  estThemeIntegre,
   ID_STANDARD,
   sansTheme,
   themeChoisi,
@@ -62,9 +63,9 @@ function memoriserTheme(theme: Theme): void {
 /** L'apparence du thème « dernier connu » : un compte qui ne contient que ce thème. */
 function apparenceMemorisee(): ApparenceCompte {
   const theme = themeMemorise()
-  return theme.id === ID_STANDARD
-    ? APPARENCE_PAR_DEFAUT
-    : { themeChoisi: theme.id, themes: [theme] }
+  if (theme.id === ID_STANDARD) return APPARENCE_PAR_DEFAUT
+  // Un thème fourni (Forêt) n'est jamais dans la liste du compte.
+  return { themeChoisi: theme.id, themes: estThemeIntegre(theme.id) ? [] : [theme] }
 }
 
 /**

@@ -37,7 +37,7 @@ export default function CaseTache({
       aria-label={
         faite ? `« ${titre} » faite : la remettre à faire` : `Marquer « ${titre} » comme faite`
       }
-      className={`group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent ${
+      className={`group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent-texte ${
         desactivee ? 'cursor-default' : 'disabled:opacity-60'
       }`}
     >

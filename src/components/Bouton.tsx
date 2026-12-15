@@ -15,7 +15,7 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
 const COULEURS: Record<VarianteBouton, string> = {
   principal: 'bg-accent text-sur-plein shadow-sm shadow-accent/25 hover:bg-accent-fort',
   secondaire: 'bg-surface text-encre shadow-xs ring-1 ring-inset ring-bord-fort/40 hover:bg-creux',
-  discret: 'text-accent hover:bg-accent-doux',
+  discret: 'text-accent-texte hover:bg-accent-doux',
   /** Gris, sans fond : une action annexe qui ne concurrence pas le bouton bleu. */
   sobre: 'text-encre-douce hover:bg-creux hover:text-encre',
   danger: 'bg-danger text-sur-plein hover:opacity-90',
@@ -36,7 +36,7 @@ export default function Bouton({
   return (
     <button
       type={type}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${COULEURS[variante]} ${pleineLargeur ? 'w-full' : ''}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-60 ${COULEURS[variante]} ${pleineLargeur ? 'w-full' : ''}`}
       {...bouton}
     >
       {icone !== undefined && <Icone nom={icone} className="size-5" />}

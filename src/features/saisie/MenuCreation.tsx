@@ -76,7 +76,7 @@ export default function MenuCreation({ onChoisir, onFermer }: Props) {
             type="button"
             onClick={onFermer}
             aria-label="Fermer"
-            className="flex size-11 items-center justify-center rounded-lg text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex size-11 items-center justify-center rounded-lg text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
           >
             <Icone nom="fermer" />
           </button>
@@ -93,7 +93,7 @@ export default function MenuCreation({ onChoisir, onFermer }: Props) {
                   onClick={() => onChoisir(creation)}
                   onKeyDown={(evenement) => surFleche(evenement.key, evenement.currentTarget)}
                   aria-keyshortcuts={creation === 'activite' ? `${touche} A` : touche}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-doux text-accent-fort lg:hidden">
                     <Icone nom={icone} className="size-5" />

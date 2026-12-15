@@ -14,7 +14,7 @@ import LigneAlerte, { type IssueEcheance } from './LigneAlerte'
 import { famillesAlertes, idFamille, type FamilleAlertes } from './onglets-journee'
 
 const CLASSES_LIEN =
-  'inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent'
+  'inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-texte underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 type Props = {
   niveaux: NiveauxAlertes
@@ -157,7 +157,7 @@ export default function OngletAlertes({
         id={idFamille(niveau, famille.cle)}
         tabIndex={-1}
         aria-labelledby={`${idFamille(niveau, famille.cle)}-titre`}
-        className={`flex scroll-mt-4 flex-col gap-2 rounded-xl p-4 ring-1 focus-visible:outline-2 focus-visible:outline-accent ${
+        className={`flex scroll-mt-4 flex-col gap-2 rounded-xl p-4 ring-1 focus-visible:outline-2 focus-visible:outline-accent-texte ${
           urgent ? 'bg-danger-doux/40 ring-danger/30' : 'ring-bord'
         }`}
       >
@@ -202,7 +202,7 @@ export default function OngletAlertes({
               <button
                 type="button"
                 onClick={() => allerA(niveau, famille)}
-                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent pointer-fine:min-h-9"
+                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte pointer-fine:min-h-9"
               >
                 <span className="min-w-0">{famille.titre}</span>
                 <span

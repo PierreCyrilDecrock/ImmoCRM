@@ -28,7 +28,7 @@ export default function EntonnoirTransformation({ etapes, faible, periode }: Pro
           <li key={etape.cle}>
             <Link
               to={lienIndicateur(`etape-${etape.cle}`, periode)}
-              className="flex flex-col gap-2 px-4 py-3 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+              className="flex flex-col gap-2 px-4 py-3 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
             >
               <span className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 text-base font-semibold text-encre">{etape.libelle}</span>

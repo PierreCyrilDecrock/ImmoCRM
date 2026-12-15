@@ -52,7 +52,7 @@ export default function AvertissementAppel({ contact, raison, onEnregistre }: Pr
             {raison === 'inconnu' && (
               <Link
                 to={`/contacts/${contact.id}/modifier`}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-base font-semibold text-sur-plein hover:bg-accent-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-base font-semibold text-sur-plein hover:bg-accent-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
               >
                 Enregistrer son accord
               </Link>

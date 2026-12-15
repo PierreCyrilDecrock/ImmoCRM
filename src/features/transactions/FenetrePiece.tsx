@@ -113,7 +113,7 @@ export default function FenetrePiece({ transactionId, piece, rang, onFermer, onF
         <label className="flex min-h-11 items-center gap-3 text-base text-encre">
           <input
             type="checkbox"
-            className="size-5 accent-accent"
+            className="size-5 accent-accent-texte"
             checked={saisie.recue}
             onChange={(evenement) => changer('recue', evenement.target.checked)}
           />

@@ -131,12 +131,18 @@ describe('lisibilites', () => {
     expect(resultat.accent.lisible).toBe(true)
   })
 
-  it('signale une couleur d’action trop pâle pour un lien', () => {
+  it('assombrit le texte d’action quand la couleur d’action est trop pâle pour un lien', () => {
     const palette = paletteDuMode({ ...COULEURS_ORIGINE.clair, accent: '#a5d8ff' }, false)
-    expect(lisibilites(palette).accent).toMatchObject({
-      lisible: false,
-      quoi: 'liens sur les cartes',
-    })
+    expect(palette.accent).toBe('#a5d8ff')
+    expect(palette['accent-texte']).not.toBe('#a5d8ff')
+    expect(contraste(palette['accent-texte'], palette.surface)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(palette['accent-texte'], palette['accent-doux'])).toBeGreaterThanOrEqual(4.5)
+    expect(lisibilites(palette).accent.lisible).toBe(true)
+  })
+
+  it('garde l’accent tel quel quand il est déjà lisible', () => {
+    const palette = paletteDuMode({ ...COULEURS_ORIGINE.clair, accent: '#0b6e69' }, false)
+    expect(palette['accent-texte']).toBe('#0b6e69')
   })
 })
 

@@ -137,7 +137,7 @@ export default function MarqueTache({ marque, className = '' }: Props) {
           else ouvrir()
         }}
         {...survolable}
-        className={`relative z-10 inline-flex before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']  max-w-full min-w-0 items-center gap-1 rounded-md align-bottom whitespace-nowrap underline decoration-bord-fort decoration-dotted underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${className}`}
+        className={`relative z-10 inline-flex before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']  max-w-full min-w-0 items-center gap-1 rounded-md align-bottom whitespace-nowrap underline decoration-bord-fort decoration-dotted underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-texte ${className}`}
       >
         <Icone
           nom={marque.genre === 'automatique' ? 'automatique' : 'repeter'}
@@ -170,7 +170,7 @@ export default function MarqueTache({ marque, className = '' }: Props) {
               <Link
                 to={marque.lien}
                 onClick={fermer}
-                className="inline-flex min-h-11 items-center gap-1 self-start font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent md:min-h-9"
+                className="inline-flex min-h-11 items-center gap-1 self-start font-medium text-accent-texte underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte md:min-h-9"
               >
                 Réglages → Automatisations
                 <Icone nom="chevron" className="size-4" />

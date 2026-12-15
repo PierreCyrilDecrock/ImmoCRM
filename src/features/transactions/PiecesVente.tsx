@@ -64,7 +64,7 @@ export default function PiecesVente({
               <label className="flex size-11 shrink-0 items-center justify-center">
                 <input
                   type="checkbox"
-                  className="size-5 accent-accent"
+                  className="size-5 accent-accent-texte"
                   checked={piece.recue_le !== null}
                   disabled={!modifiable || enCours === piece.id}
                   onChange={(evenement) => void basculer(piece, evenement.target.checked)}
@@ -75,7 +75,7 @@ export default function PiecesVente({
                 type="button"
                 disabled={!modifiable}
                 onClick={() => onOuvrir(piece)}
-                className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 py-1.5 text-left enabled:hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 py-1.5 text-left enabled:hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <span
                   className={`block text-base break-words ${piece.recue_le === null ? 'text-encre' : 'text-encre-douce'}`}

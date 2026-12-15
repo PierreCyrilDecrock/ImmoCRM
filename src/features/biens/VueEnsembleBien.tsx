@@ -37,7 +37,7 @@ type Props = {
 }
 
 const CLASSES_LIEN_LIGNE =
-  'inline-flex min-h-11 items-center font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent'
+  'inline-flex min-h-11 items-center font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /** Le dernier échange au journal du bien (les notes ne comptent pas), lu une fois par geste. */
 function useDernierEchange(bienId: string, version: number, aujourdhui: string): string | null {

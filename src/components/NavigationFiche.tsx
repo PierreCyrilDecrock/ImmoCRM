@@ -14,7 +14,7 @@ type Props = {
 }
 
 const CLASSES_FLECHE =
-  'inline-flex size-11 items-center justify-center rounded-lg bg-surface text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface'
+  'inline-flex size-11 items-center justify-center rounded-lg bg-surface text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface'
 
 /**
  * En haut d'une fiche, sur ordinateur : « 12 sur 48 » et deux flèches pour passer à la fiche

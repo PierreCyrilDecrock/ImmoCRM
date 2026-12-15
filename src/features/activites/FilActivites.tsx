@@ -49,7 +49,7 @@ export default function FilActivites({ activites, aujourdhui, masquer, onChangem
                     <button
                       type="button"
                       onClick={() => setOuverte(affichee)}
-                      className="flex w-full min-w-0 items-start gap-3 px-4 py-3 text-left hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                      className="flex w-full min-w-0 items-start gap-3 px-4 py-3 text-left hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
                     >
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-doux text-accent-fort">
                         <Icone nom={iconeTypeActivite(activite.type)} className="size-5" />

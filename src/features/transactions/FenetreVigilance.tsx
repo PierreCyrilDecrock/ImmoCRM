@@ -92,7 +92,7 @@ export default function FenetreVigilance({ transaction, onFermer, onFait }: Prop
         <label className="flex min-h-11 items-center gap-3 text-base text-encre">
           <input
             type="checkbox"
-            className="size-5 accent-accent"
+            className="size-5 accent-accent-texte"
             checked={saisie.faite}
             onChange={(evenement) => changer('faite', evenement.target.checked)}
           />

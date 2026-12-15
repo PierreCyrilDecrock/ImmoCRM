@@ -649,7 +649,7 @@ export default function FicheCampagne() {
                       <Link
                         to="?onglet=contacts"
                         replace
-                        className="inline-flex min-h-11 items-center self-start rounded-lg px-2 font-medium text-accent-fort hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                        className="inline-flex min-h-11 items-center self-start rounded-lg px-2 font-medium text-accent-fort hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
                       >
                         Voir les {listeContacts.length} contacts
                       </Link>

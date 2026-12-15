@@ -39,7 +39,7 @@ type Props = {
 const COLONNE_HEURE = 'w-14 shrink-0'
 
 const CLASSES_ZONE =
-  'flex min-h-14 w-full min-w-0 flex-1 flex-col justify-center rounded-lg py-1.5 pr-1 text-left focus-visible:outline-2 focus-visible:outline-accent'
+  'flex min-h-14 w-full min-w-0 flex-1 flex-col justify-center rounded-lg py-1.5 pr-1 text-left focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /**
  * Un rendez-vous de l'agenda du jour, en frise : l'heure de début dans une colonne à gauche

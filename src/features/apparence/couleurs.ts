@@ -38,6 +38,7 @@ export const JETONS = [
   'encre',
   'encre-douce',
   'accent',
+  'accent-texte',
   'accent-fort',
   'accent-doux',
   'sur-plein',
@@ -79,6 +80,7 @@ export const PALETTE_ORIGINE: { clair: Palette; sombre: Palette } = {
     encre: '#151821',
     'encre-douce': '#5b6170',
     accent: '#2a44d4',
+    'accent-texte': '#2a44d4',
     'accent-fort': '#1d32a8',
     'accent-doux': '#eef1fd',
     'sur-plein': '#ffffff',
@@ -109,6 +111,7 @@ export const PALETTE_ORIGINE: { clair: Palette; sombre: Palette } = {
     encre: '#eef0f3',
     'encre-douce': '#a7adba',
     accent: '#8fa0ff',
+    'accent-texte': '#8fa0ff',
     'accent-fort': '#b7c2ff',
     'accent-doux': '#1f2750',
     'sur-plein': '#0e1015',
@@ -241,6 +244,38 @@ export function memesCouleurs(a: CouleursBase, b: CouleursBase): boolean {
 }
 
 /**
+ * Un texte « gris » : `texte` éclairci de `part` vers `vers`, mais jamais au point de passer
+ * sous 4,5:1 sur l'un des `fonds` (un fond un peu plus sombre que la carte, comme le beige du
+ * thème Forêt, rend le gris du calcul trop pâle).
+ */
+function adoucir(texte: string, vers: string, part: number, fonds: readonly string[]): string {
+  for (let p = part; p > 0; p -= 0.02) {
+    const candidat = melanger(texte, vers, p)
+    if (fonds.every((f) => contraste(candidat, f) >= CONTRASTE_MINIMAL)) return candidat
+  }
+  return texte
+}
+
+/**
+ * L'accent quand il sert de texte, de contour ou d'anneau de focus (`accent-texte`). Un accent
+ * clair (le vert anis du thème Forêt) ne se lit pas sur une carte : il ne sert alors que de
+ * fond de bouton, avec un texte foncé, et le texte d'action prend l'accent assombri (ou
+ * éclairci en sombre) vers l'encre, juste assez pour atteindre 4,5:1 sur la carte, le fond et
+ * la teinte douce. Un accent déjà lisible reste tel quel.
+ */
+function accentLisible(base: CouleursBase, accentDoux: string): string {
+  const fonds = [base.surface, base.fond, accentDoux]
+  const lisible = (couleur: string) =>
+    fonds.every((f) => contraste(couleur, f) >= CONTRASTE_MINIMAL)
+  if (lisible(base.accent)) return base.accent
+  for (let part = 0.05; part < 1; part += 0.05) {
+    const candidat = melanger(base.accent, base.encre, part)
+    if (lisible(candidat)) return candidat
+  }
+  return base.encre
+}
+
+/**
  * Toutes les couleurs d'un mode, déduites des cinq couleurs choisies. Les couleurs d'origine
  * donnent exactement la palette de `src/index.css` ; les autres sont calculées pour garder
  * les mêmes rapports (survol, filets, texte gris, texte posé sur le bleu…). Le rouge, le vert,
@@ -252,27 +287,35 @@ export function paletteDuMode(base: CouleursBase, sombre: boolean): Palette {
     return origine
   }
   const surInverse = texteSur(base.inverse)
-  const accentFort = sombre
-    ? melanger(base.accent, BLANC, 0.3)
-    : melanger(base.accent, '#000000', 0.15)
+  const creux = melanger(base.surface, base.encre, 0.06)
   const accentDoux = melanger(base.surface, base.accent, sombre ? 0.2 : 0.1)
+  const accentTexte = accentLisible(base, accentDoux)
+  const accentFort = sombre
+    ? melanger(accentTexte, BLANC, 0.3)
+    : melanger(accentTexte, '#000000', 0.15)
+  const inverseCreux = melanger(base.inverse, surInverse, 0.14)
   return {
     ...origine,
     fond: base.fond,
     surface: base.surface,
-    creux: melanger(base.surface, base.encre, 0.06),
+    creux,
     bord: melanger(base.surface, base.encre, sombre ? 0.08 : 0.1),
     'bord-fort': melanger(base.surface, base.encre, sombre ? 0.4 : 0.5),
     encre: base.encre,
-    'encre-douce': melanger(base.encre, base.surface, sombre ? 0.32 : 0.38),
+    'encre-douce': adoucir(base.encre, base.surface, sombre ? 0.32 : 0.38, [
+      base.surface,
+      base.fond,
+      creux,
+    ]),
     accent: base.accent,
+    'accent-texte': accentTexte,
     'accent-fort': accentFort,
     'accent-doux': accentDoux,
     'sur-plein': texteSur(base.accent),
     inverse: base.inverse,
-    'inverse-creux': melanger(base.inverse, surInverse, 0.14),
+    'inverse-creux': inverseCreux,
     'sur-inverse': surInverse,
-    'sur-inverse-doux': melanger(surInverse, base.inverse, 0.3),
+    'sur-inverse-doux': adoucir(surInverse, base.inverse, 0.3, [base.inverse, inverseCreux]),
     'bord-inverse': sombre ? melanger(base.inverse, surInverse, 0.18) : base.inverse,
     nouveau: accentFort,
     'nouveau-doux': accentDoux,
@@ -283,7 +326,7 @@ export function paletteDuMode(base: CouleursBase, sombre: boolean): Palette {
 const PAIRES: Record<CleCouleur, readonly (readonly [Jeton, Jeton, string])[]> = {
   accent: [
     ['sur-plein', 'accent', 'texte du bouton'],
-    ['accent', 'surface', 'liens sur les cartes'],
+    ['accent-texte', 'surface', 'liens sur les cartes'],
   ],
   fond: [
     ['encre', 'fond', 'titres sur le fond'],

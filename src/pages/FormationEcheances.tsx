@@ -321,7 +321,7 @@ export default function FormationEcheances() {
                 <button
                   type="button"
                   onClick={() => setFenetre({ genre: 'echeance', echeance: e })}
-                  className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center text-left focus-visible:outline-2 focus-visible:outline-accent"
+                  className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center text-left focus-visible:outline-2 focus-visible:outline-accent-texte"
                 >
                   <span className="font-semibold text-encre">{e.libelle}</span>
                   <span className={`text-sm ${teinte.texte}`}>

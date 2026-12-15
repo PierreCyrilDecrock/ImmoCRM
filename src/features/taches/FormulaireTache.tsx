@@ -277,9 +277,9 @@ export default function FormulaireTache({
                   type="button"
                   aria-pressed={choisie}
                   onClick={() => changer('echeance', date)}
-                  className={`min-h-11 rounded-full px-3 text-sm font-medium ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`min-h-11 rounded-full px-3 text-sm font-medium ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte ${
                     choisie
-                      ? 'bg-accent text-sur-plein ring-accent'
+                      ? 'bg-accent text-sur-plein ring-accent-texte'
                       : 'bg-surface text-encre ring-bord-fort hover:bg-creux'
                   }`}
                 >

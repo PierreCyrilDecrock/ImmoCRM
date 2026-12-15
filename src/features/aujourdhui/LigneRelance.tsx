@@ -39,7 +39,7 @@ type Props = {
 }
 
 const CLASSES_ZONE =
-  'flex min-h-16 w-full min-w-0 items-center gap-3 rounded-lg py-2 pr-1 pl-2 text-left focus-visible:outline-2 focus-visible:outline-accent'
+  'flex min-h-16 w-full min-w-0 items-center gap-3 rounded-lg py-2 pr-1 pl-2 text-left focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /**
  * Un contact à rappeler, en une ligne de 64 px : les initiales colorées selon le rôle, le nom

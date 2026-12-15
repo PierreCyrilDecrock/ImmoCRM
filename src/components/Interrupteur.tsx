@@ -24,7 +24,7 @@ export default function Interrupteur({ libelle, actif, onChange, disabled = fals
       title={libelle}
       disabled={disabled}
       onClick={() => onChange(!actif)}
-      className="group flex h-11 w-14 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+      className="group flex h-11 w-14 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span
         aria-hidden="true"

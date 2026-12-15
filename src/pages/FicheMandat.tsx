@@ -576,7 +576,7 @@ export default function FicheMandat() {
               {suivi.comptesRendus.map((compteRendu) => (
                 <li key={compteRendu.id} className="py-2">
                   <details>
-                    <summary className="flex min-h-11 cursor-pointer flex-col justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
+                    <summary className="flex min-h-11 cursor-pointer flex-col justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-accent-texte">
                       <span className="text-base text-encre">
                         Envoyé le {formaterDate(dateDuJour(new Date(compteRendu.envoye_le)))}
                       </span>

@@ -71,7 +71,7 @@ type Props = {
 
 const CLASSES_LIGNE = 'flex min-h-15 w-full items-center gap-3 px-4 py-2 text-left'
 const CLASSES_ACTIVE =
-  'hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'
+  'hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte'
 
 /** Ligne d'une `Liste`. Toute la ligne est touchable si elle a `vers` ou `onAction`. */
 export default function LigneListe({

@@ -8,7 +8,7 @@ type Props = { genre: GenreMessage; children: ReactNode }
 const COULEURS: Record<GenreMessage, string> = {
   erreur: 'bg-danger-doux text-danger ring-danger/20',
   succes: 'bg-succes-doux text-succes ring-succes/20',
-  info: 'bg-accent-doux text-accent-fort ring-accent/20',
+  info: 'bg-accent-doux text-accent-fort ring-accent-texte/20',
 }
 
 /**

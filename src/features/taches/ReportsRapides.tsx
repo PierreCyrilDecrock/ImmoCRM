@@ -38,10 +38,10 @@ type Props = {
 }
 
 const CLASSES_BOUTON =
-  'inline-flex min-h-11 items-center justify-center rounded-lg bg-surface px-2.5 text-sm font-semibold text-encre ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex min-h-11 items-center justify-center rounded-lg bg-surface px-2.5 text-sm font-semibold text-encre ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-60'
 
 const CLASSES_ELEMENT =
-  'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-encre hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent md:min-h-11'
+  'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-encre hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte md:min-h-11'
 
 /** Le menu est hors de la ligne dans la page : ses gestes ne doivent pas remonter jusqu'à elle. */
 function arreter(evenement: SyntheticEvent) {
@@ -180,7 +180,7 @@ function ReportsReplies({
         aria-expanded={ouvert}
         aria-controls={ouvert ? id : undefined}
         title="Reporter"
-        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-60 ${
           !nomme
             ? ''
             : des === 'lg'

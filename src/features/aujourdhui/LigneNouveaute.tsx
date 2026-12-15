@@ -28,7 +28,7 @@ export default function LigneNouveaute({ nouveaute, maintenant }: Props) {
     <li className="flex items-center gap-2 pr-1">
       <Link
         to={`/projets/acquereurs/${projet.id}`}
-        className="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+        className="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
       >
         <Icone nom="nouveaute" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
         <span className="min-w-0 flex-1">

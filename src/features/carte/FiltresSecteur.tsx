@@ -51,7 +51,7 @@ export default function FiltresSecteur({ filtres, onChange, comptes, zones }: Pr
                     })
                   }
                   title={categorie.detail}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-base hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent ${
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-base hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte ${
                     filtres.categories.includes(categorie.valeur) ? 'bg-creux font-semibold' : ''
                   } ${montree ? 'text-encre' : 'text-encre-douce'}`}
                 >

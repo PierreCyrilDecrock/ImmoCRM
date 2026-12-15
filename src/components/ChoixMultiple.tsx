@@ -43,7 +43,7 @@ export default function ChoixMultiple<V extends string>({
               type="button"
               aria-pressed={cochee}
               onClick={() => basculer(option.valeur)}
-              className={`min-h-11 rounded-full px-4 text-base font-medium ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`min-h-11 rounded-full px-4 text-base font-medium ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte ${
                 cochee
                   ? 'bg-encre text-fond ring-encre'
                   : 'bg-surface text-encre ring-bord-fort/40 hover:bg-creux'

@@ -38,7 +38,7 @@ export default function MenuActions({ libelle, elements }: Props) {
         aria-expanded={ouvert}
         aria-controls={ouvert ? id : undefined}
         onClick={basculer}
-        className="inline-flex size-11 items-center justify-center rounded-lg bg-surface text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex size-11 items-center justify-center rounded-lg bg-surface text-encre shadow-xs ring-1 ring-bord-fort/40 ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
       >
         <Icone nom="plus" className="size-5" />
       </button>
@@ -62,7 +62,7 @@ export default function MenuActions({ libelle, elements }: Props) {
                 fermer(true)
                 element.onChoisir()
               }}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-base font-medium hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-base font-medium hover:bg-creux focus-visible:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-60 ${
                 element.danger === true ? 'text-danger' : 'text-encre'
               }`}
             >

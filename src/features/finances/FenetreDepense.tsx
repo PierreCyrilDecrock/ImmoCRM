@@ -277,7 +277,7 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
                 type="button"
                 disabled={envoi}
                 onClick={() => champAppareil.current?.click()}
-                className="flex min-h-16 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-bord-fort px-4 text-base font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+                className="flex min-h-16 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-bord-fort px-4 text-base font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:opacity-60"
               >
                 <Icone nom="photo" className="size-5" />
                 Photographier ou joindre le ticket

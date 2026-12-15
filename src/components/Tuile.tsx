@@ -34,7 +34,7 @@ const COULEURS: Record<EtatTuile, string> = {
 const CLASSES =
   'flex min-h-11 min-w-0 flex-col gap-1 rounded-2xl bg-surface p-4 text-left ring-1 ring-bord'
 const CLASSES_ACTIVE =
-  'hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+  'hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte'
 
 /**
  * Une tuile (maquettes b02, p04, t01, étape H.1) : un chiffre en Manrope, son libellé et,

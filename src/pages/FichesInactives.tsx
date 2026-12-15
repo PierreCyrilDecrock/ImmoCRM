@@ -78,7 +78,7 @@ function LigneFiche({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to={`/contacts/${fiche.id}`}
-              className="font-semibold text-encre underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+              className="font-semibold text-encre underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte"
             >
               {nom}
             </Link>

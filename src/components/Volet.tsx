@@ -27,7 +27,7 @@ export default function Volet({ titre, resume, ouvert, onBasculer, action, child
           aria-expanded={ouvert}
           aria-controls={id}
           onClick={onBasculer}
-          className="-ml-2 flex min-h-14 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+          className="-ml-2 flex min-h-14 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone
             nom="chevron"

@@ -89,7 +89,7 @@ import { exigerSupabase } from '../lib/supabase'
 const RELIRE_APRES_MS = 60_000
 
 const CLASSES_LIEN =
-  'inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent'
+  'inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-texte underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /** Le nombre d'éléments d'un bloc lu, ou `null` s'il n'est pas (encore) connu. */
 function compteur<D extends { total: number }>(bloc: Resultat<D> | undefined): number | null {

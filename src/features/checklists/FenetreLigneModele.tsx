@@ -157,7 +157,7 @@ export default function FenetreLigneModele({ modele, ligne, rang, onFermer, onFa
             <label className="flex min-h-11 items-center gap-3 text-base text-encre">
               <input
                 type="checkbox"
-                className="size-5 accent-accent"
+                className="size-5 accent-accent-texte"
                 checked={saisie.vigilance}
                 onChange={(evenement) => changer('vigilance', evenement.target.checked)}
               />

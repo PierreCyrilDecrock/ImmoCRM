@@ -547,7 +547,7 @@ export default function FicheTransaction() {
             {carteHonoraires(false)}
             <p className="text-sm text-encre-douce">
               Une fois notés, les honoraires encaissés apparaissent dans{' '}
-              <Link to="/finances" className="font-medium text-accent hover:underline">
+              <Link to="/finances" className="font-medium text-accent-texte hover:underline">
                 Commissions et frais
               </Link>
               .

@@ -62,7 +62,7 @@ export default function MotDePasseOublie() {
       )}
       <Link
         to="/"
-        className="mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-accent hover:underline"
+        className="mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-accent-texte hover:underline"
       >
         ‹ Revenir à la connexion
       </Link>

@@ -295,9 +295,9 @@ function Seance({
           }
           className={`min-h-16 rounded-2xl px-3 text-lg font-semibold ring-1 transition active:scale-[0.98] disabled:opacity-50 md:min-h-20 md:text-xl ${
             r.valeur === 'contact_cree'
-              ? 'bg-accent text-sur-plein ring-accent hover:bg-accent-fort'
+              ? 'bg-accent text-sur-plein ring-accent-texte hover:bg-accent-fort'
               : r.valeur === 'a_revoir'
-                ? 'bg-accent-doux text-accent-fort ring-accent/30 hover:bg-creux'
+                ? 'bg-accent-doux text-accent-fort ring-accent-texte/30 hover:bg-creux'
                 : 'bg-surface text-encre ring-bord-fort/40 hover:bg-creux'
           }`}
         >
@@ -380,7 +380,7 @@ function Seance({
                 type="button"
                 aria-label="Porte précédente"
                 onClick={() => setNumero((n) => numeroPrecedent(n, pasDuCote(cote)))}
-                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-fond text-encre ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-fond text-encre ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <Icone nom="moins" className="size-6" />
               </button>
@@ -393,14 +393,14 @@ function Seance({
                   inputMode="text"
                   autoComplete="off"
                   maxLength={12}
-                  className="w-full min-w-0 rounded-xl bg-transparent py-1 text-center font-titre text-6xl font-extrabold text-encre tabular-nums focus:ring-2 focus:ring-accent focus:outline-none"
+                  className="w-full min-w-0 rounded-xl bg-transparent py-1 text-center font-titre text-6xl font-extrabold text-encre tabular-nums focus:ring-2 focus:ring-accent-texte focus:outline-none"
                 />
               </label>
               <button
                 type="button"
                 aria-label="Porte suivante"
                 onClick={() => setNumero((n) => numeroSuivant(n, pasDuCote(cote)))}
-                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-fond text-encre ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-fond text-encre ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <Icone nom="ajouter" className="size-6" />
               </button>

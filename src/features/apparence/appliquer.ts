@@ -10,18 +10,27 @@ import {
   ZOOM_ORIGINE,
   type PreferencesAppareil,
 } from './appareil'
-import { feuilleDuTheme, lireTheme, THEME_STANDARD, type IdPolice, type Theme } from './themes'
+import {
+  feuilleDuTheme,
+  lireTheme,
+  THEME_STANDARD,
+  THEMES_INTEGRES,
+  type IdPolice,
+  type Theme,
+} from './themes'
 
 /** Clé de la mémoire du navigateur : le dernier thème en service, pour l'afficher sans attendre la base. */
 export const CLE_THEME = 'immocrm.apparence.theme'
 
 const ID_FEUILLE = 'immocrm-theme'
 
-/** Les polices autres qu'Inter ne se chargent que si un thème (ou l'éditeur) les demande. */
+/** Les polices autres qu'Inter ne se chargent que si un thème (ou l'éditeur) les demande (Forêt : Bricolage Grotesque et Figtree). */
 const CHARGEURS: Record<Exclude<IdPolice, 'inter'>, () => Promise<unknown>> = {
   atkinson: () => import('@fontsource-variable/atkinson-hyperlegible-next'),
   lexend: () => import('@fontsource-variable/lexend'),
   literata: () => import('@fontsource-variable/literata'),
+  bricolage: () => import('@fontsource-variable/bricolage-grotesque'),
+  figtree: () => import('@fontsource-variable/figtree'),
 }
 
 const chargees = new Set<IdPolice>(['inter'])
@@ -61,6 +70,7 @@ export function appliquerTheme(theme: Theme): void {
   }
   feuille.textContent = feuilleDuTheme(theme)
   chargerPolice(theme.police)
+  if (theme.policeTitres !== null) chargerPolice(theme.policeTitres)
   mettreAJourCouleurBarre()
 }
 
@@ -103,7 +113,12 @@ export function themeMemorise(): Theme {
   const texte = lireMemoire(CLE_THEME)
   if (texte === null) return THEME_STANDARD
   try {
-    return lireTheme(JSON.parse(texte)) ?? THEME_STANDARD
+    const lu: unknown = JSON.parse(texte)
+    // Un thème fourni (Forêt) se retrouve par son identifiant : il n'est pas gardé tel quel.
+    const integre = THEMES_INTEGRES.find(
+      (t) => typeof lu === 'object' && lu !== null && 'id' in lu && lu.id === t.id,
+    )
+    return integre ?? lireTheme(lu) ?? THEME_STANDARD
   } catch {
     return THEME_STANDARD
   }

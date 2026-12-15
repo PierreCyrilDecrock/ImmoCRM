@@ -62,7 +62,7 @@ export default function CarteProchaineTache({
       <div className="@container min-w-0">
         <section
           aria-label={libelle}
-          className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 ring-1 ring-accent md:p-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
+          className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 ring-1 ring-accent-texte md:p-5 @2xl:flex-row @2xl:items-center @2xl:gap-4"
         >
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-xs font-semibold tracking-wide text-accent-fort uppercase">

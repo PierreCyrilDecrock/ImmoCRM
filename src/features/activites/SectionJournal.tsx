@@ -124,9 +124,9 @@ export default function SectionJournal(props: Props) {
                   key={option.valeur}
                   type="button"
                   onClick={() => setSaisie(option.valeur)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface px-3 text-sm font-medium text-encre ring-1 ring-bord-fort ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface px-3 text-sm font-medium text-encre ring-1 ring-bord-fort ring-inset hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
                 >
-                  <Icone nom={option.icone} className="size-4 text-accent" />
+                  <Icone nom={option.icone} className="size-4 text-accent-texte" />
                   {option.libelle}
                 </button>
               ))}
@@ -192,7 +192,7 @@ export default function SectionJournal(props: Props) {
         {!vide && !fil.chargement && (
           <Link
             to="/journal"
-            className="inline-flex min-h-11 items-center self-start text-sm font-medium text-accent underline-offset-2 hover:underline"
+            className="inline-flex min-h-11 items-center self-start text-sm font-medium text-accent-texte underline-offset-2 hover:underline"
           >
             Tout le journal
           </Link>

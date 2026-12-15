@@ -30,7 +30,7 @@ const COULEURS = {
 }
 
 const CLAVIER =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte'
 
 /**
  * Grosse touche qui ouvre une autre application du téléphone : appel, SMS, courriel, cartes.

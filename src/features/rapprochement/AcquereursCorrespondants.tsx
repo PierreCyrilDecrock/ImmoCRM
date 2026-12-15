@@ -45,7 +45,7 @@ type Etat =
 const STATUTS_SANS_RAPPROCHEMENT = ['sous_offre', 'vendu', 'retire']
 
 const CLASSES_LIEN_CARTE =
-  'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent'
+  'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /**
  * Rubrique « Acquéreurs correspondants » d'une fiche Bien (étape 2.7, mise en page H.10 :
