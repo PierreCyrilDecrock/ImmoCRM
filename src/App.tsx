@@ -15,14 +15,12 @@ import FournisseurSession from './features/connexion/FournisseurSession'
 import { useSession } from './features/connexion/session-contexte'
 import BarreRecherche from './features/recherche/BarreRecherche'
 import FournisseurRecherche from './features/recherche/FournisseurRecherche'
-import BoutonCreer from './features/saisie/BoutonCreer'
-import RecentesColonne from './features/saisie/RecentesColonne'
+import ColonneApp from './features/navigation/ColonneApp'
 import SaisieRapide from './features/saisie/SaisieRapide'
 import { pastilleAlertes } from './features/aujourdhui/alertes'
 import { useAlertesEnRetard } from './features/aujourdhui/reports-alertes'
 import { pastilleRetards } from './features/taches/retards'
 import { useTachesEnRetard } from './features/taches/suivi-retards'
-import CompteColonne from './features/reglages/CompteColonne'
 import { adresseRedirigee } from './lib/redirections'
 import { erreurConfigSupabase, supabase } from './lib/supabase'
 import { libelleVersion, VERSION } from './lib/version'
@@ -79,26 +77,18 @@ function Coquille() {
   const retards = pastilleRetards(useTachesEnRetard())
   // Seconde pastille (étape 2.10) : les alertes en retard, sur l'entrée Aujourd'hui.
   const alertes = pastilleAlertes(useAlertesEnRetard())
+  const pastilles = {
+    ...(alertes === null ? {} : { '/': alertes }),
+    ...(retards === null ? {} : { '/taches': retards }),
+  }
   return (
     // La recherche des contacts : barre de l'accueil, loupe des autres pages (étape F.3).
     <FournisseurRecherche>
       <MiseEnPage
         enTete={<BarreRecherche />}
-        colonne={{
-          haut: (
-            <>
-              <BarreRecherche disposition="colonne" />
-              <BoutonCreer />
-            </>
-          ),
-          suite: <RecentesColonne />,
-          pied: <CompteColonne />,
-        }}
+        colonne={<ColonneApp pastilles={pastilles} />}
         piedMenu={<p className="text-center text-xs text-encre-douce">{libelleVersion(VERSION)}</p>}
-        pastilles={{
-          ...(alertes === null ? {} : { '/': alertes }),
-          ...(retards === null ? {} : { '/taches': retards }),
-        }}
+        pastilles={pastilles}
         flottant={(rafraichir) => <SaisieRapide rafraichir={rafraichir} />}
       />
     </FournisseurRecherche>

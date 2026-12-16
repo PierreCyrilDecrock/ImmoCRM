@@ -304,21 +304,60 @@ const TRACES = {
       <path d="M6 11v5c3 2 9 2 12 0v-5" />
     </>
   ),
+  boussole: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m15.5 8.5-2 5.5-5.5 2 2-5.5z" />
+    </>
+  ),
+  mallette: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </>
+  ),
+  grille: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  etoile: <path d="m12 3.5 2.6 5.3 5.9.8-4.3 4.2 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.2 5.9-.8z" />,
+  replier: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+      <path d="m15 9-3 3 3 3" />
+    </>
+  ),
+  deplier: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+      <path d="m13 9 3 3-3 3" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type NomIcone = keyof typeof TRACES
 
-type Props = { nom: NomIcone; className?: string }
+type Props = {
+  nom: NomIcone
+  className?: string
+  /** Dessin plein (l'étoile d'un favori). */ plein?: boolean
+}
 
 /**
  * Petit dessin au trait, de la couleur du texte qui l'entoure. Purement décoratif :
  * le sens est toujours porté par un texte voisin (ou un `aria-label` sur le bouton).
  */
-export default function Icone({ nom, className = 'size-6' }: Props) {
+export default function Icone({ nom, className = 'size-6', plein = false }: Props) {
   return (
     <svg
       viewBox="0 0 24 24"
-      fill="none"
+      fill={plein ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth="1.8"
       strokeLinecap="round"

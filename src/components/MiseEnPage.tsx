@@ -13,11 +13,11 @@ type Props = {
   /** Bandeau fixe au-dessus de la page (le champ de recherche), sur téléphone et tablette. */
   enTete?: ReactNode
   /**
-   * Ce que la colonne de gauche ajoute sur ordinateur : le haut (la recherche, qui y remplace
-   * le bandeau du haut, puis « Consigner » et « + Créer »), un bloc sous les familles (fiches
-   * récentes) et le bas de la colonne (l'utilisateur, l'état des enregistrements, la version).
+   * La colonne de gauche sur ordinateur (`ColonneNavigation`) : elle porte sa propre recherche,
+   * qui remplace le bandeau du haut, « Consigner » et « + Créer », les fiches récentes et le
+   * bas de colonne (l'utilisateur, l'état des enregistrements, la version).
    */
-  colonne?: { haut?: ReactNode; suite?: ReactNode; pied?: ReactNode }
+  colonne?: ReactNode
   /** Bas de la feuille « Menu », sous 1024 px : la version. */
   piedMenu?: ReactNode
   /** Pastilles des entrées de la navigation, rangées par adresse. */
@@ -36,7 +36,7 @@ export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flott
   // Changer ce numéro recrée la page affichée : elle relit ses données.
   const [version, setVersion] = useState(0)
   // Sur ordinateur, la recherche est dans la colonne : le bandeau du haut disparaît.
-  const bandeauSurOrdinateur = colonne?.haut === undefined
+  const bandeauSurOrdinateur = colonne === undefined
   // La place d'une barre d'actions de fiche, sous la page sur téléphone, et le nombre de
   // barres qui l'occupent (une seule à la fois ; le compte évite un clignotement entre deux).
   const [cibleBarre, setCibleBarre] = useState<HTMLElement | null>(null)
@@ -58,9 +58,7 @@ export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flott
     <BarreBasContexte.Provider value={barreBas}>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <Navigation
-          haut={colonne?.haut}
-          suite={colonne?.suite}
-          pied={colonne?.pied}
+          colonne={colonne}
           piedMenu={piedMenu}
           pastilles={pastilles}
           cacheeSurTelephone={barreBas.occupee}
@@ -80,7 +78,7 @@ export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flott
           */}
           <main
             ref={contenu}
-            className={`relative min-h-0 flex-1 overflow-y-auto ${flottant !== undefined ? `${barreBas.occupee ? 'md:pb-24' : 'pb-20 md:pb-24'} ${colonne?.pied === undefined ? '' : 'lg:pb-0'}` : ''}`}
+            className={`relative min-h-0 flex-1 overflow-y-auto ${flottant !== undefined ? `${barreBas.occupee ? 'md:pb-24' : 'pb-20 md:pb-24'} ${colonne === undefined ? '' : 'lg:pb-0'}` : ''}`}
           >
             <Outlet key={version} />
           </main>

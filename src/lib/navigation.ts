@@ -7,11 +7,19 @@ export type EntreeNavigation = {
   icone: NomIcone
   /** Autres débuts d'adresse qui allument l'entrée (la fiche mandat allume Biens et mandats). */
   aussi?: readonly string[]
+  /** Nom court des colonnes étroites (« Biens » pour « Biens et mandats »). */
+  court?: string
+  /** Une phrase, sous le nom dans le volet d'une famille (colonne réduite ou minimale). */
+  description?: string
 }
 
 /** Une famille de la navigation : son nom (aucun pour le quotidien) et ses entrées. */
 export type FamilleNavigation = {
   nom: string | null
+  /** Nom court des colonnes étroites (« Activité » pour « Mon activité »). */
+  court?: string
+  /** Le dessin de la famille (absent pour le quotidien). */
+  icone?: NomIcone
   entrees: readonly EntreeNavigation[]
 }
 
@@ -24,42 +32,133 @@ export const FAMILLES_NAVIGATION: readonly FamilleNavigation[] = [
     nom: null,
     entrees: [
       { chemin: '/', libelle: "Aujourd'hui", icone: 'aujourdhui' },
-      { chemin: '/taches', libelle: 'Tâches et agenda', icone: 'taches' },
+      { chemin: '/taches', libelle: 'Tâches et agenda', icone: 'taches', court: 'Tâches' },
     ],
   },
   {
     nom: 'Portefeuille',
+    court: 'Portefeuille',
+    icone: 'biens',
     entrees: [
-      { chemin: '/contacts', libelle: 'Contacts', icone: 'contacts' },
-      { chemin: '/biens', libelle: 'Biens et mandats', icone: 'biens', aussi: ['/mandats'] },
-      { chemin: '/projets', libelle: 'Projets', icone: 'pipelines' },
-      { chemin: '/ventes', libelle: 'Ventes', icone: 'cle' },
+      {
+        chemin: '/contacts',
+        libelle: 'Contacts',
+        icone: 'contacts',
+        description: 'Vendeurs, acquéreurs et prescripteurs',
+      },
+      {
+        chemin: '/biens',
+        libelle: 'Biens et mandats',
+        icone: 'biens',
+        aussi: ['/mandats'],
+        court: 'Biens',
+        description: 'Stock actif, estimations et mandats',
+      },
+      {
+        chemin: '/projets',
+        libelle: 'Projets',
+        icone: 'pipelines',
+        description: 'Pipelines vendeurs et acquéreurs',
+      },
+      {
+        chemin: '/ventes',
+        libelle: 'Ventes',
+        icone: 'cle',
+        description: 'Compromis et suivi notaire',
+      },
     ],
   },
   {
     nom: 'Prospection',
+    court: 'Prospection',
+    icone: 'boussole',
     entrees: [
-      { chemin: '/carte', libelle: 'Carte du secteur', icone: 'carte' },
-      { chemin: '/zones', libelle: 'Zones', icone: 'zones' },
-      { chemin: '/campagnes', libelle: 'Campagnes', icone: 'drapeau' },
-      { chemin: '/pige', libelle: 'Pige', icone: 'annonce' },
+      {
+        chemin: '/carte',
+        libelle: 'Carte du secteur',
+        icone: 'carte',
+        court: 'Carte',
+        description: 'Vue géographique des biens et contacts',
+      },
+      {
+        chemin: '/zones',
+        libelle: 'Zones',
+        icone: 'zones',
+        description: 'Découpage et couverture de secteur',
+      },
+      {
+        chemin: '/campagnes',
+        libelle: 'Campagnes',
+        icone: 'drapeau',
+        description: 'Boîtage, phoning et relances',
+      },
+      {
+        chemin: '/pige',
+        libelle: 'Pige',
+        icone: 'annonce',
+        description: 'Annonces de particuliers à contacter',
+      },
     ],
   },
   {
     nom: 'Pilotage',
+    court: 'Pilotage',
+    icone: 'tableauDeBord',
     entrees: [
-      { chemin: '/tableau-de-bord', libelle: 'Tableau de bord', icone: 'tableauDeBord' },
-      { chemin: '/revue', libelle: 'Revue du vendredi', icone: 'calendrier' },
-      { chemin: '/objectifs', libelle: 'Objectifs', icone: 'objectif' },
-      { chemin: '/journal', libelle: 'Journal', icone: 'journal' },
+      {
+        chemin: '/tableau-de-bord',
+        libelle: 'Tableau de bord',
+        icone: 'tableauDeBord',
+        court: 'Tableau',
+        description: 'Indicateurs clés de performance',
+      },
+      {
+        chemin: '/revue',
+        libelle: 'Revue du vendredi',
+        icone: 'calendrier',
+        court: 'Revue',
+        description: 'Bilan hebdomadaire guidé',
+      },
+      {
+        chemin: '/objectifs',
+        libelle: 'Objectifs',
+        icone: 'objectif',
+        description: 'Suivi annuel et mensuel',
+      },
+      {
+        chemin: '/journal',
+        libelle: 'Journal',
+        icone: 'journal',
+        description: 'Historique de tous vos échanges',
+      },
     ],
   },
   {
     nom: 'Mon activité',
+    court: 'Activité',
+    icone: 'mallette',
     entrees: [
-      { chemin: '/finances', libelle: 'Commissions et frais', icone: 'euro' },
-      { chemin: '/formation', libelle: 'Formation et échéances', icone: 'formation' },
-      { chemin: '/fiches-inactives', libelle: 'Fiches inactives', icone: 'archiver' },
+      {
+        chemin: '/finances',
+        libelle: 'Commissions et frais',
+        icone: 'euro',
+        court: 'Finances',
+        description: 'Honoraires, prévisionnel et notes de frais',
+      },
+      {
+        chemin: '/formation',
+        libelle: 'Formation et échéances',
+        icone: 'formation',
+        court: 'Formation',
+        description: 'Heures de formation et renouvellements',
+      },
+      {
+        chemin: '/fiches-inactives',
+        libelle: 'Fiches inactives',
+        icone: 'archiver',
+        court: 'Inactives',
+        description: 'Contacts sans échange depuis longtemps',
+      },
     ],
   },
 ]
@@ -90,11 +189,21 @@ export const ENTREES_BARRE_DU_BAS: readonly EntreeNavigation[] = [
  * Ventes en tête, puis Prospection, Pilotage, Mon activité. Réglages suit, à part.
  */
 export const FAMILLES_MENU: readonly FamilleNavigation[] = FAMILLES_NAVIGATION.map((famille) => ({
-  nom: famille.nom,
+  ...famille,
   entrees: famille.entrees.filter(
     (entree) => !ENTREES_BARRE_DU_BAS.some((barre) => barre.chemin === entree.chemin),
   ),
 })).filter((famille) => famille.entrees.length > 0)
+
+/** La famille qui contient l'entrée de la page en cours, ou `null` (quotidien, Réglages). */
+export function familleDeLEntree(entree: EntreeNavigation | null): FamilleNavigation | null {
+  if (entree === null) return null
+  return (
+    FAMILLES_NAVIGATION.find(
+      (famille) => famille.nom !== null && famille.entrees.includes(entree),
+    ) ?? null
+  )
+}
 
 /** Le chemin sans « / » final (sauf la racine). */
 function cheminPropre(chemin: string): string {
