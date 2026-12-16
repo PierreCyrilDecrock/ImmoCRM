@@ -160,6 +160,8 @@
   --carte-contour: #ffffff;
   --carte-bulle-texte: #0e0f12;
   --carte-ma-position: #2f5fe0;
+  /* L'étoile d'un favori dans la colonne de navigation (toujours sombre, quel que soit le thème). */
+  --favori: #facc15;
 }
 
 @theme inline {
@@ -200,6 +202,7 @@
   --color-carte-vendu: var(--carte-vendu);
   --color-carte-retire: var(--carte-retire);
   --color-carte-contour: var(--carte-contour);
+  --color-favori: var(--favori);
 }
 
 /*
@@ -231,6 +234,19 @@
   --text-moyen: 0.9375rem;
   --text-titre-fiche: 1.375rem;
   --text-titre: 1.75rem;
+
+  /* Le volet d'une colonne de navigation étroite, qui glisse depuis la colonne (étape H.20). */
+  --animate-volet-entree: volet-entree 110ms ease-out;
+  @keyframes volet-entree {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
 
   /* Une feuille qui monte du bas de l'écran (reports d'une tâche sur téléphone). */
   --animate-monter: monter 160ms ease-out;
