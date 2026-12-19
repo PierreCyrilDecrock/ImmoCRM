@@ -120,7 +120,7 @@ export default function EnTetePage({
         </div>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 items-start gap-3 md:gap-4">
+        <div className="flex min-w-0 flex-1 basis-72 items-start gap-3 md:gap-4">
           {illustration}
           <div className="flex min-w-0 flex-col gap-1">
             {surtitre !== undefined && <p className="text-sm text-encre-douce">{surtitre}</p>}

@@ -203,7 +203,7 @@ export default function DetailsBien({
 
   return (
     <>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Carte titre="Caractéristiques" action={modifier('le-bien')}>
           {renseignees.length <= 1 && (
             <p className="mb-2 text-sm text-encre-douce">

@@ -200,7 +200,7 @@ export default function EtapePlan({
                   key={creneau.cle}
                   className="flex flex-col gap-3 rounded-2xl bg-surface p-3 ring-1 ring-bord md:p-4"
                 >
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <ChampChoix
                       libelle="Prospection"
                       options={TYPES_CRENEAU}

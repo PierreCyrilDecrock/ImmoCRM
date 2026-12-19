@@ -229,6 +229,31 @@ describe('variables CSS', () => {
 })
 
 describe('thème Forêt', () => {
+  it('garde un texte lisible (4,5:1) sur chaque fond, en clair comme en sombre (recette H.19)', () => {
+    for (const sombre of [false, true]) {
+      const base = sombre ? THEME_FORET.couleurs.sombre : THEME_FORET.couleurs.clair
+      const p = paletteDuMode(base, sombre)
+      const paires: [string, string][] = [
+        ['encre-douce', 'surface'],
+        ['encre-douce', 'fond'],
+        ['encre-douce', 'creux'],
+        ['encre-douce', 'accent-doux'],
+        ['accent-texte', 'surface'],
+        ['accent-texte', 'accent-doux'],
+        ['sur-plein', 'accent'],
+        ['sur-danger', 'danger'],
+      ]
+      for (const [texte, fond] of paires) {
+        const t = p[texte as keyof typeof p]
+        const f = p[fond as keyof typeof p]
+        expect(
+          contraste(t, f),
+          `${texte} sur ${fond} (${sombre ? 'sombre' : 'clair'})`,
+        ).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
   it('est fourni avec l’application, après « Standard », sans être gardé dans le compte', () => {
     const noms = tousLesThemes({ themeChoisi: ID_STANDARD, themes: [ARDOISE] }).map((t) => t.nom)
     expect(noms).toEqual(['Standard', 'Forêt', 'Ardoise'])

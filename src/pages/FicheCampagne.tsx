@@ -495,7 +495,7 @@ export default function FicheCampagne() {
           {' · zone '}
           <Link
             to={`/zones/${zone.id}`}
-            className="font-medium text-accent-fort underline-offset-2 hover:underline"
+            className="relative font-medium text-accent-fort underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline"
           >
             {zone.nom}
           </Link>

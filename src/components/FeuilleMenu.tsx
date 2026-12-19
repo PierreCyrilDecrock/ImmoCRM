@@ -64,7 +64,7 @@ export default function FeuilleMenu({ ouverte, onFermer, active, pied }: Props) 
               >
                 {famille.nom}
               </h3>
-              <ul className="grid gap-0.5 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                 {famille.entrees.map((entree) => (
                   <EntreeFeuille
                     key={entree.chemin}

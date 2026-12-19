@@ -72,7 +72,7 @@ function iconeGroupe(points: readonly PointCarte[], couleurs: Map<string, string
       return `${couleur} ${(p.debut * 360).toFixed(1)}deg ${(p.fin * 360).toFixed(1)}deg`
     })
     .join(', ')
-  const taille = points.length < 10 ? 40 : points.length < 100 ? 46 : points.length < 1000 ? 52 : 58
+  const taille = points.length < 10 ? 44 : points.length < 100 ? 46 : points.length < 1000 ? 52 : 58
   const html =
     `<div class="carte-bulle" style="width:${taille}px;height:${taille}px;` +
     `background:conic-gradient(${degrade})"><span>${nombreCourt(points.length)}</span></div>`

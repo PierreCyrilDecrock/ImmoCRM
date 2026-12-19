@@ -1,7 +1,6 @@
 import Bouton from '../../components/Bouton'
 import EnTetePage from '../../components/EnTetePage'
 import Etiquette from '../../components/Etiquette'
-import FriseEtapes from '../../components/FriseEtapes'
 import OngletsPage from '../../components/OngletsPage'
 import Pagination from '../../components/Pagination'
 import { usePaginationListe } from '../../components/pagination-liste'
@@ -227,28 +226,6 @@ export default function ExemplesNouvelleInterface() {
             detail="avant le 14 janv."
           />
         </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h3 className="text-lg font-bold text-encre">Frise des étapes</h3>
-        <FriseEtapes
-          etapes={[
-            { valeur: 'premier', libelle: 'Premier contact', etat: 'passee' },
-            { valeur: 'decouverte', libelle: 'Découverte', etat: 'passee' },
-            { valeur: 'estimation', libelle: 'Estimation', etat: 'en_cours', repere: '12 j' },
-            { valeur: 'suivi', libelle: 'Suivi', etat: 'a_venir' },
-            { valeur: 'mandat', libelle: 'Mandat signé', etat: 'a_venir' },
-          ]}
-          passage={{
-            titre: 'Pour passer à Suivi :',
-            criteres: [
-              { libelle: 'Rendez-vous d’estimation fait', acquis: true },
-              { libelle: 'Fourchette notée', acquis: true },
-              { libelle: 'Avis de valeur remis', acquis: false },
-            ],
-          }}
-          action={<Bouton variante="secondaire">Passer à Suivi</Bouton>}
-        />
       </section>
 
       <section className="flex flex-col gap-3">
