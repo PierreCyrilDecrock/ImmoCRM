@@ -662,7 +662,7 @@ export default function FicheMandat() {
               onModifierMandat={() => setFenetre({ genre: 'modifier' })}
               onChangement={toutRelire}
             />
-            <div className="grid items-start gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
               {contratEnBref}
               {projetLie}
             </div>

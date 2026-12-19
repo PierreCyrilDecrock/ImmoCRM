@@ -368,7 +368,7 @@ export default function FormulaireBien({
             section(
               'diagnostics',
               <Carte titre="Diagnostics">
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   {liste('dpe_classe', 'DPE — classe', CLASSES_ENERGIE, 'Non précisé')}
                   {saisie('dpe_valeur', 'DPE — kWh/m²/an', { genre: 'nombre' })}
                   {saisie('dpe_date', 'DPE — date', { genre: 'date', max: aujourdhui })}

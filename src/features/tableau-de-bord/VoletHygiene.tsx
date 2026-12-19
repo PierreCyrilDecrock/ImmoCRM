@@ -34,7 +34,7 @@ export default function VoletHygiene({ compteurs, niveau = 2 }: Props) {
         </p>
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {compteurs.map((compteur) => {
           const aZero = compteur.nombre === 0
           return (

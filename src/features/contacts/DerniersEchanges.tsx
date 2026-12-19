@@ -84,7 +84,7 @@ export default function DerniersEchanges({ lien, version, onToutVoir }: Props) {
         </p>
       )}
       {etat.phase === 'pret' && etat.echanges.length > 0 && (
-        <ul className="grid gap-3 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {etat.echanges.map(({ id, activite }) => {
             const pastille = pastilleResultat(activite)
             return (

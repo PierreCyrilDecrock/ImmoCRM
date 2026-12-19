@@ -463,7 +463,7 @@ export default function FicheZone() {
                 />
               )}
 
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <Carte titre="Biens par statut">
                   {statuts.length === 0 ? (
                     <p className="text-base text-encre-douce">Aucun bien connu dans la zone.</p>

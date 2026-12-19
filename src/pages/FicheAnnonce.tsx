@@ -219,7 +219,7 @@ export default function FicheAnnonce() {
     >
       {erreur !== null && <Message genre="erreur">{erreur}</Message>}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
         <NoterAppelPige
           annonce={annonce}
           vendeur={vendeur}
@@ -324,7 +324,7 @@ export default function FicheAnnonce() {
                 <p className="text-base text-encre">
                   <Link
                     to={`/contacts/${vendeur.id}`}
-                    className="font-semibold text-accent-fort underline-offset-2 hover:underline"
+                    className="relative font-semibold text-accent-fort underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline"
                   >
                     {nomComplet(vendeur)}
                   </Link>

@@ -68,7 +68,7 @@ export default function GabaritOnglet({
       </p>
       {avertissement}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{tuiles}</div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
         <Carte id={`${id}-graphique`} bloc={graphique} />
         <Carte id={`${id}-liste`} bloc={liste} />
       </div>

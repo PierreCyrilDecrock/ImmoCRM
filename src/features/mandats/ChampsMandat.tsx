@@ -94,7 +94,7 @@ export default function ChampsMandat({
           </div>
           {erreurs.type !== undefined && <p className="text-sm text-danger">{erreurs.type}</p>}
         </fieldset>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <ChampSaisie
             libelle="Numéro au registre"
             autoComplete="off"
@@ -117,7 +117,7 @@ export default function ChampsMandat({
 
       <section className={SECTION}>
         <h3 className="text-base font-semibold text-encre">Durée</h3>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <ChampSaisie
             libelle="Début"
             type="date"

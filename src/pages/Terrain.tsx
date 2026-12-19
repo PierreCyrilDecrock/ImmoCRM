@@ -393,7 +393,7 @@ function Seance({
                   inputMode="text"
                   autoComplete="off"
                   maxLength={12}
-                  className="w-full min-w-0 rounded-xl bg-transparent py-1 text-center font-titre text-6xl font-extrabold text-encre tabular-nums focus:ring-2 focus:ring-accent-texte focus:outline-none"
+                  className="min-h-14 w-full min-w-0 rounded-xl bg-transparent py-1 text-center font-titre text-6xl font-extrabold text-encre tabular-nums focus:ring-2 focus:ring-accent-texte focus:outline-none"
                 />
               </label>
               <button

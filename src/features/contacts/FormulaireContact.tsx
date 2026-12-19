@@ -217,7 +217,7 @@ export default function FormulaireContact({
     <div className="flex flex-col gap-4">
       <div id={idSection('identite')} className={CLASSES_SECTION}>
         <Carte titre="Identité">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="md:col-span-2">{champCivilite}</div>
             {champRaisonSociale !== false && (
               <div className="md:col-span-2">{champRaisonSociale}</div>
@@ -231,7 +231,7 @@ export default function FormulaireContact({
 
       <div id={idSection('coordonnees')} className={CLASSES_SECTION}>
         <Carte titre="Coordonnées">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-4">
               {champsTelephone}
               {brouillon.telephones.length < MAX_TELEPHONES && (
@@ -339,7 +339,7 @@ export default function FormulaireContact({
 
       <div id={idSection('origine')} className={CLASSES_SECTION}>
         <Carte titre="Origine">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <ChampChoix
               libelle="Source"
               optionVide="Non précisée"
@@ -427,7 +427,7 @@ export default function FormulaireContact({
 
       <div id={idSection('consentement')} className={CLASSES_SECTION}>
         <Carte titre="Consentement">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <ChampChoix
               libelle="Accord pour être appelé"
               options={ACCORDS_APPEL}

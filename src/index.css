@@ -33,6 +33,7 @@
   --accent-fort: #1d32a8;
   --accent-doux: #eef1fd;
   --sur-plein: #ffffff;
+  --sur-danger: #ffffff;
   --danger: #b42318;
   --danger-doux: #fdecea;
   --succes: #08703f;
@@ -86,6 +87,7 @@
     --accent-fort: #b7c2ff;
     --accent-doux: #1f2750;
     --sur-plein: #0e1015;
+    --sur-danger: #0e1015;
     --danger: #ff8a78;
     --danger-doux: #3a1a16;
     --succes: #4fd08c;
@@ -122,6 +124,7 @@
   --accent-fort: #b7c2ff;
   --accent-doux: #1f2750;
   --sur-plein: #0e1015;
+  --sur-danger: #0e1015;
   --danger: #ff8a78;
   --danger-doux: #3a1a16;
   --succes: #4fd08c;
@@ -177,6 +180,7 @@
   --color-accent-fort: var(--accent-fort);
   --color-accent-doux: var(--accent-doux);
   --color-sur-plein: var(--sur-plein);
+  --color-sur-danger: var(--sur-danger);
   --color-danger: var(--danger);
   --color-danger-doux: var(--danger-doux);
   --color-succes: var(--succes);
@@ -379,15 +383,20 @@ input[type='time']::-webkit-date-and-time-value {
   font-family: inherit;
   background: var(--creux);
 }
-.carte-secteur .leaflet-control-attribution {
+/*
+ * Recette H.19 : la feuille de Leaflet pose un fond blanc à la mention des sources avec la même
+ * force que ces règles ; sans `.leaflet-container` ici, le texte clair du thème sombre tombait
+ * sur ce fond blanc (contraste de 2,1). Le lien prend la couleur de texte du thème.
+ */
+.carte-secteur.leaflet-container .leaflet-control-attribution {
   font-size: 11px;
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   color: var(--encre-douce);
 }
-.carte-secteur .leaflet-control-attribution a {
-  color: var(--accent);
+.carte-secteur.leaflet-container .leaflet-control-attribution a {
+  color: var(--accent-texte);
 }
-.carte-secteur .leaflet-bar a {
+.carte-secteur.leaflet-container .leaflet-bar a {
   width: 44px;
   height: 44px;
   line-height: 44px;

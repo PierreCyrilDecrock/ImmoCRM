@@ -80,7 +80,7 @@ function Pastille({ pastille, coin = false }: { pastille: PastilleEntree; coin?:
   return (
     <span
       aria-hidden="true"
-      className={`flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-micro font-bold text-sur-plein tabular-nums ${
+      className={`flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-micro font-bold text-sur-danger tabular-nums ${
         coin ? 'absolute -top-0.5 right-0.5 h-3.5 min-w-3.5 px-0.5' : ''
       }`}
     >

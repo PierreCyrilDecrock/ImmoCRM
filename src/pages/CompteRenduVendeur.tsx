@@ -372,7 +372,7 @@ export default function CompteRenduVendeur() {
           d’ici. Le texte peut être copié.
         </Message>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
         <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4 ring-1 ring-bord md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h2 className="text-lg font-bold tracking-tight text-encre">Texte à envoyer</h2>

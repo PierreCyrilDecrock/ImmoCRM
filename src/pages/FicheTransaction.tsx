@@ -88,7 +88,10 @@ const PANNEAU = 'onglets-fiche-vente'
 function NomLie({ nom, vers }: { nom: string; vers: string | null }) {
   if (vers === null) return <>{nom}</>
   return (
-    <Link to={vers} className="font-medium text-encre underline-offset-2 hover:underline">
+    <Link
+      to={vers}
+      className="relative font-medium text-encre underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline"
+    >
       {nom}
     </Link>
   )
@@ -472,7 +475,7 @@ export default function FicheTransaction() {
     switch (choisi) {
       case 'echeancier':
         return (
-          <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
             <div className="flex min-w-0 flex-col gap-4">
               {erreurDossier}
               {dossierVente.phase === 'chargement' && <EtatChargement />}
@@ -533,7 +536,7 @@ export default function FicheTransaction() {
         )
       case 'parties':
         return (
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-4">{liens}</div>
             <div className="flex min-w-0 flex-col gap-4">
               {notaires}
@@ -547,7 +550,10 @@ export default function FicheTransaction() {
             {carteHonoraires(false)}
             <p className="text-sm text-encre-douce">
               Une fois notés, les honoraires encaissés apparaissent dans{' '}
-              <Link to="/finances" className="font-medium text-accent-texte hover:underline">
+              <Link
+                to="/finances"
+                className="relative font-medium text-accent-texte before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline"
+              >
                 Commissions et frais
               </Link>
               .

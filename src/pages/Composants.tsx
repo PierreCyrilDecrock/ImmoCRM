@@ -88,7 +88,7 @@ export default function Composants() {
         <ExemplesNouvelleInterface />
       </Carte>
 
-      <Carte titre="Navigation en cinq familles (étape H.2)">
+      <Carte titre="Navigation : menu à trois états, barre du bas, anciennes adresses (étape H.2)">
         <ExemplesNavigation />
       </Carte>
 
@@ -108,7 +108,10 @@ export default function Composants() {
       </Carte>
 
       <Carte titre="Champs de formulaire">
-        <form className="grid gap-4 md:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
+        <form
+          className="grid grid-cols-1 gap-4 md:grid-cols-2"
+          onSubmit={(e) => e.preventDefault()}
+        >
           <ChampSaisie libelle="Nom" placeholder="Exemple : Camille Fictif" />
           <ChampSaisie
             libelle="Téléphone"

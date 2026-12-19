@@ -169,7 +169,7 @@ export default function EtapeEtEnsuite({
             </div>
           </div>
           {deplie && (
-            <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_1fr]">
               <ChampSaisie
                 libelle="À faire"
                 maxLength={LONGUEURS_MAX_TACHE.titre}

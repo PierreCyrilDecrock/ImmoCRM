@@ -16,7 +16,7 @@ Elles valent pour tous les écrans (maquette `a00-Principes`).
 2. **Des onglets, pas des empilements** : une fiche s'ouvre sur sa Vue d'ensemble ; Activité, Tâches, Projets, Détails sont des onglets.
 3. **Consigner un échange en 3 étapes** : Qui et quoi, Ce qui s'est dit, Et ensuite, chacune sans défiler.
 4. **L'action en haut à droite** : au plus une action principale par page, à droite du titre ; les actions rares dans « … ».
-5. **Plus de page « Plus »** : toutes les rubriques dans la navigation, en cinq familles (Quotidien, Portefeuille, Prospection, Pilotage, Mon activité), Réglages en bas.
+5. **Plus de page « Plus »** : toutes les rubriques dans la navigation, en familles (Portefeuille, Prospection, Pilotage, Mon activité ; Aujourd’hui et Tâches restent au-dessus), Réglages en bas.
 
 ### Les trois règles de non-régression
 
@@ -34,7 +34,7 @@ Repris du plan, puis complété par la lecture de `src/pages`, `src/features` et
 
 | Fonctionnalité actuelle | Où aujourd'hui | Écran cible | Étape |
 | --- | --- | --- | --- |
-| Navigation à 6 entrées + page « Plus » | Barre du bas / colonne de gauche | Navigation en 5 familles, fixe (composant Nav) | H.2 |
+| Navigation à 6 entrées + page « Plus » | Barre du bas / colonne de gauche | Navigation en 4 familles, menu à trois états (composant Nav) | H.2 |
 | Pastilles rouges : alertes urgentes sur Aujourd'hui, retards sur Tâches (« 9+ »), lues par les lecteurs d'écran | Navigation | Navigation (chiffres à droite des entrées) ; barre du bas au téléphone | H.2 |
 | Consultés récemment (12 fiches, par appareil) | Colonne ordinateur, menu « + » | Navigation, « Consultés récemment » (3 fiches) ; Recherche ⌘K (champ vide) | H.2, H.3 |
 | État des enregistrements, version, bandeau « Connexion perdue » | Bas de colonne, haut d'écran | Bas de la navigation (« Tout est enregistré ») ; bandeau inchangé | H.2 |
@@ -236,7 +236,7 @@ L'application garde le routage par ancre (`#/…`). Les nouvelles adresses n'ont
 
 ### Pages de l'application, une fois connecté
 
-Les 45 routes de `src/App.tsx`, dans leur ordre, puis les adresses nouvelles.
+Les 44 routes de `src/App.tsx` (corrigé à la recette H.19 : le tableau compte 44 lignes, et non 45 comme écrit avant), dans leur ordre, puis les adresses nouvelles.
 
 | Adresse actuelle | Page actuelle | Nouvelle adresse | Écran | Redirection à poser |
 | --- | --- | --- | --- | --- |
@@ -324,8 +324,8 @@ Ces trois adresses ne changent pas : **les rendez-vous déjà dans l'agenda du t
 
 | Largeur | Navigation | Créer et chercher |
 | --- | --- | --- |
-| Ordinateur, 1024 px et plus (tablette tenue en largeur comprise) | Colonne fixe de 256 px (composant Nav) : nom, « Rechercher ⌘K », « Consigner », « + Créer », Aujourd'hui et Tâches et agenda, puis les quatre familles et « Consultés récemment », chacune repliable d'un clic sur son titre (état gardé sur l'appareil ; Prospection, Pilotage et Mon activité repliés par défaut ; la famille de la page en cours toujours ouverte), Réglages, l'utilisateur et l'état des enregistrements. Le milieu défile seul si la colonne est trop haute. La page seule défile (règle 1). | Action principale en haut à droite de la page ; menu Créer et recherche ⌘K en fenêtres centrées |
-| Téléphone et tablette en hauteur, moins de 1024 px | Barre du bas à cinq entrées : **Aujourd'hui, Tâches, Contacts, Biens, Menu** ; pastilles rouges sur Aujourd'hui et Tâches. « Menu » ouvre une feuille qui monte du bas, avec toutes les entrées par famille (Projets et Ventes en tête, puis Prospection, Pilotage, Mon activité) et Réglages ; ce n'est pas une page, elle se ferme d'un geste ou par Échap. L'entrée Menu est allumée quand la page ouverte vient de la feuille. | « + » flottant en bas à droite, qui crée ce que montre la page (sinon le menu Créer, en feuille) ; loupe ronde à droite du titre, qui ouvre la recherche en plein écran ; « Consigner » dans la barre d'actions des fiches |
+| Ordinateur, 1024 px et plus (tablette tenue en largeur comprise) | Colonne de gauche à **trois états** (maquette « menu à trois états », PR 116), au choix de l'utilisateur, gardé sur l'appareil : **ouverte** (256 px : nom, « Rechercher ⌘K », « Consigner », « + Créer », Aujourd'hui et Tâches avec leurs pastilles, « Mes favoris », puis les quatre familles Portefeuille, Prospection, Pilotage et Activité (= « Mon activité ») en **grille de deux par deux**, qui ouvrent chacune leur liste, et « Consultés récemment ») ; **réduite** (152 px : les mêmes entrées, familles en lignes à chevron) ; **minimum** (68 px : icônes seules). Réglages se trouve dans le bouton à curseurs près de la pastille du compte, avec l'état des enregistrements ; la déconnexion est dans Réglages, Général. Le milieu défile seul si la colonne est trop haute. La page seule défile (règle 1). | Action principale en haut à droite de la page ; menu Créer et recherche ⌘K en fenêtres centrées |
+| Téléphone et tablette en hauteur, moins de 1024 px | Barre du bas à cinq entrées : **Aujourd'hui, Tâches, Contacts, Biens, Menu** ; pastilles rouges sur Aujourd'hui et Tâches. « Menu » ouvre une feuille qui monte du bas, avec toutes les entrées par famille (Projets et Ventes en tête, puis Prospection, Pilotage, Mon activité ; la feuille garde des familles à plat, la grille de deux par deux est celle de la colonne) et Réglages ; ce n'est pas une page, elle se ferme d'un geste ou par Échap. L'entrée Menu est allumée quand la page ouverte vient de la feuille. | « + » flottant en bas à droite, qui crée ce que montre la page (sinon le menu Créer, en feuille) ; loupe ronde à droite du titre, qui ouvre la recherche en plein écran ; « Consigner » dans la barre d'actions des fiches |
 
 La tablette en hauteur (768 à 1023 px) perd la colonne étroite d'aujourd'hui au profit de la barre du bas : dix-huit entrées ne tiennent pas dans une colonne de dessins. Les fiches et les listes y gardent la mise en page de la tablette décrite ci-dessous.
 

@@ -57,7 +57,7 @@ function CaseBarre({
           // sa hauteur.
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 -right-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-danger px-1 text-mini leading-none font-semibold text-sur-plein tabular-nums ring-2 ring-surface"
+            className="absolute -top-1.5 -right-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-danger px-1 text-mini leading-none font-semibold text-sur-danger tabular-nums ring-2 ring-surface"
           >
             {pastille.texte}
           </span>

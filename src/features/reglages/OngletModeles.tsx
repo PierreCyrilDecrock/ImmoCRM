@@ -369,7 +369,7 @@ export default function OngletModeles() {
         <Message genre="erreur">Les modèles n'ont pas pu être lus. {etat.message}</Message>
       )}
       {etat.phase === 'pret' && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-3">
             <div>
               <Bouton

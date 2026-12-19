@@ -42,7 +42,7 @@ function Pastille({ texte, genre }: { texte: string; genre: 'en_cours' | 'a_veni
   const couleurs = {
     en_cours: 'bg-sur-inverse text-inverse',
     a_venir: 'bg-inverse-creux text-sur-inverse',
-    retard: 'bg-danger text-sur-plein',
+    retard: 'bg-danger text-sur-danger',
   }
   return (
     <span

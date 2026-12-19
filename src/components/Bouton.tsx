@@ -18,7 +18,7 @@ const COULEURS: Record<VarianteBouton, string> = {
   discret: 'text-accent-texte hover:bg-accent-doux',
   /** Gris, sans fond : une action annexe qui ne concurrence pas le bouton bleu. */
   sobre: 'text-encre-douce hover:bg-creux hover:text-encre',
-  danger: 'bg-danger text-sur-plein hover:opacity-90',
+  danger: 'bg-danger text-sur-danger hover:opacity-90',
   /** Sur le fond encre de la carte « Maintenant ». */
   inverse:
     'bg-inverse-creux text-sur-inverse ring-1 ring-inset ring-sur-inverse-doux/30 hover:bg-sur-inverse/20',

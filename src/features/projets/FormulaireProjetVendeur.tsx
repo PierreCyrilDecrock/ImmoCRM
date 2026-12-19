@@ -157,7 +157,7 @@ export default function FormulaireProjetVendeur({ projet, champ, onFermer, onEnr
               ))}
             </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {date('echeanceSouhaitee', 'Vendu idéalement avant le', false)}
             {montant('prixEspere', 'Prix espéré par le vendeur (€)')}
           </div>

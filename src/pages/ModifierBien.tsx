@@ -228,7 +228,7 @@ export default function ModifierBien() {
           ))}
         </nav>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
         {taille === 'ordinateur' && (
           <nav aria-label="Sections du formulaire" className="sticky top-10">
             <ul className="flex flex-col gap-0.5 border-l border-bord">
