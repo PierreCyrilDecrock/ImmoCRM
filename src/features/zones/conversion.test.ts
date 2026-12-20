@@ -23,13 +23,21 @@ vi.mock('../../lib/donnees', () => ({
   },
   archiver: (_client: unknown, table: string, id: string) => {
     appels.push({ table, id, valeurs: { archived_at: 'maintenant' } })
+    const message = refuser(table, id, { archived_at: 'maintenant' })
+    if (message !== null)
+      return Promise.resolve({ ok: false, erreur: { genre: 'invalide', message } })
+    return Promise.resolve({ ok: true, donnees: { id } })
+  },
+  restaurer: (_client: unknown, table: string, id: string) => {
+    appels.push({ table, id, valeurs: { archived_at: null } })
     return Promise.resolve({ ok: true, donnees: { id } })
   },
   lister: vi.fn(),
   appeler: vi.fn(),
 }))
 
-const { convertirEnZone, creerZoneDepuisRue } = await import('./zones')
+const { convertirEnZone, creerZoneDepuisRue, ecarterZone, reintegrerZone, zonesEcartees } =
+  await import('./zones')
 
 const client = {} as SupabaseClient
 const CONTOUR: Json = {
@@ -202,5 +210,55 @@ describe('creerZoneDepuisRue', () => {
     expect(resultat.ok).toBe(false)
     expect(creations).toEqual([])
     expect(appels).toEqual([])
+  })
+})
+
+describe('ecarterZone (« Ne pas reprendre »)', () => {
+  const zone = (
+    id: string,
+    type: string,
+    parent_id: string | null,
+    archived_at: string | null = null,
+  ) => ({ id, nom: id, type, parent_id, archived_at }) as never
+
+  it('détache les sous-zones puis archive la zone, sans rien supprimer', async () => {
+    const zones = [
+      zone('s1', 'secteur', null),
+      zone('q1', 'quartier', 's1'),
+      zone('q2', 'quartier', 's1'),
+    ]
+    const resultat = await ecarterZone(client, { id: 's1', type: 'secteur' }, zones)
+    expect(resultat.ok).toBe(true)
+    expect(appels).toEqual([
+      { table: 'zones', id: 'q1', valeurs: { parent_id: null } },
+      { table: 'zones', id: 'q2', valeurs: { parent_id: null } },
+      { table: 'zones', id: 's1', valeurs: { archived_at: 'maintenant' } },
+    ])
+  })
+
+  it('remet les sous-zones en place si l’archivage est refusé', async () => {
+    refuser = (_t, id) => (id === 's1' ? 'Refusé.' : null)
+    const zones = [zone('s1', 'secteur', null), zone('q1', 'quartier', 's1')]
+    const resultat = await ecarterZone(client, { id: 's1', type: 'secteur' }, zones)
+    expect(resultat.ok).toBe(false)
+    expect(appels.at(-1)).toEqual({ table: 'zones', id: 'q1', valeurs: { parent_id: 's1' } })
+  })
+
+  it('refuse une rue ou une zone dessinée, sans écrire', async () => {
+    for (const type of ['rue', 'zone']) {
+      expect((await ecarterZone(client, { id: 'x', type }, [])).ok).toBe(false)
+    }
+    expect(appels).toEqual([])
+  })
+
+  it('se défait par reintegrerZone, et la liste des zones écartées ne garde que les archivées', async () => {
+    await reintegrerZone(client, 'q1')
+    expect(appels).toEqual([{ table: 'zones', id: 'q1', valeurs: { archived_at: null } }])
+    const zones = [
+      zone('a', 'quartier', null, '2026-12-01'),
+      zone('b', 'secteur', null),
+      zone('c', 'rue', null, '2026-12-01'),
+    ]
+    expect(zonesEcartees(zones).map((z) => z.id)).toEqual(['a'])
   })
 })

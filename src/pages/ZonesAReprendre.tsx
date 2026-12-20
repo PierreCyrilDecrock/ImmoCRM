@@ -10,7 +10,17 @@ import CarteReprise from '../features/zones/CarteReprise'
 import { useZones } from '../features/zones/lecture-zones'
 import { useReprise } from '../features/zones/lecture-reprise'
 import type { ElementReprise } from '../features/zones/reprise'
-import { phraseResteAConvertir } from '../features/zones/reprise'
+import {
+  CLE_RUES_ECARTEES,
+  ecrireRuesEcartees,
+  lireRuesEcartees,
+  phraseResteAConvertir,
+  separerEcartees,
+} from '../features/zones/reprise'
+import { reintegrerZone, zonesEcartees } from '../features/zones/zones'
+import Bouton from '../components/Bouton'
+import { useNotifications } from '../components/notifications-contexte'
+import { exigerSupabase } from '../lib/supabase'
 import { accorder } from '../lib/nombres'
 
 /**
@@ -25,6 +35,24 @@ export default function ZonesAReprendre() {
   const { lecture: zones, relire: relireZones } = useZones()
   const { lecture, relire: relireReprise } = useReprise(zones.phase === 'pret' ? zones.zones : null)
   const [reportees, setReportees] = useState<ReadonlySet<string>>(new Set())
+  const { notifier } = useNotifications()
+  const [erreurReintegration, setErreurReintegration] = useState<string | null>(null)
+  // Les rues refusées n'ont aucune zone à archiver : le choix reste sur l'appareil.
+  const [ruesEcartees, setRuesEcartees] = useState<ReadonlySet<string>>(() => {
+    try {
+      return lireRuesEcartees(window.localStorage.getItem(CLE_RUES_ECARTEES))
+    } catch {
+      return new Set()
+    }
+  })
+  const gardeRues = (suite: Set<string>) => {
+    setRuesEcartees(suite)
+    try {
+      window.localStorage.setItem(CLE_RUES_ECARTEES, ecrireRuesEcartees(suite))
+    } catch {
+      // Sans stockage, le choix dure le temps de la page.
+    }
+  }
 
   const dessinees = useMemo(
     () =>
@@ -56,7 +84,10 @@ export default function ZonesAReprendre() {
     )
   }
 
-  const { plan, points } = lecture
+  const { points } = lecture
+  const { restants: plan, ecartes: ruesEcartes } = separerEcartees(lecture.plan, ruesEcartees)
+  const ecarteesArchivees = zonesEcartees(zones.zones)
+  const nbEcartees = ecarteesArchivees.length + ruesEcartes.length
   const total = plan.elements.length + dessinees.length
   const reporter = (cle: string, reportee: boolean) =>
     setReportees((avant) => {
@@ -67,6 +98,21 @@ export default function ZonesAReprendre() {
     })
   const retoucher = (element: ElementReprise) =>
     navigate(`/carte?reprendre=${encodeURIComponent(element.cle)}`)
+  const reintegrerArchivee = async (id: string) => {
+    setErreurReintegration(null)
+    const resultat = await reintegrerZone(exigerSupabase(), id)
+    if (!resultat.ok) {
+      setErreurReintegration(resultat.erreur.message)
+      return
+    }
+    notifier('succes', `« ${resultat.donnees.nom} » est de nouveau à convertir.`)
+    convertie()
+  }
+  const reintegrerRue = (zoneId: string) => {
+    const suite = new Set(ruesEcartees)
+    suite.delete(zoneId)
+    gardeRues(suite)
+  }
   const convertie = () => {
     relireZones()
     relireReprise()
@@ -113,13 +159,49 @@ export default function ZonesAReprendre() {
               element={element}
               plan={plan}
               points={points}
+              zones={zones.zones}
               reportee={reportees.has(element.cle)}
               onReporter={reporter}
               onRetoucher={retoucher}
               onConvertie={convertie}
+              onEcarterRue={(zoneId) => gardeRues(new Set(ruesEcartees).add(zoneId))}
+              onEcartee={convertie}
             />
           ))}
         </div>
+      )}
+
+      {nbEcartees > 0 && (
+        <section className="flex flex-col gap-2" aria-label="Zones écartées">
+          <h2 className="text-lg font-bold tracking-tight text-encre">Zones écartées</h2>
+          <p className="text-sm text-encre-douce">
+            Vous avez choisi de ne pas les reprendre. Rien n’a été supprimé : réintégrez-en une et
+            elle revient dans la liste à convertir.
+          </p>
+          {erreurReintegration !== null && <Message genre="erreur">{erreurReintegration}</Message>}
+          <ul className="flex flex-col gap-2 text-base text-encre">
+            {ecarteesArchivees.map((zone) => (
+              <li key={zone.id} className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{zone.nom}</span>
+                <span className="text-encre-douce">
+                  · {zone.type === 'secteur' ? 'Secteur' : 'Quartier'}
+                </span>
+                <Bouton variante="discret" onClick={() => void reintegrerArchivee(zone.id)}>
+                  Réintégrer
+                </Bouton>
+              </li>
+            ))}
+            {ruesEcartes.map((element) => (
+              <li key={element.cle} className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{element.nom}</span>
+                <span className="text-encre-douce">· Rue, aucune zone créée</span>
+                <Bouton variante="discret" onClick={() => reintegrerRue(element.zoneId)}>
+                  Réintégrer
+                </Bouton>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {plan.ruesRestees.length > 0 && (

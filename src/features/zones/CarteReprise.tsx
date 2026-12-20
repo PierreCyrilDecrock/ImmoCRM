@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
+import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { accorder } from '../../lib/nombres'
@@ -13,15 +14,25 @@ import {
   dessinerVignette,
   phraseATracer,
   phraseAvant,
+  phraseRefus,
   type ElementReprise,
   type PlanDeReprise,
 } from './reprise'
-import { convertirEnZone, creerZoneDepuisRue, lireApercuContour } from './zones'
+import {
+  convertirEnZone,
+  creerZoneDepuisRue,
+  ecarterZone,
+  enfantsZone,
+  lireApercuContour,
+  type Zone,
+} from './zones'
 
 type Props = {
   element: ElementReprise
   plan: PlanDeReprise
   points: readonly PointCarte[]
+  /** Toutes les zones : pour savoir ce que « Ne pas reprendre » détache. */
+  zones: readonly Zone[]
   /** La zone est reportée à plus tard (pour cette visite seulement : rien n'est enregistré). */
   reportee: boolean
   onReporter: (cle: string, reportee: boolean) => void
@@ -29,6 +40,10 @@ type Props = {
   onRetoucher: (element: ElementReprise) => void
   /** La conversion a réussi : la page relit les zones. */
   onConvertie: () => void
+  /** « Ne pas reprendre » d'une rue : rien à archiver, le choix est gardé sur l'appareil. */
+  onEcarterRue: (zoneId: string) => void
+  /** Le secteur ou le quartier a été archivé : la page relit les zones. */
+  onEcartee: () => void
 }
 
 const LIBELLE_GENRE = {
@@ -47,14 +62,18 @@ export default function CarteReprise({
   element,
   plan,
   points,
+  zones,
   reportee,
   onReporter,
   onRetoucher,
   onConvertie,
+  onEcarterRue,
+  onEcartee,
 }: Props) {
   const { notifier } = useNotifications()
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [confirmation, setConfirmation] = useState(false)
   const secteurAvant = attendSonSecteur(element, plan)
   const aTracer = element.proposition === null
 
@@ -109,6 +128,36 @@ export default function CarteReprise({
       `Zone « ${resultat.donnees.nom} » ${element.genre === 'rue' ? 'créée' : 'convertie'}.`,
     )
     onConvertie()
+  }
+
+  const enfants = useMemo(() => enfantsZone(element.zoneId, zones).length, [element.zoneId, zones])
+
+  async function ecarter() {
+    if (enCours) return
+    if (element.genre === 'rue') {
+      setConfirmation(false)
+      onEcarterRue(element.zoneId)
+      notifier('succes', `Rue « ${element.nom} » écartée : aucune zone ne sera créée.`)
+      return
+    }
+    setEnCours(true)
+    setErreur(null)
+    const resultat = await ecarterZone(
+      exigerSupabase(),
+      { id: element.zoneId, type: element.genre },
+      zones,
+    )
+    setEnCours(false)
+    setConfirmation(false)
+    if (!resultat.ok) {
+      setErreur(resultat.erreur.message)
+      return
+    }
+    notifier(
+      'succes',
+      `« ${element.nom} » écartée de la reprise. Elle est dans « Zones écartées ».`,
+    )
+    onEcartee()
   }
 
   const decompte =
@@ -233,10 +282,39 @@ export default function CarteReprise({
               >
                 Plus tard
               </Bouton>
+              <Bouton
+                variante="sobre"
+                icone="fermer"
+                disabled={enCours}
+                onClick={() => setConfirmation(true)}
+              >
+                Ne pas reprendre
+              </Bouton>
             </div>
           )}
         </div>
       </article>
+      <FenetreModale
+        ouverte={confirmation}
+        titre={`Ne pas reprendre « ${element.nom} » ?`}
+        onFermer={() => setConfirmation(false)}
+        pied={
+          <>
+            <Bouton variante="secondaire" onClick={() => setConfirmation(false)}>
+              Annuler
+            </Bouton>
+            <Bouton disabled={enCours} onClick={() => void ecarter()}>
+              {enCours ? 'Un instant…' : 'Ne pas reprendre'}
+            </Bouton>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-2 text-base text-encre">
+          {phraseRefus(element, enfants).map((ligne) => (
+            <p key={ligne}>{ligne}</p>
+          ))}
+        </div>
+      </FenetreModale>
     </Carte>
   )
 }

@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { contenuDuContour, validerContour, type Sommet } from './contour'
 import {
   attendSonSecteur,
+  ecrireRuesEcartees,
+  lireRuesEcartees,
+  phraseRefus,
+  separerEcartees,
+  type ElementReprise,
   dessinerVignette,
   phraseATracer,
   BIENS_PLACES_MIN,
@@ -13,6 +18,7 @@ import {
   propositionPourBiens,
   type BienPlace,
   type CampagneARattacher,
+  type PlanDeReprise,
   type ZoneAReprendre,
 } from './reprise'
 
@@ -490,5 +496,53 @@ describe('dessinerVignette', () => {
     const dessin = dessinerVignette(null, [un], new Set([un.id]))
     expect(dessin.points).toHaveLength(1)
     expect(Number.isFinite(dessin.points[0]?.x)).toBe(true)
+  })
+})
+
+describe('« Ne pas reprendre »', () => {
+  const element = (genre: 'secteur' | 'quartier' | 'rue', nbCampagnes: number): ElementReprise => ({
+    cle: genre === 'rue' ? 'rue:r1' : 'z1',
+    genre,
+    zoneId: genre === 'rue' ? 'r1' : 'z1',
+    nom: 'Nord',
+    commune: 'Villefictive',
+    apres: null,
+    biensPlaces: 4,
+    biensIds: [],
+    raison: null,
+    proposition: null,
+    campagnes: Array.from({ length: nbCampagnes }, (_, i) => ({ id: `c${i}`, nom: `Camp ${i}` })),
+  })
+
+  it('dit ce qui arrive aux campagnes et aux sous-zones d’un secteur', () => {
+    const texte = phraseRefus(element('secteur', 2), 3).join(' ')
+    expect(texte).toMatch(/archivé, rien n’est supprimé/)
+    expect(texte).toMatch(/Ses 3 quartiers/)
+    expect(texte).toMatch(/Camp 0, Camp 1/)
+    expect(texte).toMatch(/Zones écartées/)
+  })
+
+  it('pour une rue, aucune zone n’est créée et les campagnes restent sur la rue', () => {
+    const texte = phraseRefus(element('rue', 1), 0).join(' ')
+    expect(texte).toMatch(/Aucune zone ne sera créée/)
+    expect(texte).toMatch(/Sa campagne reste sur la rue/)
+  })
+
+  it('relit la mémoire de l’appareil sans se laisser tromper par un contenu abîmé', () => {
+    expect([...lireRuesEcartees(ecrireRuesEcartees(new Set(['b', 'a'])))]).toEqual(['a', 'b'])
+    expect(lireRuesEcartees(null).size).toBe(0)
+    expect(lireRuesEcartees('pas du json').size).toBe(0)
+    expect([...lireRuesEcartees('["a", 3, null]')]).toEqual(['a'])
+  })
+
+  it('sépare les rues écartées du reste du plan', () => {
+    const plan: PlanDeReprise = {
+      elements: [element('secteur', 0), element('rue', 1)],
+      ruesRestees: [],
+    }
+    const { restants, ecartes } = separerEcartees(plan, new Set(['r1']))
+    expect(restants.elements.map((e) => e.genre)).toEqual(['secteur'])
+    expect(ecartes.map((e) => e.zoneId)).toEqual(['r1'])
+    expect(separerEcartees(plan, new Set(['z1'])).restants.elements).toHaveLength(2)
   })
 })
