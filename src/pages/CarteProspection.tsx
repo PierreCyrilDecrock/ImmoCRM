@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
@@ -40,7 +40,9 @@ import PanneauTrace from '../features/carte/PanneauTrace'
 import { libellePlacer, usePlacementBiens } from '../features/carte/placement-biens'
 import ResumePoint from '../features/carte/ResumePoint'
 import { useTracerZone } from '../features/carte/tracer-zone'
+import { lireCampagnes, type Campagne } from '../features/campagnes/campagnes'
 import { pointDansContour, zonesDessinees } from '../features/zones/contour'
+import { planDeReprise } from '../features/zones/reprise'
 import {
   construireArbre,
   lireZones,
@@ -174,6 +176,7 @@ function messagePosition(erreur: GeolocationPositionError): string {
 export default function CarteProspection() {
   const { notifier } = useNotifications()
   const [parametres, setParametres] = useSearchParams()
+  const navigate = useNavigate()
   const tactile = !useSurvolPossible()
   const ecran = useTailleEcran()
   const ordinateur = ecran === 'ordinateur'
@@ -287,17 +290,25 @@ export default function CarteProspection() {
       (avant) => {
         const suite = new URLSearchParams(avant)
         suite.delete('tracer')
+        suite.delete('reprendre')
         return suite
       },
       { replace: true },
     )
   }, [setParametres])
+  const repriseDemandee = useRef(false)
   const tracer = useTracerZone({
     points: tous,
     zones,
     onEnregistree: () => setTour((t) => t + 1),
     onFerme: () => {
       setFeuilleTrace(false)
+      // Une reprise se fait depuis « Zones à convertir » : enregistrée ou abandonnée, on y revient.
+      if (repriseDemandee.current) {
+        repriseDemandee.current = false
+        navigate('/zones/reprise')
+        return
+      }
       retirerParametre()
     },
   })
@@ -322,6 +333,40 @@ export default function CarteProspection() {
   useEffect(() => {
     if (demandeRetouche === null) retoucheOuverte.current = null
   }, [demandeRetouche])
+
+  // /carte?reprendre=<clé> (étape I.3) : le tracé s'ouvre sur la proposition de reprise de cette
+  // zone (ou vide, si elle est « à tracer »), nom prérempli ; l'enregistrement la convertit.
+  const demandeReprise = parametres.get('reprendre')
+  const { reprendre: ouvrirReprise } = tracer
+  const repriseOuverte = useRef<string | null>(null)
+  const [campagnesReprise, setCampagnesReprise] = useState<Campagne[] | null>(null)
+  useEffect(() => {
+    if (demandeReprise === null) {
+      repriseOuverte.current = null
+      return
+    }
+    let actif = true
+    void lireCampagnes(exigerSupabase()).then((resultat) => {
+      if (actif) setCampagnesReprise(resultat.ok ? resultat.donnees : [])
+    })
+    return () => {
+      actif = false
+    }
+  }, [demandeReprise])
+  useEffect(() => {
+    if (demandeReprise === null || lecture.phase !== 'pret' || campagnesReprise === null) return
+    if (repriseOuverte.current === demandeReprise) return
+    repriseOuverte.current = demandeReprise
+    const plan = planDeReprise(lecture.zones, lecture.donnees.points, campagnesReprise)
+    const element = plan.elements.find((e) => e.cle === demandeReprise)
+    if (element === undefined) {
+      notifier('erreur', "Cette zone n'est plus à convertir.")
+      navigate('/zones/reprise', { replace: true })
+      return
+    }
+    repriseDemandee.current = true
+    ouvrirReprise(element)
+  }, [demandeReprise, lecture, campagnesReprise, notifier, navigate, ouvrirReprise])
 
   // Au clavier : Entrée termine le tracé, Retour arrière annule un point, Échap abandonne.
   const { terminer, annuler, abandonner } = tracer

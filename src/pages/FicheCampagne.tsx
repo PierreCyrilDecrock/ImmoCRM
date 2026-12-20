@@ -48,7 +48,7 @@ import InitialesRole from '../features/contacts/InitialesRole'
 import { rolesDuContact, teinteRole } from '../features/contacts/ligne-contact'
 import { initialesDe } from '../features/saisie/recents'
 import SelecteurContact from '../features/contacts/SelecteurContact'
-import { useZones } from '../features/zones/lecture-zones'
+import { useRuesDeLaZone, useZones } from '../features/zones/lecture-zones'
 import type { Zone } from '../features/zones/zones'
 import { dateDuJour, formaterDateCourte } from '../lib/dates'
 import { etatAvecTitre, titreTransmis } from '../lib/navigation'
@@ -327,17 +327,30 @@ function AnnoncesCampagne({
 function RuesCampagne({
   campagne,
   zones,
+  ruesDeZone,
   portes,
 }: {
   campagne: Campagne
   zones: readonly Zone[]
+  /** Les rues d'une zone dessinée, lues à la base (voir `useRuesDeLaZone`). */
+  ruesDeZone: ReturnType<typeof useRuesDeLaZone>
   portes: Lu<Porte[]>
 }) {
   const aujourdhui = dateDuJour()
-  if (portes.phase === 'chargement') return <EtatChargement />
+  if (portes.phase === 'chargement' || !ruesDeZone.pret) return <EtatChargement />
   if (portes.phase === 'erreur')
     return <Message genre="erreur">Les portes n’ont pas pu être lues. {portes.message}</Message>
-  const rues = ruesDeLaCampagne(portes.donnees, ruesDeLaZone(campagne.zone_id, zones), zones)
+  if (ruesDeZone.erreur !== null)
+    return (
+      <Message genre="erreur">
+        Les rues de la zone n’ont pas pu être lues. {ruesDeZone.erreur}
+      </Message>
+    )
+  const rues = ruesDeLaCampagne(
+    portes.donnees,
+    ruesDeLaZone(campagne.zone_id, zones, ruesDeZone.ids),
+    zones,
+  )
   const aRevoir = portesARevoir(portes.donnees)
   return (
     <div className="flex flex-col gap-5">
@@ -439,6 +452,12 @@ export default function FicheCampagne() {
     [id, type],
   )
 
+  // Les rues d'une zone dessinée sont lues à la base ; pour une zone d'avant, par l'arbre.
+  const ruesDeZone = useRuesDeLaZone(
+    zones.phase === 'pret' ? zones.zones : [],
+    campagne?.zone_id ?? null,
+  )
+
   const fil = (titre: string) => [{ libelle: 'Campagnes', vers: '/campagnes' }, { libelle: titre }]
 
   if (lecture.phase !== 'pret') {
@@ -507,9 +526,12 @@ export default function FicheCampagne() {
   )
 
   const nombreRues =
-    portes.phase === 'pret'
-      ? ruesDeLaCampagne(portes.donnees, ruesDeLaZone(campagne.zone_id, listeZones), listeZones)
-          .length
+    portes.phase === 'pret' && ruesDeZone.pret
+      ? ruesDeLaCampagne(
+          portes.donnees,
+          ruesDeLaZone(campagne.zone_id, listeZones, ruesDeZone.ids),
+          listeZones,
+        ).length
       : null
 
   const options = [
@@ -595,7 +617,12 @@ export default function FicheCampagne() {
       >
         {(onglet) =>
           onglet === 'rues' ? (
-            <RuesCampagne campagne={campagne} zones={listeZones} portes={portes} />
+            <RuesCampagne
+              campagne={campagne}
+              zones={listeZones}
+              ruesDeZone={ruesDeZone}
+              portes={portes}
+            />
           ) : onglet === 'annonces' ? (
             <AnnoncesCampagne campagne={campagne} zones={listeZones} annonces={annonces} />
           ) : onglet === 'contacts' ? (

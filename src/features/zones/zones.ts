@@ -11,9 +11,11 @@ import {
   type Resultat,
 } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
+import type { ErreurDonnees } from '../../lib/erreurs-donnees'
 import type { Json } from '../../lib/types-base'
 import { libelleTypeActivite } from '../activites/activites'
 import { STATUTS_BIEN } from '../biens/biens'
+import { validerContour } from './contour'
 
 /**
  * Les zones de prospection (étape 3.5) : secteurs, quartiers et rues, rangés en arbre. Une
@@ -441,7 +443,9 @@ export function validerZone(
       nom,
       type: brouillon.type,
       parent_id:
-        brouillon.type === 'secteur' || brouillon.parent_id === '' ? null : brouillon.parent_id,
+        brouillon.type === 'secteur' || brouillon.type === 'zone' || brouillon.parent_id === ''
+          ? null
+          : brouillon.parent_id,
       commune,
       notes,
     },
@@ -474,6 +478,19 @@ export async function lireBiensRue(
   const resultat = await appeler(client, 'zone_rue_biens', { p_zone: zoneId })
   if (!resultat.ok) return resultat
   return { ok: true, donnees: ordonnerBiensRue(resultat.donnees) }
+}
+
+/**
+ * Les rues d'une zone dessinée : celles dont au moins un bien placé est dans le contour
+ * (`zone_rues`). Sert au mode terrain et à l'onglet Rues d'une campagne.
+ */
+export async function lireRuesDeZone(
+  client: SupabaseClient,
+  zoneId: string,
+): Promise<Resultat<string[]>> {
+  const resultat = await appeler(client, 'zone_rues', { p_zone: zoneId })
+  if (!resultat.ok) return resultat
+  return { ok: true, donnees: resultat.donnees.map((ligne) => ligne.rue_id) }
 }
 
 export function creerZone(client: SupabaseClient, valeurs: ValeursZone): Promise<Resultat<Zone>> {
@@ -531,6 +548,102 @@ export function modifierZone(
   valeurs: Partial<ValeursZone>,
 ): Promise<Resultat<Zone>> {
   return modifier(client, 'zones', id, valeurs)
+}
+
+/**
+ * La fonction de la reprise (étape I.3) : un secteur ou un quartier devient une zone dessinée,
+ * **en place** : même identifiant, même nom (sauf si `nom` est donné), mêmes notes, donc les
+ * campagnes, les annonces de pige et les portes frappées gardent leur lien. Une seule écriture
+ * change le type et écrit le contour ; la base la contrôle (contour valide, une zone dessinée
+ * n'a pas de parent) et détache d'elle-même les sous-zones. Tout réussit ou rien ne change.
+ * Le contour est vérifié ici d'abord, pour dire pourquoi en français sans attendre la base.
+ */
+export async function convertirEnZone(
+  client: SupabaseClient,
+  zone: Pick<Zone, 'id' | 'type'>,
+  valeurs: { contour: Json; nom?: string },
+): Promise<Resultat<Zone>> {
+  if (zone.type !== 'secteur' && zone.type !== 'quartier') {
+    return refus('Seuls un secteur et un quartier se convertissent en zone dessinée.')
+  }
+  const controle = validerContour(valeurs.contour)
+  if (!controle.ok) return refus(controle.message)
+  const changements: Partial<ValeursZone> & { contour_a_valider: boolean } = {
+    type: 'zone',
+    parent_id: null,
+    contour: valeurs.contour,
+    contour_a_valider: false,
+  }
+  if (valeurs.nom !== undefined) {
+    const saisie = validerZone({
+      nom: valeurs.nom,
+      type: 'zone',
+      parent_id: '',
+      commune: '',
+      notes: '',
+    })
+    if (!saisie.ok) return refus(saisie.erreurs.nom ?? 'Donnez un nom à la zone.')
+    changements.nom = saisie.valeurs.nom
+  }
+  const resultat = await modifier(client, 'zones', zone.id, changements)
+  if (!resultat.ok) return resultat
+  if (resultat.donnees.type !== 'zone') {
+    return refus('La zone n’a pas pu être convertie. Rien n’a été changé : réessayez.')
+  }
+  return resultat
+}
+
+/** Un refus de la reprise, dans la forme des erreurs de la couche d'accès. */
+function refus(message: string): { ok: false; erreur: ErreurDonnees } {
+  return { ok: false, erreur: { genre: 'invalide', message } }
+}
+
+/**
+ * La zone tirée d'une rue qui porte des campagnes (étape I.3) : une zone dessinée est créée
+ * avec le contour validé, puis chaque campagne y est reportée (la rue garde ses biens, ses
+ * annonces et ses portes). Si une étape échoue, ce qui a été fait est défait : les campagnes
+ * déjà reportées retrouvent la rue, la zone créée est retirée. Le message d'erreur est en
+ * français ; il dit si le retour en arrière a réussi.
+ */
+export async function creerZoneDepuisRue(
+  client: SupabaseClient,
+  rue: Pick<Zone, 'id' | 'nom' | 'commune'>,
+  contour: Json,
+  campagnesIds: readonly string[],
+): Promise<Resultat<Zone>> {
+  const controle = validerContour(contour)
+  if (!controle.ok) return refus(controle.message)
+  const creation = await creerZone(client, {
+    nom: rue.nom,
+    type: 'zone',
+    parent_id: null,
+    commune: rue.commune,
+    notes: '',
+    contour,
+  })
+  if (!creation.ok) return creation
+  const zone = creation.donnees
+  const reportees: string[] = []
+  for (const campagneId of campagnesIds) {
+    const report = await modifier(client, 'campagnes', campagneId, { zone_id: zone.id })
+    if (report.ok) {
+      reportees.push(campagneId)
+      continue
+    }
+    let defait = true
+    for (const id of reportees) {
+      const retour = await modifier(client, 'campagnes', id, { zone_id: rue.id })
+      if (!retour.ok) defait = false
+    }
+    const retrait = await retirerZone(client, zone.id)
+    if (!retrait.ok) defait = false
+    return refus(
+      defait
+        ? `Une campagne n’a pas pu être reportée sur la zone « ${rue.nom} » : rien n’a été changé. ${report.erreur.message}`
+        : `Une campagne n’a pas pu être reportée sur la zone « ${rue.nom} » et le retour en arrière est incomplet : vérifiez les campagnes de cette rue. ${report.erreur.message}`,
+    )
+  }
+  return creation
 }
 
 export function retirerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {

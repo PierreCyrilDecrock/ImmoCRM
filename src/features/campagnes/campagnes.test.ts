@@ -209,6 +209,17 @@ describe('rues d’une campagne', () => {
     expect(ruesDeLaZone('s', zones).map((z) => z.id)).toEqual(['r2', 'r1'])
     expect(ruesDeLaZone(null, zones)).toEqual([])
   })
+
+  it('une zone dessinée : les rues calculées par la base, sans rien tirer de l’arbre', () => {
+    const avecZone = [...zones, { id: 'z', type: 'zone', parent_id: null, nom: 'Zone dessinée' }]
+    expect(ruesDeLaZone('z', avecZone, ['r3', 'r1']).map((z) => z.id)).toEqual(['r1', 'r3'])
+    // Pas encore lues : aucune rue.
+    expect(ruesDeLaZone('z', avecZone)).toEqual([])
+    // Un identifiant qui n'est pas une rue est ignoré.
+    expect(ruesDeLaZone('z', avecZone, ['s', 'q']).map((z) => z.id)).toEqual([])
+    // Les zones d'avant ne sont pas touchées par les rues calculées.
+    expect(ruesDeLaZone('q', avecZone, ['r3']).map((z) => z.id)).toEqual(['r1'])
+  })
 })
 
 describe('pige', () => {

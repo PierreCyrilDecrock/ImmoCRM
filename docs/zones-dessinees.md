@@ -589,3 +589,54 @@ Aucune migration. Ce qui a été construit, et les points où la réalisation pr
 - **Biens sans position** : le message « Placer les N biens » reste ; une ligne précise qu'ils ne peuvent entrer dans aucune zone (les biens placés « au centre de la commune » non plus, D11).
 - **Pas fait volontairement** : accrochage, bibliothèque de dessin, tracé en trou, dessin à main levée.
 
+
+## Réalisation de l'étape I.3 (reprise des secteurs et quartiers)
+
+Aucune migration. L'ancien écran Zones fonctionne comme avant : rien n'est retiré. Ce qui a été construit :
+
+- **`reprise.ts`** (pur, 34 tests dans `reprise.test.ts`) : `enveloppeConvexe` (chaîne monotone ; points en double, points posés sur un côté, moins de trois sommets ou points alignés : aucune surface), `elargir(contour, mètres)` (30 m ; chaque côté est repoussé et chaque coin arrondi par paliers de 30°, donc un contour convexe reste convexe et valide, même pour un triangle très pointu, sans pointe), `propositionPourBiens`, `planDeReprise(zones, biens, campagnes)`, `dessinerVignette` (le dessin de la proposition, sans fond de carte) et les phrases. Les biens « au centre de la commune » (D11) ne comptent pas.
+- **Le plan** : un secteur puis ses quartiers, les quartiers sans secteur, puis les rues qui portent une campagne active et comptent trois biens placés au moins (zone « Rue X » à créer, au nom de la rue). Les rues de moins de trois biens placés restent sur la rue : listées à part, leurs campagnes affichent « Rue X ». Toutes les propositions sont calculées d'un coup, avant la première conversion.
+- **Une seule fonction de conversion**, `convertirEnZone` (`zones.ts`) : une seule écriture change le type, écrit le contour et met `contour_a_valider` à faux ; l'identifiant, le nom et les notes sont conservés. Le contour est vérifié avant l'envoi (même message en français que la base), la base le contrôle à son tour et détache elle-même les sous-zones. Une seule écriture : tout réussit ou rien ne change. `creerZoneDepuisRue` (rue qui porte des campagnes) fait deux étapes, créer la zone puis reporter chaque campagne ; si l'une échoue, les campagnes déjà reportées retrouvent la rue et la zone est retirée, et le message dit si ce retour en arrière a réussi. Les deux sont testées (`conversion.test.ts`).
+- **Page « Zones à convertir »** (`/zones/reprise`) : une carte par zone avec sa vignette (contour pointillé, biens de la zone en plein), le décompte (biens, rues, contacts dans la proposition, biens d'avant, campagnes qui suivent) et trois gestes : **Valider**, **Retoucher** (ouvre la carte sur `/carte?reprendre=<clé>`, tracé de l'étape I.2 sur la proposition, l'enregistrement convertit ; l'abandon revient à la liste), **Plus tard** (ne change rien dans les données : la zone reste dans la liste, repliée pour la visite). Une zone « à tracer » (moins de trois biens placés, ou biens alignés, avec la raison dite en clair) ouvre le tracé vide, nom prérempli. Un quartier dont le secteur reste à convertir attend son secteur (boutons désactivés, avec l'explication). Sous la liste : les campagnes qui restent sur une rue, puis « Zones reprises ».
+- **Bandeau** sur Zones : « 5 zones sur 7 à convertir » (7 = ce qui reste à convertir + les zones dessinées) tant qu'il en reste. Le texte dit « à convertir », comme décidé à l'étape I.0 (écart 6) : « à reprendre » reste réservé à l'action vieille de 30 jours.
+- **Le minimum pour les zones déjà converties** (écart 4) : `ruesDeLaZone` lit les rues de `zone_rues` pour une zone dessinée (mode terrain, onglet Rues et nombre de rues d'une campagne ; chargement tant qu'elles ne sont pas lues) ; la fiche `/zones/:id` s'ouvre sans erreur pour une zone dessinée (rues calculées, « Modifier le tracé », retrait possible, plus de « Regrouper des rues »).
+- **Vignette plutôt que carte** : la proposition est dessinée en SVG (contour et biens), pas sur des tuiles ; le vrai fond de carte est celui de « Retoucher ».
+
+### Ce que la reprise ne fait pas
+
+- Aucune zone n'est convertie sans « Valider » ou un enregistrement après « Retoucher ».
+- La hiérarchie d'avant n'est pas conservée : les rues sont détachées, les quartiers d'un secteur converti aussi ; l'inclusion se déduira des contours (I.4).
+- Les annonces de pige rattachées à une rue restent sur la rue (même identifiant) ; seule la campagne est reportée sur la zone créée.
+- Une zone convertie n'apparaît plus dans les trois onglets de l'ancien écran Zones (elle n'est ni secteur ni quartier) : elle se retrouve sur la carte, dans « Zones reprises » et par son adresse, jusqu'à I.4.
+
+### Références vers les zones converties (projet de TEST, 20/12/2026)
+
+Les liens vers une zone sont tous des colonnes `zone_id` (`campagnes`, `annonces_pige`, `activites`, `biens`) ; **un contact ne référence jamais une zone directement** : il y est rattaché par ses biens (`biens_proprietaires`). Comme la conversion garde l'identifiant, aucune de ces lignes n'est modifiée par la conversion d'un secteur ou d'un quartier.
+
+Le projet de test n'a aucun secteur, quartier ni campagne (0 ligne). Le décompte a donc été fait sur un jeu fictif créé dans **une transaction annulée** (rien n'a été conservé : zones 2, biens 0, campagnes 0, contacts 0, activités 0 après) : un secteur, deux quartiers (6 et 2 biens), quatre rues, une rue seule de 4 biens, 3 campagnes (une sur le secteur, une sur un quartier, une sur la rue seule), 3 portes frappées, un contact propriétaire de deux biens. Conversion dans l'ordre de l'application : le secteur, ses deux quartiers, puis la création d'une zone depuis la rue seule et le report de sa campagne.
+
+| Ce qui référence | Avant | Après | Lien perdu |
+| --- | --- | --- | --- |
+| Campagnes rattachées au secteur ou à un quartier | 2 | 2 (même `zone_id`) | 0 |
+| Campagne de la rue seule | 1 sur la rue | 1 sur la zone créée | 0 |
+| Activités de porte-à-porte des campagnes | 3 | 3 | 0 |
+| Portes frappées qui gardent leur rue (`activites.zone_id`) | 3 | 3 | 0 |
+| Contacts de la zone (via les biens) : quartier Gare / quartier Parc | 1 / 0 | 1 / 0 | 0 |
+| Biens du quartier Gare / quartier Parc | 6 / 2 | 6 / 2 | 0 |
+| Quartiers et rues détachés | — | 2 quartiers et 3 rues sans parent | — |
+
+Le secteur passe de 8 à 6 biens : ce n'est pas un lien perdu, c'est le contour de test (un rectangle tracé à la main qui n'entourait pas le quartier Parc). Un contour proposé par la reprise contient tous les biens de la zone (test unitaire), et peut en contenir de plus, ceux d'autres rues : c'est le « à quelques biens près » ; la page l'affiche (« N biens d'autres rues en plus »).
+
+**Pour le projet réel**, requête en lecture qui ne renvoie que des nombres, à lancer avant la reprise puis après, dans l'éditeur SQL de Supabase (les deux lignes doivent être identiques, sauf `zones_secteur_quartier`, qui doit tomber à 0) :
+
+```sql
+select
+  (select count(*) from public.zones where type in ('secteur', 'quartier') and archived_at is null) as zones_secteur_quartier,
+  (select count(*) from public.campagnes where zone_id in (select id from public.zones where type <> 'rue')) as campagnes_sur_secteur_quartier_zone,
+  (select count(*) from public.annonces_pige where zone_id in (select id from public.zones where type <> 'rue')) as annonces_sur_secteur_quartier_zone,
+  (select count(*) from public.activites where type = 'porte_a_porte' and campagne_id is not null) as portes_de_campagne,
+  (select count(*) from public.activites where type = 'porte_a_porte' and zone_id in (select id from public.zones where type = 'rue')) as portes_avec_leur_rue,
+  (select count(*) from public.campagnes where zone_id in (select id from public.zones where type = 'rue') and archived_at is null) as campagnes_sur_rue;
+```
+
+`portes_de_campagne` et `portes_avec_leur_rue` ne doivent pas bouger ; `campagnes_sur_rue` baisse du nombre de campagnes reportées sur une zone créée (celles des rues de moins de trois biens placés restent).
