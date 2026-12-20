@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ajouterJours, ajouterMois, dateDuJour } from './dates'
 import { creer, listerPage, modifier, type Creation, type Resultat } from './donnees'
+import { JEU_ZONES } from './donnees-fictives-zones'
 import type { Environnement } from './environnement'
 
 /**
@@ -1263,6 +1264,8 @@ export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_PROJETS_VENDEURS,
   JEU_PROJETS_ACQUEREURS,
   JEU_JOURNEE,
+  // Après les autres : leurs liens prennent les fiches fictives les plus récentes.
+  JEU_ZONES,
 ]
 
 export type BilanFictif = { ok: true; lignes: number } | { ok: false; message: string }
