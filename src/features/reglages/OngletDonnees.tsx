@@ -313,7 +313,10 @@ function CarteDonneesFictives() {
           Chaque appui ajoute {NOMBRE_CONTACTS_FICTIFS} contacts, {NOMBRE_BIENS_FICTIFS} biens (dont
           deux en mandat) et {NOMBRE_TACHES_FICTIVES} tâches fictifs (datées à partir
           d'aujourd'hui), même s'ils existent déjà : pratique pour essayer les doublons, à éviter
-          sinon.
+          sinon. S'y ajoute un jeu pour les zones dessinées, autour d'Oullins : 17 biens (un groupe
+          de 6 proches, un groupe de 2, des biens isolés, 2 placés « au centre de la commune » et 3
+          sans position), des secteurs, quartiers et rues, 6 campagnes et 9 contacts liés. Ce jeu ne
+          s'ajoute qu'une fois.
         </p>
         <div className="md:self-start">
           <Bouton

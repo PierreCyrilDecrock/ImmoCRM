@@ -29,6 +29,7 @@ import {
   telephoneFictif,
   type JeuFictif,
 } from './donnees-fictives'
+import { NOMBRE_LIGNES_ZONES_FICTIVES } from './donnees-fictives-zones'
 import {
   brouillonActiviteVide,
   estTypeActivite,
@@ -167,9 +168,11 @@ describe('contacts fictifs', () => {
       NOMBRE_BIENS_FICTIFS +
       NOMBRE_TACHES_FICTIVES +
       NOMBRE_ACTIVITES_FICTIVES +
-      NOMBRE_LIGNES_JOURNEE_FICTIVE
+      NOMBRE_LIGNES_JOURNEE_FICTIVE +
+      NOMBRE_LIGNES_ZONES_FICTIVES
     expect(bilan).toEqual({ ok: true, lignes: attendues })
-    expect(appels.filter((appel) => appel[0] === 'insert')).toHaveLength(attendues)
+    // Les 8 rues du lot des zones naissent d'elles-mêmes avec les biens : aucune insertion.
+    expect(appels.filter((appel) => appel[0] === 'insert')).toHaveLength(attendues - 8)
   })
 })
 
