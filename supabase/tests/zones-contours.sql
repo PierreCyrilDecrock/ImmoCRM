@@ -338,7 +338,10 @@ begin
     select count(*) into n from public.zone_biens where bien_id = b8;
     verifs := pg_temp.v(verifs, 'bien à position approximative dans le contour : aucune zone', '0', n::text);
     select ap.biens into n from public.zone_apercu(carre_a) ap;
-    verifs := pg_temp.v(verifs, 'zone_apercu ignore le bien à position approximative', '4', n::text);
+    -- Le carré A contient aussi le bien « 9 rue » (déplacé dans un bras du U plus haut) : on
+    -- compare donc à ce que la zone A enregistrée contient, sans le bien approximatif.
+    verifs := pg_temp.v(verifs, 'zone_apercu ignore le bien à position approximative',
+      (select count(*)::text from public.zone_biens where zone_id = za), n::text);
     update public.biens set position_source = 'manuelle' where id = b8;
     select count(*) into n from public.zone_biens where bien_id = b8;
     verifs := pg_temp.v(verifs, 'bien replacé à la main : il entre dans les quatre zones qui le contiennent (A, B, quartier et secteur devenus zones)', '4', n::text);
