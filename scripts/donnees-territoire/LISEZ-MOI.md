@@ -8,13 +8,19 @@ Il demande **Node 22.18 ou plus récent** (il lit le TypeScript directement) et 
 
 | Fichier | Où le trouver | Licence |
 | --- | --- | --- |
-| Contours des communes (GeoJSON) | data.gouv.fr, « Communes de la Métropole de Lyon (à partir de 2024) » | Licence Ouverte 2.0 |
-| Contours des IRIS (GeoJSON) | data.gouv.fr, « Contours IRIS Grande Echelle de la Métropole de Lyon » | Licence Ouverte 2.0 |
-| Population par IRIS (CSV) | insee.fr, « Population en 2023 », base infracommunale | aucune licence nommée : voir `public/donnees-territoire/LISEZ-MOI.md` |
-| Logement par IRIS (CSV) | insee.fr, « Logement en 2023 », base infracommunale | idem |
+| Contours des IRIS (GeoJSON) | service WFS de data.grandlyon.com, couche `ter_territoire.teriris_ge_latest` (« Contours IRIS Grande Echelle de la Métropole de Lyon ») | Licence Ouverte 2.0 |
+| Contours des communes (GeoJSON) | même service, couche `adr_voie_lieu.adrcommunes_2024` (« Communes de la Métropole de Lyon et ses alentours ») | Licence Ouverte 2.0 |
+| Population par IRIS | insee.fr, page « Population en 2023 » (numéro 9054332, fichier `base_ic_population_2023_xlsx.zip`) | aucune licence nommée : voir `public/donnees-territoire/LISEZ-MOI.md` |
+| Logement par IRIS | insee.fr, page « Logement en 2023 » (numéro 9061333, fichier `base_ic_logement_2023_xlsx.zip`) | idem |
 | Quartiers (GeoJSON), facultatif | seulement si vous avez une source ; aucune n'a été trouvée pour Oullins | à vérifier avant de s'en servir |
 
-Les contours et la base INSEE doivent être de **la même géographie** (IRIS au 1er janvier 2025). Notez la date de téléchargement et celle de dernière mise à jour de chaque fiche.
+Les contours se téléchargent avec une adresse de ce type (à adapter à la couche) :
+
+```
+https://data.grandlyon.com/geoserver/metropole-de-lyon/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&outputFormat=application/json&SRSNAME=EPSG:4326&typeNames=metropole-de-lyon:ter_territoire.teriris_ge_latest
+```
+
+Les classeurs de l'Insee sont des fichiers Excel (plusieurs dizaines de Mo). Ouvrez chacun et **enregistrez en CSV** (séparateur point-virgule) l'onglet `IRIS_2023`, puis l'onglet `COM_2023_non_irisees` (les communes non découpées en IRIS : leur code à 5 chiffres est complété par `0000`). Vous pouvez ne garder que les lignes dont le code commence par `69` (Rhône), le script ignore le reste. Les contours et la base Insee doivent être de **la même géographie** (IRIS au 1er janvier 2025). Notez la date de téléchargement.
 
 ## 2. Lancer le script, depuis la racine du dépôt
 
@@ -22,17 +28,18 @@ Les contours et la base INSEE doivent être de **la même géographie** (IRIS au
 node scripts/donnees-territoire/preparer.ts \
   --communes ~/telechargements/communes.geojson \
   --iris ~/telechargements/iris.geojson \
-  --population ~/telechargements/base-ic-population-2023.csv \
-  --logement ~/telechargements/base-ic-logement-2023.csv
+  --population ~/telechargements/pop-iris.csv,~/telechargements/pop-communes.csv \
+  --logement ~/telechargements/log-iris.csv,~/telechargements/log-communes.csv \
+  --filtre-communes communegl=true --exclure-communes 69123
 ```
 
-`--aide` liste toutes les options. Le script :
+`--filtre-communes communegl=true` ne garde que les communes de la Métropole (le fichier contient aussi ses voisines) ; `--exclure-communes 69123` écarte Lyon entière, qui doublonne ses neuf arrondissements. `--aide` liste toutes les options. Le script :
 
-1. lit les deux tables de l'INSEE et les joint par code IRIS (`P23_POP` pour la population, `P23_RP` et `P23_RP_PROP` pour les résidences principales et celles occupées par leur propriétaire) ;
+1. lit les tables de l'Insee et les joint par code IRIS (colonnes « Code géographique », « Population (princ) », « Résid principales (princ) » et « Résid princ occupées Propriétaires (princ) ») ;
 2. simplifie les contours (tolérance de 5 m, réglable avec `--tolerance`) et ne garde que le code, le nom et la commune ;
 3. écrit `communes.geojson`, `iris.geojson`, `quartiers.geojson` (si fourni), `chiffres.json`, `index.json` et `LISEZ-MOI.md` dans `public/donnees-territoire/`, puis affiche la taille de chaque fichier.
 
-**Si une colonne ou une propriété a un autre nom** (les noms exacts se lisent dans la documentation de chaque fichier), le script le dit en listant ce qu'il a trouvé : donnez alors le bon nom avec `--col-iris`, `--col-pop`, `--col-rp`, `--col-prop` (INSEE) ou `--prop-code-iris`, `--prop-nom-iris`, `--prop-code-commune`… (contours). Le script ne comprend que les tables « larges » de l'INSEE (une ligne par IRIS) ; les fichiers « en ligne » de type `DS_RP_…` ne sont pas gérés.
+**Si une colonne ou une propriété a un autre nom** (un autre millésime, une autre source), le script le dit en listant ce qu'il a trouvé : donnez alors le bon nom avec `--col-iris`, `--col-pop`, `--col-rp`, `--col-prop` (Insee) ou `--prop-code-iris`, `--prop-nom-iris`, `--prop-code-commune`… (contours).
 
 ## 3. Vérifier, puis enregistrer
 

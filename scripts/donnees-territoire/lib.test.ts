@@ -3,6 +3,7 @@ import {
   chiffresParCommune,
   chiffresParIris,
   COLONNES_INSEE_2023,
+  codeIris,
   communeDeIris,
   construireCouche,
   detecterSeparateur,
@@ -11,6 +12,7 @@ import {
   lireNombre,
   mentionCarte,
   partProprietaires,
+  reunirTables,
   redigerLisezMoi,
   simplifierAnneau,
   simplifierGeometrie,
@@ -51,9 +53,11 @@ describe('lireNombre', () => {
 })
 
 describe('chiffres par IRIS', () => {
-  const population = lireCsv('IRIS;P23_POP\n690000101;2000\n690000102;1000\n690010101;500\n')
+  const population = lireCsv(
+    'Code géographique;Population (princ)\n690000101;2000\n690000102;1000\n690010101;500\n',
+  )
   const logement = lireCsv(
-    'IRIS;P23_RP;P23_RP_PROP\n690000101;800;400\n690000102;400;ns\n690010101;0;0\n',
+    'Code géographique;Résid principales (princ);Résid princ occupées Propriétaires (princ)\n690000101;800;400\n690000102;400;ns\n690010101;0;0\n',
   )
   it('joint population et logement par code', () => {
     const chiffres = chiffresParIris(population, logement, COLONNES_INSEE_2023)
@@ -85,6 +89,27 @@ describe('chiffres par IRIS', () => {
       '690000101': [2000, 50],
       '690000102': [1000, null],
     })
+  })
+  it("complète le code d'une commune non irisée et rassemble les onglets", () => {
+    expect(codeIris('69003')).toBe('690030000')
+    expect(codeIris('690030101')).toBe('690030101')
+    const tables = reunirTables([
+      lireCsv('Code géographique;Population (princ)\n690000101;10\n'),
+      lireCsv('Code géographique;Population (princ)\n69003;20\n'),
+    ])
+    const chiffres = chiffresParIris(
+      tables,
+      lireCsv(
+        'Code géographique;Résid principales (princ);Résid princ occupées Propriétaires (princ)\n69003;8;4\n',
+      ),
+      COLONNES_INSEE_2023,
+    )
+    expect(chiffres.get('690030000')).toEqual({
+      habitants: 20,
+      residencesPrincipales: 8,
+      proprietaires: 4,
+    })
+    expect(chiffres.get('690000101')?.habitants).toBe(10)
   })
   it('nomme la colonne manquante et les colonnes présentes', () => {
     expect(() => verifierColonnes(lireCsv('A;B\n1;2\n'), ['A', 'C'], 'le fichier x')).toThrow(

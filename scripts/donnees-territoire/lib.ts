@@ -88,12 +88,31 @@ export type ColonnesInsee = {
   proprietaires: string
 }
 
-/** Les colonnes de la base infracommunale du recensement 2023 (à vérifier pour un autre millésime). */
+/**
+ * Les colonnes des bases infracommunales du recensement 2023 (classeurs « Population en 2023 »
+ * et « Logement en 2023 », onglet IRIS_2023, relues le 20/12/2026). Elles portent des libellés,
+ * pas des codes courts ; à relire pour un autre millésime.
+ */
 export const COLONNES_INSEE_2023: ColonnesInsee = {
-  iris: 'IRIS',
-  population: 'P23_POP',
-  residencesPrincipales: 'P23_RP',
-  proprietaires: 'P23_RP_PROP',
+  iris: 'Code géographique',
+  population: 'Population (princ)',
+  residencesPrincipales: 'Résid principales (princ)',
+  proprietaires: 'Résid princ occupées Propriétaires (princ)',
+}
+
+/** Rassemble des tables de mêmes colonnes (onglet des IRIS et onglet des communes non irisées). */
+export function reunirTables(tables: readonly TableCsv[]): TableCsv {
+  const premiere = tables[0]
+  if (premiere === undefined) return { colonnes: [], lignes: [] }
+  return { colonnes: premiere.colonnes, lignes: tables.flatMap((t) => t.lignes) }
+}
+
+/**
+ * Le code d'un IRIS : 9 caractères. Une commune non irisée porte son code de commune à 5
+ * caractères dans l'onglet des communes non irisées ; son IRIS unique finit par 0000.
+ */
+export function codeIris(code: string): string {
+  return code.length === 5 ? `${code}0000` : code
 }
 
 export type ChiffresIris = {
@@ -139,12 +158,12 @@ export function chiffresParIris(
   for (const ligne of population.lignes) {
     const code = ligne[colonnes.iris]
     if (code === undefined || code === '') continue
-    obtenir(code).habitants = lireNombre(ligne[colonnes.population])
+    obtenir(codeIris(code)).habitants = lireNombre(ligne[colonnes.population])
   }
   for (const ligne of logement.lignes) {
     const code = ligne[colonnes.iris]
     if (code === undefined || code === '') continue
-    const cible = obtenir(code)
+    const cible = obtenir(codeIris(code))
     cible.residencesPrincipales = lireNombre(ligne[colonnes.residencesPrincipales])
     cible.proprietaires = lireNombre(ligne[colonnes.proprietaires])
   }
@@ -343,7 +362,7 @@ export function construireCouche(
   entrees: unknown,
   noms: NomsPropriete,
   toleranceMetres: number,
-  retenir: (code: string) => boolean = () => true,
+  retenir: (code: string, proprietes: Record<string, unknown>) => boolean = () => true,
 ): CollectionEntites {
   const fichier = entrees as { features?: unknown }
   if (!Array.isArray(fichier.features))
@@ -353,7 +372,7 @@ export function construireCouche(
     const proprietes = brut?.properties
     if (proprietes === undefined || proprietes === null || brut.geometry === null) continue
     const code = trouverPropriete(proprietes, noms.code)
-    if (code === null || !retenir(code)) continue
+    if (code === null || !retenir(code, proprietes)) continue
     if (brut.geometry.type !== 'Polygon' && brut.geometry.type !== 'MultiPolygon') continue
     const geometrie = simplifierGeometrie(brut.geometry, toleranceMetres)
     if (geometrie === null) continue
@@ -392,7 +411,7 @@ export type ParametresLisezMoi = {
 export function mentionCarte(p: Pick<ParametresLisezMoi, 'millesime' | 'sourceQuartiers'>): string {
   const quartiers = p.sourceQuartiers === null ? '' : `, ${p.sourceQuartiers}`
   return (
-    `Découpages : IGN, Métropole de Lyon (Licence Ouverte 2.0)${quartiers} · ` +
+    `Contours : Métropole de Lyon (Licence Ouverte 2.0)${quartiers} · ` +
     `Chiffres : Insee, recensement de la population ${p.millesime}, base infracommunale ` +
     '(calculs ImmoCRM, estimations)'
   )
@@ -424,9 +443,9 @@ Ces fichiers sont affichés **comme un fond de carte** (communes, quartiers, IRI
 
 ## Sources et licences
 
-- **Contours des communes et des IRIS** : Métropole de Lyon, jeux « Communes de la Métropole de Lyon (à partir de 2024) » et « Contours IRIS Grande Echelle de la Métropole de Lyon » sur data.gouv.fr. Licence : **Licence Ouverte / Open Licence version 2.0** (Etalab). La redistribution et l'adaptation sont permises, à condition de citer la source et la date de mise à jour.
+- **Contours des communes et des IRIS** : Métropole de Lyon, service WFS de data.grandlyon.com, couches « Contours IRIS Grande Echelle de la Métropole de Lyon » (\`ter_territoire.teriris_ge_latest\`) et « Communes de la Métropole de Lyon et ses alentours (à partir de 2024) » (\`adr_voie_lieu.adrcommunes_2024\`, communes de la Métropole seulement, Lyon remplacée par ses neuf arrondissements). Licence : **Licence Ouverte / Open Licence version 2.0** (Etalab), d'après les fiches de ces jeux sur data.gouv.fr relues le 20/12/2026. La redistribution et l'adaptation sont permises, à condition de citer la source et la date de mise à jour.
 ${quartiers}
-- **Population et part de propriétaires** : Insee, recensement de la population ${p.millesime}, base infracommunale (population ; logement). **Aucune licence n'est nommée sur ces fiches** ; les conditions générales de réutilisation de l'Insee demandent de citer la source et la date de mise à jour et de ne pas altérer les données. Pour cette raison, **le fichier brut de l'Insee n'est pas copié** : seuls deux chiffres calculés par IRIS (habitants, part de propriétaires) et leur somme par commune sont publiés. Ce sont des chiffres du recensement, non modifiés, regroupés par nous.
+- **Population et part de propriétaires** : Insee, recensement de la population ${p.millesime}, base infracommunale, « Population en ${p.millesime} » et « Logement en ${p.millesime} » (classeurs xlsx, onglets des IRIS et des communes non irisées, géographie au 1er janvier 2025, mis en ligne le 15/10/2026). **Aucune licence n'est nommée sur ces fiches** ; les conditions générales de réutilisation de l'Insee demandent de citer la source et la date de mise à jour et de ne pas altérer les données. Pour cette raison, **le fichier brut de l'Insee n'est pas copié** : seuls deux chiffres calculés par IRIS (habitants, part de propriétaires) et leur somme par commune sont publiés. Ce sont des chiffres du recensement, non modifiés, regroupés par nous.
 
 ## Ce que contient ce dossier
 
@@ -449,7 +468,7 @@ Chaque fichier ne se charge que quand la couche correspondante est choisie sur l
 1. Les contours sont **simplifiés** (algorithme de Douglas-Peucker, tolérance ${p.toleranceMetres} m) et leurs coordonnées arrondies à 5 décimales (environ 1 m).
 2. Seules les propriétés \`code\`, \`nom\` et \`commune\` sont gardées.
 3. Les chiffres sont joints par **code IRIS** ; ceux d'une commune sont la **somme** de ses IRIS (part de propriétaires = propriétaires ÷ résidences principales de tous ses IRIS).
-4. La part de propriétaires est arrondie à l'entier.
+4. Les habitants et la part de propriétaires sont arrondis à l'entier (l'Insee les diffuse avec des décimales).
 
 ## Mention à afficher
 
