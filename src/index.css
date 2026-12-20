@@ -163,6 +163,8 @@
   --carte-contour: #ffffff;
   --carte-bulle-texte: #0e0f12;
   --carte-ma-position: #2f5fe0;
+  /* Les découpages officiels (étape I.6) : un fond discret, gris-bleu, qui ne rivalise avec rien. */
+  --carte-decoupage: #4a5a78;
   /*
    * Les six couleurs des zones dessinées (étape I.2, décision D12) : le contour pointillé et
    * le nom d'une zone, tirés de son identifiant. Les mêmes en clair et en sombre.
@@ -459,6 +461,26 @@ input[type='time']::-webkit-date-and-time-value {
     0 0 3px var(--carte-contour),
     0 0 3px var(--carte-contour);
   pointer-events: none;
+}
+/*
+ * Le libellé d'une unité des découpages (étape I.6), à l'angle haut-gauche : un fond, aucune
+ * interaction (les touchers passent au travers, pour le tracé et les points).
+ */
+.carte-libelle-decoupage {
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 500;
+  color: #1f2a44;
+  background: color-mix(in srgb, var(--carte-contour) 82%, transparent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  pointer-events: none;
+  user-select: none;
+}
+.carte-libelle-decoupage > strong {
+  display: block;
+  font-weight: 700;
 }
 /* Un sommet du tracé : une zone à toucher de 44 px, un petit rond au centre. */
 .carte-sommet {

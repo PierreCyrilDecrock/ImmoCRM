@@ -466,6 +466,10 @@ Les cartes géographiques (étape 3.7, `src/features/carte/`) : fond OpenStreetM
 | `ResumePoint` | Le panneau d'un bien touché (en bas au téléphone, à droite sur l'ordinateur) : adresse, situation, prix, propriétaires, dernier échange, « Ouvrir la fiche ». | `points`, `choisi`, `onChoisir`, `onFermer` |
 | `ChampAdresse` | Champ d'adresse avec suggestions de la Base Adresse Nationale (liste au clavier et au toucher) ; choisir une suggestion remplit aussi code postal et ville et retient la position. | `libelle`, `valeur`, `codePostal`, `ville`, `onChange`, `onChoisir(adresse)`, `erreur?` |
 | `PositionBien` | La carte « Position sur la carte » d'une fiche Bien : où en est la position, petite carte avec épingle à glisser, « Placer d'après l'adresse », « Placer à la main ». | `bien`, `lectureSeule`, `onChangement` |
+| `SelecteurDecoupage` | Le sélecteur « Découpages INSEE » de la carte (étape I.6) : Aucune, Communes, Quartiers (si une source existe), IRIS ; un `ChoixSegmente` avec l'état de chargement et « Réessayer ». Placé en tête des filtres. | `valeur`, `couches`, `etat`, `onChange`, `onReessayer` |
+| `ReperesInsee` | Le bloc « Repères INSEE » de la fiche d'une zone dessinée : IRIS touchés (part dans la zone, code, part de propriétaires), habitants estimés, rappel que la zone ne dépend pas de ces découpages, « Voir la zone sur les IRIS ». | `habitants`, `onVoirSurLaCarte` |
+
+La couche des découpages (`couche-decoupages.ts`) n'est pas un composant d'interface : un fond Leaflet dans un volet à part (sous les zones et les points), formes et libellés non interactifs, teinte `carte-decoupage` ; les libellés (`.carte-libelle-decoupage`) sont recalculés à chaque zoom.
 
 Couleurs (jetons `carte-*` de `src/index.css`, mêmes en clair et en sombre, car posées sur le fond de carte) : `carte-jamais` orange (repère jamais contacté), `carte-contacte` sarcelle (repère avec un échange), `carte-veille` violet (propriétaire en veille), `carte-estimation` bleu, `carte-mandat` vert (en mandat ou sous offre), `carte-vendu` presque noir, `carte-retire` gris. En mode sombre, le fond de carte est assombri par un filtre ; les points gardent leurs couleurs.
 

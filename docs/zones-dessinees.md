@@ -456,6 +456,15 @@ Points propres à ce territoire, lus sur les fiches :
 - **Redistribution dans un dépôt public** : permise par l'ODbL, mais avec un **partage à l'identique** : toute base de données **dérivée** (un fichier simplifié du fichier source) doit elle-même être publiée sous ODbL. Le dépôt public peut donc contenir ce fichier, **accompagné de sa licence ODbL** (dans `public/donnees-territoire/LISEZ-MOI.md`) ; le code de l'application n'est pas concerné. Si l'utilisateur préfère éviter cette obligation, la couche « Quartiers » se retire (Communes et IRIS suffisent) ou on utilise les sous-quartiers… sous la même licence.
 - **Autres communes, dont Oullins** : sans source de quartiers, la couche n'offre que Communes et IRIS (le plan le dit).
 
+### Décisions prises à l'étape I.6 (20/12/2026)
+
+- **Territoire** : Métropole de Lyon entière ; contours IRIS « Grande Échelle » de la Métropole ; **pas de quartiers** (aucune source) : le sélecteur ne propose que Aucune, Communes et IRIS, et la couche des communes s'affiche au premier lancement.
+- **Chiffres INSEE** : la fiche « Population en 2023 » ne nomme aucune licence (relue le 20/12/2026). Décision de l'utilisateur : ne publier que **deux chiffres calculés par IRIS** (habitants, part de propriétaires) et leur somme par commune, avec la mention INSEE ; le fichier brut n'est jamais copié. Les estimations (habitants d'une zone) sont dites « estimées » et sont celles d'ImmoCRM.
+- **Fichiers** : `public/donnees-territoire/` (`communes.geojson`, `iris.geojson`, `chiffres.json`, `index.json`, `LISEZ-MOI.md`), produits à la main par `scripts/donnees-territoire/preparer.ts`. Chaque fichier ne se charge qu'à l'affichage de la couche ; le fichier des IRIS se charge aussi à l'ouverture de la fiche d'une zone dessinée et de la fenêtre « Nouvelle campagne » avec une telle zone.
+- **Contacts** : les points de la carte (`carte_biens`) ne portent pas de contacts ; les libellés donnent les biens. Ajouter les contacts demanderait de changer cette fonction de la base (une migration), hors de cette étape.
+- **Biens comptés** : seulement ceux placés avec précision ; les biens « au centre de la commune » (D11) ne comptent dans aucune unité.
+- **Estimation des habitants** : pour chaque IRIS touché, une grille de 36 × 36 points sur son rectangle donne la part de sa surface dans le contour ; habitants = somme (habitants de l'IRIS × part), arrondie à 10 près. Un IRIS touché à moins de 2 % est ignoré ; si un chiffre d'IRIS manque, aucun total n'est donné.
+
 ### Synthèse
 
 | Source | Licence lue | Redistribuable dans le dépôt public ? |

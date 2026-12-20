@@ -8,6 +8,8 @@ import ChoixSegmente from '../../components/ChoixSegmente'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
+import { useHabitantsZone } from '../carte/habitants-zone'
+import { phraseHabitants } from '../carte/decoupages'
 import { dateDuJour } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
 import { ETAT_NOUVELLE_ZONE_CAMPAGNE } from '../zones/trace'
@@ -150,6 +152,12 @@ function Contenu({
       : []),
   ]
   const zoneChoisie = zones.find((z) => z.id === brouillon.zone_id)
+  // Les habitants estimés de la zone choisie (étape I.6) : le fichier des IRIS ne se charge que
+  // la fenêtre est ouverte (son contenu n'existe pas fermée) et une zone dessinée choisie.
+  const habitantsZone = useHabitantsZone(
+    zoneChoisie?.contour ?? null,
+    zoneChoisie?.type === 'zone' && !zoneChoisie.contour_a_valider,
+  )
   const ruesDessinees = useNombresDeRues(
     zoneChoisie?.type === 'zone' && brouillon.type === 'porte_a_porte' ? [zoneChoisie.id] : [],
   )
@@ -267,6 +275,9 @@ function Contenu({
               : zoneChoisie?.type === 'zone'
                 ? ', déduites du contour'
                 : ''}
+            {habitantsZone.phase === 'pret' && habitantsZone.habitants !== null
+              ? ` · ${phraseHabitants(habitantsZone.habitants)}`
+              : ''}
           </span>
         </p>
       )}

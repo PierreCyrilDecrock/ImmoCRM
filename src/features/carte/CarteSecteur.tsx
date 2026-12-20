@@ -13,6 +13,8 @@ import {
   type PointCarte,
   type PointEcran,
 } from './carte'
+import { monterCouche, type OptionsCouche } from './couche-decoupages'
+import { largeurNom, rectanglesSeRecouvrent } from './decoupages'
 import {
   ajouterFondDeCarte,
   retirerCarte,
@@ -175,6 +177,10 @@ type Props = {
   zoneSurlignee: string | null
   /** Les biens à estomper (hors de la zone choisie en filtre). */
   estompes: ReadonlySet<string>
+  /** La couche des découpages officiels (étape I.6), ou `null` : aucune. Un fond, sans interaction. */
+  couche: OptionsCouche | null
+  /** La mention de la source de la couche, ajoutée à l'attribution de la carte. */
+  mentionCouche: string
   /** Le tracé en cours (mode tracé), ou `null` : la carte montre alors les biens et les zones. */
   trace: EtatTrace | null
   onPoser: (sommet: Sommet) => void
@@ -199,6 +205,8 @@ export default function CarteSecteur({
   zones,
   zoneSurlignee,
   estompes,
+  couche,
+  mentionCouche,
   trace,
   onPoser,
   onFermer,
@@ -209,6 +217,8 @@ export default function CarteSecteur({
   const conteneur = useRef<HTMLDivElement>(null)
   const calqueZonesRef = useRef<L.LayerGroup | null>(null)
   const calqueTraceRef = useRef<L.LayerGroup | null>(null)
+  /** Les noms des zones : leur élément et leur centre, pour les masquer sous la couche. */
+  const nomsZones = useRef<{ element: HTMLElement; centre: L.LatLng; nom: string }[]>([])
   const actions = useRef({ onPoser, onFermer, onDeplacer })
   const carteRef = useRef<L.Map | null>(null)
   const calqueRef = useRef<L.LayerGroup | null>(null)
@@ -325,6 +335,7 @@ export default function CarteSecteur({
     const calque = calqueZonesRef.current
     if (calque === null) return
     calque.clearLayers()
+    nomsZones.current = []
     const couleurs = couleursCarte()
     for (const zone of zones) {
       const sommets = contourVersTrace(zone.contour)
@@ -345,7 +356,7 @@ export default function CarteSecteur({
         },
       ).addTo(calque)
       const centre = polygone.getBounds().getCenter()
-      L.marker(centre, {
+      const nomZone = L.marker(centre, {
         icon: L.divIcon({
           html: `<span class="carte-nom-zone" style="color:${couleur}"></span>`,
           className: '',
@@ -354,13 +365,44 @@ export default function CarteSecteur({
         interactive: false,
         keyboard: false,
         zIndexOffset: -500,
-      })
-        .addTo(calque)
-        .getElement()
-        ?.querySelector('span')
-        ?.replaceChildren(document.createTextNode(zone.nom))
+      }).addTo(calque)
+      const etiquette = nomZone.getElement()?.querySelector('span')
+      etiquette?.replaceChildren(document.createTextNode(zone.nom))
+      if (etiquette instanceof HTMLElement) {
+        nomsZones.current.push({ element: etiquette, centre, nom: zone.nom })
+      }
     }
   }, [zones, zoneSurlignee])
+
+  // La couche des découpages (étape I.6) : un fond sans interaction. Ses libellés suivent le
+  // zoom ; le nom d'une zone dessinée est masqué s'il recouvrirait un libellé (son contour
+  // pointillé reste visible).
+  useEffect(() => {
+    const carte = carteRef.current
+    if (carte === null || couche === null) return
+    const montee = monterCouche(carte, couche)
+    const attribution = mentionCouche
+    if (attribution !== '') carte.attributionControl.addAttribution(attribution)
+    const placer = () => {
+      const pris = montee.miseEnPage()
+      for (const nom of nomsZones.current) {
+        const point = carte.latLngToContainerPoint(nom.centre)
+        const largeur = largeurNom(nom.nom)
+        const rect = { x: point.x - largeur / 2, y: point.y - 8, largeur, hauteur: 16 }
+        nom.element.style.visibility = pris.some((p) => rectanglesSeRecouvrent(p, rect))
+          ? 'hidden'
+          : ''
+      }
+    }
+    placer()
+    carte.on('zoomend moveend', placer)
+    return () => {
+      carte.off('zoomend moveend', placer)
+      montee.retirer()
+      if (attribution !== '') carte.attributionControl.removeAttribution(attribution)
+      for (const nom of nomsZones.current) nom.element.style.visibility = ''
+    }
+  }, [couche, mentionCouche, zones, zoneSurlignee])
 
   // Mode tracé : curseur en croix, pas de zoom au double toucher, un clic pose un sommet. La
   // carte se déplace toujours au glisser ; le seuil de 10 px sépare un toucher d'un glisser.

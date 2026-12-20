@@ -19,6 +19,6 @@ export default defineConfig(({ command, isPreview }) => ({
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
   },
 }))

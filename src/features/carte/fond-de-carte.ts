@@ -43,6 +43,7 @@ export function couleursCarte(): Map<string, string> {
     '--carte-vendu',
     '--carte-retire',
     '--carte-contour',
+    '--carte-decoupage',
     '--carte-ma-position',
     '--accent',
     '--zone-1',
