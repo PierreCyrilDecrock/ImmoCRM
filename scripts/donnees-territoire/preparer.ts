@@ -15,6 +15,7 @@ import {
   construireCouche,
   ecrireCouche,
   lireCsv,
+  reunirTables,
   mentionCarte,
   redigerLisezMoi,
   tableDesChiffres,
@@ -26,8 +27,10 @@ const AIDE = `Prépare public/donnees-territoire/ à partir des fichiers téléc
 Fichiers à fournir (téléchargés à la main, voir scripts/donnees-territoire/LISEZ-MOI.md) :
   --communes <fichier.geojson>   contours des communes
   --iris <fichier.geojson>       contours des IRIS
-  --population <fichier.csv>     base infracommunale INSEE, population
-  --logement <fichier.csv>       base infracommunale INSEE, logement
+  --population <fichier.csv>     base infracommunale INSEE, population (onglet IRIS_2023 en CSV ;
+                                 plusieurs fichiers séparés par des virgules : ajouter l'onglet
+                                 COM_2023_non_irisees pour les communes non découpées en IRIS)
+  --logement <fichier.csv>       idem, pour le logement
 Facultatifs :
   --quartiers <fichier.geojson>  contours des quartiers (sans lui, pas de couche Quartiers)
   --source-quartiers <texte>     mention de la source des quartiers (obligatoire avec --quartiers)
@@ -35,8 +38,13 @@ Facultatifs :
   --millesime <année>            défaut : 2023
   --telechargement <jj/mm/aaaa>  date de téléchargement, pour le LISEZ-MOI (défaut : aujourd'hui)
   --tolerance <mètres>           simplification des contours (défaut : 5)
+  --filtre-communes <prop>=<val> ne garde que les communes dont cette propriété vaut <val>
+                                 (Métropole de Lyon : communegl=true)
+  --exclure-communes <codes>     codes de commune à écarter, séparés par des virgules
+                                 (Lyon 69123, doublon de ses neuf arrondissements)
 Noms des colonnes de l'INSEE (défauts du recensement 2023 ; à relire dans la documentation) :
-  --col-iris IRIS  --col-pop P23_POP  --col-rp P23_RP  --col-prop P23_RP_PROP
+  --col-iris "Code géographique"  --col-pop "Population (princ)"
+  --col-rp "Résid principales (princ)"  --col-prop "Résid princ occupées Propriétaires (princ)"
 Noms des propriétés des contours (liste séparée par des virgules, la première trouvée sert) :
   --prop-code-iris, --prop-nom-iris, --prop-commune-iris, --prop-code-commune, --prop-nom-commune,
   --prop-code-quartier, --prop-nom-quartier
@@ -55,6 +63,8 @@ const { values: o } = parseArgs({
     millesime: { type: 'string', default: '2023' },
     telechargement: { type: 'string' },
     tolerance: { type: 'string', default: '5' },
+    'filtre-communes': { type: 'string' },
+    'exclure-communes': { type: 'string' },
     'col-iris': { type: 'string', default: COLONNES_INSEE_2023.iris },
     'col-pop': { type: 'string', default: COLONNES_INSEE_2023.population },
     'col-rp': { type: 'string', default: COLONNES_INSEE_2023.residencesPrincipales },
@@ -81,6 +91,10 @@ function exiger(valeur: string | undefined, option: string): string {
   return valeur
 }
 
+function lireTables(fichiers: string) {
+  return reunirTables(liste(fichiers).map((f) => lireCsv(readFileSync(f, 'utf8'))))
+}
+
 function lireJson(chemin: string): unknown {
   return JSON.parse(readFileSync(chemin, 'utf8')) as unknown
 }
@@ -100,8 +114,8 @@ function principal() {
 
   // 1. Chiffres : INSEE, par code IRIS.
   const parIris = chiffresParIris(
-    lireCsv(readFileSync(exiger(o.population, 'population'), 'utf8')),
-    lireCsv(readFileSync(exiger(o.logement, 'logement'), 'utf8')),
+    lireTables(exiger(o.population, 'population')),
+    lireTables(exiger(o.logement, 'logement')),
     {
       iris: o['col-iris'] as string,
       population: o['col-pop'] as string,
@@ -121,10 +135,20 @@ function principal() {
     nom: liste(o['prop-nom-iris']),
     commune: liste(o['prop-commune-iris']),
   }
+  const [propFiltre, valeurFiltre] = (o['filtre-communes'] ?? '').split('=')
+  const exclues = new Set(liste(o['exclure-communes']))
   const communes = construireCouche(
     lireJson(exiger(o.communes, 'communes')),
     nomsCommune,
     tolerance,
+    (code, proprietes) => {
+      if (exclues.has(code)) return false
+      if (propFiltre === undefined || propFiltre === '' || valeurFiltre === undefined) return true
+      const cle = Object.keys(proprietes).find((c) => c.toLowerCase() === propFiltre.toLowerCase())
+      return (
+        cle !== undefined && String(proprietes[cle]).toLowerCase() === valeurFiltre.toLowerCase()
+      )
+    },
   )
   const iris = construireCouche(lireJson(exiger(o.iris, 'iris')), nomsIris, tolerance)
   if (communes.features.length === 0 || iris.features.length === 0) {
