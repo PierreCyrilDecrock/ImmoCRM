@@ -1,25 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ancetresZone,
   aplatirArbre,
   comptesStatuts,
   construireArbre,
   estTypeZone,
   libelleTypeZone,
   TYPES_ZONE,
-  filtrerArbre,
   lireParStatut,
   nomAvecType,
   ordonnerBiensRue,
-  parentsPossibles,
   phraseDerniereAction,
   rangerSyntheses,
   rangSuffixe,
+  cheminZone,
+  deduireImbrication,
+  ordonnerImbrication,
+  ordonnerRuesTraversees,
+  zonesQuiContiennent,
   resumeCompteurs,
   SYNTHESE_VIDE,
   validerZone,
   zoneCorrespond,
-  zonesARegrouper,
   brouillonZoneVide,
   type BienRue,
   type Zone,
@@ -99,47 +100,11 @@ describe('arbre des zones', () => {
     expect(arbre[1]?.synthese).toBe(SYNTHESE_VIDE)
   })
 
-  it('filtre les branches sur le nom, sans accent ni majuscule', () => {
-    const arbre = construireArbre(zones, new Map())
-    const filtre = filtrerArbre(arbre, 'allee')
-    expect(filtre.map((n) => n.zone.id)).toEqual(['s1'])
-    expect(filtre[0]?.enfants.map((n) => n.zone.id)).toEqual(['r4'])
-    expect(filtrerArbre(arbre, '  ')).toHaveLength(3)
-  })
-
-  it('donne les zones qui en contiennent une, de la plus haute à la plus proche', () => {
-    const rue = zones[0] as Zone
-    expect(ancetresZone(rue, zones).map((z) => z.id)).toEqual(['s1', 'q1'])
-  })
-
-  it('propose où ranger une zone selon son type', () => {
-    expect(parentsPossibles('secteur', zones)).toEqual([])
-    expect(parentsPossibles('quartier', zones).map((p) => p.valeur)).toEqual(['s1'])
-    expect(parentsPossibles('rue', zones)).toEqual([
-      { valeur: 's1', libelle: 'Secteur Nord' },
-      { valeur: 'q1', libelle: 'Quartier Gare, dans Secteur Nord' },
-      { valeur: 'q2', libelle: 'Quartier Orphelin' },
-    ])
-  })
-
   it('ne répète pas le type quand le nom le dit déjà', () => {
     expect(nomAvecType({ nom: 'Centre-ville', type: 'secteur' })).toBe('Secteur Centre-ville')
     expect(nomAvecType({ nom: 'quartier de la Gare', type: 'quartier' })).toBe(
       'quartier de la Gare',
     )
-  })
-
-  it('propose les rues à regrouper, celles sans zone d’abord', () => {
-    const q2 = zones[6] as Zone
-    expect(zonesARegrouper(q2, zones).map((r) => [r.zone.id, r.actuelle])).toEqual([
-      ['r3', null],
-      ['r4', 'Secteur Nord'],
-      ['r2', 'Quartier Gare'],
-      ['r1', 'Quartier Gare'],
-    ])
-    const s1 = zones[4] as Zone
-    expect(zonesARegrouper(s1, zones).map((r) => r.zone.id)).toEqual(['q2', 'r3', 'r2', 'r1'])
-    expect(zonesARegrouper(zones[0] as Zone, zones)).toEqual([])
   })
 })
 
@@ -237,19 +202,15 @@ describe('saisie d’une zone', () => {
     })
   })
 
-  it('nettoie les espaces, et un secteur ne se range nulle part', () => {
-    expect(
-      validerZone({ ...brouillonZoneVide('secteur'), nom: '  Secteur   Nord ', parent_id: 'x' }),
-    ).toEqual({
+  it('nettoie les espaces, et aucune zone ne se range dans une autre', () => {
+    expect(validerZone({ ...brouillonZoneVide(), nom: '  Rue   des Lilas ' })).toEqual({
       ok: true,
-      valeurs: { nom: 'Secteur Nord', type: 'secteur', parent_id: null, commune: '', notes: '' },
+      valeurs: { nom: 'Rue des Lilas', type: 'rue', parent_id: null, commune: '', notes: '' },
     })
-    expect(validerZone({ ...brouillonZoneVide('quartier'), nom: 'Gare', parent_id: 's1' })).toEqual(
-      {
-        ok: true,
-        valeurs: { nom: 'Gare', type: 'quartier', parent_id: 's1', commune: '', notes: '' },
-      },
-    )
+    expect(validerZone({ ...brouillonZoneVide('zone'), nom: 'Thabor' })).toEqual({
+      ok: true,
+      valeurs: { nom: 'Thabor', type: 'zone', parent_id: null, commune: '', notes: '' },
+    })
   })
 })
 
@@ -267,7 +228,7 @@ describe('zone dessinée (type « zone »)', () => {
     expect(libelleTypeZone('zone')).toBe('Zone')
   })
 
-  it('ne se choisit pas dans la fenêtre de création : l\u2019écran ne la montre pas encore', () => {
+  it('n’est pas un type à choisir à la main : elle se dessine sur la carte', () => {
     expect(TYPES_ZONE.map((t) => t.valeur)).toEqual(['secteur', 'quartier', 'rue'])
   })
 
@@ -277,5 +238,115 @@ describe('zone dessinée (type « zone »)', () => {
       new Map(),
     )
     expect(racines.map((n) => n.zone.id).sort()).toEqual(['d', 'r'])
+  })
+})
+
+describe('imbrication déduite des biens', () => {
+  const nom = (id: string, n: string) => ({ id, nom: n, commune: '' })
+  const ens = (...ids: string[]) => new Set(ids)
+  const zones = [
+    nom('centre', 'Rennes centre'),
+    nom('thabor', 'Thabor'),
+    nom('jardin', 'Jardin'),
+    nom('gare', 'Gare'),
+    nom('vide', 'Vide'),
+  ]
+  const biens = new Map([
+    ['centre', ens('b1', 'b2', 'b3', 'b4', 'b5', 'b6')],
+    ['thabor', ens('b1', 'b2', 'b3')],
+    ['jardin', ens('b1')],
+    ['gare', ens('b5', 'b9')], // b9 est hors de toute autre zone
+  ])
+
+  it('indente une zone dont tous les biens sont dans une zone strictement plus grande', () => {
+    const parents = deduireImbrication(zones, biens)
+    expect(parents.get('thabor')).toBe('centre')
+    expect(parents.get('centre')).toBeNull()
+  })
+
+  it('choisit la plus petite zone qui convient', () => {
+    expect(deduireImbrication(zones, biens).get('jardin')).toBe('thabor')
+  })
+
+  it('n’indente pas une zone qui a un bien hors de l’autre (chevauchement)', () => {
+    expect(deduireImbrication(zones, biens).get('gare')).toBeNull()
+  })
+
+  it('n’indente pas deux zones qui ont exactement les mêmes biens', () => {
+    const parents = deduireImbrication(
+      [nom('a', 'A'), nom('b', 'B')],
+      new Map([
+        ['a', ens('x', 'y')],
+        ['b', ens('x', 'y')],
+      ]),
+    )
+    expect(parents.get('a')).toBeNull()
+    expect(parents.get('b')).toBeNull()
+  })
+
+  it('ne place pas une zone sans bien sous une autre', () => {
+    expect(deduireImbrication(zones, biens).get('vide')).toBeNull()
+  })
+
+  it('à taille égale, prend la première par nom', () => {
+    const parents = deduireImbrication(
+      [nom('p', 'Petite'), nom('g2', 'B grande'), nom('g1', 'A grande')],
+      new Map([
+        ['p', ens('x')],
+        ['g1', ens('x', 'y')],
+        ['g2', ens('x', 'z')],
+      ]),
+    )
+    expect(parents.get('p')).toBe('g1')
+  })
+
+  it('ordonne la liste : chaque zone suivie de celles qu’elle contient', () => {
+    const parents = deduireImbrication(zones, biens)
+    expect(ordonnerImbrication(zones, parents).map((l) => `${l.profondeur}:${l.zone.id}`)).toEqual([
+      '0:gare',
+      '0:centre',
+      '1:thabor',
+      '2:jardin',
+      '0:vide',
+    ])
+  })
+
+  it('remonte au premier niveau une zone dont le parent n’est pas dans la liste', () => {
+    const parents = deduireImbrication(zones, biens)
+    const sansCentre = zones.filter((z) => z.id !== 'centre')
+    expect(
+      ordonnerImbrication(sansCentre, parents).map((l) => `${l.profondeur}:${l.zone.id}`),
+    ).toEqual(['0:gare', '0:thabor', '1:jardin', '0:vide'])
+  })
+
+  it('donne les zones qui contiennent une zone, de la plus proche à la plus haute', () => {
+    const parents = deduireImbrication(zones, biens)
+    expect(zonesQuiContiennent('jardin', parents)).toEqual(['thabor', 'centre'])
+    expect(zonesQuiContiennent('centre', parents)).toEqual([])
+  })
+})
+
+describe('liens vers une zone ou une rue', () => {
+  it('garde l’adresse /zones/:id, la même pour une zone et pour une rue', () => {
+    expect(cheminZone('abc-123')).toBe('/zones/abc-123')
+  })
+})
+
+describe('rues traversées', () => {
+  it('les plus fournies dans la zone d’abord, puis par nom', () => {
+    const rue = (id: string, nom: string, dans: number) => ({
+      id,
+      nom,
+      commune: '',
+      biensDansLaZone: dans,
+      biensDeLaRue: 10,
+    })
+    expect(
+      ordonnerRuesTraversees([
+        rue('c', 'Rue C', 1),
+        rue('b', 'Rue B', 4),
+        rue('a', 'Rue A', 4),
+      ]).map((r) => r.id),
+    ).toEqual(['a', 'b', 'c'])
   })
 })

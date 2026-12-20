@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import Bouton from '../../components/Bouton'
-import ChampChoix from '../../components/ChampChoix'
 import ChampSaisie from '../../components/ChampSaisie'
 import ChampTexteLong from '../../components/ChampTexteLong'
-import ChoixSegmente from '../../components/ChoixSegmente'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
@@ -15,83 +13,54 @@ import {
   libelleTypeZone,
   LONGUEURS_MAX_ZONE,
   modifierZone,
-  parentsPossibles,
-  TYPES_ZONE,
   validerZone,
   type BrouillonZone,
   type ErreursZone,
-  type TypeZone,
   type Zone,
 } from './zones'
 
 type Props = {
   ouverte: boolean
   onFermer: () => void
-  /** Toutes les zones actives : pour proposer où ranger la zone. */
-  zones: readonly Zone[]
-  /** La zone à modifier ; absente : une nouvelle zone. */
+  /** La zone à modifier ; absente : une nouvelle rue. */
   zone?: Zone
-  /** Type proposé pour une nouvelle zone. */
-  typeInitial?: TypeZone
   onEnregistree: (zone: Zone) => void
 }
 
 /**
- * Créer ou modifier une zone : son nom, son type (à la création seulement : une rue qui a des
- * biens reste une rue), la zone où elle se range, sa commune et des notes. Une rue se crée
- * d'ordinaire toute seule, avec le premier bien saisi à son adresse.
+ * Modifier une zone (son nom, sa commune, ses notes) ou créer une rue à la main (mode terrain).
+ * Une zone se dessine sur la carte : elle n'a ni type à choisir ni zone où se ranger. Une rue se
+ * crée d'ordinaire toute seule, avec le premier bien saisi à son adresse.
  */
-export default function FenetreZone({
-  ouverte,
-  onFermer,
-  zones,
-  zone,
-  typeInitial = 'quartier',
-  onEnregistree,
-}: Props) {
+export default function FenetreZone({ ouverte, onFermer, zone, onEnregistree }: Props) {
   // Le contenu n'est monté que fenêtre ouverte : chaque ouverture repart d'une saisie neuve.
   return (
     <FenetreModale
       ouverte={ouverte}
-      titre={zone === undefined ? 'Nouvelle zone' : `Modifier ${zone.nom}`}
+      titre={zone === undefined ? 'Nouvelle rue' : `Modifier ${zone.nom}`}
       onFermer={onFermer}
     >
-      <Contenu
-        zones={zones}
-        zone={zone}
-        typeInitial={typeInitial}
-        onAnnuler={onFermer}
-        onEnregistree={onEnregistree}
-      />
+      <Contenu zone={zone} onAnnuler={onFermer} onEnregistree={onEnregistree} />
     </FenetreModale>
   )
 }
 
 function Contenu({
-  zones,
   zone,
-  typeInitial,
   onAnnuler,
   onEnregistree,
 }: {
-  zones: readonly Zone[]
   zone: Zone | undefined
-  typeInitial: TypeZone
   onAnnuler: () => void
   onEnregistree: (zone: Zone) => void
 }) {
   const { notifier } = useNotifications()
   const [brouillon, setBrouillon] = useState<BrouillonZone>(() =>
-    zone === undefined ? brouillonZoneVide(typeInitial) : brouillonZoneDepuis(zone),
+    zone === undefined ? brouillonZoneVide('rue') : brouillonZoneDepuis(zone),
   )
   const [erreurs, setErreurs] = useState<ErreursZone>({})
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
-
-  // Une zone ne se range ni en elle-même ni dans l'une de ses sous-zones (la base le refuse).
-  const parents = parentsPossibles(brouillon.type, zones).filter(
-    (p) => p.valeur !== zone?.id && zones.find((z) => z.id === p.valeur)?.parent_id !== zone?.id,
-  )
 
   function changer<C extends keyof BrouillonZone>(champ: C, valeur: BrouillonZone[C]) {
     setBrouillon((b) => ({ ...b, [champ]: valeur }))
@@ -113,7 +82,6 @@ function Contenu({
         ? await creerZone(client, verdict.valeurs)
         : await modifierZone(client, zone.id, {
             nom: verdict.valeurs.nom,
-            parent_id: verdict.valeurs.parent_id,
             commune: verdict.valeurs.commune,
             notes: verdict.valeurs.notes,
           })
@@ -122,21 +90,14 @@ function Contenu({
       setErreur(resultat.erreur.message)
       return
     }
-    notifier('succes', zone === undefined ? 'Zone créée' : 'Zone enregistrée')
+    notifier('succes', zone === undefined ? 'Rue créée' : 'Zone enregistrée')
     onEnregistree(resultat.donnees)
   }
 
   return (
     <form className="flex flex-col gap-5" onSubmit={(e) => void enregistrer(e)} noValidate>
       {erreur !== null && <Message genre="erreur">{erreur}</Message>}
-      {zone === undefined ? (
-        <ChoixSegmente
-          libelle="Type de zone"
-          options={TYPES_ZONE.map(({ valeur, libelle }) => ({ valeur, libelle }))}
-          valeur={brouillon.type}
-          onChange={(type) => setBrouillon((b) => ({ ...b, type, parent_id: '' }))}
-        />
-      ) : (
+      {zone !== undefined && (
         <p className="text-sm text-encre-douce">
           {libelleTypeZone(zone.type)}
           {zone.type === 'rue' && ' : son nom sert à y rattacher les biens saisis à cette adresse.'}
@@ -149,32 +110,8 @@ function Contenu({
         maxLength={LONGUEURS_MAX_ZONE.nom}
         erreur={erreurs.nom}
         autoFocus
-        aide={
-          brouillon.type === 'rue'
-            ? 'Comme dans les adresses : « Rue des Lilas ».'
-            : brouillon.type === 'quartier'
-              ? 'Par exemple « Quartier de la Gare ».'
-              : 'Par exemple « Centre-ville ».'
-        }
+        aide={brouillon.type === 'rue' ? 'Comme dans les adresses : « Rue des Lilas ».' : undefined}
       />
-      {brouillon.type !== 'secteur' && (
-        <ChampChoix
-          libelle={
-            brouillon.type === 'quartier' ? 'Dans le secteur' : 'Dans le quartier ou le secteur'
-          }
-          options={parents}
-          optionVide="Aucune zone"
-          value={brouillon.parent_id}
-          onChange={(e) => changer('parent_id', e.target.value)}
-          aide={
-            parents.length === 0
-              ? brouillon.type === 'quartier'
-                ? 'Aucun secteur pour l’instant : le quartier reste seul, il pourra y entrer plus tard.'
-                : 'Aucun quartier ni secteur pour l’instant.'
-              : undefined
-          }
-        />
-      )}
       <ChampSaisie
         libelle="Commune"
         value={brouillon.commune}
@@ -194,7 +131,7 @@ function Contenu({
       />
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">
         <Bouton type="submit" disabled={envoi}>
-          {envoi ? 'Enregistrement…' : zone === undefined ? 'Créer la zone' : 'Enregistrer'}
+          {envoi ? 'Enregistrement…' : zone === undefined ? 'Créer la rue' : 'Enregistrer'}
         </Bouton>
         <Bouton type="button" variante="secondaire" onClick={onAnnuler}>
           Annuler

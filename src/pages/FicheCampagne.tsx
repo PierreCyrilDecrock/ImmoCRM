@@ -49,7 +49,7 @@ import { rolesDuContact, teinteRole } from '../features/contacts/ligne-contact'
 import { initialesDe } from '../features/saisie/recents'
 import SelecteurContact from '../features/contacts/SelecteurContact'
 import { useRuesDeLaZone, useZones } from '../features/zones/lecture-zones'
-import type { Zone } from '../features/zones/zones'
+import { cheminZone, type Zone } from '../features/zones/zones'
 import { dateDuJour, formaterDateCourte } from '../lib/dates'
 import { etatAvecTitre, titreTransmis } from '../lib/navigation'
 import { accorder, formaterNombre, formaterPrix } from '../lib/nombres'
@@ -380,7 +380,7 @@ function RuesCampagne({
                       .join(' · ')
               }
               sousDetail={rue.horsZone ? 'Hors de la zone de la campagne' : undefined}
-              vers={`/zones/${rue.id}`}
+              vers={cheminZone(rue.id)}
               etat={etatAvecTitre(null, rue.nom)}
             />
           ))}
@@ -513,7 +513,7 @@ export default function FicheCampagne() {
         <>
           {' · zone '}
           <Link
-            to={`/zones/${zone.id}`}
+            to={cheminZone(zone.id)}
             className="relative font-medium text-accent-fort underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] hover:underline"
           >
             {zone.nom}

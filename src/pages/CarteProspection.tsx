@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
@@ -43,6 +43,7 @@ import { useTracerZone } from '../features/carte/tracer-zone'
 import { lireCampagnes, type Campagne } from '../features/campagnes/campagnes'
 import { pointDansContour, zonesDessinees } from '../features/zones/contour'
 import { planDeReprise } from '../features/zones/reprise'
+import { demandeNouveauTrace } from '../features/zones/trace'
 import {
   construireArbre,
   lireZones,
@@ -177,6 +178,7 @@ export default function CarteProspection() {
   const { notifier } = useNotifications()
   const [parametres, setParametres] = useSearchParams()
   const navigate = useNavigate()
+  const { state: etatNavigation } = useLocation()
   const tactile = !useSurvolPossible()
   const ecran = useTailleEcran()
   const ordinateur = ecran === 'ordinateur'
@@ -410,6 +412,22 @@ export default function CarteProspection() {
     setFeuilleTrace(false)
     tracer.demarrer()
   }
+
+  // « Nouvelle zone sur la carte » (page Zones) : la carte s'ouvre directement en mode tracé,
+  // une seule fois ; la demande est retirée de l'historique pour qu'un retour ne la rejoue pas.
+  const nouvelleZoneDemandee = demandeNouveauTrace(etatNavigation)
+  const nouvelleZoneFaite = useRef(false)
+  const { demarrer: demarrerTrace } = tracer
+  useEffect(() => {
+    if (!nouvelleZoneDemandee) {
+      nouvelleZoneFaite.current = false
+      return
+    }
+    if (lecture.phase !== 'pret' || nouvelleZoneFaite.current) return
+    nouvelleZoneFaite.current = true
+    demarrerTrace()
+    navigate({ pathname: '/carte', search: parametres.toString() }, { replace: true, state: null })
+  }, [nouvelleZoneDemandee, lecture.phase, demarrerTrace, navigate, parametres])
 
   function autourDeMoi() {
     if (!('geolocation' in navigator)) {

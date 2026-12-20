@@ -164,8 +164,8 @@ Repris du plan, puis complété par la lecture de `src/pages`, `src/features` et
 | Fonctionnalité actuelle | Où aujourd'hui | Écran cible | Étape |
 | --- | --- | --- | --- |
 | Carte du secteur (Leaflet, statuts, filtres, autour de moi, placer les biens sans position) | Plus → Prospection → Carte | Carte du secteur (r01) | H.14 |
-| Zones (secteur, quartier, rue), regrouper, fiche zone | Plus → Prospection → Zones | Zones (r02), Fiche zone (r03) | H.14 |
-| Nouvelle zone, ranger une rue dans un quartier ou un secteur, notes de la zone **(ajout H.0)** | Zones, fiche zone | Zones (r02, « Nouvelle zone ») ; Fiche zone (r03, onglets Rues et Notes) | H.14 |
+| Zones (secteur, quartier, rue), regrouper, fiche zone | Plus → Prospection → Zones | Zones (r02), Fiche zone (r03) | H.14 ; **remplacé en I.4** : une seule liste de zones dessinées, plus de regroupement, fiche avec carte (voir [zones-dessinees.md](zones-dessinees.md)) |
+| Nouvelle zone, ranger une rue dans un quartier ou un secteur, notes de la zone **(ajout H.0)** | Zones, fiche zone | Zones (r02, « Nouvelle zone ») ; Fiche zone (r03, onglets Rues et Notes) | H.14 ; **I.4** : « Nouvelle zone sur la carte » (tracé) ; « Rangée dans » et le rangement des rues disparaissent (l'imbrication se déduit des biens) ; les notes restent |
 | Campagnes, bilan, contacts rattachés, mode terrain (portes) | Plus → Prospection → Campagnes | Campagnes (r04), Fiche campagne (r05), Mode terrain (r06) | H.14 |
 | Nouvelle campagne (porte-à-porte, boitage, appels, pige ; zone, dates, support et exemplaires), modifier, « Rattacher un contact » **(ajout H.0)** | Campagnes, fiche campagne | Campagnes (r04), Fiche campagne (r05) | H.14 |
 | Mode terrain : rue, côté (impairs, pairs, tous), numéro, quatre gestes, saisie qui n'attend pas la base avec « Réessayer », « Contact créé » qui ouvre le contact express prérempli, **« Annuler la porte »** **(ajout H.0)** | Mode terrain | Mode terrain (r06), dont « Annuler la dernière porte » | H.14 |

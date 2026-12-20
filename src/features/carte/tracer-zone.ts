@@ -154,7 +154,7 @@ export function useTracerZone(options: {
   }
 
   const erreurRetouche = erreurDuTrace(trace)
-  const nomValide = validerZone({ nom, type: 'zone', parent_id: '', commune: '', notes: '' }).ok
+  const nomValide = validerZone({ nom, type: 'zone', commune: '', notes: '' }).ok
   const peutEnregistrer =
     actif && trace.ferme && contour !== null && erreurRetouche === null && nomValide
 
@@ -229,7 +229,7 @@ export function useTracerZone(options: {
   }, [])
 
   const enregistrer = useCallback(() => {
-    const saisie = validerZone({ nom, type: 'zone', parent_id: '', commune: '', notes: '' })
+    const saisie = validerZone({ nom, type: 'zone', commune: '', notes: '' })
     if (!saisie.ok) {
       setErreur(saisie.erreurs.nom ?? 'Donnez un nom à la zone.')
       return

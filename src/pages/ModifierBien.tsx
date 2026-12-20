@@ -252,7 +252,9 @@ export default function ModifierBien() {
             erreurs={erreurs}
             onChange={setBrouillon}
             envoi={{ id: ID_FORMULAIRE, onSubmit: (evenement) => void enregistrer(evenement) }}
-            rattachement={<LienRueBien zoneId={bien.zone_id} prefixe="Rangé dans la rue" />}
+            rattachement={
+              <LienRueBien zoneId={bien.zone_id} bienId={bien.id} prefixe="Rangé dans la rue" />
+            }
             honoraires={honoraires}
             // Les propriétaires s'enregistrent à chaque geste : leur carte est posée entre les
             // balises de formulaire (ses fenêtres ont leurs propres formulaires).
