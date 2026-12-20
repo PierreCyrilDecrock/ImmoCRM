@@ -94,11 +94,11 @@ Repris du plan, puis complété par la lecture du code. Les lignes ajoutées à 
 
 | Fonction actuelle | Où aujourd'hui | Après la phase I | Étape |
 | --- | --- | --- | --- |
-| Types `secteur`, `quartier`, `rue` ; colonne `parent_id` ; arbre vérifié par `zones_verifier` | Migration 0039 | Type `zone` ajouté par la migration 0048 ; types `secteur` et `quartier` et `parent_id` retirés par la migration 0049 | I.1, I.7 |
+| Types `secteur`, `quartier`, `rue` ; colonne `parent_id` ; arbre vérifié par `zones_verifier` | Migration 0039 | Type `zone` ajouté par la migration 0048 ; types `secteur` et `quartier` et `parent_id` retirés par la migration 0050 | I.1, I.7 |
 | `zones_synthese()` récursive | Migration 0039 | Même sortie ; `zone` lue par `zone_biens` | I.1, I.7 |
 | `zone_rue_biens(p_zone)` | Migration 0039 | **Reste** | — |
 | `biens.zone_id` (la rue), `rue_de_l_adresse`, `biens_rattacher_rue` | Migration 0039 | **Restent** | — |
-| `carte_biens()` | Migrations 0041, 0042 | **Reste** (même forme) ; un neuvième élément si la décision D11 est acceptée | I.1 |
+| `carte_biens()` | Migrations 0041, 0042 | **Reste** (même forme) ; un neuvième élément « position approximative » (D11, migration 0049) | I.1 |
 | Aperçu en direct d'un tracé (biens, rues, contacts, chevauchements) | Absent | Fonction `zone_apercu(contour)` (**ajout I.0**, voir « Modèle de données ») | I.1, I.2 |
 | `vider_donnees_test()` | Migrations 0039, 0040, 0043, 0044 | Vide aussi `zone_biens` (avant `zones` et `biens`) | I.1 |
 | Table `zone_biens` dans l'application | `src/lib/donnees.ts` (`TABLES`) | Déclarée **non écrite** ; **hors de l'export** (table dérivée, `TABLES_NON_EXPORTEES` dans `export-complet.ts`) (ajout I.0) | I.1 |
@@ -131,7 +131,7 @@ Repris du plan, puis complété par la lecture du code. Les lignes ajoutées à 
 
 ### Table `zones`
 
-- `type` : `secteur`, `quartier`, `rue`, **`zone`** après la migration 0048 ; `zone` et `rue` seuls après la migration 0049 (I.7).
+- `type` : `secteur`, `quartier`, `rue`, **`zone`** après la migration 0048 ; `zone` et `rue` seuls après la migration 0050 (I.7).
 - `contour jsonb` : **GeoJSON `Polygon`**, un seul anneau extérieur, **sans trou**, de positions `[longitude, latitude]` (**longitude d'abord**, comme GeoJSON ; Leaflet attend l'inverse : la conversion est faite en un seul endroit, `contour.ts`). L'anneau est fermé (dernière position égale à la première), au moins 4 positions (3 sommets distincts), au plus 501 (500 sommets), coordonnées à 6 décimales au plus (environ 0,1 m). Forme : `{"type":"Polygon","coordinates":[[[lon,lat],…]]}`. Vide (`null`) pour une rue et pour une zone d'avant la reprise.
 - `contour_a_valider boolean not null default false` : vrai quand le contour est une proposition de la reprise pas encore validée (I.3) ; une zone dans cet état n'a **pas** de lignes dans `zone_biens` et n'est pas dessinée sur la carte.
 - Une zone de type `zone` n'a **pas** de zone parente (`parent_id` vide) et un contour obligatoire (sauf `contour_a_valider`, où le contour peut exister sans compter).
@@ -256,7 +256,7 @@ Totaux attendus : A = 4 biens (b1, b2, b5, b6) ; B = 4 biens (b2, b3, b5, b6) ; 
 | Création sans contour, contour croisé, zone dans une autre zone, rue devenue zone, zone qui change de type, contour retouché sans surface | Refusés, avec le message en français de « Validité d'un contour » |
 | Un quartier d'un secteur, puis un secteur, passent au type `zone` | Plus de parent ; la rue du quartier et le quartier du secteur sont détachés ; les biens sont calculés |
 
-**Écart assumé à l'étape I.1 (décision D11).** `zone_biens` compte tout bien actif ayant une latitude et une longitude, y compris une position de source `commune` (point au centre de la commune). La recommandation D11 (les écarter, avec un neuvième élément « position approximative » dans `carte_biens`) n'est pas appliquée : elle n'était pas dans le prompt de l'étape. Elle se fera dans une migration à part si elle est confirmée.
+**Décision D11 (confirmée le 20/12/2026, migration `0049_zones_position_approximative`).** Un bien dont la position est de source `commune` (« au centre de la commune », faute d'adresse précise) est en position approximative : il n'est dans aucune zone, comme un bien sans position. `recalculer_zone`, `recalculer_bien` et `zone_apercu` l'écartent ; les déclencheurs suivent aussi `position_source` ; `carte_biens` ajoute un neuvième élément à chaque point (vrai si la position est approximative), que l'écran lira à l'étape I.2. La migration de nettoyage de l'étape I.7 devient la migration **0050**.
 
 ### Ce que deviennent `parent_id`, `secteur` et `quartier`
 
@@ -265,7 +265,7 @@ Totaux attendus : A = 4 biens (b1, b2, b5, b6) ; B = 4 biens (b2, b3, b5, b6) ; 
 | Migration 0048 (I.1) | `parent_id`, `secteur` et `quartier` restent : l'ancien écran fonctionne. Un secteur ou un quartier peut passer au type `zone` (ses enfants directs sont détachés). |
 | Reprise (I.3) | Chaque secteur et quartier est converti **en place** (même identifiant) : campagnes, annonces de pige et portes gardent leur lien. Les propositions de contour sont toutes calculées **avant** la première conversion (sinon un secteur converti n'aurait plus ses quartiers). |
 | Après la reprise réelle | Plus aucune ligne `secteur` ni `quartier` ; les rues sont sans parent. |
-| Migration 0049 (I.7) | Types réduits à `zone` et `rue` ; `parent_id` retirée avec ses contraintes, index et déclencheurs d'arbre ; `zones_synthese` ne garde que ces deux types. Précondition vérifiée avant : aucune zone `secteur` ni `quartier` (sinon on s'arrête). |
+| Migration 0050 (I.7) | Types réduits à `zone` et `rue` ; `parent_id` retirée avec ses contraintes, index et déclencheurs d'arbre ; `zones_synthese` ne garde que ces deux types. Précondition vérifiée avant : aucune zone `secteur` ni `quartier` (sinon on s'arrête). |
 
 ### Côté application (TypeScript)
 

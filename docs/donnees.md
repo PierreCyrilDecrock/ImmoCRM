@@ -667,6 +667,8 @@ Une zone peut avoir un **contour** et la base sait en permanence quels biens son
 | Fonction `zone_apercu(p_contour)` | Le décompte d'un contour pas encore enregistré (tracé en direct, étape I.2) : `biens`, `rues`, `contacts`, `mandats` et `chevauchements` (liste `zone_id`, `nom`, `biens_communs`). Même règle des bords et même calcul des contacts que `zones_synthese` |
 | `vider_donnees_test()` | Vide aussi `zone_biens` |
 
+**Position approximative (D11, migration `0049_zones_position_approximative`).** Un bien dont `position_source` vaut `commune` n'est dans aucune zone dessinée (comme un bien sans position) : `recalculer_zone`, `recalculer_bien` et `zone_apercu` l'écartent, et les déclencheurs de modification suivent `position_source`. `carte_biens()` ajoute à chaque point un neuvième élément, vrai si la position est approximative.
+
 Tests : `supabase/tests/zones-contours.sql` (cas fixes de zones-dessinees.md, projet de test seulement, annulé à la fin ; attend « OK » partout). Les deux tests de sécurité passent sur toutes les tables, `zone_biens` comprise, sans modification : ils parcourent les tables de la base.
 
 L'ordre des numéros (1, 3, 3 bis, 3 ter, 3 A, 4… ; sans numéro à la fin), l'arbre (secteurs, quartiers seuls, rues seules ; quartiers avant rues, puis par nom) et les compteurs en mots sont dans `src/features/zones/zones.ts` (testé). Pages : `#/zones` (arbre), `#/zones/:id` (fiche d'une zone). La fiche d'un bien montre sa rue en lien.

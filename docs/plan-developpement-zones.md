@@ -289,7 +289,7 @@ Lis CLAUDE.md, docs/zones-dessinees.md, docs/plan-developpement-zones.md, docs/r
 
 ÉTAPE EN COURS — I.7 Nettoyage, recette de la phase I, version 4.1.0
 1. Vérifie sur le projet de test, puis demande-moi de vérifier sur le réel avec une requête qui ne renvoie que des nombres, qu'il ne reste plus aucune zone de type secteur ni quartier. S'il en reste, arrête-toi et dis-moi lesquelles reprendre (étape I.3).
-2. Migration de nettoyage supabase/migrations/0049_zones_nettoyage.sql : types autorisés réduits à « zone » et « rue », colonne parent_id retirée (avec ses contraintes, index et déclencheurs d'arbre) ; zones_synthese ne garde que les deux types ; mêmes règles que I.1 (test d'abord, types régénérés, tests de sécurité, docs/donnees.md). Applique sur le projet de test. N'applique sur le projet RÉEL qu'avec mon accord explicite, après la recette.
+2. Migration de nettoyage supabase/migrations/0050_zones_nettoyage.sql : types autorisés réduits à « zone » et « rue », colonne parent_id retirée (avec ses contraintes, index et déclencheurs d'arbre) ; zones_synthese ne garde que les deux types ; mêmes règles que I.1 (test d'abord, types régénérés, tests de sécurité, docs/donnees.md). Applique sur le projet de test. N'applique sur le projet RÉEL qu'avec mon accord explicite, après la recette.
 3. Code mort retiré : tout ce qui construisait ou lisait l'arbre secteur, quartier, rue, ses constantes, ses tests, les anciennes maquettes r02 à r04 devenues fausses (déplacées en docs/maquettes/archives/ avec une ligne dans le README) ; relis docs/design.md et la page Composants.
 4. Écris docs/recette-zones-dessinees.md sur le modèle de docs/recette-nouvelle-interface.md :
    - l'inventaire de docs/zones-dessinees.md, ligne par ligne (fait, écart corrigé, ou écart accepté avec sa raison) ;
@@ -304,7 +304,7 @@ Lis CLAUDE.md, docs/zones-dessinees.md, docs/plan-developpement-zones.md, docs/r
 
 À TESTER
 - Une séance de prospection au téléphone : tracer une zone autour d'une rue, créer une campagne de porte-à-porte, noter trois portes en mode terrain, ouvrir le bilan.
-- Sur le site de test : la migration 0049 passe ; aucune page ne mentionne plus de quartier ni de secteur à ranger.
+- Sur le site de test : la migration 0050 passe ; aucune page ne mentionne plus de quartier ni de secteur à ranger.
 - Trois anciens favoris de zones ou de campagnes ouvrent la bonne page.
 
 ÉTAPE SUIVANTE

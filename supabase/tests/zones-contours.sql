@@ -332,6 +332,20 @@ begin
     verifs := pg_temp.v(verifs, 'contour retouché mal formé refusé', 'Le tracé n''entoure aucune surface.', txt);
 
     -- Anciens types : une zone ancienne (rue, quartier) garde son comportement.
+    -- Position approximative (« au centre de la commune ») : hors de toute zone (D11).
+    insert into public.biens (user_id, adresse, ville, type, latitude, longitude, position_source)
+    values (compte, '10 rue des Essais', 'Fauxville', 'appartement', 7, 7, 'commune') returning id into b8;
+    select count(*) into n from public.zone_biens where bien_id = b8;
+    verifs := pg_temp.v(verifs, 'bien à position approximative dans le contour : aucune zone', '0', n::text);
+    select ap.biens into n from public.zone_apercu(carre_a) ap;
+    verifs := pg_temp.v(verifs, 'zone_apercu ignore le bien à position approximative', '4', n::text);
+    update public.biens set position_source = 'manuelle' where id = b8;
+    select count(*) into n from public.zone_biens where bien_id = b8;
+    verifs := pg_temp.v(verifs, 'bien replacé à la main : il entre dans les quatre zones qui le contiennent (A, B, quartier et secteur devenus zones)', '4', n::text);
+    update public.biens set position_source = 'commune' where id = b8;
+    select count(*) into n from public.zone_biens where bien_id = b8;
+    verifs := pg_temp.v(verifs, 'bien repassé en position approximative : il sort', '0', n::text);
+
     insert into public.zones (user_id, nom, type) values (compte, 'Quartier ancien fictif', 'quartier') returning id into zq2;
     select count(*) into n from public.zones_synthese() s where s.zone_id = zq2 and s.biens = 0;
     verifs := pg_temp.v(verifs, 'quartier ancien : synthèse inchangée (0 bien)', '1', n::text);
