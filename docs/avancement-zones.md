@@ -9,7 +9,7 @@ Ce tableau suit les 8 étapes du [plan de développement des zones dessinées](p
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
 | Référence | I.0 | 1 sur 1 | terminée |
-| Base et carte | I.1 et I.2 | 1 sur 2 | en cours |
+| Base et carte | I.1 et I.2 | 2 sur 2 | terminée |
 | Reprise | I.3 | 0 sur 1 | à faire |
 | Écrans | I.4 et I.5 | 0 sur 2 | à faire |
 | Découpages officiels | I.6 | 0 sur 1 | à faire |
@@ -23,7 +23,7 @@ La phase I se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 | --- | --- | --- | --- | --- | --- | --- |
 | I.0 | Référence de la phase I | Tous (copiés dans `docs/maquettes/`) | terminée | 20/12/2026 | [#118](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/118) | Référence [zones-dessinees.md](zones-dessinees.md) : règles, inventaire complété, modèle de données (contour, `zone_biens`, règle des bords et 18 cas fixes), écrans cibles, téléphone et tablette, ce qu'on ne construit pas, sources de données et licences ; maquette copiée ; état des lieux du projet de test ; requête de lecture pour le projet réel ; 10 écarts du plan relevés. Aucune migration, aucun code. |
 | I.1 | Base de données : contour et appartenance calculée | — | terminée | 20/12/2026 | [#120](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/120) | Migration `0048_zones_dessinees` appliquée sur le projet de TEST seulement (pas sur le réel) : type `zone`, `contour`, `contour_a_valider`, `point_dans_contour`, `contour_valide`, `zone_biens` (lecture seule) et ses déclencheurs, `zones_synthese`, `zone_rues`, `zone_apercu`. Test `supabase/tests/zones-contours.sql`. Aucun écran modifié. D11 appliquée par la migration `0049_zones_position_approximative` (test seulement). |
-| I.2 | Carte : l'outil de tracé et les zones en contour | Carte | à faire | | | |
+| I.2 | Carte : l'outil de tracé et les zones en contour | Carte | terminée | 20/12/2026 | [#122](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/122) | Aucune migration. `contour.ts` et `trace.ts` (purs, 54 tests dont les cas fixes du SQL), bouton « Dessiner une zone », mode tracé au-dessus de Leaflet (sommets au clic ou au toucher, fermeture, glisser un sommet, annuler, abandonner), décompte en direct (contacts par `zone_apercu`), avertissement de chevauchement, refus d'un tracé qui se croise, enregistrement, retouche par `/carte?tracer=<id>`, zones en contour pointillé, filtre Zone qui surligne et estompe, barre d'outils au téléphone. Détail et écarts dans [zones-dessinees.md](zones-dessinees.md). |
 | I.3 | Reprise des zones existantes | — | à faire | | | |
 | I.4 | Zones et Fiche zone | Zones, Fiche zone | à faire | | | |
 | I.5 | Campagnes | Campagnes | à faire | | | |

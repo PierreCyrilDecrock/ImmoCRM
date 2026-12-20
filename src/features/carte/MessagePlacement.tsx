@@ -71,10 +71,14 @@ export default function MessagePlacement({
       <Message genre="erreur">Les biens à placer n'ont pas pu être lus. {etat.message}</Message>
     )
   }
-  if (aPlacer > BIENS_A_PLACER_MAX) {
+  if (aPlacer > 0) {
     return (
       <p className="text-sm text-encre-douce">
-        Les {BIENS_A_PLACER_MAX} biens sans position les plus anciens seront placés d'abord.
+        {aPlacer > BIENS_A_PLACER_MAX &&
+          `Les ${BIENS_A_PLACER_MAX} biens sans position les plus anciens seront placés d'abord. `}
+        {aPlacer > 1 ? 'Ces biens ne peuvent' : 'Ce bien ne peut'} entrer dans aucune zone tant{' '}
+        {aPlacer > 1 ? "qu'ils ne sont" : "qu'il n'est"} pas placé{aPlacer > 1 ? 's' : ''} : un bien
+        sans position n'est compté dans aucune zone dessinée.
       </p>
     )
   }

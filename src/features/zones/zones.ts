@@ -399,6 +399,8 @@ export type ValeursZone = {
   parent_id: string | null
   commune: string
   notes: string
+  /** Le contour GeoJSON d'une zone dessinée (étape I.2) ; absent pour une rue ou un quartier. */
+  contour?: Json | null
 }
 
 export type ErreursZone = Partial<Record<'nom' | 'commune' | 'notes', string>>
@@ -476,6 +478,51 @@ export async function lireBiensRue(
 
 export function creerZone(client: SupabaseClient, valeurs: ValeursZone): Promise<Resultat<Zone>> {
   return creer(client, 'zones', valeurs)
+}
+
+/**
+ * Crée une zone dessinée sur la carte (type « zone », sans parent, avec son contour). La base
+ * contrôle le contour et calcule les biens dedans (`zone_biens`).
+ */
+export function creerZoneDessinee(
+  client: SupabaseClient,
+  valeurs: { nom: string; contour: Json },
+): Promise<Resultat<Zone>> {
+  return creerZone(client, {
+    nom: valeurs.nom,
+    type: 'zone',
+    parent_id: null,
+    commune: '',
+    notes: '',
+    contour: valeurs.contour,
+  })
+}
+
+/** Ce que la base compte dans un contour pas encore enregistré (`zone_apercu`). */
+export type ApercuContour = {
+  biens: number
+  rues: number
+  contacts: number
+  mandats: number
+}
+
+/** Les contacts d'un contour, que la carte ne connaît pas : un appel par tracé retouché. */
+export async function lireApercuContour(
+  client: SupabaseClient,
+  contour: Json,
+): Promise<Resultat<ApercuContour>> {
+  const resultat = await appeler(client, 'zone_apercu', { p_contour: contour })
+  if (!resultat.ok) return resultat
+  const ligne = resultat.donnees[0]
+  return {
+    ok: true,
+    donnees: {
+      biens: ligne?.biens ?? 0,
+      rues: ligne?.rues ?? 0,
+      contacts: ligne?.contacts ?? 0,
+      mandats: ligne?.mandats ?? 0,
+    },
+  }
 }
 
 export function modifierZone(

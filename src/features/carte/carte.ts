@@ -130,6 +130,11 @@ export type PointCarte = {
   dernierEchange: string | null
   /** Un propriétaire du bien est en température « Veille ». */
   proprietaireVeille: boolean
+  /**
+   * Position « au centre de la commune », faute d'adresse précise : le bien n'entre dans
+   * aucune zone dessinée (décision D11).
+   */
+  approximative: boolean
   categorie: CategorieCarte
 }
 
@@ -141,7 +146,7 @@ const estNombre = (valeur: Json | undefined): valeur is number =>
 
 /**
  * Lit la réponse de `carte_biens` : chaque point est une ligne compacte
- * `[id, latitude, longitude, statut, type, rue, dernier échange, propriétaire en veille, position approximative]` (le neuvième élément est lu à l'étape I.2)
+ * `[id, latitude, longitude, statut, type, rue, dernier échange, propriétaire en veille, position approximative]`
  * (le dernier élément depuis la migration 0042 ; absent : faux). Une ligne illisible est
  * écartée ; une réponse inattendue donne une carte vide.
  */
@@ -153,7 +158,7 @@ export function lireDonneesCarte(valeur: Json): DonneesCarte {
   const points: PointCarte[] = []
   for (const ligne of lignes) {
     if (!Array.isArray(ligne)) continue
-    const [id, latitude, longitude, statut, type, zone, jour, veille] = ligne
+    const [id, latitude, longitude, statut, type, zone, jour, veille, approximative] = ligne
     if (!estTexte(id) || !estNombre(latitude) || !estNombre(longitude)) continue
     if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue
     const statutLu = estTexte(statut) ? statut : 'repere'
@@ -168,6 +173,7 @@ export function lireDonneesCarte(valeur: Json): DonneesCarte {
       zoneId: estTexte(zone) ? zone : null,
       dernierEchange,
       proprietaireVeille,
+      approximative: approximative === true,
       categorie: categorieBien(statutLu, dernierEchange, proprietaireVeille),
     })
   }

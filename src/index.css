@@ -163,6 +163,16 @@
   --carte-contour: #ffffff;
   --carte-bulle-texte: #0e0f12;
   --carte-ma-position: #2f5fe0;
+  /*
+   * Les six couleurs des zones dessinées (étape I.2, décision D12) : le contour pointillé et
+   * le nom d'une zone, tirés de son identifiant. Les mêmes en clair et en sombre.
+   */
+  --zone-1: #c2255c;
+  --zone-2: #1971c2;
+  --zone-3: #2f9e44;
+  --zone-4: #d9480f;
+  --zone-5: #6741d9;
+  --zone-6: #0b7285;
   /* L'étoile d'un favori dans la colonne de navigation (toujours sombre, quel que soit le thème). */
   --favori: #facc15;
 }
@@ -431,6 +441,46 @@ input[type='time']::-webkit-date-and-time-value {
   font-weight: 600;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+.carte-secteur.carte-trace.leaflet-grab {
+  cursor: crosshair;
+}
+.carte-secteur.carte-trace.leaflet-dragging.leaflet-grab {
+  cursor: grabbing;
+}
+/* Le nom d'une zone, au centre de son contour : lisible sur le fond de carte, sans toucher. */
+.carte-nom-zone {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 0 3px var(--carte-contour),
+    0 0 3px var(--carte-contour),
+    0 0 3px var(--carte-contour);
+  pointer-events: none;
+}
+/* Un sommet du tracé : une zone à toucher de 44 px, un petit rond au centre. */
+.carte-sommet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.carte-sommet > span {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--carte-contour);
+  border: 3px solid var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.carte-sommet.carte-sommet-premier > span {
+  width: 22px;
+  height: 22px;
+  background: var(--accent);
+  border-color: var(--carte-contour);
 }
 .carte-ma-position {
   width: 18px;

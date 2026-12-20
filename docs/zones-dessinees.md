@@ -269,7 +269,9 @@ Totaux attendus : A = 4 biens (b1, b2, b5, b6) ; B = 4 biens (b2, b3, b5, b6) ; 
 
 ### Côté application (TypeScript)
 
-- `src/features/zones/contour.ts` (I.2), pur, testé : `validerContour`, `pointDansContour`, `contenuDuContour(contour, points)` (biens et rues), `biensCommuns(contour, autresZones)`, conversions entre tracé (positions `[latitude, longitude]` de Leaflet) et GeoJSON (`[longitude, latitude]`).
+- `src/features/zones/contour.ts` (**I.2, faite**), pur, testé (`contour.test.ts`, mêmes 18 cas et mêmes cas de validité et de chevauchement que `supabase/tests/zones-contours.sql`) : `validerContour` (mêmes messages, même ordre de contrôle que `contour_valide`), `validerTrace`, `pointDansContour` (règle des bords ci-dessus), `contenuDuContour(contour, points)` (biens et rues ; un bien en position approximative est écarté, D11), `biensCommuns(contour, autresZones, points)` (zones qui partagent des biens, du plus grand au plus petit), `zonesDessinees` (les zones actives, de type `zone`, au contour validé et lisible), `traceVersContour` et `contourVersTrace` (conversions entre le tracé, positions `[latitude, longitude]` de Leaflet, et le GeoJSON `[longitude, latitude]` ; six décimales, sommets consécutifs égaux fusionnés, anneau fermé), `rangCouleurZone` (D12 : six couleurs `--zone-1` à `--zone-6` de `src/index.css`).
+- `src/features/zones/trace.ts` (I.2, pur, testé) : l'état du tracé en cours (poser, annuler un point, déplacer, fermer avec refus d'un tracé qui se croise), les consignes affichées sur la carte et la phrase « Rues touchées ».
+- `src/features/carte/tracer-zone.ts` (I.2) : le crochet qui relie le tout à la page (décompte en direct, appel de `zone_apercu` au plus toutes les 300 ms pour les contacts, enregistrement par `creerZoneDessinee` ou, en retouche, `modifierZone`) ; `PanneauTrace.tsx` (colonne de gauche sur ordinateur), `BarreTrace.tsx` (barre d'outils et feuille du bas au téléphone et à la tablette) ; le dessin est dans `CarteSecteur.tsx`, au-dessus de Leaflet, sans bibliothèque de dessin.
 - `src/features/zones/reprise.ts` (I.3), pur, testé : `enveloppeConvexe`, `elargir(contour, mètres)` (30 m ; 1° de latitude ≈ 111 320 m, 1° de longitude ≈ 111 320 · cos(latitude) m), `planDeReprise`.
 - `src/features/zones/zones.ts` : `TypeZone` gagne `zone`, `libelleTypeZone('zone')` = « Zone », l'arbre traite une zone comme une racine, `deduireImbrication` (I.4, pur, testé).
 - `lecture-zones.ts` (`useZones`) lit toujours les zones et leurs synthèses ; le contour est lu avec la zone (au plus une vingtaine de Ko par zone).
@@ -569,3 +571,21 @@ Relevés à la lecture du code. Chacun a une place dans l'étape indiquée.
 | D10 | Numérotation | Phase I, étapes I.0 à I.7 |
 | D11 | **(ajout I.0)** Biens placés « au centre de la commune » | Hors de toute zone (comme les biens sans position) ; `carte_biens` porte un neuvième élément « position approximative » |
 | D12 | **(ajout I.0)** Couleur d'une zone | Tirée de l'identifiant, non stockée |
+
+## Réalisation de l'étape I.2 (carte : tracer une zone)
+
+Aucune migration. Ce qui a été construit, et les points où la réalisation précise le texte ci-dessus :
+
+- **Bouton « Dessiner une zone »** : l'action principale de la page (règle 4) ; « Autour de moi » et « Placer les N biens » deviennent des boutons secondaires. En mode tracé, le bouton disparaît et la colonne de gauche (ordinateur) montre le panneau « Nouvelle zone » à la place des filtres.
+- **Décompte en direct** : rues et biens sont calculés dans le navigateur d'après les points de `carte_biens` (donc le même résultat que `zone_apercu`, puis `zones_synthese` une fois la zone enregistrée) ; les contacts viennent de `zone_apercu` après 300 ms (« … » pendant l'attente, « – » avant trois points ou en cas d'échec).
+- **Refus d'un tracé qui se croise** : au moment de fermer (Terminer ou toucher le premier sommet), le message de « Validité d'un contour » s'affiche et le tracé reste ouvert, à retoucher (« Annuler un point »). Un sommet glissé qui rend un tracé fermé invalide affiche aussi le message et désactive l'enregistrement. Le message est affiché sans bloquer le reste de l'écran.
+- **Chevauchement** : « Chevauche X (12 biens en commun) », une ligne par zone, sans bloquer l'enregistrement.
+- **Annuler un point sur un tracé fermé** : le tracé se rouvre et perd son dernier sommet (la consigne de la maquette dit « Retouchez-le (« Annuler un point ») »).
+- **Commune de la zone** : non proposée à l'enregistrement, car `carte_biens` ne donne pas la commune des biens ; la zone est créée avec une commune vide. À reprendre en I.4 si besoin.
+- **Filtre « Zone »** : pour une zone dessinée, la surface est surlignée et les biens hors de son contour sont estompés (au lieu d'être retirés) ; la légende ne compte que les biens dedans. Pour un secteur, un quartier ou une rue, le filtre garde son comportement d'avant.
+- **Retouche** : `/carte?tracer=<id>` ouvre la zone en mode retouche (tracé fermé, cadré, nom prérempli, bouton « Enregistrer »). Un identifiant inconnu, ou une zone sans contour validé, affiche un message et retire le paramètre.
+- **Téléphone et tablette** : consigne en haut de la carte, bandeau du décompte et barre de trois boutons de 44 px dans le cadre de la carte, au-dessus de la barre de navigation ; « Terminer » ouvre la feuille du nom (« Enregistrer la zone » reste au-dessus du clavier, « Retoucher le tracé » la referme). Sommets de 44 px, glissables une fois le tracé fermé ; seuil de 10 px entre un toucher et un glissé de la carte ; pas de zoom au double toucher pendant le tracé.
+- **Clavier (ordinateur)** : Entrée termine, Retour arrière annule un point, Échap abandonne (sans effet quand le curseur est dans un champ ou une fenêtre).
+- **Biens sans position** : le message « Placer les N biens » reste ; une ligne précise qu'ils ne peuvent entrer dans aucune zone (les biens placés « au centre de la commune » non plus, D11).
+- **Pas fait volontairement** : accrochage, bibliothèque de dessin, tracé en trou, dessin à main levée.
+

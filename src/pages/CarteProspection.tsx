@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
@@ -32,10 +33,14 @@ import {
   type DonneesCarte,
   type FiltresCarte,
 } from '../features/carte/carte'
+import BarreTrace from '../features/carte/BarreTrace'
 import FiltresSecteur from '../features/carte/FiltresSecteur'
 import MessagePlacement from '../features/carte/MessagePlacement'
+import PanneauTrace from '../features/carte/PanneauTrace'
 import { libellePlacer, usePlacementBiens } from '../features/carte/placement-biens'
 import ResumePoint from '../features/carte/ResumePoint'
+import { useTracerZone } from '../features/carte/tracer-zone'
+import { pointDansContour, zonesDessinees } from '../features/zones/contour'
 import {
   construireArbre,
   lireZones,
@@ -168,6 +173,7 @@ function messagePosition(erreur: GeolocationPositionError): string {
  */
 export default function CarteProspection() {
   const { notifier } = useNotifications()
+  const [parametres, setParametres] = useSearchParams()
   const tactile = !useSurvolPossible()
   const ecran = useTailleEcran()
   const ordinateur = ecran === 'ordinateur'
@@ -180,6 +186,7 @@ export default function CarteProspection() {
   const [choisi, setChoisi] = useState<string | null>(null)
   const [maPosition, setMaPosition] = useState<MaPosition | null>(null)
   const [recherchePosition, setRecherchePosition] = useState(false)
+  const [feuilleTrace, setFeuilleTrace] = useState(false)
   const cadreCarte = useRef<HTMLDivElement>(null)
   const placement = usePlacementBiens(() => setTour((t) => t + 1))
 
@@ -216,9 +223,22 @@ export default function CarteProspection() {
   const filtresEffectifs = useMemo(() => ({ ...filtres, zoneId }), [filtres, zoneId])
 
   const tous = useMemo(() => (lecture.phase === 'pret' ? lecture.donnees.points : []), [lecture])
-  const zonesRetenues = useMemo(
-    () => (zoneId === null ? null : zonesContenues(zones, zoneId)),
+  // Une zone dessinée ne filtre pas les points : sa surface est surlignée et les biens hors
+  // de son contour sont estompés. Un secteur ou un quartier garde l'ancien filtre.
+  const zoneFiltre = useMemo(
+    () => (zoneId === null ? null : (zones.find((z) => z.id === zoneId) ?? null)),
     [zones, zoneId],
+  )
+  const contourFiltre = useMemo(
+    () =>
+      zoneFiltre !== null && zoneFiltre.type === 'zone' && !zoneFiltre.contour_a_valider
+        ? zoneFiltre.contour
+        : null,
+    [zoneFiltre],
+  )
+  const zonesRetenues = useMemo(
+    () => (zoneId === null || zoneFiltre?.type === 'zone' ? null : zonesContenues(zones, zoneId)),
+    [zones, zoneId, zoneFiltre],
   )
   // Les nombres de la situation suivent tous les filtres sauf celui des situations.
   const horsCouleurs = useMemo(
@@ -235,7 +255,22 @@ export default function CarteProspection() {
     const retenues = new Set(filtres.categories)
     return horsCouleurs.filter((p) => retenues.has(p.categorie))
   }, [horsCouleurs, filtres.categories])
-  const comptes = useMemo(() => compterParCategorie(horsCouleurs), [horsCouleurs])
+  const estompes = useMemo(() => {
+    if (contourFiltre === null) return new Set<string>()
+    return new Set(
+      horsCouleurs
+        .filter((p) => p.approximative || !pointDansContour(p.latitude, p.longitude, contourFiltre))
+        .map((p) => p.id),
+    )
+  }, [horsCouleurs, contourFiltre])
+  // Les nombres de la légende suivent la zone dessinée choisie : seuls les biens dedans comptent.
+  const comptes = useMemo(
+    () =>
+      compterParCategorie(
+        estompes.size === 0 ? horsCouleurs : horsCouleurs.filter((p) => !estompes.has(p.id)),
+      ),
+    [horsCouleurs, estompes],
+  )
   const pointsTouches = useMemo(() => {
     const ids = new Set(touches)
     return tous.filter((p) => ids.has(p.id))
@@ -245,6 +280,91 @@ export default function CarteProspection() {
     setTouches(ids)
     setChoisi(ids.length === 1 ? (ids[0] ?? null) : null)
   }, [])
+
+  // Le tracé d'une zone (étape I.2) : à la fin, la carte et les zones sont relues.
+  const retirerParametre = useCallback(() => {
+    setParametres(
+      (avant) => {
+        const suite = new URLSearchParams(avant)
+        suite.delete('tracer')
+        return suite
+      },
+      { replace: true },
+    )
+  }, [setParametres])
+  const tracer = useTracerZone({
+    points: tous,
+    zones,
+    onEnregistree: () => setTour((t) => t + 1),
+    onFerme: () => {
+      setFeuilleTrace(false)
+      retirerParametre()
+    },
+  })
+  const enTrace = tracer.actif
+  const { retoucher: ouvrirRetouche } = tracer
+  const demandeRetouche = parametres.get('tracer')
+  const retoucheOuverte = useRef<string | null>(null)
+
+  // /carte?tracer=<id> : la zone s'ouvre en retouche, tracé fermé et nom prérempli.
+  useEffect(() => {
+    if (demandeRetouche === null || lecture.phase !== 'pret') return
+    if (retoucheOuverte.current === demandeRetouche) return
+    retoucheOuverte.current = demandeRetouche
+    const zone = zonesDessinees(lecture.zones).find((z) => z.id === demandeRetouche)
+    if (zone === undefined) {
+      notifier('erreur', "Cette zone n'a pas de tracé à retoucher.")
+      retirerParametre()
+      return
+    }
+    ouvrirRetouche(zone)
+  }, [demandeRetouche, lecture, notifier, retirerParametre, ouvrirRetouche])
+  useEffect(() => {
+    if (demandeRetouche === null) retoucheOuverte.current = null
+  }, [demandeRetouche])
+
+  // Au clavier : Entrée termine le tracé, Retour arrière annule un point, Échap abandonne.
+  const { terminer, annuler, abandonner } = tracer
+  useEffect(() => {
+    if (!enTrace || feuilleTrace) return
+    const auClavier = (evenement: KeyboardEvent) => {
+      const cible = evenement.target
+      if (
+        cible instanceof HTMLElement &&
+        (cible.closest('input, textarea, select, button, a, [contenteditable="true"]') !== null ||
+          cible.closest('[role="dialog"]') !== null)
+      ) {
+        return
+      }
+      if (evenement.key === 'Enter') {
+        evenement.preventDefault()
+        terminer()
+      } else if (evenement.key === 'Backspace') {
+        evenement.preventDefault()
+        annuler()
+      } else if (evenement.key === 'Escape') {
+        evenement.preventDefault()
+        abandonner()
+      }
+    }
+    window.addEventListener('keydown', auClavier)
+    return () => window.removeEventListener('keydown', auClavier)
+  }, [enTrace, feuilleTrace, terminer, annuler, abandonner])
+
+  // Les zones dessinées montrées sur la carte (pas celle qu'on retouche, dessinée par le tracé).
+  const zonesCarte = useMemo(
+    () =>
+      zonesDessinees(zones)
+        .filter((z) => z.id !== tracer.retouche)
+        .map((z) => ({ id: z.id, nom: z.nom, contour: z.contour })),
+    [zones, tracer.retouche],
+  )
+
+  function lancerTrace() {
+    choisir([])
+    setFeuilleTrace(false)
+    tracer.demarrer()
+  }
 
   function autourDeMoi() {
     if (!('geolocation' in navigator)) {
@@ -283,6 +403,7 @@ export default function CarteProspection() {
     lecture.phase,
     aPlacer,
     placement.etat.phase,
+    enTrace,
   ])
 
   const enTeteSimple = <EnTetePage titre="Carte du secteur" />
@@ -317,23 +438,35 @@ export default function CarteProspection() {
           titre="Carte du secteur"
           sousTitre={resumePlacement(total, aPlacer)}
           autresActions={
-            aPlacer > 0 ? (
-              <Bouton
-                variante="secondaire"
-                icone="lieu"
-                disabled={placementEnCours}
-                onClick={placement.placer}
-              >
-                {libellePlacer(aPlacer)}
-              </Bouton>
-            ) : undefined
+            <>
+              {aPlacer > 0 && (
+                <Bouton
+                  variante="secondaire"
+                  icone="lieu"
+                  disabled={placementEnCours}
+                  onClick={placement.placer}
+                >
+                  {libellePlacer(aPlacer)}
+                </Bouton>
+              )}
+              {ordinateur && (
+                <Bouton
+                  variante="secondaire"
+                  icone="itineraire"
+                  onClick={autourDeMoi}
+                  disabled={recherchePosition}
+                >
+                  {recherchePosition ? 'Recherche…' : 'Autour de moi'}
+                </Bouton>
+              )}
+            </>
           }
           action={
-            ordinateur ? (
-              <Bouton icone="itineraire" onClick={autourDeMoi} disabled={recherchePosition}>
-                {recherchePosition ? 'Recherche…' : 'Autour de moi'}
+            enTrace ? undefined : (
+              <Bouton icone="modifier" onClick={lancerTrace}>
+                Dessiner une zone
               </Bouton>
-            ) : undefined
+            )
           }
         />
       }
@@ -341,7 +474,12 @@ export default function CarteProspection() {
       <MessagePlacement placement={placement} aPlacer={aPlacer} />
 
       <div className="flex min-w-0 flex-col gap-3 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-6">
-        {ordinateur && (
+        {ordinateur && enTrace && (
+          <aside aria-label="Tracé d'une zone" className="flex flex-col gap-3">
+            <PanneauTrace t={tracer} />
+          </aside>
+        )}
+        {ordinateur && !enTrace && (
           <aside aria-label="Filtres de la carte" className="flex flex-col gap-3">
             <FiltresSecteur
               filtres={filtresEffectifs}
@@ -357,7 +495,7 @@ export default function CarteProspection() {
           </aside>
         )}
 
-        {!ordinateur && (
+        {!ordinateur && !enTrace && (
           <div className="flex flex-wrap items-center gap-2">
             <Bouton
               variante="secondaire"
@@ -392,6 +530,16 @@ export default function CarteProspection() {
               onChoisir={choisir}
               maPosition={maPosition}
               tactile={tactile}
+              zones={zonesCarte}
+              zoneSurlignee={contourFiltre === null ? null : zoneId}
+              estompes={estompes}
+              trace={enTrace ? tracer.trace : null}
+              onPoser={tracer.poser}
+              onFermer={() => {
+                if (tracer.terminer() && !ordinateur) setFeuilleTrace(true)
+              }}
+              onDeplacer={tracer.deplacer}
+              cadrage={tracer.cadrage}
             />
           </Suspense>
 
@@ -409,7 +557,7 @@ export default function CarteProspection() {
           )}
 
           {/* Légende, au téléphone et à la tablette : chaque ligne isole sa couleur. */}
-          {!ordinateur && (
+          {!ordinateur && !enTrace && (
             <div className="absolute bottom-6 left-2 z-[900] max-w-[calc(100%-1rem)] rounded-2xl bg-surface/95 shadow-md ring-1 ring-bord">
               <button
                 type="button"
@@ -463,7 +611,11 @@ export default function CarteProspection() {
             </div>
           )}
 
-          {pointsTouches.length > 0 && (
+          {!ordinateur && enTrace && (
+            <BarreTrace t={tracer} feuille={feuilleTrace} onFeuille={setFeuilleTrace} />
+          )}
+
+          {pointsTouches.length > 0 && !enTrace && (
             <ResumePoint
               points={pointsTouches}
               choisi={choisi}

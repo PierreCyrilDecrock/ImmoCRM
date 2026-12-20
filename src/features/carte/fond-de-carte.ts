@@ -44,6 +44,13 @@ export function couleursCarte(): Map<string, string> {
     '--carte-retire',
     '--carte-contour',
     '--carte-ma-position',
+    '--accent',
+    '--zone-1',
+    '--zone-2',
+    '--zone-3',
+    '--zone-4',
+    '--zone-5',
+    '--zone-6',
   ]) {
     const valeur = style.getPropertyValue(nom).trim()
     if (valeur !== '') couleurs.set(nom, valeur)
