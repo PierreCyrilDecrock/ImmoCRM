@@ -322,7 +322,7 @@ Ces descriptions remplacent la lecture de la maquette. Libellés entre guillemet
 
 ### Ce que l'étape I.5 a construit
 
-Aucune migration. Le code pur est dans `src/features/campagnes/zone-campagne.ts` (35 tests dans `zone-campagne.test.ts`).
+Aucune migration. Le code pur est dans `src/features/campagnes/zone-campagne.ts` (11 tests dans `zone-campagne.test.ts`).
 
 - **Liste des campagnes** : nouvelle colonne **Zone** (masquée au téléphone, où le nom reste sous celui de la campagne) : miniature du contour, nom, « 18 rues · 41 biens » (biens de `zones_synthese`, rues de `zone_rues`, une lecture par zone dessinée utilisée). Une rue affiche « Rue » ; une zone archivée ou à reprendre une pastille « Archivée » ou « À reprendre », avec son nom. Le reste du tableau et les onglets En cours et Terminées sont inchangés.
 - **Fenêtre « Nouvelle campagne »** : la liste ne propose que les zones dessinées (à la modification, la zone actuelle de la campagne reste proposée, même une rue), puis « Dessiner une nouvelle zone sur la carte… ». Sous la zone choisie, un encadré : « 18 rues à parcourir, déduites du contour » (porte-à-porte) ou « 41 biens et 13 contacts dans la zone » (boitage, appels) ; rien pour une pige. Le nom proposé suit toujours le type et la zone, tant qu'il n'a pas été touché.
