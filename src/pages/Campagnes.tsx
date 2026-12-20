@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
@@ -8,7 +8,14 @@ import Message from '../components/Message'
 import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
 import Tableau, { type ColonneAffichee } from '../components/Tableau'
-import FenetreCampagne from '../features/campagnes/FenetreCampagne'
+import FenetreCampagne, { CLE_BROUILLON_CAMPAGNE } from '../features/campagnes/FenetreCampagne'
+import {
+  etatZoneCampagne,
+  lireBrouillonGarde,
+  mentionZone,
+  resumeZoneCampagne,
+  type BrouillonGarde,
+} from '../features/campagnes/zone-campagne'
 import {
   BILAN_VIDE,
   libelleTypeCampagne,
@@ -27,12 +34,35 @@ import {
   texteEffort,
   type OngletCampagnes,
 } from '../features/campagnes/liste-campagnes'
-import { useZones } from '../features/zones/lecture-zones'
+import Etiquette from '../components/Etiquette'
+import MiniatureZone from '../features/zones/MiniatureZone'
+import { useNombresDeRues, useZones, useZonesAvecArchivees } from '../features/zones/lecture-zones'
+import { SYNTHESE_VIDE, type Zone } from '../features/zones/zones'
 import { dateDuJour } from '../lib/dates'
 import { etatAvecTitre } from '../lib/navigation'
 import { formaterNombre } from '../lib/nombres'
 
-type LigneCampagne = { id: string; campagne: Campagne; bilan: BilanCampagne; zone: string | null }
+type LigneCampagne = {
+  id: string
+  campagne: Campagne
+  bilan: BilanCampagne
+  /** La zone de la campagne, archivée ou non ; `null` sans zone. */
+  zone: Zone | null
+}
+
+/** L'état de navigation de la carte : rouvrir « Nouvelle campagne », avec la zone enregistrée. */
+function demandeNouvelleCampagne(etat: unknown): { demande: boolean; zoneInitiale?: string } {
+  if (typeof etat !== 'object' || etat === null) return { demande: false }
+  const { nouvelleCampagne, zoneInitiale } = etat as {
+    nouvelleCampagne?: unknown
+    zoneInitiale?: unknown
+  }
+  if (nouvelleCampagne !== true) return { demande: false }
+  return {
+    demande: true,
+    zoneInitiale: typeof zoneInitiale === 'string' ? zoneInitiale : undefined,
+  }
+}
 
 /**
  * Prospection → Campagnes (étape H.14, maquette r04) : les boitages, porte-à-porte, appels et
@@ -46,8 +76,50 @@ export default function Campagnes() {
   const navigate = useNavigate()
   const { lecture } = useCampagnes()
   const zones = useZones().lecture
-  const [creation, setCreation] = useState(false)
-  const listeZones = zones.phase === 'pret' ? zones.zones : []
+  const toutesLesZones = useZonesAvecArchivees()
+  const { state } = useLocation()
+  // Retour de la carte (« Dessiner une nouvelle zone… ») : la fenêtre s'ouvre sur son brouillon,
+  // la zone enregistrée déjà choisie (étape I.5).
+  const [retourCarte, setRetourCarte] = useState<{
+    garde: BrouillonGarde | null
+    zoneInitiale: string | undefined
+  } | null>(() => {
+    const retour = demandeNouvelleCampagne(state)
+    if (!retour.demande) return null
+    try {
+      return {
+        garde: lireBrouillonGarde(sessionStorage.getItem(CLE_BROUILLON_CAMPAGNE)),
+        zoneInitiale: retour.zoneInitiale,
+      }
+    } catch {
+      return { garde: null, zoneInitiale: retour.zoneInitiale }
+    }
+  })
+  const [creation, setCreation] = useState(retourCarte !== null)
+  const zonesActives = zones.phase === 'pret' ? zones.zones : null
+  const listeZones = useMemo(() => zonesActives ?? [], [zonesActives])
+  const syntheses = zones.phase === 'pret' ? zones.syntheses : undefined
+
+  // Le brouillon gardé et l'état de navigation sont retirés : un retour arrière ne rouvre rien.
+  const retourFait = retourCarte !== null
+  useEffect(() => {
+    if (!retourFait) return
+    try {
+      sessionStorage.removeItem(CLE_BROUILLON_CAMPAGNE)
+    } catch {
+      // Rien à retirer si le stockage est refusé.
+    }
+    navigate('/campagnes', { replace: true, state: null })
+  }, [retourFait, navigate])
+
+  const zonesDessinees = useMemo(
+    () =>
+      (toutesLesZones ?? listeZones).filter(
+        (z) => z.type === 'zone' && z.archived_at === null && !z.contour_a_valider,
+      ),
+    [toutesLesZones, listeZones],
+  )
+  const rues = useNombresDeRues(zonesDessinees.map((z) => z.id))
 
   const lignes: LigneCampagne[] =
     lecture.phase === 'pret'
@@ -55,7 +127,7 @@ export default function Campagnes() {
           id: campagne.id,
           campagne,
           bilan: lecture.bilans.get(campagne.id) ?? BILAN_VIDE,
-          zone: listeZones.find((z) => z.id === campagne.zone_id)?.nom ?? null,
+          zone: (toutesLesZones ?? listeZones).find((z) => z.id === campagne.zone_id) ?? null,
         }))
       : []
   const parOnglet = (onglet: OngletCampagnes) =>
@@ -71,10 +143,41 @@ export default function Campagnes() {
           <span className="font-semibold break-words text-encre">{campagne.nom}</span>
           <span className="text-sm text-encre-douce">
             {ligneDatesCampagne(campagne, aujourdhui)}
-            {zone !== null && <span className="md:hidden"> · {zone}</span>}
+            {zone !== null && <span className="md:hidden"> · {zone.nom}</span>}
           </span>
         </span>
       ),
+    },
+    {
+      cle: 'zone',
+      titre: 'Zone',
+      telephone: 'masquee',
+      rendu: ({ zone }) => {
+        if (zone === null) return <span className="text-encre-douce">—</span>
+        const etat = etatZoneCampagne(zone)
+        const mention = mentionZone(zone)
+        const synthese = syntheses?.get(zone.id) ?? SYNTHESE_VIDE
+        return (
+          <span className="flex min-w-0 items-center gap-3">
+            {zone.type === 'zone' && <MiniatureZone id={zone.id} contour={zone.contour} />}
+            <span className="flex min-w-0 flex-col">
+              <span className="font-semibold break-words text-encre">{zone.nom}</span>
+              <span className="text-sm text-encre-douce">
+                {etat === 'rue'
+                  ? 'Rue'
+                  : etat === 'active'
+                    ? resumeZoneCampagne(rues.get(zone.id) ?? null, synthese.biens)
+                    : ''}
+              </span>
+              {mention !== null && (
+                <span>
+                  <Etiquette genre="alerte">{mention}</Etiquette>
+                </span>
+              )}
+            </span>
+          </span>
+        )
+      },
     },
     {
       cle: 'type',
@@ -199,11 +302,18 @@ export default function Campagnes() {
         </OngletsPage>
       )}
       <FenetreCampagne
-        ouverte={creation}
-        onFermer={() => setCreation(false)}
+        ouverte={creation && (retourCarte === null || zones.phase === 'pret')}
+        onFermer={() => {
+          setCreation(false)
+          setRetourCarte(null)
+        }}
         zones={listeZones}
+        zoneInitiale={retourCarte?.zoneInitiale}
+        brouillonGarde={retourCarte?.garde ?? undefined}
+        syntheses={syntheses}
         onEnregistree={(campagne) => {
           setCreation(false)
+          setRetourCarte(null)
           navigate(`/campagnes/${campagne.id}`)
         }}
       />

@@ -43,7 +43,7 @@ import { useTracerZone } from '../features/carte/tracer-zone'
 import { lireCampagnes, type Campagne } from '../features/campagnes/campagnes'
 import { pointDansContour, zonesDessinees } from '../features/zones/contour'
 import { planDeReprise } from '../features/zones/reprise'
-import { demandeNouveauTrace } from '../features/zones/trace'
+import { demandeNouveauTrace, demandeRetourCampagne } from '../features/zones/trace'
 import {
   construireArbre,
   lireZones,
@@ -299,12 +299,26 @@ export default function CarteProspection() {
     )
   }, [setParametres])
   const repriseDemandee = useRef(false)
+  // Tracé ouvert depuis la fenêtre « Nouvelle campagne » (étape I.5) : enregistré ou abandonné, on
+  // y revient, avec la zone enregistrée déjà choisie.
+  const retourCampagne = useRef(false)
+  const zoneEnregistree = useRef<string | null>(null)
   const tracer = useTracerZone({
     points: tous,
     zones,
-    onEnregistree: () => setTour((t) => t + 1),
+    onEnregistree: (zone) => {
+      zoneEnregistree.current = zone.id
+      setTour((t) => t + 1)
+    },
     onFerme: () => {
       setFeuilleTrace(false)
+      if (retourCampagne.current) {
+        const zoneInitiale = zoneEnregistree.current ?? undefined
+        retourCampagne.current = false
+        zoneEnregistree.current = null
+        navigate('/campagnes', { state: { nouvelleCampagne: true, zoneInitiale } })
+        return
+      }
       // Une reprise se fait depuis « Zones à convertir » : enregistrée ou abandonnée, on y revient.
       if (repriseDemandee.current) {
         repriseDemandee.current = false
@@ -425,9 +439,11 @@ export default function CarteProspection() {
     }
     if (lecture.phase !== 'pret' || nouvelleZoneFaite.current) return
     nouvelleZoneFaite.current = true
+    retourCampagne.current = demandeRetourCampagne(etatNavigation)
+    zoneEnregistree.current = null
     demarrerTrace()
     navigate({ pathname: '/carte', search: parametres.toString() }, { replace: true, state: null })
-  }, [nouvelleZoneDemandee, lecture.phase, demarrerTrace, navigate, parametres])
+  }, [nouvelleZoneDemandee, etatNavigation, lecture.phase, demarrerTrace, navigate, parametres])
 
   function autourDeMoi() {
     if (!('geolocation' in navigator)) {

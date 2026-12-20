@@ -527,6 +527,15 @@ export function lireZones(client: SupabaseClient): Promise<Resultat<Zone[]>> {
   return lister(client, 'zones', { tri: { colonne: 'nom', croissant: true }, limite: ZONES_MAX })
 }
 
+/** Toutes les zones, archivées comprises : pour nommer la zone d'une campagne dont la zone est retirée. */
+export function lireToutesZones(client: SupabaseClient): Promise<Resultat<Zone[]>> {
+  return lister(client, 'zones', {
+    archives: 'avec',
+    tri: { colonne: 'nom', croissant: true },
+    limite: ZONES_MAX,
+  })
+}
+
 export async function lireSyntheses(
   client: SupabaseClient,
 ): Promise<Resultat<Map<string, SyntheseZone>>> {

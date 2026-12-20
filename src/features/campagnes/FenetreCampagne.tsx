@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
 import ChampChoix from '../../components/ChampChoix'
 import ChampSaisie from '../../components/ChampSaisie'
@@ -9,7 +10,9 @@ import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
-import { nomAvecType, type Zone } from '../zones/zones'
+import { ETAT_NOUVELLE_ZONE_CAMPAGNE } from '../zones/trace'
+import { useNombresDeRues } from '../zones/lecture-zones'
+import { nomAvecType, SYNTHESE_VIDE, type SyntheseZone, type Zone } from '../zones/zones'
 import {
   brouillonCampagneDepuis,
   brouillonCampagneVide,
@@ -18,12 +21,25 @@ import {
   LONGUEURS_MAX_CAMPAGNE,
   modifierCampagne,
   nomPropose,
+  ruesDeLaZone,
   TYPES_CAMPAGNE,
   validerCampagne,
   type BrouillonCampagne,
   type Campagne,
   type ErreursCampagne,
 } from './campagnes'
+import {
+  brouillonAuRetour,
+  phraseVisee,
+  serialiserBrouillon,
+  type BrouillonGarde,
+} from './zone-campagne'
+
+/** Où est gardé le brouillon de la fenêtre pendant le détour par la carte (étape I.5). */
+export const CLE_BROUILLON_CAMPAGNE = 'immocrm.campagne-brouillon'
+
+/** La ligne du choix de zone qui ouvre la carte pour tracer une nouvelle zone. */
+const DESSINER = '__dessiner__'
 
 type Props = {
   ouverte: boolean
@@ -34,6 +50,10 @@ type Props = {
   campagne?: Campagne
   /** Pour une nouvelle campagne : la zone déjà choisie (« Nouvelle campagne ici »). */
   zoneInitiale?: string
+  /** Au retour de la carte : le brouillon gardé le temps du détour. */
+  brouillonGarde?: BrouillonGarde
+  /** Les chiffres de chaque zone (biens, contacts) pour dire ce que la campagne vise. */
+  syntheses?: ReadonlyMap<string, SyntheseZone>
   onEnregistree: (campagne: Campagne) => void
 }
 
@@ -48,6 +68,8 @@ export default function FenetreCampagne({
   zones,
   campagne,
   zoneInitiale,
+  brouillonGarde,
+  syntheses,
   onEnregistree,
 }: Props) {
   return (
@@ -60,6 +82,8 @@ export default function FenetreCampagne({
         zones={zones}
         campagne={campagne}
         zoneInitiale={zoneInitiale}
+        brouillonGarde={brouillonGarde}
+        syntheses={syntheses}
         onAnnuler={onFermer}
         onEnregistree={onEnregistree}
       />
@@ -71,35 +95,91 @@ function Contenu({
   zones,
   campagne,
   zoneInitiale,
+  brouillonGarde,
+  syntheses,
   onAnnuler,
   onEnregistree,
 }: {
   zones: readonly Zone[]
   campagne: Campagne | undefined
   zoneInitiale: string | undefined
+  brouillonGarde: BrouillonGarde | undefined
+  syntheses: ReadonlyMap<string, SyntheseZone> | undefined
   onAnnuler: () => void
   onEnregistree: (campagne: Campagne) => void
 }) {
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
+  const navigate = useNavigate()
+  // Au retour de la carte, le brouillon gardé reprend, avec la zone enregistrée déjà choisie.
+  const repris = useState<BrouillonGarde | null>(() => {
+    if (campagne !== undefined || brouillonGarde === undefined) return null
+    const zone = zones.find((z) => z.id === zoneInitiale)
+    return brouillonAuRetour(brouillonGarde, zone)
+  })[0]
   const [brouillon, setBrouillon] = useState<BrouillonCampagne>(() =>
-    campagne === undefined
-      ? {
-          ...brouillonCampagneVide(aujourdhui),
-          zone_id: zoneInitiale ?? '',
-          nom: nomPropose('boitage', zones.find((z) => z.id === zoneInitiale)?.nom ?? null),
-        }
-      : brouillonCampagneDepuis(campagne),
+    repris !== null
+      ? repris.brouillon
+      : campagne === undefined
+        ? {
+            ...brouillonCampagneVide(aujourdhui),
+            zone_id: zoneInitiale ?? '',
+            nom: nomPropose('boitage', zones.find((z) => z.id === zoneInitiale)?.nom ?? null),
+          }
+        : brouillonCampagneDepuis(campagne),
   )
   // Tant que le nom n'a pas été touché, il suit le type et la zone.
-  const [nomLibre, setNomLibre] = useState(campagne !== undefined)
+  const [nomLibre, setNomLibre] = useState(campagne !== undefined || (repris?.nomLibre ?? false))
   const [erreurs, setErreurs] = useState<ErreursCampagne>({})
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
 
-  const optionsZones = zones
-    .map((z) => ({ valeur: z.id, libelle: nomAvecType(z) }))
-    .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'))
+  // On choisit une zone dessinée ; la zone actuelle d'une campagne qu'on modifie reste proposée
+  // (une rue, un quartier d'avant).
+  const optionsZones = [
+    ...zones
+      .filter(
+        (z) =>
+          (z.type === 'zone' && !z.contour_a_valider) ||
+          (campagne !== undefined && z.id === campagne.zone_id),
+      )
+      .map((z) => ({ valeur: z.id, libelle: nomAvecType(z) }))
+      .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr')),
+    ...(campagne === undefined
+      ? [{ valeur: DESSINER, libelle: 'Dessiner une nouvelle zone sur la carte…' }]
+      : []),
+  ]
+  const zoneChoisie = zones.find((z) => z.id === brouillon.zone_id)
+  const ruesDessinees = useNombresDeRues(
+    zoneChoisie?.type === 'zone' && brouillon.type === 'porte_a_porte' ? [zoneChoisie.id] : [],
+  )
+
+  /** Garde le brouillon puis ouvre la carte en mode tracé : on revient ici avec la zone. */
+  function dessinerSurLaCarte() {
+    try {
+      sessionStorage.setItem(CLE_BROUILLON_CAMPAGNE, serialiserBrouillon({ brouillon, nomLibre }))
+    } catch {
+      // Stockage refusé : la fenêtre repartira vide au retour, rien d'autre n'est perdu.
+    }
+    navigate('/carte', { state: ETAT_NOUVELLE_ZONE_CAMPAGNE })
+  }
+
+  const synthese =
+    zoneChoisie === undefined ? SYNTHESE_VIDE : (syntheses?.get(zoneChoisie.id) ?? SYNTHESE_VIDE)
+  const nombreRues =
+    zoneChoisie === undefined
+      ? null
+      : zoneChoisie.type === 'zone'
+        ? (ruesDessinees.get(zoneChoisie.id) ?? null)
+        : ruesDeLaZone(zoneChoisie.id, zones).length
+  const visee =
+    zoneChoisie === undefined
+      ? null
+      : phraseVisee(brouillon.type, {
+          rues: nombreRues,
+          biens: synthese.biens,
+          contacts: synthese.contacts,
+        })
 
   function changer(valeurs: Partial<BrouillonCampagne>) {
     setBrouillon((b) => {
@@ -165,15 +245,31 @@ function Contenu({
         options={optionsZones}
         optionVide="Aucune zone"
         value={brouillon.zone_id}
-        onChange={(e) => changer({ zone_id: e.target.value })}
+        onChange={(e) => {
+          if (e.target.value === DESSINER) dessinerSurLaCarte()
+          else changer({ zone_id: e.target.value })
+        }}
         aide={
-          optionsZones.length === 0
-            ? 'Aucune zone pour l’instant : les rues naissent avec les biens (Zones, dans Prospection).'
-            : brouillon.type === 'porte_a_porte'
-              ? 'Une rue, ou un quartier : le mode terrain proposera ses rues.'
-              : undefined
+          brouillon.type === 'porte_a_porte'
+            ? 'Le mode terrain proposera les rues du contour.'
+            : undefined
         }
       />
+      {visee !== null && (
+        <p
+          className="rounded-xl bg-creux px-3.5 py-3 text-base font-semibold text-encre"
+          aria-live="polite"
+        >
+          {visee}
+          <span className="font-normal text-encre-douce">
+            {brouillon.type !== 'porte_a_porte'
+              ? ' dans la zone'
+              : zoneChoisie?.type === 'zone'
+                ? ', déduites du contour'
+                : ''}
+          </span>
+        </p>
+      )}
       <ChampSaisie
         libelle="Nom"
         value={brouillon.nom}

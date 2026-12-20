@@ -279,8 +279,9 @@ export function useTracerZone(options: {
             ? `Zone « ${resultat.donnees.nom} » enregistrée.`
             : 'Tracé enregistré.',
       )
-      fermer()
+      // La zone est signalée avant la fermeture : le retour à la fenêtre de campagne (I.5) la lit.
       onEnregistree(resultat.donnees)
+      fermer()
     })
   }, [nom, trace, retouche, reprise, notifier, fermer, onEnregistree])
 
