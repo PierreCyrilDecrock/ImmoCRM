@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmoCRM · Prospection par zones dessinées (maquette)</title>
+<meta name="claude:search" content="Maquette interactive d'un CRM immobilier : comparaison avant/après de la prospection par zones. Option retenue : dessiner une zone sur une carte, avec en consultation les découpages officiels (communes, quartiers, IRIS) en infobulle et aide au tracé. Montre l'impact sur les écrans Carte, Zones, Fiche zone et Campagnes, avec des données fictives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Manrope:wght@600..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --fond:#f3f4f6;--surface:#fff;--creux:#eef0f3;--bord:#e3e5ea;--bord-fort:#868b98;
+  --encre:#151821;--encre-douce:#5b6170;--accent:#2a44d4;--accent-fort:#1d32a8;--accent-doux:#eef1fd;
+  --danger:#b42318;--danger-doux:#fdecea;--succes:#08703f;--succes-doux:#e6f4ec;--alerte:#8a5a00;--alerte-doux:#fbf1dc;
+  --inverse:#151821;--inverse-creux:#272b36;--sur-inverse:#fff;--sur-inverse-doux:#b4b9c4;
+  --txt:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --titre:'Manrope','Inter',ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fond);color:var(--encre);font-family:var(--txt);font-size:14px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+/* ---- Barre de la maquette ---- */
+.studio{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--bord)}
+.studio-in{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:10px 20px;max-width:1360px;margin:0 auto}
+.studio .titre{display:flex;flex-direction:column;line-height:1.25}
+.studio .titre b{font-family:var(--titre);font-size:15px;font-weight:800}
+.studio .titre span{font-size:12px;color:var(--encre-douce)}
+.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.vtab{padding:8px 14px;border-radius:10px;font-weight:600;font-size:13px;color:var(--encre-douce);border:1px solid var(--bord);background:var(--surface)}
+.vtab:hover{background:var(--creux)}
+.vtab[aria-selected=true]{background:var(--inverse);color:#fff;border-color:var(--inverse)}
+.vtab small{font-weight:500;opacity:.75;margin-left:4px}
+.stabs{display:flex;gap:2px;max-width:1360px;margin:0 auto;padding:0 20px;border-top:1px solid var(--bord)}
+.stab{padding:10px 14px;font-size:13px;font-weight:600;color:var(--encre-douce);border-bottom:2px solid transparent}
+.stab:hover{color:var(--encre)}
+.stab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.wrap{max-width:1360px;margin:0 auto;padding:18px 20px 60px}
+/* ---- Bandeau avant/après ---- */
+.callout{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:16px}
+.cbox{border-radius:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--bord)}
+.cbox h3{font-family:var(--titre);font-size:12px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cbox ul{margin:0;padding-left:16px;color:var(--encre);font-size:13px;line-height:1.45}
+.cbox li+li{margin-top:3px}
+.cbox.off{border-color:#f0c2bc;background:#fff8f7}.cbox.off h3{color:var(--danger)}
+.cbox.chg{border-color:#f0dca8;background:#fffbf1}.cbox.chg h3{color:var(--alerte)}
+.cbox.ok{border-color:#bfe0cd;background:#f6fcf8}.cbox.ok h3{color:var(--succes)}
+.cbox.pain{border-color:#f0c2bc;background:#fff8f7}.cbox.pain h3{color:var(--danger)}
+.cbox.none{color:var(--encre-douce);font-size:13px}
+/* ---- Fenêtre de l'application ---- */
+.app{display:flex;min-height:700px;background:var(--fond);border:1px solid var(--bord-fort);border-radius:14px;overflow:hidden;position:relative;box-shadow:0 8px 30px rgba(21,24,33,.12)}
+.nav{width:224px;flex-shrink:0;background:var(--inverse);color:var(--sur-inverse-doux);display:flex;flex-direction:column;padding:14px 10px;gap:4px}
+.brand{font-family:var(--titre);font-weight:800;color:#fff;font-size:16px;padding:2px 8px 10px}
+.nsearch{background:var(--inverse-creux);border-radius:10px;padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;color:var(--sur-inverse-doux)}
+.nbtns{display:flex;gap:6px;margin:6px 0 8px}
+.nbtns span{flex:1;text-align:center;border-radius:10px;padding:8px;font-size:13px;font-weight:600}
+.nbtns .c{background:var(--accent);color:#fff}.nbtns .p{background:var(--inverse-creux);color:#fff}
+.nfam{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:10px 8px 4px;color:var(--sur-inverse-doux)}
+.nfam.shut{opacity:.7}
+.nitem{display:flex;align-items:center;gap:10px;padding:0 10px;height:36px;border-radius:10px;font-size:13px;color:var(--sur-inverse-doux);text-align:left;width:100%}
+.nitem:hover{background:var(--inverse-creux);color:#fff}
+.nitem[aria-current=page]{background:var(--inverse-creux);color:#fff;font-weight:600}
+.nitem i{width:14px;height:14px;border-radius:4px;border:1.8px solid currentColor;flex-shrink:0;opacity:.85}
+.nsp{flex:1}
+.nfoot{font-size:12px;border-top:1px solid var(--inverse-creux);padding:10px 8px 0;display:flex;flex-direction:column;gap:2px}
+.nfoot b{color:#fff;font-family:var(--titre);font-size:13px}.nfoot .ok{color:#4fd08c}
+.main{flex:1;min-width:0;padding:22px 26px 30px;position:relative}
+.fil{font-size:12px;color:var(--encre-douce);margin-bottom:4px}
+.fil button{color:var(--accent);text-decoration:underline}
+.head{margin-bottom:16px}
+.titlerow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.titlerow h1{font-family:var(--titre);font-size:24px;font-weight:800;letter-spacing:-.01em;margin-right:auto}
+.sub{color:var(--encre-douce);margin-top:4px;max-width:760px;font-size:14px;line-height:1.45}
+.surtitre{font-size:12px;font-weight:600;color:var(--encre-douce);text-transform:uppercase;letter-spacing:.04em}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--bord-fort);color:var(--encre)}
+.btn:hover{background:var(--creux)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn.p:hover{background:var(--accent-fort)}
+.btn.sm{height:30px;padding:0 10px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.dg{color:var(--danger);border-color:#e7b4ad}
+.card{background:var(--surface);border-radius:14px;border:1px solid var(--bord);padding:16px}
+.card h2{font-family:var(--titre);font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h2 .sp{flex:1}
+.p0{padding:0;overflow:hidden}
+.muted{color:var(--encre-douce)}.small{font-size:12px}
+.amber{color:var(--alerte);font-weight:600}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.in{height:36px;border:1px solid var(--bord-fort);border-radius:10px;padding:0 12px;background:var(--surface);font:inherit;font-size:13px;color:var(--encre);min-width:0}
+.in:focus,.btn:focus-visible,.vtab:focus-visible,.stab:focus-visible,.nitem:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select.in{padding-right:8px}
+.seg{display:inline-flex;background:var(--creux);padding:3px;border-radius:10px;gap:2px}
+.seg button{padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--encre-douce)}
+.seg button.on{background:var(--surface);color:var(--encre);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.side .seg{display:flex;width:100%}.side .seg button{flex:1;padding:6px 2px;font-size:12px}
+.seg button em{font-style:normal;font-weight:500;opacity:.7;margin-left:4px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{font-size:12px;text-align:left;font-weight:600;color:var(--encre-douce);padding:10px 16px;background:var(--creux);border-bottom:1px solid var(--bord)}
+.t td,.t th[scope=row]{padding:11px 16px;border-bottom:1px solid #eef0f3;vertical-align:middle}
+.t tr:last-child td,.t tr:last-child th[scope=row]{border-bottom:0}
+.t tbody tr.lk{cursor:pointer}.t tbody tr.lk:hover{background:#f8f9fb}
+.t .r{text-align:right}
+.t th[scope=row]{text-align:left;font-weight:400;background:transparent;font-size:14px;color:var(--encre)}
+.t th[scope=row] .small{font-size:12px;color:var(--encre-douce);display:block}
+.nom{display:flex;align-items:center;gap:12px}
+.nom b{font-weight:600;display:block}
+.thumb{width:64px;height:42px;border-radius:8px;border:1px solid var(--bord);flex-shrink:0;display:block}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--creux);color:var(--encre-douce)}
+.badge.b{background:var(--accent-doux);color:var(--accent-fort)}.badge.g{background:var(--succes-doux);color:var(--succes)}.badge.a{background:var(--alerte-doux);color:var(--alerte)}.badge.r{background:var(--danger-doux);color:var(--danger)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--creux);font-size:12px;font-weight:500}
+.chip button{opacity:.6;font-size:14px;line-height:1}.chip button:hover{opacity:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--bord);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-family:var(--titre);font-size:24px;font-weight:800;letter-spacing:-.01em}
+.tile span{font-size:12px;color:var(--encre-douce)}
+.cols{display:grid;gap:14px}
+.cols.c2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.cols.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1000px){.cols.c2,.cols.c3{grid-template-columns:1fr}.nav{display:none}}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}
+.bar .lab{width:130px;flex-shrink:0}.bar .tr{flex:1;height:8px;border-radius:99px;background:var(--creux);overflow:hidden}.bar .tr i{display:block;height:100%;border-radius:99px}
+.bar .n{width:26px;text-align:right;font-weight:600}
+.lst{list-style:none;margin:0;padding:0}
+.lst li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eef0f3;font-size:13px}
+.lst li:last-child{border-bottom:0}
+.lst li .g{flex:1;min-width:0}.lst li .g b{font-weight:600}
+/* ---- Carte ---- */
+.carte{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1100px){.carte{grid-template-columns:1fr}}
+.side{display:flex;flex-direction:column;gap:12px}
+.mapbox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--bord);background:#e9ede6}
+svg.map{display:block;width:100%;height:auto;user-select:none}
+svg.map.draw{cursor:crosshair}
+.unit{fill:var(--t,transparent);cursor:pointer;transition:fill .12s}.unit:hover{fill:rgba(42,68,212,.14)}
+.unit.sel{fill:rgba(42,68,212,.30)}
+.tip{position:absolute;pointer-events:none;background:var(--inverse);color:#fff;border-radius:10px;padding:8px 11px;font-size:12px;z-index:5;min-width:190px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.3)}.tip b{font-family:var(--titre);font-size:13px;display:block}.tip span{color:var(--sur-inverse-doux)}
+.maphint{position:absolute;left:12px;top:12px;background:rgba(21,24,33,.88);color:#fff;border-radius:10px;padding:8px 12px;font-size:12.5px;max-width:360px;line-height:1.4}
+.maplegend{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);border-radius:10px;padding:6px 10px;font-size:11.5px;display:flex;gap:10px;flex-wrap:wrap;border:1px solid var(--bord)}
+.maplegend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex-shrink:0;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.sit{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 8px;border-radius:10px;text-align:left;font-size:13px}
+.sit:hover{background:var(--creux)}.sit.on{background:var(--creux);font-weight:600}.sit.dim{opacity:.55}
+.sit .n{margin-left:auto;font-weight:600}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label,.field legend{font-size:12px;font-weight:600}
+.field .in{width:100%}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.counts div{background:var(--creux);border-radius:10px;padding:8px 10px}
+.counts b{display:block;font-family:var(--titre);font-size:20px;font-weight:800}
+.counts span{font-size:11.5px;color:var(--encre-douce)}
+.note{font-size:12.5px;color:var(--encre-douce);line-height:1.45}
+.warn{background:var(--alerte-doux);color:var(--alerte);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.4}
+.okm{background:var(--succes-doux);color:var(--succes);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.4}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+/* ---- Fenêtre modale ---- */
+.veil{position:absolute;inset:0;background:rgba(21,24,33,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 20px;z-index:20;overflow:auto}
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:520px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal h2{font-family:var(--titre);font-size:18px;font-weight:800;margin-bottom:12px}
+.chk{display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid #eef0f3;font-size:14px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.chk small{display:block;color:var(--encre-douce);font-size:12px}
+.radios{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.radios label{border:1px solid var(--bord-fort);border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.radios label:has(input:checked){border-color:var(--accent);background:var(--accent-doux)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--inverse);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center}
+.toast button{color:#b7c2ff;font-weight:600;text-decoration:underline}
+/* ---- Bilan ---- */
+.bilan h2{font-family:var(--titre);font-size:20px;font-weight:800;margin:26px 0 10px}
+.bilan h2:first-child{margin-top:0}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.cmp{grid-template-columns:1fr}}
+.cmp .card h3{font-family:var(--titre);font-size:16px;margin-bottom:2px}
+.big{font-family:var(--titre);font-size:30px;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px}
+.mx{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;background:var(--surface);border:1px solid var(--bord);border-radius:14px;overflow:hidden}
+.mx th{background:var(--creux);text-align:left;padding:10px 12px;font-size:12px}
+.mx td{padding:10px 12px;border-top:1px solid #eef0f3;vertical-align:top;line-height:1.4}
+.mx td:first-child{font-weight:600;width:18%}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700;margin-right:6px}
+.tag.off{background:var(--danger-doux);color:var(--danger)}.tag.chg{background:var(--alerte-doux);color:var(--alerte)}.tag.ok{background:var(--succes-doux);color:var(--succes)}.tag.new{background:var(--accent-doux);color:var(--accent-fort)}
+.reco{border:2px solid var(--accent);background:var(--accent-doux);border-radius:14px;padding:16px 18px}
+.reco h3{font-family:var(--titre);margin-bottom:6px}
+.reco ul{margin:6px 0 0;padding-left:18px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="studio">
+  <div class="studio-in">
+    <div class="titre"><b>Prospection par zones · maquette interactive</b><span>ImmoCRM 4.0.0 · données fictives · rien n'est enregistré dans l'application</span></div>
+    <nav class="vtabs" id="vtabs" role="tablist" aria-label="Variante"></nav>
+  </div>
+  <div class="stabs" id="stabs" role="tablist" aria-label="Écran"></div>
+</div>
+<div class="wrap" id="root"></div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   Géographie fictive : une grille de 12 « IRIS » (4 colonnes × 3 lignes)
+   ===================================================================== */
+const W = 860, H = 560;
+const xs = [0, 215, 430, 645, 860], ys = [0, 187, 373, 560];
+const jit = {'1,1':[14,-16],'2,1':[-20,12],'3,1':[10,18],'1,2':[-12,14],'2,2':[18,-10],'3,2':[-14,-12],
+  '1,0':[12,0],'2,0':[-16,0],'3,0':[8,0],'1,3':[-10,0],'2,3':[14,0],'3,3':[-8,0],'0,1':[0,12],'0,2':[0,-14],'4,1':[0,-10],'4,2':[0,16]};
+const V = (i, j) => { const o = jit[i + ',' + j] || [0, 0]; return [xs[i] + o[0], ys[j] + o[1]]; };
+const CELLS = [];
+for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) CELLS.push({id: r * 4 + c, c, r, ring: [V(c, r), V(c + 1, r), V(c + 1, r + 1), V(c, r + 1)]});
+const QUART = ['Thabor','Thabor','Sainte-Anne','Cesson centre','Centre-ville','Centre-ville','Sainte-Anne','Cesson centre','Saint-Hélier','Saint-Hélier','Saint-Hélier','Cesson – zone d’activités'];
+const communeOf = cell => cell.c <= 2 ? 'Rennes' : 'Cesson-Sévigné';
+const P = (ring, u, v) => { const [A, B, C, D] = ring;
+  return [(1-v)*((1-u)*A[0]+u*B[0]) + v*((1-u)*D[0]+u*C[0]), (1-v)*((1-u)*A[1]+u*B[1]) + v*((1-u)*D[1]+u*C[1])]; };
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const NAMES = ['Rue du Thabor','Rue de Fougères','Rue Saint-Melaine','Avenue Jean Jaurès','Rue Dupont des Loges','Rue Vasselot','Rue de Paris','Rue des Carmes','Place Sainte-Anne',
+  'Rue Leperdit','Rue Hoche','Rue d’Antrain','Boulevard de la Liberté','Rue de la Monnaie','Rue Châteaubriand','Rue des Dames','Rue de Nemours','Rue Poullain-Duparc',
+  'Rue de Beaulieu','Rue du Moulin','Rue des Lilas','Rue de la Mairie','Rue Pasteur','Chemin des Prés','Rue du Verger','Rue des Pommiers','Allée des Peupliers','Rue des Vignes',
+  'Rue Saint-Hélier','Rue Édith Cavell','Rue du Maréchal Joffre','Avenue des Gayeulles','Rue de Châtillon','Rue des Tilleuls','Quai Duguay-Trouin','Rue Bahon-Rault'];
+const STREETS = [];
+CELLS.forEach(cell => [[.08,.3,.92,.3],[.08,.72,.92,.72],[.5,.1,.5,.9]].forEach((s, k) => {
+  const a = P(cell.ring, s[0], s[1]), b = P(cell.ring, s[2], s[3]);
+  STREETS.push({id: 'r' + (cell.id * 3 + k), nom: NAMES[cell.id * 3 + k], a, b, cell: cell.id, commune: communeOf(cell)});
+}));
+const CATS = [
+  {k:'jamais', l:'Jamais contacté', c:'#8b91a1'},
+  {k:'contacte', l:'Déjà contacté', c:'#13869c'},
+  {k:'veille', l:'Propriétaire en veille', c:'#7a4fd0'},
+  {k:'estimation', l:'En estimation', c:'#d98a00'},
+  {k:'mandat', l:'En mandat', c:'#2a44d4'}
+];
+const R = rng(11), BIENS = [];
+STREETS.forEach(st => {
+  const n = 1 + Math.floor(R() * 4), dx = st.b[0] - st.a[0], dy = st.b[1] - st.a[1], L = Math.hypot(dx, dy);
+  for (let i = 0; i < n; i++) {
+    const t = .1 + .8 * R(), side = R() < .5 ? -1 : 1, off = 8 + R() * 3, q = R();
+    const k = q < .36 ? 'jamais' : q < .6 ? 'contacte' : q < .74 ? 'veille' : q < .86 ? 'estimation' : 'mandat';
+    BIENS.push({id: 'b' + BIENS.length, street: st.id, x: st.a[0] + dx * t - dy / L * off * side, y: st.a[1] + dy * t + dx / L * off * side,
+      cat: k, contacts: k === 'jamais' ? 0 : k === 'contacte' ? 1 : 1 + Math.floor(R() * 2), num: 1 + Math.floor(R() * 58)});
+  }
+});
+
+/* ---- Unités de découpage « officielles » (option 2) ---- */
+const R2 = rng(5);
+const IRIS0 = CELLS.map(c => ({id: 'i' + c.id, name: '', rings: [c.ring], hab: 1800 + Math.floor(R2() * 1900), propr: 18 + Math.floor(R2() * 45), cell: c.id}));
+const seen = {};
+IRIS0.forEach((u, i) => { const q = QUART[i]; seen[q] = (seen[q] || 0) + 1; u.name = q.replace(' – zone d’activités', ' ZA') + ' ' + seen[q]; u.code = 'IRIS 35' + (238 + i) + '0' + (i + 1); });
+function groupUnit(layer, id, name, cellIds){
+  const us = IRIS0.filter(u => cellIds.includes(u.cell)), hab = us.reduce((s, u) => s + u.hab, 0);
+  return {id, name, rings: us.map(u => u.rings[0]), hab, propr: Math.round(us.reduce((s, u) => s + u.propr * u.hab, 0) / hab), cells: cellIds};
+}
+const COARSE = {
+  commune: [groupUnit('commune','c-rennes','Rennes',[0,1,2,4,5,6,8,9,10]), groupUnit('commune','c-cesson','Cesson-Sévigné',[3,7,11])],
+  quartier: [groupUnit('quartier','q-th','Thabor',[0,1]), groupUnit('quartier','q-sa','Sainte-Anne',[2,6]), groupUnit('quartier','q-cv','Centre-ville',[4,5]),
+    groupUnit('quartier','q-sh','Saint-Hélier',[8,9,10]), groupUnit('quartier','q-cc','Cesson centre',[3,7]), groupUnit('quartier','q-za','Cesson ZA',[11])]
+};
+const LAYERS = [{k:'commune', l:'Communes'}, {k:'quartier', l:'Quartiers'}, {k:'iris', l:'IRIS (INSEE)'}];
+
+/* ---- Géométrie ---- */
+function pip(p, ring){ let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+  const [xi, yi] = ring[i], [xj, yj] = ring[j];
+  if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+const inRings = (p, rings) => rings.some(r => pip(p, r));
+function clip(ring, a, b, side){
+  const f = p => ((b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0])) * side, out = [];
+  for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], fp = f(p), fq = f(q);
+    if (fp >= 0) out.push(p);
+    if ((fp >= 0) !== (fq >= 0)) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }
+  return out; }
+const area = r => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+const key = p => Math.round(p[0]) + ',' + Math.round(p[1]);
+function outline(rings){
+  const m = new Map();
+  rings.forEach(r => r.forEach((p, i) => { const q = r[(i + 1) % r.length], k = [key(p), key(q)].sort().join('|');
+    const e = m.get(k); if (e) e.n++; else m.set(k, {p, q, n: 1}); }));
+  return [...m.values()].filter(e => e.n === 1).map(e => `M${e.p[0].toFixed(1)} ${e.p[1].toFixed(1)}L${e.q[0].toFixed(1)} ${e.q[1].toFixed(1)}`).join('');
+}
+const ringsPath = rings => rings.map(r => 'M' + r.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z').join('');
+const centroid = rings => { const pts = rings.flat(); return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]; };
+const mid = s => [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2];
+const streetIn = (s, rings) => [s.a, mid(s), s.b].filter(p => inRings(p, rings)).length >= 2;
+
+/* =====================================================================
+   Zones : trois modèles de données
+   ===================================================================== */
+const ACT = {th:{j:41,t:'boitage'}, sa:{j:6,t:'appel'}, cv:{j:15,t:'porte-à-porte'}, rc:{j:2,t:'porte-à-porte'}, cc:{j:9,t:'estimation'}, ce:{j:9,t:'estimation'}};
+const idsOfCells = cs => STREETS.filter(s => cs.includes(s.cell)).map(s => s.id);
+function seedAvant(){ return [
+  {key:'rc', nom:'Rennes centre', type:'secteur', enfants:['th','sa','cv']},
+  {key:'ce', nom:'Cesson-Sévigné', type:'secteur', enfants:['cc']},
+  {key:'th', nom:'Thabor', type:'quartier', rues:new Set(idsOfCells([0,1]))},
+  {key:'sa', nom:'Sainte-Anne', type:'quartier', rues:new Set(idsOfCells([2,6]))},
+  {key:'cv', nom:'Centre-ville', type:'quartier', rues:new Set(idsOfCells([4,5]))},
+  {key:'cc', nom:'Cesson centre', type:'quartier', rues:new Set(idsOfCells([3,7]))}
+]; }
+function seedO1(){ return [
+  {key:'rc', nom:'Rennes centre', src:'tracé', rings:[[[10,10],[640,12],[650,330],[420,372],[8,362]]]},
+  {key:'ce', nom:'Cesson-Sévigné', src:'tracé', rings:[[[648,10],[850,10],[850,375],[655,330]]]},
+  {key:'th', nom:'Thabor', src:'tracé', rings:[[[30,22],[385,16],[412,150],[300,178],[58,170]]]},
+  {key:'sa', nom:'Sainte-Anne', src:'tracé', rings:[[[425,20],[640,18],[646,325],[470,372],[440,190]]]}
+]; }
+function seedO2(){
+  const u = (l, id) => (l === 'iris' ? IRIS0 : COARSE[l]).find(x => x.id === id);
+  const mk = (key, nom, ids) => { const us = ids.map(k => u(...k.split(':'))); return {key, nom, src:'unités', comp:ids.slice(), rings:us.flatMap(x => x.rings)}; };
+  return [mk('rc','Rennes centre',['quartier:q-th','quartier:q-sa','quartier:q-cv']), mk('ce','Cesson-Sévigné',['commune:c-cesson']),
+    mk('th','Thabor',['quartier:q-th']), mk('sa','Sainte-Anne',['quartier:q-sa'])];
+}
+
+/* =====================================================================
+   État
+   ===================================================================== */
+const S = {
+  v:'o1', s:'carte', layer:'quartier', pin:null,
+  zones:{avant:seedAvant(), o1:seedO1(), o2:seedO2()},
+  iris: IRIS0.map(u => ({...u})),
+  cats:new Set(), zf:'', pt:null,
+  q:'', onglet:'secteurs', fiche:'th', dlg:null,
+  draw:{on:false, pts:[], closed:false, nom:'', edit:null, base:null},
+  o2:{layer:'quartier', sel:[], cut:null, nom:'', edit:null},
+  camp:'en_cours',
+  campagnes:[
+    {nom:'Boitage Thabor · estimation offerte', type:'Boitage', zone:'th', effort:'450 boîtes', contacts:7, retour:'1,6 %', em:'3 · 1', fin:false},
+    {nom:'Porte-à-porte Sainte-Anne', type:'Porte-à-porte', zone:'sa', effort:'86 portes', contacts:12, retour:'14 %', em:'2 · 1', fin:false},
+    {nom:'Relance propriétaires en veille', type:'Appels', zone:'ce', effort:'34 appels', contacts:9, retour:'26 %', em:'2 · 1', fin:false},
+    {nom:'Boitage Rennes centre · printemps', type:'Boitage', zone:'rc', effort:'1 200 boîtes', contacts:11, retour:'0,9 %', em:'4 · 2', fin:true}
+  ]
+};
+const VARIANTS = [{k:'avant', l:'Aujourd’hui'}, {k:'o1', l:'Option 1 retenue', s:'dessiner + couche INSEE'}, {k:'bilan', l:'Bilan des impacts'}];
+const SCREENS = [{k:'carte', l:'Carte du secteur'}, {k:'zones', l:'Zones'}, {k:'fiche', l:'Fiche zone'}, {k:'campagnes', l:'Campagnes'}];
+const PAL = ['#2a44d4','#08703f','#a4470f','#7a2fb5','#b42318','#0e7490'];
+
+/* ---- Contenu des zones ---- */
+function avZ(k){ return S.zones.avant.find(z => z.key === k); }
+function avStreets(z){ return z.type === 'quartier' ? [...z.rues] : [...new Set(z.enfants.flatMap(k => avStreets(avZ(k))))]; }
+function zoneStats(v, z){
+  let rues, biens;
+  if (v === 'avant') { const ids = new Set(avStreets(z)); rues = STREETS.filter(s => ids.has(s.id)); biens = BIENS.filter(b => ids.has(b.street)); }
+  else { rues = STREETS.filter(s => streetIn(s, z.rings)); biens = BIENS.filter(b => inRings([b.x, b.y], z.rings)); }
+  const mandats = biens.filter(b => b.cat === 'mandat').length;
+  return {rues, biens, contacts:biens.reduce((s, b) => s + b.contacts, 0), mandats, est:biens.filter(b => b.cat === 'estimation').length, ventes:Math.round(mandats * .5), ids:new Set(biens.map(b => b.id))};
+}
+function parentOf(v, z){
+  if (v === 'avant') return S.zones.avant.find(p => p.type === 'secteur' && p.enfants.includes(z.key)) || null;
+  const st = zoneStats(v, z); if (!st.biens.length) return null;
+  let best = null, bn = 1e9;
+  S.zones[v].forEach(p => { if (p === z) return; const ps = zoneStats(v, p);
+    if (ps.biens.length > st.biens.length && [...st.ids].every(i => ps.ids.has(i)) && ps.biens.length < bn) { best = p; bn = ps.biens.length; } });
+  return best;
+}
+function actOf(z){ return z.act || ACT[z.key] || null; }
+function actTxt(z){ const a = actOf(z); if (!a) return '<span class="muted">Aucune</span>';
+  return a.j >= 30 ? `<span class="amber">Il y a ${a.j} j</span> · ${a.t}<div class="small amber">à reprendre</div>` : `Il y a ${a.j} j · ${a.t}`; }
+const nom = (z) => z.nom;
+const plur = (n, s, p) => n + ' ' + (n > 1 ? (p || s + 's') : s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function zoneList(v){ return S.zones[v]; }
+function zoneColor(v, z){ return PAL[Math.max(0, S.zones[v].indexOf(z)) % PAL.length]; }
+function zoneRings(v, z){
+  if (v !== 'avant') return z.rings;
+  const ids = new Set(avStreets(z)); const cells = new Set(STREETS.filter(s => ids.has(s.id)).map(s => s.cell)); return CELLS.filter(c => cells.has(c.id)).map(c => c.ring);
+}
+
+/* =====================================================================
+   Carte SVG
+   ===================================================================== */
+function mapSVG(o = {}){
+  const v = o.v || S.v;
+  let g = `<rect width="${W}" height="${H}" fill="#e9ede6"/>
+  <ellipse cx="240" cy="96" rx="64" ry="34" fill="#cfe3c4"/><ellipse cx="715" cy="470" rx="70" ry="38" fill="#cfe3c4"/>
+  <path d="M0 410 C200 340 420 480 860 395" stroke="#bcd7ea" stroke-width="18" fill="none"/>`;
+  (o.fills || []).forEach(f => { g += `<path d="${ringsPath(f.rings)}" fill="${f.color}" fill-opacity="${f.op ?? .16}" fill-rule="nonzero"/>`; });
+  g += STREETS.map(s => `<line x1="${s.a[0]}" y1="${s.a[1]}" x2="${s.b[0]}" y2="${s.b[1]}" stroke="#cdd1da" stroke-width="7" stroke-linecap="round"/>`).join('');
+  g += STREETS.map(s => `<line x1="${s.a[0]}" y1="${s.a[1]}" x2="${s.b[0]}" y2="${s.b[1]}" stroke="${(o.hlStreets && o.hlStreets.has(s.id)) ? '#8fa0ff' : '#fff'}" stroke-width="4.5" stroke-linecap="round"/>`).join('');
+  (o.strokes || []).forEach(f => { g += `<path d="${outline(f.rings)}" fill="none" stroke="${f.color}" stroke-width="${f.w || 2.6}" ${f.dash ? 'stroke-dasharray="7 5"' : ''} stroke-linecap="round" pointer-events="none"/>`; });
+  if (o.units) g += o.units;
+  if (!o.noPoints) g += BIENS.map(b => { const vis = !o.vis || o.vis(b); if (!vis) return '';
+    const dim = o.dim && o.dim(b); const c = CATS.find(c => c.k === b.cat).c;
+    return `<circle data-b="${b.id}" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${S.pt === b.id ? 8 : 5}" fill="${c}" stroke="#fff" stroke-width="1.8" opacity="${dim ? .22 : 1}"/>`; }).join('');
+  (o.labels || []).forEach(l => { g += `<text x="${l.x}" y="${l.y}" text-anchor="middle" font-size="${l.size || 13}" font-weight="700" fill="${l.color || '#151821'}" stroke="#fff" stroke-width="3.5" paint-order="stroke" pointer-events="none" font-family="Manrope,Inter,sans-serif">${esc(l.t)}</text>`; });
+  g += o.over || '';
+  return `<svg class="map ${o.cls || ''}" id="${o.id || 'map'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte fictive du secteur">${g}</svg>`;
+}
+function thumb(v, z){
+  const col = zoneColor(v, z), rings = zoneRings(v, z);
+  const lines = STREETS.map(s => `<line x1="${s.a[0]}" y1="${s.a[1]}" x2="${s.b[0]}" y2="${s.b[1]}" stroke="#fff" stroke-width="9"/>`).join('');
+  return `<svg class="thumb" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect width="${W}" height="${H}" fill="#e9ede6"/><path d="M0 410 C200 340 420 480 860 395" stroke="#bcd7ea" stroke-width="30" fill="none"/>${lines}<path d="${ringsPath(rings)}" fill="${col}" fill-opacity=".35"/><path d="${outline(rings)}" stroke="${col}" stroke-width="16" fill="none" stroke-linecap="round"/></svg>`;
+}
+function legend(){ return `<div class="maplegend">${CATS.map(c => `<span><i class="dot" style="background:${c.c}"></i>${c.l}</span>`).join('')}</div>`; }
+function svgPoint(svg, e){ const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = svg.getScreenCTM().inverse(); const r = pt.matrixTransform(m); return [r.x, r.y]; }
+
+/* =====================================================================
+   Cadre de l'application
+   ===================================================================== */
+function navHTML(){
+  const cur = S.s === 'fiche' ? 'zones' : S.s;
+  const it = (k, l) => `<button class="nitem" data-act="screen" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''}><i></i>${l}</button>`;
+  return `<aside class="nav"><div class="brand">ImmoCRM</div>
+    <div class="nsearch"><span>Rechercher</span><span>⌘K</span></div>
+    <div class="nbtns"><span class="c">Consigner</span><span class="p">+ Créer</span></div>
+    <div class="nfam shut">Aujourd’hui</div><div class="nfam shut">Contacts · Biens</div><div class="nfam shut">Ventes</div>
+    <div class="nfam">Prospection</div>
+    ${it('carte','Carte du secteur')}${it('zones','Zones')}${it('campagnes','Campagnes')}<button class="nitem" tabindex="-1"><i></i>Pige</button>
+    <div class="nfam shut">Pilotage</div><div class="nfam shut">Mon activité</div>
+    <div class="nsp"></div>
+    <div class="nfoot"><b>Alex</b><span class="ok">Tout est enregistré</span><span>Version 4.0.0</span></div></aside>`;
+}
+const head = (titre, sub, actions = '', fil = '', sur = '') => `<header class="head">${fil ? `<div class="fil">${fil}</div>` : ''}${sur ? `<div class="surtitre">${sur}</div>` : ''}<div class="titlerow"><h1>${titre}</h1>${actions}</div>${sub ? `<p class="sub">${sub}</p>` : ''}</header>`;
+
+/* =====================================================================
+   Bandeaux « ce qui disparaît / change / reste »
+   ===================================================================== */
+const CALL = {
+ avant:{
+  carte:{pain:['La carte montre les biens et les contacts, mais pas les zones : on ne voit ni quartiers ni secteurs, seulement un filtre « Zone » en liste.','Pour suivre un territoire, il faut quitter la carte et passer par Zones.']},
+  zones:{pain:['5 étapes pour obtenir un secteur : les rues naissent des biens → « Nouvelle zone » (quartier) → « Regrouper des rues », case par case → « Nouvelle zone » (secteur) → « Regrouper » les quartiers.','Trois niveaux fixes, trois onglets, deux fenêtres de regroupement.','Une rue reste « seule » tant qu’on ne l’a pas rangée : elle n’entre dans aucun total.']},
+  fiche:{pain:['Le contenu d’une zone se tient à la main : une nouvelle rue n’entre dans aucun quartier tant qu’on ne l’a pas rangée.','« Rangée dans » : on remonte l’arbre à la main, rue → quartier → secteur.']},
+  campagnes:{pain:['Une campagne ne vise qu’une zone déjà construite : tant que les rues ne sont pas regroupées, le choix reste vide.','La zone n’est qu’un nom dans une liste : aucune carte pour juger de son étendue.']}
+ },
+ o1:{
+  carte:{off:[],chg:['Nouveau bouton « Dessiner une zone » : on clique les sommets sur la carte, l’application compte tout de suite les rues, biens et contacts dedans.','Nouveau sélecteur « Découpages INSEE » (communes, quartiers, IRIS) : limites en consultation, affichées en permanence sur la carte, avec pour chaque unité son nom, ses habitants, sa part de propriétaires, ses biens et ses contacts ; la couche n’est ni cliquable ni survolable, elle ne gêne pas le tracé.','Le tracé reste entièrement libre : pas d’accrochage, pas de sélection d’unité.'],ok:['Points, couleurs de situation, filtres, résumé d’un bien.','Les zones restent dessinées librement : la couche INSEE n’est que visuelle.']},
+  zones:{off:['Les onglets Secteurs / Quartiers / Rues seules.','Le bouton « Regrouper des rues » et ses deux fenêtres.','Le choix du type de zone (secteur, quartier) à la création.','La notion de rue « sans zone ».'],chg:['« Nouvelle zone » ouvre la carte en mode tracé.','Chaque ligne a sa miniature ; l’imbrication (Thabor dans Rennes centre) se déduit de la géométrie.'],ok:['Tableau Biens · Mandats · Ventes · Dernière action, « à reprendre » après 30 jours, recherche, clic vers la fiche.']},
+  fiche:{off:['La carte « Rues de la zone » à tenir à jour à la main.','« Regrouper des rues » et « Rangée dans ».'],chg:['La carte du tracé ouvre la fiche, avec « Modifier le tracé ».','Les rues, biens et contacts sont calculés, donc toujours à jour.','Nouveau bloc « Repères INSEE » : IRIS touchés, habitants estimés, bouton « Voir la zone sur les IRIS ».'],ok:['Tuiles de synthèse, biens par statut, biens connus, notes, « Nouvelle campagne ici ».']},
+  campagnes:{off:['L’obligation d’avoir construit la zone avant la campagne.'],chg:['Colonne Zone avec miniature ; on peut dessiner la zone depuis la fenêtre de création.','En porte-à-porte, les rues à parcourir se déduisent du tracé ; la taille de la cible (habitants estimés) s’affiche avant de créer.'],ok:['Types, dates, effort, bilan, contacts rattachés, mode terrain : une campagne reste liée à une zone.']}
+ },
+ o2:{
+  carte:{off:[],chg:['La carte propose des couches de découpage officielles : communes, quartiers, IRIS (INSEE).','On clique des unités pour les sélectionner, puis « Créer la zone » ; « Découper » coupe une unité trop grande.'],ok:['Points, couleurs de situation, filtres, résumé d’un bien.']},
+  zones:{off:['Les onglets Secteurs / Quartiers / Rues seules.','Le bouton « Regrouper des rues » et ses deux fenêtres.','La création manuelle d’un quartier ou d’un secteur « vide ».'],chg:['« Nouvelle zone » ouvre la carte sur les couches officielles.','La colonne « Composition » dit de quoi la zone est faite (2 quartiers, 1 IRIS…) ; la hiérarchie se déduit.'],ok:['Tableau Biens · Mandats · Ventes · Dernière action, « à reprendre », recherche, clic vers la fiche.']},
+  fiche:{off:['La carte « Rues de la zone » et « Regrouper des rues ».'],chg:['Un bloc « Composition » liste les unités officielles, avec retrait possible et « Modifier la composition ».','Les habitants et la part de propriétaires (INSEE) viennent enrichir les tuiles.'],ok:['Tuiles de synthèse, biens par statut, biens connus, notes, « Nouvelle campagne ici ».']},
+  campagnes:{off:['L’obligation d’avoir construit la zone avant la campagne.'],chg:['Colonne Zone avec miniature ; on peut composer la zone depuis la fenêtre de création.','Une zone officielle (IRIS) donne tout de suite la taille de la cible : habitants, part de propriétaires.'],ok:['Types, dates, effort, bilan, contacts rattachés, mode terrain.']}
+ }
+};
+function callout(){
+  const c = (CALL[S.v] || {})[S.s]; if (!c) return '';
+  const box = (cls, t, l) => `<div class="cbox ${cls}"><h3>${t}</h3>${l.length ? `<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="muted small">Rien.</span>'}</div>`;
+  if (c.pain) return `<div class="callout">${box('pain','Ce qui complique aujourd’hui', c.pain)}</div>`;
+  return `<div class="callout">${box('off','✕ Ce qui disparaît', c.off)}${box('chg','✎ Ce qui change', c.chg)}${box('ok','✓ Ce qui reste', c.ok)}</div>`;
+}
+
+/* ---- Couches INSEE (consultation) ---- */
+const LAYER_LABEL = {commune:'Commune', quartier:'Quartier', iris:'IRIS'};
+function layerList(){ return S.layer === 'commune' ? COARSE.commune : S.layer === 'quartier' ? COARSE.quartier : S.layer === 'iris' ? S.iris : []; }
+function unitByKey(k){ const [l, id] = k.split(':'); const list = l === 'commune' ? COARSE.commune : l === 'quartier' ? COARSE.quartier : S.iris; const u = list.find(x => x.id === id); return u ? {l, u} : null; }
+function unitStats(u){ const st = liveStats(u.rings); return {biens:st.biens.length, contacts:st.contacts, rues:st.rues.length}; }
+function tipHTML(k){ const f = unitByKey(k); if (!f) return ''; const {l, u} = f, st = unitStats(u);
+  return `<b>${esc(u.name)}</b><span>${LAYER_LABEL[l]}${u.code ? ' · ' + u.code : ''}</span><br>${u.hab.toLocaleString('fr-FR')} habitants · ${u.propr} % propriétaires<br>${plur(st.biens, 'bien')} · ${plur(st.contacts, 'contact')} dedans`; }
+function hull(pts){ const P = pts.map(p => p.slice()).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+  const lo = [], up = []; P.forEach(p => { while (lo.length >= 2 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); });
+  [...P].reverse().forEach(p => { while (up.length >= 2 && cr(up[up.length-2], up[up.length-1], p) <= 0) up.pop(); up.push(p); });
+  return lo.slice(0, -1).concat(up.slice(0, -1)).map(p => [Math.round(p[0]), Math.round(p[1])]); }
+function snapPt(p){
+  const list = layerList(); let best = null, bd = 14;
+  list.forEach(u => u.rings.forEach(r => r.forEach(q => { const d = Math.hypot(p[0]-q[0], p[1]-q[1]); if (d < bd) { bd = d; best = q; } })));
+  if (best) return best.map(Math.round);
+  bd = 10;
+  list.forEach(u => u.rings.forEach(r => r.forEach((a, i) => { const b = r[(i+1) % r.length], dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx + dy*dy;
+    let t = Math.max(0, Math.min(1, ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / L2)); const q = [a[0] + dx*t, a[1] + dy*t], d = Math.hypot(p[0]-q[0], p[1]-q[1]); if (d < bd) { bd = d; best = q; } })));
+  return best ? best.map(Math.round) : p;
+}
+const TINTS = ['rgba(42,68,212,.10)','rgba(8,112,63,.10)','rgba(164,71,15,.10)','rgba(122,47,181,.10)','rgba(14,116,144,.10)','rgba(180,35,24,.08)'];
+function unitsSVG(){
+  const list = layerList(); if (!list.length) return '';
+  const iris = S.layer === 'iris', fs = iris ? 10.5 : 12.5;
+  return list.map((u, i) => `<path style="fill:${TINTS[i % TINTS.length]}" d="${ringsPath(u.rings)}" stroke="none" pointer-events="none"/>`).join('') +
+    `<path d="${outline(list.flatMap(u => u.rings))}" fill="none" stroke="#3b4150" stroke-width="${iris ? 1.8 : 3.2}" ${iris ? 'stroke-dasharray="6 4"' : ''} pointer-events="none"/>` +
+    '';
+}
+function unitLabels(){
+  const list = layerList(); if (!list.length) return '';
+  const iris = S.layer === 'iris', fs = iris ? 10.5 : 12.5;
+  return list.map(u => { const pts = u.rings.flat(), st = unitStats(u), x = Math.min(...pts.map(p => p[0])) + 10, y = Math.min(...pts.map(p => p[1])) + 8 + fs;
+    const t = (txt, dy, w, sz, col) => `<text x="${x}" y="${y + dy}" font-size="${sz}" font-weight="${w}" fill="${col}" stroke="#fff" stroke-width="3.5" paint-order="stroke" pointer-events="none" font-family="Manrope,Inter,sans-serif">${esc(txt)}</text>`;
+    return t(u.name, 0, 800, fs, '#151821') + t(u.hab.toLocaleString('fr-FR') + ' hab. · ' + u.propr + ' % propr.', fs + 2, 600, fs - 1.5, '#3b4150') + t(st.biens + ' biens · ' + st.contacts + ' contacts', 2 * fs + 3, 600, fs - 1.5, '#3b4150'); }).join('');
+}
+function layerPanel(){
+  const opts = [['', 'Aucune'], ['commune', 'Communes'], ['quartier', 'Quartiers'], ['iris', 'IRIS']];
+  return `<div class="card"><h2>Découpages INSEE<span class="sp"></span><span class="badge">consultation</span></h2>
+    <div class="seg" role="group" aria-label="Couche INSEE">${opts.map(o => `<button class="${S.layer === o[0] ? 'on' : ''}" data-act="layer1" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
+    <p class="note" style="margin-top:8px">${S.layer ? 'Limites, habitants, part de propriétaires, biens et contacts sont affichés sur la carte. Rien n’est cliquable : la couche ne gêne pas le tracé.' : 'Afficher les limites officielles pour se repérer. Rien n’est enregistré : ce n’est qu’un fond de carte.'}</p></div>`;
+}
+function unitCard(){
+  const f = S.pin && unitByKey(S.pin); if (!f) return ''; const {l, u} = f, st = unitStats(u);
+  return `<div class="card"><h2>${esc(u.name)}<span class="sp"></span><span class="badge">${LAYER_LABEL[l]}</span></h2>
+    <p class="small muted">${u.code || 'Découpage officiel'}</p><div class="counts"><div><b>${st.biens}</b><span>biens</span></div><div><b>${st.contacts}</b><span>contacts</span></div><div><b>${u.propr} %</b><span>proprio.</span></div></div>
+    <p class="note">≈ ${u.hab.toLocaleString('fr-FR')} habitants (fictif).</p>
+    <div class="row" style="margin-top:10px"><button class="btn p" data-act="from-unit" data-v="${S.pin}">Partir de cette unité</button><button class="btn" data-act="unpin">Fermer</button></div>
+    <p class="note" style="margin-top:8px">Raccourci facultatif : le contour de l’unité devient un tracé que l’on peut retoucher. On peut aussi tout dessiner à la main.</p></div>`;
+}
+function irisTouch(z){
+  return S.iris.map(u => { const bs = BIENS.filter(b => inRings([b.x, b.y], u.rings)), inn = bs.filter(b => inRings([b.x, b.y], z.rings)).length;
+    return {u, inn, share:bs.length ? inn / bs.length : 0}; }).filter(x => x.inn > 0);
+}
+const habOf = z => Math.round(irisTouch(z).reduce((s, x) => s + x.share * x.u.hab, 0) / 10) * 10;
+
+/* =====================================================================
+   Écran : Carte du secteur
+   ===================================================================== */
+function visFn(){ // zone filter + categories
+  const z = S.zf ? zoneList(S.v).find(z => z.key === S.zf) : null; let inside = null;
+  if (z) { if (S.v === 'avant') { const ids = new Set(avStreets(z)); inside = b => ids.has(b.street); } else inside = b => inRings([b.x, b.y], z.rings); }
+  return {z, inside, vis: b => !S.cats.size || S.cats.has(b.cat), dim: b => inside && !inside(b)};
+}
+function filtres(){
+  const f = visFn(); const base = BIENS.filter(b => !f.inside || f.inside(b));
+  return `<div class="card"><h2>Filtres</h2>
+    <div class="field"><label>Situation <span class="muted" style="font-weight:400">(toucher pour isoler)</span></label>
+    ${CATS.map(c => `<button class="sit ${S.cats.has(c.k) ? 'on' : ''} ${S.cats.size && !S.cats.has(c.k) ? 'dim' : ''}" data-act="cat" data-v="${c.k}" aria-pressed="${S.cats.has(c.k)}"><i class="dot" style="background:${c.c}"></i>${c.l}<span class="n">${base.filter(b => b.cat === c.k).length}</span></button>`).join('')}</div>
+    <div class="field"><label for="zf">Zone</label><select class="in" id="zf" data-act-change="zf"><option value="">Toutes les zones</option>${zoneOptions()}</select></div></div>`;
+}
+function zoneOptions(){ return zoneList(S.v).slice().sort((a, b) => (a.type === 'quartier') - (b.type === 'quartier')).map(z => `<option value="${z.key}" ${S.zf === z.key ? 'selected' : ''}>${(z.type === 'quartier' ? '   ' : '') + esc(z.nom)}</option>`).join(''); }
+function pointCard(){
+  const b = BIENS.find(b => b.id === S.pt); if (!b) return '';
+  const st = STREETS.find(s => s.id === b.street), cat = CATS.find(c => c.k === b.cat);
+  let zs;
+  if (S.v === 'avant') { const q = S.zones.avant.find(z => z.type === 'quartier' && z.rues.has(st.id)); const p = q && parentOf('avant', q);
+    zs = q ? `${q.nom}${p ? ' → ' + p.nom : ''}` : '<span class="amber">dans aucune zone</span>'; }
+  else zs = S.zones[S.v].filter(z => inRings([b.x, b.y], z.rings)).map(z => z.nom).join(', ') || '<span class="amber">hors de toute zone</span>';
+  return `<div class="card"><h2>${b.num} ${esc(st.nom)}</h2><p class="small"><i class="dot" style="background:${cat.c}"></i> ${cat.l} · ${plur(b.contacts, 'contact')}</p><p class="small muted" style="margin-top:6px">Zone${S.v === 'avant' ? ' (rue → quartier → secteur)' : 's qui le contiennent'} : ${zs}</p></div>`;
+}
+function screenCarte(){
+  const f = visFn(); let side = '', over = '', units = '', strokes = [], fills = [], labels = [], cls = '', hint = '';
+  if (f.z) { if (S.v === 'avant') {} else fills.push({rings:f.z.rings, color:zoneColor(S.v, f.z), op:.18}); }
+  if (S.v !== 'avant') zoneList(S.v).forEach(z => { if (S.v === 'o2' && S.o2.layer && S.o2.show) return; strokes.push({rings:z.rings, color:zoneColor(S.v, z), dash:true, w:2.4});
+    const c = centroid(z.rings); labels.push({x:c[0], y:z.key === 'rc' ? c[1] + 60 : c[1] - 24, t:z.nom, size:12, color:zoneColor(S.v, z)}); });
+  let hlStreets = null; if (f.z && S.v === 'avant') hlStreets = new Set(avStreets(f.z));
+  if (S.v === 'avant') {
+    side = filtres() + pointCard();
+    hint = '';
+  } else if (S.v === 'o1') {
+    const d = S.draw; cls = d.on && !d.closed ? 'draw' : '';
+    if (d.on) {
+      const rings = d.pts.length >= 3 ? [d.pts] : [];
+      const polyline = d.pts.length ? `<polyline id="dline" points="${d.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#2a44d4" stroke-width="3"/>` : '';
+      over = (rings.length ? `<path d="${ringsPath(rings)}" fill="#2a44d4" fill-opacity=".2" ${d.closed ? 'stroke="#2a44d4" stroke-width="3"' : ''}/>` : '') + polyline +
+        (d.closed ? '' : `<line id="dprev" x1="0" y1="0" x2="0" y2="0" stroke="#2a44d4" stroke-width="2" stroke-dasharray="6 5" visibility="hidden"/>`) +
+        d.pts.map((p, i) => `<circle data-vx="${i}" cx="${p[0]}" cy="${p[1]}" r="${i === 0 && !d.closed && d.pts.length >= 3 ? 9 : 5.5}" fill="#fff" stroke="#2a44d4" stroke-width="3"/>`).join('');
+      hint = d.closed ? 'Tracé fermé' + (d.base ? ' (parti de ' + d.base + ')' : '') + '. Retouchez-le (« Annuler un point ») ou nommez la zone puis enregistrez.' : d.pts.length < 3 ? 'Cliquez sur la carte pour poser les sommets de la zone.' : 'Cliquez sur le premier point (ou « Terminer ») pour fermer le tracé.';
+    }
+    units = unitsSVG(); over += unitLabels();
+    side = drawPanel() + layerPanel() + filtres() + pointCard();
+  } else {
+    const o = S.o2; const lay = o.layer;
+    const list = lay === 'iris' ? S.iris : COARSE[lay];
+    const selKeys = new Set(o.sel);
+    const allU = [...COARSE.commune.map(u => ['commune', u]), ...COARSE.quartier.map(u => ['quartier', u]), ...S.iris.map(u => ['iris', u])];
+    const selRings = allU.filter(([l, u]) => selKeys.has(l + ':' + u.id)).flatMap(([, u]) => u.rings);
+    if (o.on) {
+      strokes = [];
+      units = list.map(u => `<path class="unit ${selKeys.has(lay + ':' + u.id) ? 'sel' : ''}" data-unit="${lay}:${u.id}" d="${ringsPath(u.rings)}" stroke="none"/>`).join('') +
+        `<path d="${outline(list.flatMap(u => u.rings))}" fill="none" stroke="#2b303b" stroke-width="${lay === 'iris' ? 1.6 : 3}" ${lay === 'iris' ? 'stroke-dasharray="5 4"' : ''} pointer-events="none"/>` +
+        list.map(u => { const c = centroid(u.rings); return `<text x="${c[0]}" y="${c[1] + 4}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#151821" stroke="#fff" stroke-width="3.5" paint-order="stroke" pointer-events="none" font-family="Manrope,Inter,sans-serif">${esc(u.name)}</text>`; }).join('');
+      if (o.cut) { const c = o.cut; units += c.pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#b42318" stroke="#fff" stroke-width="2"/>`).join('') + (c.pts.length === 1 ? `<line id="cprev" x1="${c.pts[0][0]}" y1="${c.pts[0][1]}" x2="${c.pts[0][0]}" y2="${c.pts[0][1]}" stroke="#b42318" stroke-width="3" stroke-dasharray="7 5"/>` : ''); cls = o.cut ? 'draw' : ''; }
+      hint = o.cut ? (o.cut.pts.length ? 'Cliquez le second point du trait de coupe.' : 'Cliquez deux points : le trait coupe l’unité choisie en deux.') : `Couche « ${LAYERS.find(l => l.k === lay).l} » : cliquez les unités à réunir dans la zone.`;
+      fills.push({rings:selRings, color:'#2a44d4', op:.0});
+    }
+    side = o2Panel(list, selRings) + filtres() + pointCard();
+  }
+  const m = mapSVG({fills, strokes, hlStreets, vis:f.vis, dim:f.dim, labels: (S.v === 'o2' && S.o2.on) || (S.v === 'o1' && S.layer) ? [] : labels, over, units, cls});
+  return head('Carte du secteur', S.v === 'avant' ? 'Les biens et les contacts connus, à repérer avant de prospecter.' : S.v === 'o1' ? 'Les biens et les contacts connus. Dessinez une zone directement sur la carte ; les découpages INSEE peuvent s’afficher pour se repérer.' : 'Les biens et les contacts connus. Réunissez des quartiers ou des IRIS pour former une zone.') +
+    `<div class="carte"><div class="side">${side}</div><div class="mapbox">${m}${hint ? `<div class="maphint">${hint}</div>` : ''}${legend()}</div></div>`;
+}
+function liveStats(rings){
+  const biens = BIENS.filter(b => inRings([b.x, b.y], rings)), rues = STREETS.filter(s => streetIn(s, rings));
+  return {biens, rues, contacts:biens.reduce((s, b) => s + b.contacts, 0), mandats:biens.filter(b => b.cat === 'mandat').length};
+}
+function overlapNote(rings, editKey){
+  const ids = new Set(BIENS.filter(b => inRings([b.x, b.y], rings)).map(b => b.id)); if (!ids.size) return '';
+  const hits = zoneList(S.v).filter(z => z.key !== editKey).map(z => ({z, n:[...ids].filter(i => zoneStats(S.v, z).ids.has(i)).length})).filter(h => h.n > 0);
+  return hits.length ? `<div class="warn">Chevauche ${hits.map(h => `<b>${esc(h.z.nom)}</b> (${plur(h.n, 'bien')} en commun)`).join(', ')}. Un bien peut donc appartenir à plusieurs zones : à trancher.</div>` : '';
+}
+function drawPanel(){
+  const d = S.draw;
+  if (!d.on) return `<div class="card"><h2>Zone</h2><p class="note" style="margin-bottom:10px">Tracez le contour d’un secteur : l’application retrouve seule les rues, biens et contacts qui sont dedans.</p><div class="row"><button class="btn p" data-act="draw-start">✎ Dessiner une zone</button></div></div>`;
+  const rings = d.pts.length >= 3 ? [d.pts] : [], st = rings.length ? liveStats(rings) : null;
+  return `<div class="card"><h2>${d.edit ? 'Modifier le tracé' : 'Nouvelle zone'}</h2>
+    <div class="counts"><div><b id="c-rues">${st ? st.rues.length : '–'}</b><span>rues</span></div><div><b id="c-biens">${st ? st.biens.length : '–'}</b><span>biens</span></div><div><b id="c-contacts">${st ? st.contacts : '–'}</b><span>contacts</span></div></div>
+    ${st ? overlapNote(rings, d.edit) : '<p class="note">Posez au moins 3 points.</p>'}
+    ${st ? `<p class="note" style="margin:8px 0">Rues touchées : ${st.rues.slice(0, 8).map(s => esc(s.nom)).join(', ')}${st.rues.length > 8 ? ' …' : ''}</p>` : ''}
+    <div class="field" style="margin-top:8px"><label for="dnom">Nom de la zone</label><input class="in" id="dnom" data-act-input="dnom" value="${esc(d.nom)}" placeholder="ex. Autour de la place"></div>
+    <div class="row"><button class="btn p" data-act="draw-save" ${d.closed && d.nom.trim() ? '' : 'disabled'} id="dsave">Enregistrer la zone</button>
+    ${d.closed ? '' : `<button class="btn" data-act="draw-close" ${d.pts.length >= 3 ? '' : 'disabled'}>Terminer</button>`}
+    <button class="btn" data-act="draw-undo" ${d.pts.length ? '' : 'disabled'}>Annuler un point</button>
+    <button class="btn" data-act="draw-demo">Tracé d’exemple</button><button class="btn dg" data-act="draw-cancel">Abandonner</button></div></div>`;
+}
+function o2Panel(list, selRings){
+  const o = S.o2;
+  const seg = `<div class="seg" role="group" aria-label="Couche de découpage">${LAYERS.map(l => `<button class="${o.layer === l.k && o.on ? 'on' : ''}" data-act="layer" data-v="${l.k}">${l.l}</button>`).join('')}</div>`;
+  if (!o.on) return `<div class="card"><h2>Zone</h2><p class="note" style="margin-bottom:10px">Partez des découpages officiels : choisissez une couche, cliquez les unités à réunir.</p><button class="btn p" data-act="o2-start">▦ Composer une zone</button></div>`;
+  const keys = o.sel, st = selRings.length ? liveStats(selRings) : null;
+  const allU = [...COARSE.commune.map(u => ['commune', u]), ...COARSE.quartier.map(u => ['quartier', u]), ...S.iris.map(u => ['iris', u])];
+  const sel = keys.map(k => { const [l, id] = k.split(':'); return allU.find(([ll, u]) => ll === l && u.id === id); }).filter(Boolean);
+  const hab = sel.reduce((s, [, u]) => s + u.hab, 0), propr = hab ? Math.round(sel.reduce((s, [, u]) => s + u.propr * u.hab, 0) / hab) : 0;
+  const onlyIris = sel.length === 1 && sel[0][0] === 'iris';
+  return `<div class="card"><h2>${o.edit ? 'Modifier la composition' : 'Nouvelle zone'}</h2>${seg}
+    <div class="chips" style="margin:12px 0">${sel.length ? sel.map(([l, u]) => `<span class="chip">${esc(u.name)} <button data-act="unsel" data-v="${l}:${u.id}" aria-label="Retirer ${esc(u.name)}">×</button></span>`).join('') : '<span class="note">Aucune unité choisie.</span>'}</div>
+    ${st ? `<div class="counts"><div><b>${st.rues.length}</b><span>rues</span></div><div><b>${st.biens.length}</b><span>biens</span></div><div><b>${st.contacts}</b><span>contacts</span></div></div>
+      <p class="note">≈ <b>${hab.toLocaleString('fr-FR')}</b> habitants · <b>${propr} %</b> de propriétaires <span class="muted">(INSEE, fictif)</span></p>${overlapNote(selRings, o.edit)}` : ''}
+    <div class="field" style="margin-top:10px"><label for="onom">Nom de la zone</label><input class="in" id="onom" data-act-input="onom" value="${esc(o.nom)}" placeholder="ex. Thabor + Sainte-Anne"></div>
+    <div class="row"><button class="btn p" id="osave" data-act="o2-save" ${sel.length && o.nom.trim() ? '' : 'disabled'}>${o.edit ? 'Enregistrer' : 'Créer la zone'}</button>
+    <button class="btn" data-act="o2-cut" ${onlyIris ? '' : 'disabled'} title="Sélectionnez une seule unité IRIS">✂ Découper</button><button class="btn dg" data-act="o2-cancel">Abandonner</button></div>
+    ${onlyIris ? '' : '<p class="note" style="margin-top:8px">Pour découper : couche IRIS, une seule unité choisie.</p>'}</div>`;
+}
+
+/* =====================================================================
+   Écran : Zones
+   ===================================================================== */
+function subLabel(v, z){
+  const st = zoneStats(v, z), p = parentOf(v, z);
+  if (v === 'avant') return z.type === 'secteur' ? `Secteur · ${plur(z.enfants.length, 'quartier')}` : `Quartier · ${plur(st.rues.length, 'rue')}${p ? ' · dans ' + p.nom : ''}`;
+  const comp = v === 'o2' ? 'Réunion de ' + z.comp.map(k => { const [l, id] = k.split(':'); const u = [...COARSE.commune, ...COARSE.quartier, ...S.iris].find(x => x.id === id); return u ? u.name : id; }).join(' + ') : (z.base ? 'Parti de ' + z.base + ' (INSEE)' : 'Tracé à la main');
+  return `${comp} · ${plur(st.rues.length, 'rue')}${p ? ' · dans ' + p.nom : ''}`;
+}
+function zoneRow(v, z, indent){
+  const st = zoneStats(v, z);
+  return `<tr class="lk" data-act="open-zone" data-v="${z.key}"><th scope="row" style="padding-left:${16 + indent * 22}px"><div class="nom">${v !== 'avant' ? thumb(v, z) : ''}<div><b>${esc(z.nom)}</b><span class="small muted">${esc(subLabel(v, z))}</span></div></div></th>
+    <td class="r">${st.biens.length}</td><td class="r">${st.mandats}</td><td class="r">${st.ventes}</td><td>${actTxt(z)}</td></tr>`;
+}
+function zonesTable(){
+  const v = S.v, q = S.q.trim().toLowerCase(), match = z => !q || z.nom.toLowerCase().includes(q);
+  const th = `<thead><tr><th scope="col" style="width:38%">Zone</th><th scope="col" class="r">Biens</th><th scope="col" class="r">Mandats</th><th scope="col" class="r">Ventes</th><th scope="col" style="width:24%">Dernière action</th></tr></thead>`;
+  if (v === 'avant') {
+    const quart = S.zones.avant.filter(z => z.type === 'quartier'), sect = S.zones.avant.filter(z => z.type === 'secteur');
+    const seules = STREETS.filter(s => !quart.some(z => z.rues.has(s.id)) && (!q || s.nom.toLowerCase().includes(q)));
+    if (S.onglet === 'rues') return `<div class="card p0"><table class="t"><thead><tr><th scope="col">Rue seule</th><th scope="col">Commune</th><th scope="col" class="r">Biens</th></tr></thead><tbody>${seules.map(s => `<tr><th scope="row"><b style="font-weight:600">${esc(s.nom)}</b><div class="small muted">dans aucune zone</div></th><td>${s.commune}</td><td class="r">${BIENS.filter(b => b.street === s.id).length}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Aucune rue seule.</td></tr>'}</tbody></table></div>`;
+    const rows = S.onglet === 'secteurs' ? sect.filter(match).flatMap(z => [zoneRow(v, z, 0), ...z.enfants.map(k => avZ(k)).filter(Boolean).map(c => zoneRow(v, c, 1))]) : quart.filter(match).map(z => zoneRow(v, z, 0));
+    return `<div class="card p0"><table class="t">${th}<tbody>${rows.join('') || '<tr><td colspan="5" class="muted">Aucune zone ne correspond.</td></tr>'}</tbody></table></div>`;
+  }
+  const zs = S.zones[v].filter(match), roots = zs.filter(z => !parentOf(v, z) || !zs.includes(parentOf(v, z)));
+  const rows = []; const walk = (z, d) => { rows.push(zoneRow(v, z, d)); zs.filter(c => parentOf(v, c) === z).forEach(c => walk(c, d + 1)); };
+  roots.forEach(z => walk(z, 0));
+  return `<div class="card p0"><table class="t">${th}<tbody>${rows.join('') || '<tr><td colspan="5" class="muted">Aucune zone ne correspond.</td></tr>'}</tbody></table></div>`;
+}
+function screenZones(){
+  const v = S.v; let acts, sub;
+  if (v === 'avant') { acts = `<button class="btn" data-act="dlg-regr-choix">Regrouper des rues</button><button class="btn p" data-act="dlg-nz">＋ Nouvelle zone</button>`; sub = 'Les rues se rangent en quartiers, les quartiers en secteurs. Une zone sans action depuis 30 jours est à reprendre.'; }
+  else if (v === 'o1') { acts = `<button class="btn p" data-act="new-zone">✎ Nouvelle zone sur la carte</button>`; sub = 'Une zone est une partie de la carte que vous suivez. Une zone sans action depuis 30 jours est à reprendre.'; }
+  else { acts = `<button class="btn p" data-act="new-zone">▦ Nouvelle zone depuis la carte</button>`; sub = 'Une zone réunit des quartiers ou des IRIS officiels. Une zone sans action depuis 30 jours est à reprendre.'; }
+  let tabs = '';
+  if (v === 'avant') { const nq = S.zones.avant.filter(z => z.type === 'quartier'), ns = STREETS.filter(s => !nq.some(z => z.rues.has(s.id))).length;
+    tabs = `<div class="seg" role="group" aria-label="Zones">${[['secteurs','Secteurs',S.zones.avant.filter(z => z.type === 'secteur').length],['quartiers','Quartiers',nq.length],['rues','Rues seules',ns]].map(t => `<button class="${S.onglet === t[0] ? 'on' : ''}" data-act="onglet" data-v="${t[0]}">${t[1]}<em>${t[2]}</em></button>`).join('')}</div>`; }
+  return head('Zones', sub, acts) + `<div class="toolbar"><input class="in" style="width:320px" id="zq" data-act-input="zq" value="${esc(S.q)}" placeholder="Chercher une zone ou une rue" aria-label="Chercher une zone ou une rue">${tabs}</div><div id="ztable">${zonesTable()}</div>`;
+}
+
+/* =====================================================================
+   Écran : Fiche zone
+   ===================================================================== */
+function screenFiche(){
+  const v = S.v, z = zoneList(v).find(z => z.key === S.fiche) || zoneList(v)[0]; if (!z) return head('Fiche zone', 'Aucune zone.');
+  const st = zoneStats(v, z), p = parentOf(v, z), col = zoneColor(v, z);
+  const surt = v === 'avant' ? `${z.type === 'secteur' ? 'Secteur' : 'Quartier'}${p ? ' · dans ' + esc(p.nom) : ''}` : esc(subLabel(v, z));
+  const acts = v === 'avant' ? `<button class="btn" data-act="dlg-regr" data-v="${z.key}">Regrouper des rues</button><button class="btn p" data-act="new-camp" data-v="${z.key}">Nouvelle campagne ici</button>` :
+    v === 'o1' ? `<button class="btn" data-act="edit-trace" data-v="${z.key}">✎ Modifier le tracé</button><button class="btn p" data-act="new-camp" data-v="${z.key}">Nouvelle campagne ici</button>` :
+    `<button class="btn" data-act="edit-comp" data-v="${z.key}">▦ Modifier la composition</button><button class="btn p" data-act="new-camp" data-v="${z.key}">Nouvelle campagne ici</button>`;
+  const a = actOf(z);
+  const tiles = `<div class="tiles"><div class="tile"><b>${st.biens.length}</b><span>Biens connus</span></div><div class="tile"><b>${st.mandats}</b><span>${st.mandats > 1 ? 'Mandats signés' : 'Mandat signé'}</span></div><div class="tile"><b>${st.contacts}</b><span>Contacts</span></div><div class="tile"><b>${a ? a.j + ' j' : '–'}</b><span>${a ? 'Depuis la dernière action' : 'Aucune action notée'}</span></div>${v === 'o1' ? `<div class="tile"><b>≈ ${habOf(z).toLocaleString('fr-FR')}</b><span>Habitants (IRIS, estimé)</span></div>` : ''}${v === 'o2' ? (() => { const u = compUnits(z), hab = u.reduce((s, x) => s + x.hab, 0); return `<div class="tile"><b>${hab.toLocaleString('fr-FR')}</b><span>Habitants (INSEE, fictif)</span></div>`; })() : ''}</div>`;
+  const par = CATS.map(c => ({c, n:st.biens.filter(b => b.cat === c.k).length})); const mx = Math.max(1, ...par.map(x => x.n));
+  const statut = `<div class="card"><h2>Biens par situation</h2>${par.map(x => `<div class="bar"><span class="lab"><i class="dot" style="background:${x.c.c}"></i> ${x.c.l}</span><span class="tr"><i style="width:${x.n / mx * 100}%;background:${x.c.c}"></i></span><span class="n">${x.n}</span></div>`).join('')}</div>`;
+  const ruesCard = `<div class="card"><h2>${v === 'avant' ? (z.type === 'secteur' ? 'Quartiers et rues' : 'Rues de la zone') : 'Rues traversées'}<span class="sp"></span><span class="badge">${v === 'avant' ? 'rangées à la main' : 'calculées'}</span></h2>
+    ${v === 'avant' && z.type === 'secteur' ? `<ul class="lst">${z.enfants.map(k => avZ(k)).map(c => `<li><div class="g"><b>${esc(c.nom)}</b><div class="muted small">Quartier · ${plur(avStreets(c).length, 'rue')}</div></div><span>${zoneStats('avant', c).biens.length} biens</span></li>`).join('')}</ul>` :
+    `<ul class="lst">${st.rues.map(s => `<li><div class="g"><b>${esc(s.nom)}</b><div class="muted small">${s.commune}</div></div><span>${plur(BIENS.filter(b => b.street === s.id && (v === 'avant' || inRings([b.x, b.y], z.rings))).length, 'bien')}</span></li>`).join('') || '<li class="muted">Zone encore vide.</li>'}</ul>`}
+    ${v === 'avant' ? '' : '<p class="note" style="margin-top:8px">Rien à tenir à jour : une nouvelle rue ou un nouveau bien entre tout seul dans la zone dès qu’il est dans le contour.</p>'}</div>`;
+  const biensCard = `<div class="card"><h2>Biens connus</h2><ul class="lst">${st.biens.slice(0, 6).map(b => { const c = CATS.find(c => c.k === b.cat), s = STREETS.find(s => s.id === b.street); return `<li><i class="dot" style="background:${c.c}"></i><div class="g"><b>${b.num} ${esc(s.nom)}</b><div class="muted small">${c.l}</div></div><span class="muted small">${plur(b.contacts, 'contact')}</span></li>`; }).join('') || '<li class="muted">Aucun bien.</li>'}</ul>${st.biens.length > 6 ? `<p class="small muted" style="margin-top:6px">et ${st.biens.length - 6} autres…</p>` : ''}</div>`;
+  const notes = `<div class="card"><h2>Notes</h2><p class="muted">Zone commerçante, beaucoup de propriétaires occupants. Boitage possible le mardi matin.</p></div>`;
+  let left, right;
+  if (v === 'avant') {
+    left = `${tiles}<div class="cols c2"><div style="display:flex;flex-direction:column;gap:14px">${ruesCard}${biensCard}</div><div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card"><h2>Rangée dans</h2><p>${p ? `<b>${esc(p.nom)}</b> <span class="muted">(secteur)</span>` : '<span class="muted">Aucun secteur</span>'}</p><p class="note" style="margin-top:6px">À changer à la main : Zones → Regrouper.</p></div>${statut}${notes}</div></div>`;
+    return head(esc(z.nom), '', acts, `<button data-act="screen" data-v="zones">Zones</button> › ${esc(z.nom)}`, surt) + left;
+  }
+  const mapC = `<div class="mapbox">${mapSVG({fills:[{rings:z.rings, color:col, op:.2}], strokes:[{rings:z.rings, color:col, w:3.5}], vis:() => true, dim:b => !inRings([b.x, b.y], z.rings), id:'mapf'})}${legend()}</div>`;
+  const compCard = v === 'o2' ? `<div class="card"><h2>Composition<span class="sp"></span><span class="badge b">découpages officiels</span></h2><ul class="lst">${compUnits(z).map(u => `<li><div class="g"><b>${esc(u.name)}</b><div class="muted small">${u.layer === 'commune' ? 'Commune' : u.layer === 'quartier' ? 'Quartier' : esc(u.code || 'IRIS')} · ${u.hab.toLocaleString('fr-FR')} hab. · ${u.propr} % propriétaires</div></div><button class="btn sm" data-act="comp-remove" data-v="${z.key}|${u.layer}:${u.id}" ${z.comp.length < 2 ? 'disabled' : ''}>Retirer</button></li>`).join('')}</ul><button class="btn sm" style="margin-top:8px" data-act="edit-comp" data-v="${z.key}">＋ Ajouter des unités</button></div>` : '';
+  const inseeCard = v === 'o1' ? `<div class="card"><h2>Repères INSEE<span class="sp"></span><span class="badge">consultation</span></h2>
+    <ul class="lst">${irisTouch(z).sort((a, b) => b.share - a.share).slice(0, 5).map(x => `<li><div class="g"><b>${esc(x.u.name)}</b><div class="muted small">${x.u.code} · ${x.u.propr} % propriétaires</div></div><span class="small muted">${Math.round(x.share * 100)} % dans la zone</span></li>`).join('')}</ul>
+    <p class="note" style="margin-top:8px">La zone ne dépend pas de ces découpages : si l’INSEE les redessine, rien ne bouge.</p>
+    <button class="btn sm" style="margin-top:8px" data-act="see-iris" data-v="${z.key}">Voir la zone sur les IRIS</button></div>` : '';
+  return head(esc(z.nom), '', acts, `<button data-act="screen" data-v="zones">Zones</button> › ${esc(z.nom)}`, surt) + tiles +
+    `<div class="cols c2"><div style="display:flex;flex-direction:column;gap:14px">${mapC}${biensCard}${notes}</div><div style="display:flex;flex-direction:column;gap:14px">${compCard}${inseeCard}${ruesCard}${statut}</div></div>`;
+}
+function compUnits(z){ const all = [...COARSE.commune.map(u => ({...u, layer:'commune'})), ...COARSE.quartier.map(u => ({...u, layer:'quartier'})), ...S.iris.map(u => ({...u, layer:'iris'}))];
+  return z.comp.map(k => { const [l, id] = k.split(':'); return all.find(u => u.layer === l && u.id === id); }).filter(Boolean); }
+
+/* =====================================================================
+   Écran : Campagnes
+   ===================================================================== */
+function findZone(v, key){ return zoneList(v).find(z => z.key === key); }
+function screenCampagnes(){
+  const v = S.v, list = S.campagnes.filter(c => (S.camp === 'en_cours') === !c.fin);
+  const rows = list.map(c => { const z = findZone(v, c.zone);
+    const zc = z ? (v === 'avant' ? `<b style="font-weight:600">${esc(z.nom)}</b><div class="small muted">${z.type === 'secteur' ? 'Secteur' : 'Quartier'}</div>` : `<div class="nom">${thumb(v, z)}<div><b>${esc(z.nom)}</b><span class="small muted">${plur(zoneStats(v, z).rues.length, 'rue')} · ${plur(zoneStats(v, z).biens.length, 'bien')}</span></div></div>`) : '<span class="muted">Aucune zone</span>';
+    return `<tr><th scope="row"><b style="font-weight:600">${esc(c.nom)}</b><div class="small muted">${c.type}</div></th><td>${zc}</td><td>${esc(c.effort)}</td><td class="r">${c.contacts}</td><td class="r">${c.retour}</td><td class="r">${c.em}</td></tr>`; }).join('');
+  const acts = `<button class="btn p" data-act="new-camp">＋ Nouvelle campagne</button>`;
+  return head('Campagnes', 'Une opération de boitage, de porte-à-porte, d’appels ou de pige, sur une zone.', acts) +
+    `<div class="toolbar"><div class="seg" role="group" aria-label="Campagnes">${[['en_cours','En cours'],['terminees','Terminées']].map(t => `<button class="${S.camp === t[0] ? 'on' : ''}" data-act="camp-tab" data-v="${t[0]}">${t[1]}<em>${S.campagnes.filter(c => (t[0] === 'en_cours') === !c.fin).length}</em></button>`).join('')}</div></div>
+    <div class="card p0"><table class="t"><thead><tr><th scope="col" style="width:26%">Campagne</th><th scope="col" style="width:${v === 'avant' ? '18' : '26'}%">Zone</th><th scope="col">Effort</th><th scope="col" class="r">Contacts</th><th scope="col" class="r">Retour</th><th scope="col" class="r">Estimations · mandats</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Aucune campagne.</td></tr>'}</tbody></table></div>`;
+}
+
+/* =====================================================================
+   Fenêtres
+   ===================================================================== */
+function dlgHTML(){
+  const d = S.dlg; if (!d) return '';
+  const close = '<button class="btn" data-act="dlg-close">Annuler</button>';
+  let body = '';
+  if (d.k === 'regr-choix') {
+    body = `<h2>Regrouper dans…</h2><p class="note" style="margin-bottom:8px">Choisissez d’abord la zone qui reçoit les rues (ou les quartiers).</p>${S.zones.avant.map(z => `<button class="chk" style="width:100%;text-align:left" data-act="dlg-regr" data-v="${z.key}"><span><b style="font-weight:600">${esc(z.nom)}</b><small>${z.type === 'secteur' ? 'Secteur · reçoit des quartiers' : 'Quartier · reçoit des rues'}</small></span></button>`).join('')}<div class="row" style="margin-top:14px">${close}</div>`;
+  } else if (d.k === 'regr') {
+    const cible = avZ(d.cible);
+    const cands = cible.type === 'quartier' ? STREETS.filter(s => !cible.rues.has(s.id)).map(s => ({id:s.id, nom:s.nom, det:`${s.commune} · ${S.zones.avant.find(z => z.type === 'quartier' && z.rues.has(s.id))?.nom ? 'dans ' + S.zones.avant.find(z => z.type === 'quartier' && z.rues.has(s.id)).nom : 'dans aucune zone'}`, seul:!S.zones.avant.some(z => z.type === 'quartier' && z.rues.has(s.id))})).sort((a, b) => b.seul - a.seul) :
+      S.zones.avant.filter(z => z.type === 'quartier' && !cible.enfants.includes(z.key)).map(z => ({id:z.key, nom:z.nom, det:'Quartier · ' + (parentOf('avant', z) ? 'dans ' + parentOf('avant', z).nom : 'dans aucun secteur'), seul:!parentOf('avant', z)})).sort((a, b) => b.seul - a.seul);
+    body = `<h2>Regrouper dans ${esc(cible.nom)}</h2><fieldset style="border:0;padding:0;margin:0;max-height:340px;overflow:auto"><legend class="small" style="font-weight:600;margin-bottom:4px">${cible.type === 'secteur' ? 'Quartiers à regrouper' : 'Rues à regrouper'}</legend>
+      ${cands.map(c => `<label class="chk"><input type="checkbox" data-act-check="${c.id}" ${d.cochees.includes(c.id) ? 'checked' : ''}><span>${esc(c.nom)}<small>${esc(c.det)}</small></span></label>`).join('') || '<p class="note">Rien à regrouper.</p>'}</fieldset>
+      <div class="row" style="margin-top:14px"><button class="btn p" data-act="dlg-regr-ok" ${d.cochees.length ? '' : 'disabled'}>${d.cochees.length ? 'Regrouper ' + plur(d.cochees.length, cible.type === 'secteur' ? 'quartier' : 'rue') : 'Cochez au moins ' + (cible.type === 'secteur' ? 'un quartier' : 'une rue')}</button>${close}</div>`;
+  } else if (d.k === 'nz') {
+    body = `<h2>Nouvelle zone</h2><div class="field"><label>Type de zone</label><div class="radios"><label><input type="radio" name="nzt" value="quartier" data-act-radio checked> Quartier</label><label><input type="radio" name="nzt" value="secteur" data-act-radio> Secteur</label></div></div>
+      <div class="field"><label for="nznom">Nom</label><input class="in" id="nznom" data-act-input="nznom" placeholder="ex. Saint-Hélier"></div>
+      <p class="note">La zone naît vide : il faudra ensuite « Regrouper » des rues (quartier) ou des quartiers (secteur).</p><div class="row" style="margin-top:14px"><button class="btn p" data-act="dlg-nz-ok">Créer la zone</button>${close}</div>`;
+  } else if (d.k === 'camp') {
+    const v = S.v, zs = zoneList(v), z = d.zone && !d.zone.startsWith('__') ? findZone(v, d.zone) : null, st = z ? zoneStats(v, z) : null;
+    const extra = v === 'o1' ? '<option value="__draw">✎ Dessiner une nouvelle zone sur la carte…</option>' : v === 'o2' ? '<option value="__comp">▦ Composer une zone depuis les découpages…</option>' : '';
+    body = `<h2>Nouvelle campagne</h2><div class="field"><label>Type</label><div class="radios">${['Boitage','Porte-à-porte','Appels','Pige'].map(t => `<label><input type="radio" name="ct" value="${t}" data-act-radio="ct" ${d.type === t ? 'checked' : ''}> ${t}</label>`).join('')}</div></div>
+      <div class="field"><label for="cz">Zone travaillée</label><select class="in" id="cz" data-act-change="cz"><option value="">Aucune zone</option>${zs.map(x => `<option value="${x.key}" ${d.zone === x.key ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}${extra}</select></div>
+      ${v === 'avant' ? `<p class="note" style="margin-bottom:10px">La zone doit déjà exister : sinon, retournez dans Zones, créez-la et regroupez ses rues.</p>` : ''}
+      ${st ? `<div class="okm" style="margin-bottom:10px">${d.type === 'Porte-à-porte' ? `<b>${plur(st.rues.length, 'rue')}</b> à parcourir${v === 'avant' ? '' : ', déduites du contour'}` : `<b>${plur(st.biens.length, 'bien')}</b> et <b>${plur(st.contacts, 'contact')}</b> dans la zone`}${v === 'o1' ? ` · ≈ ${habOf(z).toLocaleString('fr-FR')} habitants (IRIS)` : ''}.</div>` : ''}
+      <div class="field"><label for="cn">Nom</label><input class="in" id="cn" data-act-input="cn" value="${esc(d.nom)}" placeholder="${esc(d.type + (z ? ' · ' + z.nom : ''))}"></div>
+      <div class="row" style="margin-top:14px"><button class="btn p" data-act="camp-ok" ${z ? '' : 'disabled'}>Créer la campagne</button>${close}</div>`;
+  }
+  return `<div class="veil" data-act="veil"><div class="modal" role="dialog" aria-modal="true">${body}</div></div>`;
+}
+
+/* =====================================================================
+   Bilan des impacts
+   ===================================================================== */
+function bilan(){
+  const T = (c, t) => `<span class="tag ${c}">${t}</span>`;
+  return `<div class="bilan">
+  <h2>Créer un secteur : avant / après</h2>
+  <div class="cmp" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="card"><h3>Aujourd’hui</h3><div class="big">5 étapes</div><p class="note">Les rues naissent des biens → nouveau quartier → regrouper les rues case par case → nouveau secteur → regrouper les quartiers. Trois niveaux fixes, trois onglets, deux fenêtres.</p></div>
+    <div class="card"><h3>Option 1 retenue · dessiner</h3><div class="big">1 geste</div><p class="note">Tracer le contour sur la carte, le nommer. Rues, biens et contacts sont retrouvés tout seuls. En plus, les limites INSEE s’affichent à la demande pour se repérer, sans interaction.</p></div>
+  </div>
+
+  <h2>Ce qui disparaît, change, reste</h2>
+  <table class="mx"><thead><tr><th></th><th>Aujourd’hui</th><th>Option 1 + couche INSEE</th></tr></thead><tbody>
+   <tr><td>Rue comme zone</td><td>Zone à part entière, créée avec le premier bien, à ranger à la main</td><td>${T('off','disparaît')}reste l’adresse d’un bien ; plus rangée nulle part</td></tr>
+   <tr><td>Quartier / secteur créés à la main</td><td>Deux types, créés vides puis remplis</td><td>${T('off','disparaît')}remplacés par « zone »</td></tr>
+   <tr><td>« Regrouper des rues », onglets Secteurs / Quartiers / Rues seules</td><td>Deux fenêtres, trois onglets</td><td>${T('off','disparaît')}une seule liste</td></tr>
+   <tr><td>Hiérarchie</td><td>Fixe : rue → quartier → secteur</td><td>${T('chg','change')}libre : une zone contenue dans une autre s’indente toute seule</td></tr>
+   <tr><td>Appartenance d’un bien à une zone</td><td>Par la rue, rangée à la main</td><td>${T('chg','change')}calculée (point dans le contour)</td></tr>
+   <tr><td>Carte du secteur</td><td>Points + filtre Zone en liste</td><td>${T('chg','change')}outil de tracé, contours des zones visibles${T('new','nouveau')}sélecteur Communes / Quartiers / IRIS toujours visible, avec chiffres par unité, sans interaction</td></tr>
+   <tr><td>Fiche zone</td><td>Liste de rues tenue à la main</td><td>${T('chg','change')}carte du tracé, rues calculées, « Modifier le tracé »${T('new','nouveau')}bloc Repères INSEE (IRIS touchés, habitants estimés)</td></tr>
+   <tr><td>Campagnes</td><td>Zone obligatoirement préconstruite</td><td>${T('chg','change')}zone dessinable depuis la fenêtre ; miniature dans la liste ; habitants estimés de la cible</td></tr>
+   <tr><td>Une campagne = une zone, bilan, mode terrain, pige</td><td>Oui</td><td>${T('ok','reste')}</td></tr>
+   <tr><td>Tableau Biens · Mandats · Ventes · Dernière action, « à reprendre » après 30 j</td><td>Oui</td><td>${T('ok','reste')}</td></tr>
+   <tr><td>Biens, contacts, couleurs de situation, résumé d’un bien</td><td>Oui</td><td>${T('ok','reste')}</td></tr>
+  </tbody></table>
+
+  <h2>La couche INSEE : ce qu’elle est, ce qu’elle n’est pas</h2>
+  <div class="cmp" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="card"><h3>Elle est</h3><ul class="note" style="padding-left:16px;margin:6px 0 0"><li>Un fond de carte consultable : limites, noms, habitants, part de propriétaires, biens et contacts dedans.</li><li>Un repère toujours visible sur la carte, rien de plus : aucune sélection ni survol, donc aucune gêne pour le tracé.</li></ul></div>
+    <div class="card"><h3>Elle n’est pas</h3><ul class="note" style="padding-left:16px;margin:6px 0 0"><li>Une structure de la zone : une zone garde son propre contour, seul le nom de l’unité de départ est mémorisé.</li><li>Un risque pour l’existant : si les contours INSEE changent, vos zones ne bougent pas.</li></ul></div>
+  </div>
+
+  <h2>Ce que ça demande à l’application</h2>
+  <table class="mx"><thead><tr><th></th><th>Option 1 + couche INSEE</th></tr></thead><tbody>
+   <tr><td>Données des zones</td><td>Un contour (liste de points) par zone, et éventuellement le nom de l’unité de départ. Les biens ont déjà une position sur la carte.</td></tr>
+   <tr><td>Données INSEE</td><td>Contours des communes, quartiers et IRIS de vos secteurs, plus les chiffres de population et de logement : à intégrer une fois, en lecture seule. Leur licence et leur mise à jour restent à vérifier avant de s’engager.</td></tr>
+   <tr><td>Effort</td><td>Tracé sur la carte déjà en place et calcul « point dans contour » pour les zones. La couche INSEE s’ajoute ensuite, par étape, sans bloquer le reste.</td></tr>
+   <tr><td>Reprise de l’existant</td><td>Les quartiers et secteurs actuels deviennent des zones : contour proposé à partir des biens de chaque zone, à valider à l’œil. Ce n’est pas une conversion automatique sûre.</td></tr>
+  </tbody></table>
+
+  <h2>Une décision à prendre avant de coder</h2>
+  <div class="reco"><h3>Un bien peut-il être dans plusieurs zones ?</h3>
+   <p>Avec des tracés libres, oui : Thabor dans Rennes centre, ou deux tracés qui se chevauchent. C’est ce qui supprime la hiérarchie fixe, mais les totaux de deux zones ne s’additionnent plus.</p>
+   <ul><li><b>Mon avis :</b> l’autoriser (une seule notion de « zone », imbriquable). La liste sait déjà l’afficher en retrait, et la carte avertit quand un tracé en chevauche un autre.</li></ul></div>
+  </div>`;
+}
+
+/* =====================================================================
+   Rendu et événements
+   ===================================================================== */
+function render(){
+  $('#vtabs').innerHTML = VARIANTS.map(t => `<button class="vtab" role="tab" aria-selected="${S.v === t.k}" data-act="variant" data-v="${t.k}">${t.l}${t.s ? `<small>· ${t.s}</small>` : ''}</button>`).join('');
+  $('#stabs').innerHTML = S.v === 'bilan' ? '' : SCREENS.map(t => `<button class="stab" role="tab" aria-selected="${S.s === t.k}" data-act="screen" data-v="${t.k}">${t.l}</button>`).join('');
+  $('#stabs').style.display = S.v === 'bilan' ? 'none' : 'flex';
+  if (S.v === 'bilan') { $('#root').innerHTML = bilan(); return; }
+  const inner = S.s === 'carte' ? screenCarte() : S.s === 'zones' ? screenZones() : S.s === 'fiche' ? screenFiche() : screenCampagnes();
+  $('#root').innerHTML = callout() + `<div class="app">${navHTML()}<main class="main">${inner}</main>${dlgHTML()}</div>`;
+  bindMap();
+}
+const $ = s => document.querySelector(s);
+function toast(t, btn){ const el = $('#toast'); el.innerHTML = `<div class="toast">${esc(t)}${btn ? ` <button data-act="${btn[1]}" data-v="${btn[2] || ''}">${btn[0]}</button>` : ''}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => el.innerHTML = '', 5200); }
+function go(s){ S.s = s; render(); }
+function uniqKey(v, prefix){ let i = 1; while (zoneList(v).some(z => z.key === prefix + i)) i++; return prefix + i; }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act, val = el.dataset.v;
+  if (a === 'veil') { if (e.target === el) { S.dlg = null; render(); } return; }
+  if (el.closest('#toast') && a !== 'screen' && a !== 'open-zone') {}
+  switch (a) {
+    case 'variant': $('#toast').innerHTML = ''; S.v = val; if (val !== 'bilan' && !S.s) S.s = 'zones'; S.zf = ''; S.pt = null; S.dlg = null; S.fiche = 'th'; S.q = ''; resetModes(); render(); window.scrollTo({top:0}); break;
+    case 'screen': S.dlg = null; if (val !== 'carte') resetModes(); S.s = val; render(); break;
+    case 'cat': S.cats.has(val) ? S.cats.delete(val) : S.cats.add(val); render(); break;
+    case 'onglet': S.onglet = val; render(); break;
+    case 'open-zone': S.fiche = val; go('fiche'); break;
+    case 'camp-tab': S.camp = val; render(); break;
+    /* Avant */
+    case 'dlg-regr-choix': S.dlg = {k:'regr-choix'}; render(); break;
+    case 'dlg-regr': S.dlg = {k:'regr', cible:val, cochees:[]}; render(); break;
+    case 'dlg-regr-ok': { const c = avZ(S.dlg.cible); if (c.type === 'quartier') { S.zones.avant.filter(z => z.type === 'quartier').forEach(z => S.dlg.cochees.forEach(id => z.rues.delete(id))); S.dlg.cochees.forEach(id => c.rues.add(id)); }
+      else { S.zones.avant.filter(z => z.type === 'secteur').forEach(z => z.enfants = z.enfants.filter(k => !S.dlg.cochees.includes(k))); c.enfants.push(...S.dlg.cochees); }
+      const n = S.dlg.cochees.length; S.dlg = null; render(); toast(plur(n, c.type === 'secteur' ? 'quartier regroupé' : 'rue regroupée', c.type === 'secteur' ? 'quartiers regroupés' : 'rues regroupées') + ' dans ' + c.nom); break; }
+    case 'dlg-nz': S.dlg = {k:'nz', type:'quartier', nom:''}; render(); break;
+    case 'dlg-nz-ok': { const nom = (S.dlg.nom || '').trim(); if (!nom) { toast('Donnez un nom à la zone.'); break; }
+      const z = {key:uniqKey('avant', 'z'), nom, type:S.dlg.type, ...(S.dlg.type === 'quartier' ? {rues:new Set()} : {enfants:[]})}; S.zones.avant.push(z); S.dlg = null; S.onglet = z.type === 'secteur' ? 'secteurs' : 'quartiers'; render(); toast('Zone « ' + nom + ' » créée, encore vide : il reste à y regrouper des ' + (z.type === 'secteur' ? 'quartiers' : 'rues') + '.'); break; }
+    case 'dlg-close': S.dlg = null; render(); break;
+    /* Nouvelle zone depuis Zones */
+    case 'new-zone': resetModes(); if (S.v === 'o1') S.draw.on = true; else { S.o2.on = true; } go('carte'); break;
+    /* Option 1 */
+    case 'draw-start': S.draw = {on:true, pts:[], closed:false, nom:'', edit:null, base:null}; render(); break;
+    case 'draw-undo': S.draw.pts.pop(); S.draw.closed = false; render(); break;
+    case 'draw-close': if (S.draw.pts.length >= 3) { S.draw.closed = true; render(); } break;
+    case 'draw-cancel': S.draw = {on:false, pts:[], closed:false, nom:'', edit:null, base:null}; render(); break;
+    case 'draw-demo': S.draw.pts = [[40,28],[330,18],[350,200],[200,255],[48,196]]; S.draw.closed = true; if (!S.draw.nom) S.draw.nom = 'Hypercentre'; render(); break;
+    case 'draw-save': { const d = S.draw, nom = d.nom.trim(); if (!d.closed || !nom) break;
+      if (d.edit) { const z = findZone('o1', d.edit); z.rings = [d.pts]; z.nom = nom; S.fiche = z.key; } else { const z = {key:uniqKey('o1', 'z'), nom, src:'tracé', rings:[d.pts], base:d.base}; S.zones.o1.push(z); S.fiche = z.key; }
+      S.draw = {on:false, pts:[], closed:false, nom:'', edit:null, base:null}; render(); toast('Zone « ' + nom + ' » enregistrée', ['Voir la fiche', 'screen', 'fiche']); break; }
+    case 'edit-trace': { const z = findZone('o1', val); S.draw = {on:true, pts:z.rings[0].map(p => p.slice()), closed:true, nom:z.nom, edit:z.key, base:z.base || null}; go('carte'); break; }
+    /* Option 2 */
+    case 'layer1': S.layer = val; S.pin = null; render(); break;
+    case 'unpin': S.pin = null; render(); break;
+    case 'from-unit': { const f = unitByKey(val); S.draw = {on:true, pts:hull(f.u.rings.flat()), closed:true, nom:'', edit:null, base:LAYER_LABEL[f.l] + ' ' + f.u.name}; S.pin = null; render(); break; }
+    case 'see-iris': S.layer = 'iris'; S.zf = val; S.pin = null; go('carte'); break;
+    case 'o2-start': S.o2.on = true; render(); break;
+    case 'layer': S.o2.on = true; S.o2.layer = val; S.o2.cut = null; render(); break;
+    case 'unsel': S.o2.sel = S.o2.sel.filter(k => k !== val); render(); break;
+    case 'o2-cancel': S.o2 = {layer:'quartier', sel:[], cut:null, nom:'', edit:null}; render(); break;
+    case 'o2-cut': S.o2.layer = 'iris'; S.o2.cut = {pts:[]}; render(); break;
+    case 'o2-save': { const o = S.o2, nom = o.nom.trim(); if (!o.sel.length || !nom) break;
+      const all = [...COARSE.commune.map(u => ['commune', u]), ...COARSE.quartier.map(u => ['quartier', u]), ...S.iris.map(u => ['iris', u])];
+      const rings = o.sel.flatMap(k => { const [l, id] = k.split(':'); const f = all.find(([ll, u]) => ll === l && u.id === id); return f ? f[1].rings : []; });
+      if (o.edit) { const z = findZone('o2', o.edit); z.rings = rings; z.comp = o.sel.slice(); z.nom = nom; S.fiche = z.key; } else { const z = {key:uniqKey('o2', 'z'), nom, src:'unités', comp:o.sel.slice(), rings}; S.zones.o2.push(z); S.fiche = z.key; }
+      S.o2 = {layer:'quartier', sel:[], cut:null, nom:'', edit:null}; render(); toast('Zone « ' + nom + ' » enregistrée', ['Voir la fiche', 'screen', 'fiche']); break; }
+    case 'edit-comp': { const z = findZone('o2', val); S.o2 = {layer:'quartier', sel:z.comp.slice(), cut:null, nom:z.nom, edit:z.key, on:true}; go('carte'); break; }
+    case 'comp-remove': { const [k, u] = val.split('|'), z = findZone('o2', k); if (z.comp.length < 2) break; z.comp = z.comp.filter(x => x !== u);
+      const all = [...COARSE.commune.map(u => ['commune', u]), ...COARSE.quartier.map(u => ['quartier', u]), ...S.iris.map(u => ['iris', u])];
+      z.rings = z.comp.flatMap(kk => { const [l, id] = kk.split(':'); const f = all.find(([ll, uu]) => ll === l && uu.id === id); return f ? f[1].rings : []; }); render(); break; }
+    /* Campagnes */
+    case 'new-camp': S.dlg = {k:'camp', type:'Boitage', zone:val || '', nom:''}; if (S.s !== 'campagnes' && S.s !== 'fiche') S.s = 'campagnes'; render(); break;
+    case 'camp-ok': { const d = S.dlg, z = findZone(S.v, d.zone); if (!z) break; const st = zoneStats(S.v, z);
+      S.campagnes.unshift({nom:d.nom.trim() || d.type + ' · ' + z.nom, type:d.type, zone:z.key, effort:d.type === 'Porte-à-porte' ? plur(st.rues.length, 'rue') : d.type === 'Appels' ? plur(st.contacts, 'appel') : plur(st.biens.length * 12, 'boîte'), contacts:0, retour:'–', em:'0 · 0', fin:false});
+      S.dlg = null; S.camp = 'en_cours'; S.s = 'campagnes'; render(); toast('Campagne créée sur « ' + z.nom + ' »'); break; }
+  }
+});
+function resetModes(){ S.pin = null; S.draw = {on:false, pts:[], closed:false, nom:'', edit:null, base:null}; S.o2 = {layer:'quartier', sel:[], cut:null, nom:'', edit:null, on:false}; }
+S.o2.on = false;
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.actChange === 'zf') { S.zf = t.value; render(); }
+  else if (t.dataset.actChange === 'cz') { if (t.value === '__draw') { S.dlg = null; resetModes(); S.draw.on = true; go('carte'); toast('Dessinez la zone, puis créez la campagne depuis sa fiche (« Nouvelle campagne ici »).'); } else if (t.value === '__comp') { S.dlg = null; resetModes(); S.o2.on = true; go('carte'); toast('Composez la zone, puis créez la campagne depuis sa fiche (« Nouvelle campagne ici »).'); } else { S.dlg.zone = t.value; render(); } }
+  else if (t.dataset.actCheck !== undefined) { const id = t.dataset.actCheck, c = S.dlg.cochees; t.checked ? c.push(id) : S.dlg.cochees = c.filter(x => x !== id); render(); }
+  else if (t.dataset.actRadio !== undefined) { if (t.name === 'nzt') S.dlg.type = t.value; else if (t.name === 'ct') { S.dlg.type = t.value; render(); } }
+});
+document.addEventListener('input', e => {
+  const t = e.target, a = t.dataset.actInput; if (!a) return;
+  if (a === 'zq') { S.q = t.value; $('#ztable').innerHTML = zonesTable(); }
+  else if (a === 'dnom') { S.draw.nom = t.value; const b = $('#dsave'); if (b) b.disabled = !(S.draw.closed && t.value.trim()); }
+  else if (a === 'onom') { S.o2.nom = t.value; const b = $('#osave'); if (b) b.disabled = !(S.o2.sel.length && t.value.trim()); }
+  else if (a === 'nznom') S.dlg.nom = t.value;
+  else if (a === 'cn') S.dlg.nom = t.value;
+});
+function bindMap(){
+  const svg = $('#map'); if (!svg) return;
+  svg.addEventListener('click', e => {
+    const unit = e.target.closest('[data-unit]'), pt = e.target.closest('[data-b]');
+    if (S.v === 'o1' && S.draw.on && !S.draw.closed) {
+      const p = svgPoint(svg, e), d = S.draw;
+      if (d.pts.length >= 3 && Math.hypot(p[0] - d.pts[0][0], p[1] - d.pts[0][1]) < 16) d.closed = true; else d.pts.push([Math.round(p[0]), Math.round(p[1])]);
+      render(); return; }
+    if (S.v === 'o2' && S.o2.on && S.o2.cut) {
+      const o = S.o2; o.cut.pts.push(svgPoint(svg, e));
+      if (o.cut.pts.length === 2) { const [a, b] = o.cut.pts, [l, id] = o.sel[0].split(':'), u = S.iris.find(x => x.id === id), ring = u.rings[0];
+        const r1 = clip(ring, a, b, 1), r2 = clip(ring, a, b, -1);
+        if (r1.length >= 3 && r2.length >= 3 && area(r1) > 300 && area(r2) > 300) {
+          const t = area(r1) + area(r2), i = S.iris.indexOf(u);
+          const n1 = {...u, id:id + 'a', name:u.name + ' · A', rings:[r1], hab:Math.round(u.hab * area(r1) / t)}, n2 = {...u, id:id + 'b', name:u.name + ' · B', rings:[r2], hab:Math.round(u.hab * area(r2) / t)};
+          S.iris.splice(i, 1, n1, n2); o.sel = ['iris:' + n1.id, 'iris:' + n2.id]; o.cut = null; render(); toast('Unité découpée en deux : A et B'); return; }
+        o.cut = {pts:[]}; render(); toast('Le trait doit traverser l’unité choisie.'); return; }
+      render(); return; }
+    if (unit && S.v === 'o2' && S.o2.on) { const k = unit.dataset.unit, s = S.o2.sel; S.o2.sel = s.includes(k) ? s.filter(x => x !== k) : [...s, k]; render(); return; }
+    if (pt) { S.pt = S.pt === pt.dataset.b ? null : pt.dataset.b; render(); }
+  });
+  svg.addEventListener('mousemove', e => {
+    if (S.v === 'o1' && S.draw.on && !S.draw.closed && S.draw.pts.length) { const l = $('#dprev'), p = svgPoint(svg, e), last = S.draw.pts[S.draw.pts.length - 1];
+      if (l) { l.setAttribute('x1', last[0]); l.setAttribute('y1', last[1]); l.setAttribute('x2', p[0]); l.setAttribute('y2', p[1]); l.setAttribute('visibility', 'visible'); } }
+    if (S.v === 'o2' && S.o2.cut && S.o2.cut.pts.length === 1) { const l = $('#cprev'), p = svgPoint(svg, e); if (l) { l.setAttribute('x2', p[0]); l.setAttribute('y2', p[1]); } }
+  });
+}
+render();
+</script>
+</body>
+</html>

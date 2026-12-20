@@ -1,0 +1,535 @@
+# Zones dessinées : la référence de la phase I
+
+Version du 20/12/2026 (étape I.0). Ce document est la référence de toutes les étapes I.1 à I.7 : chacune le lit avant de commencer. Il se lit seul : il dit **quoi construire à chaque étape** (règles, inventaire, modèle de données, écrans, adresses, téléphone, ce qu'on ne construit pas) sans qu'il faille ouvrir la maquette.
+
+Sources : le [plan de la phase I](plan-developpement-zones.md) ; la maquette « Prospection par zones dessinées » ([artefact claude.ai](https://claude.ai/artifact/KgzZ5xx3ue9tu6yLNj3Y1J), source copiée dans [maquettes/zones-dessinees.html](maquettes/zones-dessinees.html), option « Option 1 retenue ») ; la lecture de `src/pages` (Zones, FicheZone, CarteProspection, Campagnes, FicheCampagne, Terrain, Pige, FicheAnnonce, ModifierBien), `src/features/zones`, `src/features/carte`, `src/features/campagnes` et des migrations `0039` à `0042`. Avancement : [avancement-zones.md](avancement-zones.md).
+
+## Les règles
+
+### Les quatre règles de la phase I
+
+1. **Une seule notion de « zone ».** Plus de secteur, de quartier ni de rue rangés à la main. Une zone est une partie de la carte que l'on suit, avec un nom, des notes et un contour. Une zone contenue dans une autre s'indente toute seule dans la liste ; il n'y a pas de hiérarchie enregistrée.
+2. **Chaque zone garde son propre contour.** Un contour est un polygone enregistré avec la zone. Si un découpage officiel change, aucune zone ne bouge. Le nom d'une unité de départ n'est pas mémorisé (voir « Ce qu'on ne construit pas »).
+3. **Les découpages officiels (communes, quartiers, IRIS) sont un fond de carte non interactif.** Limites, noms, habitants, part de propriétaires, biens et contacts dedans, affichés en permanence si l'utilisateur le demande. Ni survol, ni clic, ni toucher, ni info-bulle, ni sélection, ni accrochage : ils ne gênent jamais le tracé.
+4. **Les rues restent en coulisse.** Une rue naît toujours de l'adresse d'un bien (déclencheur `biens_rattacher_rue`, inchangé). Le mode terrain, la pige, les portes frappées et la fiche d'une rue s'en servent ; on ne les range plus nulle part. Une rue est « dans » une zone si **au moins un de ses biens placés est dans le contour**.
+
+### Les trois règles de non-régression
+
+Reprises de [plan-developpement-zones.md](plan-developpement-zones.md).
+
+- **Rien ne disparaît de ce qui sert.** Les rues naissent des adresses des biens ; le mode terrain, la pige, les portes frappées et les fiches de rues continuent de fonctionner.
+- **Les anciennes adresses restent valides.** `/zones`, `/zones/:id`, `/campagnes/:id` (et les redirections `/plus/prospection/zones…`) : aucune adresse enregistrée dans un favori ou un rendez-vous d'agenda ne casse.
+- **Le téléphone reste le premier écran.** Le tracé se pose au toucher sur téléphone et tablette (cibles de 44 px, barre d'outils fixe en bas), la couche de découpages reste lisible.
+
+Les cinq règles de la phase H ([nouvelle-interface.md](nouvelle-interface.md) : un seul défilement, des onglets, l'action principale à droite du titre…), les règles d'interface 1 à 17 et les quatre règles du cadrage valent toujours.
+
+### Règle de vie privée du dépôt public
+
+Les contours des zones de l'utilisateur sont des **données réelles** (ils dessinent son secteur de prospection) : ils vivent dans la base, **jamais dans un fichier du dépôt**. Les fichiers de `public/donnees-territoire/` (étape I.6) ne contiennent que des découpages officiels publics, rien qui vienne des fiches. Les tests utilisent des contours fictifs (Fauxville).
+
+## Vocabulaire
+
+| Mot | Sens dans la phase I |
+| --- | --- |
+| Zone | Ligne de `zones` de type `zone` : un nom, un contour, des notes, une commune facultative. |
+| Rue | Ligne de `zones` de type `rue` : née d'une adresse, cachée de la liste Zones, jamais dessinée. |
+| Contour | Polygone GeoJSON d'une zone, longitude puis latitude (voir « Modèle de données »). |
+| Bien placé | Bien actif avec latitude et longitude (`biens.latitude is not null`). |
+| Appartenance | Le fait qu'un bien placé soit dans le contour d'une zone ; tenue dans `zone_biens`. |
+| Zone « à reprendre » (action) | Pas d'action depuis 30 jours : repère de la liste, inchangé. |
+| Zone « à reprendre » (reprise) | Secteur ou quartier d'avant pas encore converti (étape I.3). Les deux sens sont distincts : l'écran dit « à reprendre » pour l'action et « à convertir » pour la reprise (voir « Écarts »). |
+| Découpage officiel | Commune, quartier ou IRIS : fond de carte en lecture seule. |
+
+## Inventaire : de la fonction actuelle à l'écran cible
+
+Repris du plan, puis complété par la lecture du code. Les lignes ajoutées à l'étape I.0 portent **(ajout I.0)**. Chaque fonction ou lien vers une zone a une ligne et une étape. Les écrans cités sont décrits dans « Les écrans cibles ».
+
+### Zones et fiche zone
+
+| Fonction actuelle | Où aujourd'hui | Après la phase I | Étape |
+| --- | --- | --- | --- |
+| Créer un quartier ou un secteur (type, nom, « dans le secteur ») | Zones → « Nouvelle zone » (`FenetreZone`) | « Nouvelle zone sur la carte » ouvre la carte en mode tracé | I.2, I.4 |
+| Regrouper des rues / des quartiers | Zones et fiche zone → « Regrouper des rues » (`FenetreChoixRegroupement`, `FenetreRegrouper`) | **Supprimé** : l'appartenance est calculée | I.4 |
+| Onglets Secteurs, Quartiers, Rues seules | Zones | **Supprimés** : une liste unique avec miniatures ; l'imbrication se déduit des biens | I.4 |
+| Rues « sans zone » | Onglet Rues seules | **Disparaît** (une rue n'est plus rangée) ; les biens sans position sont signalés | I.4 |
+| Liste : nom, sous-titre, Biens, Mandats, Ventes, Dernière action (« à reprendre » après 30 jours) | Zones (`liste-zones.ts`, `detailZone`, `derniereActionCourte`) | **Reste**, avec miniature du contour et sous-titre « Tracé à la main · 18 rues · dans Rennes centre » | I.4 |
+| Recherche par nom ou commune | Zones | **Reste** (nom de zone ou de rue) | I.4 |
+| Sous-zones comprises dans les chiffres (un secteur compte ses quartiers) | `zones_synthese` récursive | **Disparaît** : les chiffres d'une zone viennent de `zone_biens` ; ils ne s'additionnent pas entre zones qui se chevauchent | I.1, I.4 |
+| Dessiner / retoucher une zone | Absent | Outil de tracé sur la carte ; « Modifier le tracé » sur la fiche | I.2, I.4 |
+| Zones sur la carte | Absentes | Contours pointillés colorés avec leur nom | I.2 |
+| Filtre « Zone » de la carte (liste indentée par l'arbre, rues comprises) | Carte, liste déroulante, `zonesContenues` | Même filtre, sur les **zones dessinées** : la zone se surligne, les points hors zone s'estompent. Les zones d'avant la reprise gardent l'ancien calcul (par l'arbre) jusqu'à I.7. **Écart accepté** : on ne filtre plus la carte sur une seule rue (ajout I.0) | I.2 |
+| Filtre de zone gardé sur l'appareil | `filtresGardes` | **Reste** ; une zone gardée devenue inconnue est oubliée comme aujourd'hui (l'identifiant d'une zone reprise ne change pas) (ajout I.0) | I.2 |
+| Résumé du point touché sur la carte | `ResumePoint` | **Reste**, avec une ligne « Zones : Thabor, Rennes centre » ou « hors de toute zone » (ajout I.0, maquette) | I.2 |
+| Message « Placer les N biens » | `MessagePlacement` | **Reste** ; il précise que ces biens ne peuvent entrer dans aucune zone | I.2 |
+| Rues d'une zone | Liste tenue à la main (fiche zone) | « Rues traversées », calculées (`zone_rues`), paginées | I.1, I.4 |
+| « Rangée dans » (secteur) et ancêtres dans le surtitre | Fiche zone | « Dans : … » déduit des biens | I.4 |
+| Tuiles (Biens connus, Mandats, Ventes, Depuis la dernière action), biens par statut, biens connus, notes | Fiche zone | **Restent** ; la tuile « Contacts » s'ajoute (maquette) | I.4 |
+| Modifier une zone : nom, commune, notes | Fiche zone → « … » → Modifier (`FenetreZone`) | **Reste** (nom, commune, notes ; plus de type ni de zone parente) (ajout I.0) | I.4 |
+| Retirer (archiver) une zone ; refus si elle contient des zones ou des biens | Fiche zone → « … » → Retirer | Une zone dessinée s'archive toujours (ses campagnes gardent son nom avec un avertissement, voir I.5) ; une rue avec biens ne se retire pas, comme aujourd'hui (ajout I.0) | I.4 |
+| Onglets de la fiche (La zone en chiffres, Rues, Notes) | Fiche zone, `?onglet=` | **Restent** (règle 2 de la phase H) : Vue d'ensemble (carte, tuiles, biens par situation, repères INSEE), Rues, Notes. Écart accepté avec la maquette, qui n'a pas d'onglets (ajout I.0) | I.4 |
+| Fiche d'une rue (biens par numéro) | `/zones/:id` d'une rue | **Reste**, atteinte depuis la fiche zone, le bien, la campagne, le mode terrain ; son surtitre dit « Rue · commune » et les zones qui la contiennent | I.4 |
+| Créer une rue à la main | Mode terrain → « Nouvelle rue » (`FenetreZone`, `typeInitial="rue"`) | **Reste** : la fenêtre ne sert plus qu'aux rues (nom, commune) (ajout I.0) | I.4, I.5 |
+| Rue du bien, lien sur la fiche et dans Modifier le bien | `LienRueBien` (« Rue X, quartier Y ») | La rue en lien, puis « Zones : A, B » (liens vers les fiches) calculées par `zone_biens` (ajout I.0) | I.4 |
+| Entrée « Zones » de la navigation, favoris, « Consultés récemment », ⌘K « Aller à » | `src/lib/navigation.ts`, `etatAvecTitre` | **Restent** ; description de l'entrée mise à jour (« Vos zones dessinées sur la carte ») (ajout I.0) | I.4 |
+| Redirections `/plus/prospection/zones…` | `src/lib/redirections.ts` | **Restent** (testées) (ajout I.0) | I.4 |
+
+### Campagnes, terrain, pige
+
+| Fonction actuelle | Où aujourd'hui | Après la phase I | Étape |
+| --- | --- | --- | --- |
+| Choix de la zone d'une campagne | `FenetreCampagne`, liste de zones déjà construites | Liste de zones dessinées + « Dessiner une nouvelle zone sur la carte… » ; encadré « 18 rues à parcourir » ou « 41 biens et 13 contacts » | I.5 |
+| Nom de campagne proposé (type + zone) | `nomPropose` | **Reste** | I.5 |
+| Colonne Zone de la liste des campagnes | Campagnes | Miniature, nom, « 18 rues · 41 biens » ; reste du tableau inchangé | I.5 |
+| Lien « zone X » dans le surtitre de la fiche campagne | `FicheCampagne` | **Reste** (vers `/zones/:id`) ; avertissement si la zone est archivée ou « à reprendre » (ajout I.0) | I.5 |
+| Rues d'une campagne de porte-à-porte | `ruesDeLaZone` (arbre `parent_id`), onglet Rues de la fiche | Rues de `zone_rues` (au moins un bien placé dans le contour). **La fonction pure `ruesDeLaZone` est réécrite** (ajout I.0) | I.5 (avec le minimum en I.3, voir « Écarts ») |
+| Portes hors de la zone de la campagne (« Hors de la zone de la campagne ») | `ruesDeLaCampagne`, `horsZone` | **Reste** : les portes déjà frappées restent comptées si la rue sort du contour (règle écrite plus bas) (ajout I.0) | I.5 |
+| Mode terrain : rue de la campagne, « autres rues » (toutes les rues), numéro, côté, « Annuler la porte N » | `Terrain.tsx` | **Reste** ; seule la liste des rues de la campagne change | I.5 |
+| Contact créé depuis une porte | `ContactExpress` depuis le terrain | **Reste** | I.5 |
+| Pige : champ « Secteur » de la fenêtre d'annonce (liste de toutes les zones avec leur type), titre de l'annonce (adresse, sinon nom de zone), lien de zone sur la fiche annonce | `FenetreAnnonce`, `Pige`, `FicheAnnonce`, `LigneAnnonce`, `annonces_pige.zone_id` | **Reste** : le champ propose les zones dessinées (libellé « Zone ») et garde la rue ou l'ancienne zone déjà choisie ; l'adresse ou la zone reste obligatoire (ajout I.0) | I.5 |
+| Annonce de pige déjà rattachée à un secteur, un quartier ou une rue | `annonces_pige.zone_id` | Suit la conversion (même identifiant) ; aucune annonce ne perd son lien (ajout I.0) | I.3 |
+| Bilans de campagne (`campagnes_bilan`), rattachement d'un contact à une campagne, « campagne d'origine » d'un contact | Fiche campagne, fiche contact | **Restent**, sans lien avec une zone (vérifié : aucune de ces fonctions ne lit `zones`) (ajout I.0) | — |
+| Portes frappées (`activites.zone_id` = la rue de la porte, `porte_numero`, `porte_resultat`) | Journal, tableau de bord (Effort) | **Restent** : la porte garde sa rue ; le tableau de bord compte des portes, jamais des zones | I.5 |
+
+### Base de données, outils et documents
+
+| Fonction actuelle | Où aujourd'hui | Après la phase I | Étape |
+| --- | --- | --- | --- |
+| Types `secteur`, `quartier`, `rue` ; colonne `parent_id` ; arbre vérifié par `zones_verifier` | Migration 0039 | Type `zone` ajouté par la migration 0048 ; types `secteur` et `quartier` et `parent_id` retirés par la migration 0049 | I.1, I.7 |
+| `zones_synthese()` récursive | Migration 0039 | Même sortie ; `zone` lue par `zone_biens` | I.1, I.7 |
+| `zone_rue_biens(p_zone)` | Migration 0039 | **Reste** | — |
+| `biens.zone_id` (la rue), `rue_de_l_adresse`, `biens_rattacher_rue` | Migration 0039 | **Restent** | — |
+| `carte_biens()` | Migrations 0041, 0042 | **Reste** (même forme) ; un neuvième élément si la décision D11 est acceptée | I.1 |
+| Aperçu en direct d'un tracé (biens, rues, contacts, chevauchements) | Absent | Fonction `zone_apercu(contour)` (**ajout I.0**, voir « Modèle de données ») | I.1, I.2 |
+| `vider_donnees_test()` | Migrations 0039, 0040, 0043, 0044 | Vide aussi `zone_biens` (avant `zones` et `biens`) | I.1 |
+| Table `zone_biens` dans l'application | `src/lib/donnees.ts` (`TABLES`) | Déclarée **non écrite** ; **hors de l'export** (table dérivée, `TABLES_NON_EXPORTEES` dans `export-complet.ts`) (ajout I.0) | I.1 |
+| Export complet (Réglages, Données) | `export-complet.ts` (`LIBELLES_TABLES`) | La table `zones` exportée porte la colonne `contour` | I.1, I.7 |
+| Sauvegarde et restauration chiffrées | `supabase/sauvegarde/*`, workflows | `zone_biens` est dans la sauvegarde (toutes les tables) ; la restauration suspend les déclencheurs et recharge les lignes, donc rien à recalculer ; à vérifier à la recette (ajout I.0) | I.7 |
+| Tests de sécurité | `supabase/tests/securite-acces.sql`, `securite-ecriture.sql` | Mis à jour pour `zone_biens` | I.1 |
+| Tests de cas fixes | Absents | `supabase/tests/zones-contours.sql` + tests TypeScript, mêmes cas | I.1, I.2 |
+| Tests qui créent secteurs et quartiers | `supabase/tests/indicateurs-v3.sql`, `src/features/tableau-de-bord/recette-v3.test.ts` | Réécrits sans `parent_id` à la migration de nettoyage (ajout I.0) | I.7 |
+| Mesures de volume | `supabase/tests/mesures-v3.sql`, `biens-fictifs-volume.sql` | Complétés (50 zones, 30 000 biens) (ajout I.0) | I.7 |
+| Documents : `donnees.md` (section zones), `nouvelle-interface.md` (lignes Prospection), `design.md`, `guide-utilisateur.md` | `docs/` | Mis à jour à chaque étape concernée | I.1 à I.7 |
+| Maquettes r02, r03, r04 (r05 reste valable pour la fiche campagne) | `docs/maquettes/` | Remplacées par `zones-dessinees.html` pour la phase I ; déplacées dans `archives/` | I.0 (mention), I.7 (déplacement) |
+
+### Fonctions nouvelles de la phase I
+
+| Fonction | Écran | Étape |
+| --- | --- | --- |
+| Tracer, fermer, retoucher, abandonner un contour | Carte | I.2 |
+| Décompte en direct (rues, biens, contacts) et chevauchements | Carte, pendant le tracé | I.2 |
+| Nommer et enregistrer la zone | Carte | I.2 |
+| Reprise des secteurs et quartiers : proposer, valider, retoucher, plus tard, « à tracer » | `/zones/reprise` | I.3 |
+| Bandeau « N zones sur M à convertir » | Zones | I.3 |
+| Bandeau « N biens sans position ne sont dans aucune zone » | Zones | I.4 |
+| Sélecteur « Aucune / Communes / Quartiers / IRIS » | Carte | I.6 |
+| Libellés fixes des unités (nom, habitants, part de propriétaires, biens, contacts) | Carte | I.6 |
+| Tuile « Habitants (estimés) » et bloc « Repères INSEE » | Fiche zone | I.6 |
+| « Voir la zone sur les IRIS » | Fiche zone → Carte | I.6 |
+| « ≈ 3 280 habitants » dans la fenêtre de campagne | Nouvelle campagne | I.6 |
+
+## Modèle de données cible
+
+### Table `zones`
+
+- `type` : `secteur`, `quartier`, `rue`, **`zone`** après la migration 0048 ; `zone` et `rue` seuls après la migration 0049 (I.7).
+- `contour jsonb` : **GeoJSON `Polygon`**, un seul anneau extérieur, **sans trou**, de positions `[longitude, latitude]` (**longitude d'abord**, comme GeoJSON ; Leaflet attend l'inverse : la conversion est faite en un seul endroit, `contour.ts`). L'anneau est fermé (dernière position égale à la première), au moins 4 positions (3 sommets distincts), au plus 501 (500 sommets), coordonnées à 6 décimales au plus (environ 0,1 m). Forme : `{"type":"Polygon","coordinates":[[[lon,lat],…]]}`. Vide (`null`) pour une rue et pour une zone d'avant la reprise.
+- `contour_a_valider boolean not null default false` : vrai quand le contour est une proposition de la reprise pas encore validée (I.3) ; une zone dans cet état n'a **pas** de lignes dans `zone_biens` et n'est pas dessinée sur la carte.
+- Une zone de type `zone` n'a **pas** de zone parente (`parent_id` vide) et un contour obligatoire (sauf `contour_a_valider`, où le contour peut exister sans compter).
+- `cle` : calculée comme aujourd'hui pour tout type ; l'unicité (`zones_rue_unique`) ne vaut que pour les rues. Deux zones peuvent avoir le même nom (l'écran les distingue par la commune et la miniature).
+- `commune` : reste, facultative, proposée au tracé (commune de la majorité des biens dedans).
+- `zones_verifier` : accepte le passage d'un secteur ou d'un quartier au type `zone` ; ce passage **détache tous ses enfants directs** (`parent_id` des rues **et des quartiers** de ce parent devient vide : un secteur a des quartiers pour enfants, que le plan ne nomme pas) ; refuse tout contour mal formé avec un message en français (voir « Validité d'un contour »). La règle « une zone qui contient des biens ne change pas de type » ne vise que les rues et reste.
+- Couleur d'une zone sur la carte : **non stockée**, tirée de l'identifiant dans une palette de six couleurs (stable quand une autre zone est archivée) (décision D12).
+
+### Table `zone_biens`
+
+`zone_biens (user_id, zone_id, bien_id)`, clé primaire `(zone_id, bien_id)`, clés étrangères composites `(user_id, zone_id)` et `(user_id, bien_id)` comme les autres tables, suppression en cascade, index `(user_id, bien_id)`. Règles d'accès par ligne de toutes les tables : **lecture seule** pour le compte, écriture uniquement par les fonctions de la base (`security definer`, `search_path` vide). Contient une ligne par couple (zone **de type `zone`, active, avec contour validé**) × (bien actif, placé, dans le contour). Jamais écrite par l'application.
+
+### Fonctions SQL
+
+| Fonction | Rôle |
+| --- | --- |
+| `point_dans_contour(latitude, longitude, contour)` | Pure, `immutable`, sans extension. La règle des bords est écrite plus bas. Renvoie faux si la latitude, la longitude ou le contour est vide. |
+| `contour_valide(contour)` | Vérifie la forme et la validité d'un contour (message d'erreur ou rien). Sert au déclencheur. |
+| `recalculer_zone(p_zone)` | Efface les lignes de la zone et les recrée. Pré-filtre les biens par le rectangle englobant du contour avant le test exact. |
+| `recalculer_bien(p_bien)` | Efface les lignes du bien et les recrée contre toutes les zones actives dessinées du compte (rectangle englobant d'abord). |
+| Déclencheurs | `zones` : création ou modification de `contour`, `type`, `contour_a_valider`, archivage ou rétablissement → `recalculer_zone`. `biens` : création, changement de `latitude`, `longitude`, archivage → `recalculer_bien`. Un bien sans position, archivé, ou une zone archivée n'a aucune ligne. |
+| `zones_synthese()` | Mêmes colonnes en sortie. Pour une zone de type `zone` : biens par statut, contacts liés, dernière action, mandats, ventes, lus par `zone_biens`. Pour `rue`, `secteur`, `quartier` : inchangé jusqu'à I.7. |
+| `zone_rues(p_zone)` | Les rues dont au moins un bien actif placé est dans la zone : id, nom, commune, **biens dans la zone**, biens de la rue. |
+| `zone_apercu(p_contour jsonb)` | **Ajout I.0.** Pour un contour pas encore enregistré : biens, rues, contacts et mandats dedans, et les zones qui se chevauchent avec leur nombre de biens en commun. Utilise la même `point_dans_contour` et le même calcul de contacts que `zones_synthese`. |
+| `vider_donnees_test()` | Vide aussi `zone_biens`. |
+
+**Pourquoi `zone_apercu`.** `carte_biens()` donne à l'écran les points, les rues et les situations, **mais aucun contact** : l'écran sait compter biens et rues en direct, pas les contacts (propriétaires, vendeurs d'un projet, personnes d'un échange noté, comme `zones_synthese`). Le décompte en direct de la carte affiche donc biens et rues tout de suite (calcul local) et les contacts après une courte pause (appel de `zone_apercu`, au plus un toutes les 300 ms). Une fois enregistrée, la zone doit donner les mêmes nombres dans `zones_synthese`.
+
+**Recalcul et volume.** Une zone modifiée relit seulement les biens du rectangle englobant (index sur `biens (user_id, latitude, longitude)` où placé) ; un bien déplacé est testé contre les zones actives (une cinquantaine au plus). Objectif mesuré en I.7 : moins d'une seconde pour 30 000 biens.
+
+### Règle d'appartenance aux bords (écrite une fois)
+
+Le contour est traité comme un polygone **plan** en coordonnées (longitude, latitude), sans projection : à l'échelle d'une zone de prospection l'appartenance ne dépend pas de l'échelle des axes. Soit `P = (x, y)` le point (x = longitude, y = latitude) et `(xi, yi) → (xj, yj)` chaque côté de l'anneau, `n` côtés (anneau fermé).
+
+1. **Le contour compte comme dedans.** Un point **sur un sommet ou sur un côté** est **dans** la zone.
+2. Sur un côté : `|(xj-xi)·(y-yi) − (yj-yi)·(x-xi)| ≤ 1e-12` **et** `min(xi,xj) ≤ x ≤ max(xi,xj)` **et** `min(yi,yj) ≤ y ≤ max(yi,yj)`. (La tolérance de `1e-12` degré² est la même en SQL et en TypeScript ; elle ne sert qu'à rattraper l'arrondi sur un côté non aligné aux axes.)
+3. Sinon, tir de rayon vers la droite : on compte les côtés pour lesquels `(yi > y) ≠ (yj > y)` **et** `x < (xj-xi)·(y-yi)/(yj-yi) + xi` ; le point est dedans si ce nombre est **impair**. La comparaison `yi > y` (strict) traite de la même façon un rayon qui passe exactement par un sommet.
+4. Un point sans latitude ou longitude, ou un contour vide ou invalide, n'est dans aucune zone.
+5. L'ordre des opérations est celui ci-dessus, en `double precision` partout : le SQL (`point_dans_contour`) et TypeScript (`pointDansContour` dans `contour.ts`) donnent le même résultat. Les deux sont testés par les mêmes cas.
+
+### Validité d'un contour
+
+Refusé, avec un message en français (même fonction de contrôle dans la base, `contour_valide`, et dans `validerContour`) :
+
+| Cas | Message |
+| --- | --- |
+| Pas un polygone GeoJSON à un seul anneau | « Le tracé n'est pas un contour valide. » |
+| Moins de 3 sommets distincts, ou anneau non fermé | « Posez au moins trois points. » |
+| Plus de 500 sommets | « Le tracé a trop de points (500 au plus). » |
+| Longitude hors de −180 à 180, latitude hors de −90 à 90, ou valeur non numérique | « Un point du tracé est hors de la carte. » |
+| Deux côtés non voisins qui se touchent ou se croisent (tracé en « 8 ») | « Le tracé se croise : retouchez-le pour que les côtés ne se coupent pas. » |
+| Surface nulle (points alignés) | « Le tracé n'entoure aucune surface. » |
+
+Deux sommets consécutifs égaux sont fusionnés par l'application avant l'envoi. Le sens de l'anneau (horaire ou non) n'a pas d'importance.
+
+### Cas fixes (SQL et TypeScript)
+
+Mêmes entrées, mêmes résultats attendus dans `supabase/tests/zones-contours.sql` (I.1) et `contour.test.ts` (I.2). Les coordonnées sont fictives (points `(x, y)` = longitude, latitude).
+
+**Carré A** : anneau `(0,0) (10,0) (10,10) (0,10) (0,0)`.
+
+| N° | Point | Résultat | Cas |
+| --- | --- | --- | --- |
+| 1 | (5, 5) | dedans | intérieur |
+| 2 | (15, 5) | dehors | extérieur |
+| 3 | (0, 0) | dedans | sommet |
+| 4 | (10, 10) | dedans | sommet |
+| 5 | (5, 0) | dedans | arête horizontale |
+| 6 | (10, 5) | dedans | arête verticale |
+| 7 | (−0,0000001, 5) | dehors | juste hors de l'arête |
+| 8 | (5, 10,0000001) | dehors | juste hors de l'arête |
+| 9 | (−5, 10) | dehors | rayon aligné sur un côté, point en dehors |
+
+**Zone en U** : anneau `(0,0) (9,0) (9,9) (6,9) (6,3) (3,3) (3,9) (0,9) (0,0)` (l'encoche `x ∈ ]3 ; 6[`, `y ∈ ]3 ; 9[` est dehors).
+
+| N° | Point | Résultat | Cas |
+| --- | --- | --- | --- |
+| 10 | (1, 5) | dedans | bras gauche |
+| 11 | (7, 5) | dedans | bras droit |
+| 12 | (4, 1) | dedans | fond du U |
+| 13 | (4, 5) | dehors | dans l'encoche (concave) |
+| 14 | (4, 3) | dedans | arête du fond de l'encoche |
+| 15 | (3, 6) | dedans | arête verticale de l'encoche |
+| 16 | (4, 9) | dehors | rayon passant par des sommets, ouverture de l'encoche |
+| 17 | (1, 9) | dedans | arête haute |
+| 18 | (4, 9,5) | dehors | au-dessus de l'encoche |
+
+**Validité** : `(0,0) (10,10) (10,0) (0,10) (0,0)` (nœud papillon) refusé ; `(0,0) (5,5) (10,10) (0,0)` (points alignés) refusé ; deux sommets seulement refusé ; sommets valides mais hors de la terre (latitude 95) refusé ; anneau non fermé refusé.
+
+**Deux zones qui se chevauchent** : A = carré ci-dessus ; B = carré `(5,5) (15,5) (15,15) (5,15) (5,5)`.
+
+| Bien | Position | Dans A | Dans B |
+| --- | --- | --- | --- |
+| b1 | (2, 2) | oui | non |
+| b2 | (7, 7) | oui | oui |
+| b3 | (12, 12) | non | oui |
+| b4 | (20, 20) | non | non |
+| b5 | (5, 5) (sommet de B, intérieur de A) | oui | oui |
+| b6 | (10, 10) (sommet de A, intérieur de B) | oui | oui |
+
+Totaux attendus : A = 4 biens (b1, b2, b5, b6) ; B = 4 biens (b2, b3, b5, b6) ; biens dans au moins une zone = 5 ; **A + B = 8, mais seulement 5 biens distincts** (les totaux ne s'additionnent pas).
+
+**Cas d'état** (SQL, base de test) : un bien **sans position** n'a aucune ligne ; un bien **archivé** n'en a plus ; un bien **déplacé hors du contour** perd la ligne ; un bien **déplacé dans le contour** la gagne ; une zone **archivée** n'a plus de lignes ; une zone **rétablie** les retrouve ; une zone en `contour_a_valider` n'en a pas ; une zone dont le contour est **retouché** est recalculée.
+
+### Ce que deviennent `parent_id`, `secteur` et `quartier`
+
+| Moment | Effet |
+| --- | --- |
+| Migration 0048 (I.1) | `parent_id`, `secteur` et `quartier` restent : l'ancien écran fonctionne. Un secteur ou un quartier peut passer au type `zone` (ses enfants directs sont détachés). |
+| Reprise (I.3) | Chaque secteur et quartier est converti **en place** (même identifiant) : campagnes, annonces de pige et portes gardent leur lien. Les propositions de contour sont toutes calculées **avant** la première conversion (sinon un secteur converti n'aurait plus ses quartiers). |
+| Après la reprise réelle | Plus aucune ligne `secteur` ni `quartier` ; les rues sont sans parent. |
+| Migration 0049 (I.7) | Types réduits à `zone` et `rue` ; `parent_id` retirée avec ses contraintes, index et déclencheurs d'arbre ; `zones_synthese` ne garde que ces deux types. Précondition vérifiée avant : aucune zone `secteur` ni `quartier` (sinon on s'arrête). |
+
+### Côté application (TypeScript)
+
+- `src/features/zones/contour.ts` (I.2), pur, testé : `validerContour`, `pointDansContour`, `contenuDuContour(contour, points)` (biens et rues), `biensCommuns(contour, autresZones)`, conversions entre tracé (positions `[latitude, longitude]` de Leaflet) et GeoJSON (`[longitude, latitude]`).
+- `src/features/zones/reprise.ts` (I.3), pur, testé : `enveloppeConvexe`, `elargir(contour, mètres)` (30 m ; 1° de latitude ≈ 111 320 m, 1° de longitude ≈ 111 320 · cos(latitude) m), `planDeReprise`.
+- `src/features/zones/zones.ts` : `TypeZone` gagne `zone`, `libelleTypeZone('zone')` = « Zone », l'arbre traite une zone comme une racine, `deduireImbrication` (I.4, pur, testé).
+- `lecture-zones.ts` (`useZones`) lit toujours les zones et leurs synthèses ; le contour est lu avec la zone (au plus une vingtaine de Ko par zone).
+- **Imbrication déduite (I.4)** : la zone A s'indente sous B quand les biens de A sont **tous** dans B et que B a **strictement plus** de biens que A ; le parent affiché est la plus petite zone qui convient (à égalité, la première par nom). Calculée à partir de `zone_biens`, pas des contours. Une zone sans bien n'est indentée sous aucune autre.
+
+## Les écrans cibles
+
+Ces descriptions remplacent la lecture de la maquette. Libellés entre guillemets : à reprendre tels quels.
+
+### Carte du secteur (I.2, I.6)
+
+- En-tête : titre « Carte du secteur », sous-titre « Les biens et les contacts connus. Dessinez une zone directement sur la carte ; les découpages INSEE peuvent s'afficher pour se repérer. » ; action principale à droite du titre : **« Dessiner une zone »** (les actions existantes « Placer les N biens » et « Autour de moi » restent).
+- Colonne de gauche (ordinateur) : carte « Zone » (« Tracez le contour d'un secteur : l'application retrouve seule les rues, biens et contacts qui sont dedans »), carte « Découpages INSEE » (I.6), « Filtres » (situation à toucher pour isoler avec son compte ; type ; **Zone** ; dernier échange), résumé du point touché.
+- **Mode tracé.** On pose les sommets au clic ou au toucher ; le titre de la carte devient « Nouvelle zone » (ou « Modifier le tracé ») ; l'indication sur la carte dit « Cliquez sur la carte pour poser les sommets de la zone » (moins de 3 points), puis « Cliquez sur le premier point (ou « Terminer ») pour fermer », puis « Tracé fermé. Retouchez-le (« Annuler un point ») ou nommez la zone puis enregistrez. » Boutons : **Terminer** (dès 3 points), **Annuler un point**, **Abandonner**, **Enregistrer la zone** (actif quand le tracé est fermé et le nom renseigné). Un sommet se retouche en le glissant. Champ « Nom de la zone » obligatoire.
+- **Décompte en direct** : trois chiffres « rues », « biens », « contacts » (« – » avant 3 points) et « Rues touchées : … » (huit premières, puis « … »). Avertissement non bloquant **« Chevauche X (12 biens en commun) »** pour chaque zone concernée. Un tracé qui se croise est refusé avec le message de « Validité d'un contour », au moment de fermer.
+- **Zones sur la carte** : contour **pointillé** de la couleur de la zone et nom au centre ; le filtre Zone surligne la surface (fond translucide) et estompe les points hors zone. Les zones pas encore reprises (secteurs, quartiers sans contour validé) n'apparaissent pas.
+- Ouverture en retouche d'une zone : `/carte?tracer=<id>` (le tracé existant, déjà fermé, nom prérempli, bouton « Enregistrer »).
+- En mode tracé, toucher un bien **pose un sommet** : le résumé d'un point ne s'ouvre pas.
+
+### Zones (I.4)
+
+- En-tête : « Zones », sous-titre « Une zone est une partie de la carte que vous suivez. Une zone sans action depuis 30 jours est à reprendre. », action principale **« Nouvelle zone sur la carte »** (ouvre la carte en mode tracé). Plus de « Regrouper des rues ».
+- Recherche « Chercher une zone ou une rue ». **Une liste, sans onglets** : miniature du contour (dessin SVG sur fond simple, sans fond de carte), nom, sous-titre « Tracé à la main · 18 rues · dans Rennes centre » ; colonnes Biens, Mandats, Ventes, Dernière action (« Il y a 41 j · boitage » et « à reprendre » après 30 jours). Une zone incluse dans une autre est indentée sous elle.
+- Bandeau « N biens sans position ne sont dans aucune zone : Placer les biens » (vers la carte). Pendant la reprise : bandeau « 5 zones sur 7 à convertir » (I.3), vers la page « Zones à convertir ».
+- Vide : « Aucune zone pour l'instant » avec « Dessiner une zone » (plus de « Voir les biens »).
+
+### Fiche zone (I.4, I.6)
+
+- Fil « Zones › Thabor » ; titre ; sous-titre (« Tracé à la main · dans Rennes centre ») ; actions **« Nouvelle campagne ici »** (principale), **« Modifier le tracé »**, menu « … » : Modifier (nom, commune, notes), Archiver.
+- Onglets : **Vue d'ensemble**, **Rues** (compteur), **Notes**.
+- Vue d'ensemble : tuiles « Biens connus », « Mandats signés », « Contacts », « Depuis la dernière action » (+ « Habitants (estimés) » en I.6) ; carte Leaflet chargée en différé avec le contour et les biens (hors zone estompés) ; « Biens par situation » (barres par situation : Jamais contacté, Déjà contacté, Propriétaire en veille, En estimation, En mandat, Vendus) ; « Biens connus » (six premiers) ; bloc **« Repères INSEE »** (I.6) : les IRIS touchés avec leur part dans la zone (« 40 % dans la zone »), leur code, leur part de propriétaires, le rappel « La zone ne dépend pas de ces découpages : si l'INSEE les redessine, rien ne bouge. » et le bouton « Voir la zone sur les IRIS ».
+- Rues : « Rues traversées » (calculées par `zone_rues`, paginées, avec « 8 biens · dernière action il y a 2 j »), chaque ligne ouvre la fiche de la rue ; la note « Rien à tenir à jour : une nouvelle rue ou un nouveau bien entre tout seul dans la zone dès qu'il est dans le contour. »
+- Notes : texte libre existant.
+
+### Campagnes (I.5)
+
+- Liste : onglets En cours et Terminées inchangés ; colonne **Zone** = miniature, nom, « 18 rues · 41 biens ».
+- Fenêtre « Nouvelle campagne » : type (Boitage, Porte-à-porte, Appels, Pige) ; **Zone travaillée** : « Aucune zone », les zones, puis **« Dessiner une nouvelle zone sur la carte… »** ; après le choix, un encadré dit ce que la campagne vise : « **18 rues** à parcourir, déduites du contour » (porte-à-porte) ou « **41 biens** et **13 contacts** dans la zone » (autres types), plus (I.6) « ≈ 3 280 habitants » ; Nom proposé suivant type et zone ; « Créer la campagne ».
+- Détour par la carte : la fenêtre garde son brouillon, ouvre `/carte` en mode tracé, puis revient avec la zone enregistrée déjà choisie.
+
+## Règles de campagne à écrire dans le code et les tests (I.5)
+
+- **Les portes déjà frappées restent comptées.** Une porte est une activité qui porte sa campagne et **sa rue** ; si le contour change et que la rue sort de la zone, les portes de cette rue restent dans le bilan et l'onglet Rues les garde, marquées « Hors de la zone de la campagne » (comportement déjà en place : `ruesDeLaCampagne`, `horsZone`). Test dans `campagnes.test.ts`.
+- La liste des rues à parcourir suit le contour en direct.
+- Une campagne dont la zone est archivée ou « à reprendre » s'affiche avec son nom de zone et un avertissement, sans bloquer le bilan.
+- Une campagne encore rattachée à une rue (moins de 3 biens placés à la reprise) affiche « Rue X » et reste utilisable.
+
+## Plan des adresses
+
+Aucune adresse existante ne change ; deux paramètres s'ajoutent.
+
+| Adresse | Page | Étape |
+| --- | --- | --- |
+| `/zones` | Zones (liste unique) | I.4 |
+| `/zones/:id` | Fiche zone (zone dessinée) **ou** fiche d'une rue (même adresse, selon le type) | I.4 |
+| `/zones/reprise` | Zones à convertir (nouvelle) | I.3 |
+| `/carte` | Carte du secteur | I.2 |
+| `/carte?tracer=<id>` | Carte en mode retouche du tracé d'une zone (nouvelle) | I.2 |
+| `/carte` (sans paramètre) + bouton « Dessiner une zone » | Carte en mode tracé ; « Nouvelle zone sur la carte » et « Dessiner une nouvelle zone… » de la campagne ouvrent la carte en mode tracé par état de navigation, sans nouveau paramètre | I.2, I.5 |
+| `/carte?zone=<id>&couche=iris` | Carte, couche IRIS, filtre sur la zone (« Voir la zone sur les IRIS ») (nouvelle) | I.6 |
+| `/campagnes`, `/campagnes/:id`, `/campagnes/:id/terrain`, `/pige`, `/pige/:id` | Inchangées | I.5 |
+| `/plus/prospection/zones`, `/plus/prospection/zones/:id` | Redirigent comme aujourd'hui | I.4 |
+
+Les liens des biens, des campagnes, du mode terrain et de la recherche ⌘K (« Aller à Zones ») continuent d'ouvrir la bonne page ; un test porte sur la fonction qui fabrique ces liens (I.4). Les rendez-vous de l'agenda ne contiennent aucune adresse de zone (vérifié : `biens/<id>`, `contacts/<id>`, `taches`).
+
+## Téléphone et tablette
+
+Le téléphone est le premier écran (règle de non-régression). Largeurs : téléphone moins de 768 px, tablette en hauteur 768 à 1023 px, ordinateur dès 1024 px (tablette en largeur comprise).
+
+### Tracer une zone
+
+| Point | Téléphone et tablette | Ordinateur |
+| --- | --- | --- |
+| Poser un sommet | **Un toucher** sans déplacement ; faire glisser le doigt déplace la carte, jamais un sommet (seuil de mouvement de 10 px comme `glisser.ts`) | Un clic |
+| Fermer | Toucher le premier sommet (zone de 44 px) ou **Terminer** | Idem |
+| Annuler un point, Terminer, Abandonner | **Barre d'outils fixe en bas**, boutons de **44 px** au moins, au-dessus de la barre de navigation | Dans la colonne de gauche |
+| Décompte (rues, biens, contacts) | Bandeau au-dessus de la barre d'outils, une ligne ; « Rues touchées » et chevauchements en feuille qui monte du bas au toucher | Dans la colonne de gauche |
+| Nom de la zone et « Enregistrer la zone » | Feuille du bas après **Terminer** ; le bouton reste visible au-dessus du clavier | Dans la colonne |
+| Retoucher un sommet | Une fois le tracé fermé, les sommets deviennent des poignées de 44 px ; on **glisse la poignée** (en dehors des poignées, le doigt déplace la carte) | Glisser le sommet |
+| Zoom | Pincer ; pas de boutons + et − (comme la carte actuelle) | Boutons et molette |
+| Un seul défilement | La page ne défile pas pendant le tracé : la carte occupe l'écran (règle 1 de la phase H) | Idem |
+| Biens sous le doigt | Toucher un point de bien **pose un sommet** (aucun résumé) | Idem |
+| Annuler la dernière erreur | « Annuler un point » défait le dernier sommet posé, jusqu'à zéro | Idem |
+| Clavier | — | Entrée = Terminer, Échap = Abandonner, Retour arrière = Annuler un point (un équivalent visible à chaque geste, règle du cadrage) |
+
+### Couche des découpages
+
+- Le sélecteur « Aucune / Communes / Quartiers / IRIS » est un **groupe de boutons de 44 px** : dans la colonne sur ordinateur ; dans la feuille « Filtres » sur téléphone et tablette en hauteur, avec un petit rappel de la couche en cours sur la carte (légende).
+- Libellés **lisibles et jamais superposés** : au zoom faible, seulement les noms ; au zoom moyen, nom + habitants ; au zoom élevé, tous les chiffres (nom, habitants, part de propriétaires, biens, contacts). Un libellé qui ne tient pas dans son unité est omis plutôt que de recouvrir un voisin. Taille de texte minimale 12 px au téléphone, avec un contour blanc pour rester lisible sur le fond de carte. Les noms de vos zones sont masqués quand ils recouvriraient un libellé de couche (leurs contours pointillés restent).
+- **Aucune interaction** : les couches Leaflet sont non interactives (`interactive: false`, pas de `pointer-events`, libellés en `divIcon` non interactifs). Un toucher sur une unité passe au travers : il pose un sommet pendant un tracé, ouvre un bien s'il est sur un point, sinon ne fait rien.
+- Le chargement est **à la demande** (aucun fichier lu tant que la couche est « Aucune »), avec un message simple si le fichier ne se charge pas. Par économie de données au téléphone, un fichier déjà lu reste en mémoire pour la session.
+- Un choix de couche est gardé **sur l'appareil**, pas dans le compte.
+
+## Ce qu'on ne construit pas
+
+Chacune de ces idées peut devenir une étape à part, plus tard.
+
+- **Sélection, survol, clic ou info-bulle sur les découpages.** Aucune interaction avec la couche (règle 3). La maquette « Option 2 » (composer une zone en cliquant des unités, « Découper » une unité, « Modifier la composition », bulle d'une unité avec « Partir de cette unité ») n'est **pas** construite.
+- **Accrochage du tracé** aux sommets ou aux côtés des découpages.
+- **Partir d'un découpage officiel comme tracé de départ**, et mémoriser le nom de l'unité de départ.
+- **Zones multi-polygones** (une zone en plusieurs morceaux).
+- **Trous dans une zone** (anneaux intérieurs).
+- Ajouter un sommet au milieu d'un côté, ou supprimer un sommet autre que le dernier posé : la retouche se limite à glisser un sommet et à annuler les derniers points (à rediscuter si le tracé s'avère trop pénible à retoucher).
+- Fusionner ou découper des zones, dupliquer une zone.
+- Filtrer la carte sur une seule rue (écart accepté, voir l'inventaire).
+- Données d'une couche en base ou appel d'un service tiers à l'exécution : tout est dans des fichiers statiques.
+- PostGIS : le plan l'écarte ; s'il devenait nécessaire, s'arrêter et demander (il est disponible sur Supabase mais non installé sur le projet de test).
+
+## Données de la couche des découpages
+
+Étape I.6. Vérifié le 20/12/2026 sur les fiches des jeux de données (liens ci-dessous). **Les pages ont été lues par un outil de lecture qui a parfois rendu des copies partielles : les tailles et les millésimes marqués « non lu » ou « à reconfirmer » doivent être relus sur la fiche au début de l'étape I.6**, avec la licence, avant toute copie dans `public/`.
+
+### Contours des IRIS (IGN, coédition INSEE)
+
+| Rubrique | Ce qui a été lu |
+| --- | --- |
+| Adresse | <https://www.data.gouv.fr/datasets/contours-iris/> (produit « Contours... IRIS® », IGN ; la source d'origine indiquée est cartes.gouv.fr) |
+| Producteur | Institut national de l'information géographique et forestière (IGN), coédition INSEE et IGN |
+| Millésime | **Non lu** sur la fiche (mise à jour de la fiche le 10/11/2026, ressource du 19/11/2026). Il doit correspondre à la géographie IRIS de la base INSEE (voir plus bas : géographie au 1er janvier 2025) : choisir l'édition 2025 |
+| Licence | « **Licence Ouverte / Open Licence version 2.0** » (texte de la fiche) |
+| Taille | La fiche n'affiche qu'un fichier de 112,8 Ko de type HTML (la page annonce cinq fichiers) : **taille réelle non lue**. Estimation pour I.6 : un département simplifié ne dépasse pas quelques Mo |
+| Mention obligatoire | Licence Ouverte 2.0 : citer la source (IGN) et la date de dernière mise à jour des données ([licence](https://www.data.gouv.fr/pages/legal/licences/etalab-2.0)) |
+| Redistribution dans un dépôt public | **Autorisée** par la Licence Ouverte 2.0 (reproduction, diffusion, adaptation, usage commercial) à condition de la mention |
+
+Un autre jeu, [Contours IRIS - géographie 2024](https://www.data.gouv.fr/datasets/contours-iris-geographie-2024) (Bordeaux Métropole, « Licence Ouverte / Open Licence », version non précisée, **Gironde seulement**), n'est **pas** retenu : il ne couvre qu'un département et change de géographie.
+
+### Contours des communes (IGN, Admin Express)
+
+| Rubrique | Ce qui a été lu |
+| --- | --- |
+| Adresse | <https://data.gouv.fr/en/datasets/admin-express-admin-express-cog-admin-express-cog-carto-admin-express-cog-carto-pe> (ADMIN EXPRESS COG CARTO : version généralisée, la plus légère) |
+| Producteur | IGN |
+| Millésime | **Non lu** (fiche mise à jour le 23/11/2026, ressource du 14/12/2026). Les produits COG suivent le Code officiel géographique de l'INSEE au 1er janvier de l'année en cours |
+| Licence | « **Licence Ouverte / Open Licence version 2.0** » |
+| Taille | **Non lue** (la fiche annonce 255 fichiers) ; l'extraction des communes d'un département, simplifiée, pèse nettement moins de 1 Mo (estimation) |
+| Mention obligatoire | Comme ci-dessus : source (IGN) et date de dernière mise à jour |
+| Redistribution dans un dépôt public | **Autorisée** (Licence Ouverte 2.0) |
+
+### Population et logement par IRIS (INSEE, recensement)
+
+| Rubrique | Ce qui a été lu |
+| --- | --- |
+| Adresses | [Population en 2023](https://www.insee.fr/fr/statistiques/9054349) (paru le 21/10/2026) ; [Logement en 2023](https://www.insee.fr/fr/statistiques/9061333) (mise en ligne le 26/10/2026) ; recensement de la population, base infracommunale (Iris) |
+| Millésime | **2023**, diffusé selon la **géographie en vigueur au 1er janvier 2025**. Les contours IGN doivent être de la même géographie |
+| Licence | **Aucune licence n'est indiquée sur ces deux fiches.** Les [conditions générales de mise à disposition](https://www.insee.fr/fr/information/2381855) (page lue) accordent un droit de réutilisation, « y compris à des fins commerciales », « sans licence et sans paiement de redevances », à deux conditions : **citer la source et la date de dernière mise à jour**, et **ne pas altérer les données ni en dénaturer le sens** ; toute estimation ou projection faite par le réutilisateur doit être **identifiée comme la sienne**. Elles ne disent **rien de la redistribution** des données (ni pour, ni contre) et ne nomment pas la Licence Ouverte |
+| Taille | Logement 2023 : classeur xlsx de 32 Mo (France hors Mayotte) ; jeux CSV et Parquet sans taille lue ; Population 2023 : fichiers de quelques dizaines de Ko lus sur la fiche (à reconfirmer : ce sont des notices, pas des tables nationales). Une fois réduits aux IRIS des communes voulues et à deux chiffres par IRIS (population, part de propriétaires), quelques dizaines de Ko |
+| Variables | Les fiches ne nomment pas les variables utiles (résidences principales, propriétaires). La population totale et le statut d'occupation sont dans les jeux `DS_RP_POPULATION_PRINC_IRIS` et `DS_RP_LOGEMENT_PRINC_IRIS` ; leurs noms de colonnes se lisent dans la documentation du jeu à l'étape I.6 |
+| Mention obligatoire | « Source : Insee, recensement de la population 2023, base infracommunale, mise à jour du jj/mm/aaaa » (source et date de mise à jour) |
+| Redistribution dans un dépôt public | **Non confirmée.** Les chiffres sont des données statistiques publiques, mais la fiche ne nomme aucune licence et ne parle pas de redistribution. **À I.6, relire la licence sur la fiche du jeu de données ; si elle reste muette, s'arrêter et le dire** (c'est la consigne de l'étape). Solution de repli à proposer alors : ne pas copier le fichier brut, publier seulement deux chiffres calculés par IRIS, avec la mention et les estimations signalées comme les nôtres. |
+
+### Quartiers (données ouvertes de la commune ou de la métropole)
+
+La commune de l'utilisateur n'est pas écrite dans le dépôt : **à demander au début de l'étape I.6** (les écrans de la maquette prennent Rennes et Cesson-Sévigné en exemple). Pour Rennes, deux jeux ont été lus :
+
+| Jeu | Adresse | Licence lue | Dernière mise à jour | Tailles |
+| --- | --- | --- | --- | --- |
+| Quartiers sur Rennes Métropole (« Périmètres des 12 quartiers de Rennes ») | <https://www.data.gouv.fr/datasets/perimetres-des-12-quartiers-de-rennes> | **Open Data Commons Open Database License (ODbL)** | 04/02/2025 (millésime non indiqué ; en février 2025 seuls **Rennes et Saint-Grégoire** y figurent, pas Cesson-Sévigné) | GeoJSON 416,9 Ko ; CSV 432,5 Ko ; ZIP 129,5 Ko |
+| Périmètres des 45 sous-quartiers de Rennes | <https://www.data.gouv.fr/datasets/perimetres-des-45-sous-quartiers-de-rennes> | **ODbL** | 02/06/2022 | GeoJSON 394,5 Ko ; ZIP 121,0 Ko |
+
+- **Mention obligatoire (ODbL)** : citer le producteur (Rennes Métropole) et la licence ODbL, et garder la mention sur la carte.
+- **Redistribution dans un dépôt public** : permise par l'ODbL, mais avec un **partage à l'identique** : toute base de données **dérivée** (un fichier simplifié du fichier source) doit elle-même être publiée sous ODbL. Le dépôt public peut donc contenir ce fichier, **accompagné de sa licence ODbL** (dans `public/donnees-territoire/LISEZ-MOI.md`) ; le code de l'application n'est pas concerné. Si l'utilisateur préfère éviter cette obligation, la couche « Quartiers » se retire (Communes et IRIS suffisent) ou on utilise les sous-quartiers… sous la même licence.
+- **Autres communes** : sans source de quartiers, la couche n'offre que Communes et IRIS (le plan le dit).
+
+### Synthèse
+
+| Source | Licence lue | Redistribuable dans le dépôt public ? |
+| --- | --- | --- |
+| IRIS (IGN) | Licence Ouverte 2.0 | Oui, avec mention |
+| Communes (IGN, Admin Express) | Licence Ouverte 2.0 | Oui, avec mention |
+| Population et logement (INSEE) | Aucune licence nommée sur les fiches ; conditions générales : source et date, pas d'altération | **À confirmer** avant copie |
+| Quartiers de Rennes (exemple) | ODbL | Oui, sous ODbL (partage à l'identique) avec mention |
+
+Budget de la couche : chaque fichier assez léger pour ne se charger qu'à l'affichage de la couche ; au-delà de 5 Mo pour l'ensemble, découpage par département (I.6).
+
+## État des lieux des données
+
+### Projet de test (lu le 20/12/2026, projet « Immo CRM - test »)
+
+| Rubrique | Valeur |
+| --- | --- |
+| Zones actives par type | 1 quartier, 10 rues, 0 secteur |
+| Zones archivées | 0 |
+| Biens actifs placés | 20 (tous « manuelle ») |
+| Biens actifs non placés | 0 |
+| Campagnes par type de zone | 1 sur un quartier ; 0 sur secteur, rue ou sans zone |
+| Annonces de pige par type de zone | 1 sur une rue |
+| Portes frappées | 0 |
+| Rues par parent | 2 dans le quartier, 8 sans parent |
+| Le quartier | 4 biens (dont 4 placés), 1 campagne |
+
+Le jeu est très petit : la reprise (I.3) se testera sur peu de données ; l'étape I.1 crée ses propres zones fictives de test. Aucun secteur n'existe sur le test : le cas « un secteur et ses quartiers » se testera avec des données créées pour l'occasion. PostGIS est disponible sur le projet mais non installé.
+
+### Projet réel : la requête à lancer
+
+À coller dans l'éditeur SQL du **projet réel**. Elle est en **lecture seule** et ne renvoie que des nombres et des noms de types (aucun nom de zone, de rue, de bien ni de personne). Renvoyez-moi le résultat tel quel.
+
+```sql
+-- Étape I.0 : état des lieux des zones (projet réel), nombres seulement.
+select 'zones_actives' as rubrique, z.type as detail, count(*)::int as n
+from public.zones z where z.archived_at is null group by z.type
+union all
+select 'zones_archivees', z.type, count(*)::int
+from public.zones z where z.archived_at is not null group by z.type
+union all
+select 'biens_actifs', case when b.latitude is null then 'non_places' else 'places' end, count(*)::int
+from public.biens b where b.archived_at is null group by 2
+union all
+select 'biens_places_par_source', coalesce(b.position_source, '-'), count(*)::int
+from public.biens b where b.archived_at is null and b.latitude is not null group by 2
+union all
+select 'campagnes_par_type_de_zone', coalesce(z.type, 'sans_zone'), count(*)::int
+from public.campagnes c
+left join public.zones z on z.id = c.zone_id and z.user_id = c.user_id
+where c.archived_at is null group by 2
+union all
+select 'annonces_pige_par_type_de_zone', coalesce(z.type, 'sans_zone'), count(*)::int
+from public.annonces_pige a
+left join public.zones z on z.id = a.zone_id and z.user_id = a.user_id
+where a.archived_at is null group by 2
+union all
+select 'portes_frappees', 'total', count(*)::int
+from public.activites a where a.type = 'porte_a_porte' and a.zone_id is not null
+union all
+select 'rues_par_type_de_parent', coalesce(p.type, 'sans_parent'), count(*)::int
+from public.zones r
+left join public.zones p on p.id = r.parent_id
+where r.type = 'rue' and r.archived_at is null group by 2
+order by 1, 2;
+
+-- Pour chaque secteur ou quartier (rang d'ancienneté, sans nom) : biens, biens placés, campagnes.
+with recursive arbre (ancetre, zone) as (
+  select z.id, z.id from public.zones z
+  where z.archived_at is null and z.type in ('secteur', 'quartier')
+  union all
+  select a.ancetre, z.id from arbre a
+  join public.zones z on z.parent_id = a.zone and z.archived_at is null
+)
+select z.type,
+       row_number() over (partition by z.type order by z.created_at) as rang,
+       (select count(*) from public.biens b join arbre a on a.zone = b.zone_id
+         where a.ancetre = z.id and b.archived_at is null)::int as biens,
+       (select count(*) from public.biens b join arbre a on a.zone = b.zone_id
+         where a.ancetre = z.id and b.archived_at is null and b.latitude is not null)::int as biens_places,
+       (select count(*) from public.campagnes c
+         where c.zone_id = z.id and c.archived_at is null)::int as campagnes
+from public.zones z
+where z.archived_at is null and z.type in ('secteur', 'quartier')
+order by 1, 2;
+```
+
+La **seconde requête** donne, pour chaque secteur et quartier, le nombre de biens placés (sous-zones comprises) : c'est elle qui dit quelles zones auront « moins de 3 biens placés » et seront « à tracer » à l'étape I.3. Les résultats seront reportés ici.
+
+## Écarts et points de vigilance relevés dans le plan
+
+Relevés à la lecture du code. Chacun a une place dans l'étape indiquée.
+
+1. **L'ordre I.1 / I.2.** Le plan dit qu'ils peuvent se faire dans un autre ordre, mais I.2 enregistre une zone de type `zone` avec un contour : cela suppose la migration 0048 de I.1. **I.1 d'abord.**
+2. **Les contacts du décompte en direct.** `carte_biens()` ne porte aucun contact ; I.2 ne peut pas les compter à partir de ses seules données. Ajout de `zone_apercu` à I.1 (voir « Fonctions SQL »).
+3. **Rues comptées par géométrie dans la maquette.** La maquette décide qu'une rue est dans une zone si deux points de son segment y sont ; l'application n'a pas de géométrie de rue. La règle de l'application est celle du plan : au moins un bien placé de la rue dans le contour. Les nombres de rues de la maquette (« 18 rues ») sont donc illustratifs.
+4. **Entre I.3 et I.4, les zones converties disparaîtraient de l'ancien écran.** L'ancien écran Zones classe par type (`zoneDansOnglet`) : une zone de type `zone` n'apparaît dans aucun des trois onglets. Et `ruesDeLaZone` (arbre `parent_id`) ne trouve plus aucune rue sous une zone convertie : le mode terrain et l'onglet Rues d'une campagne seraient vides entre la reprise réelle et I.5. **I.3 doit donc inclure le minimum** : lister les zones déjà converties (section « Zones reprises » de `/zones/reprise`), faire lire à `ruesDeLaZone` les rues de `zone_rues` pour le type `zone`, et faire ouvrir une fiche zone (`/zones/:id`) pour ce type sans erreur. Le filtre de la carte pour une zone convertie est couvert par I.2.
+5. **Conversion d'un secteur.** `zones_verifier` refuse aujourd'hui qu'une zone qui contient des zones change de type ; le plan ne parle que des rues enfants. La migration doit détacher aussi les **quartiers** enfants d'un secteur converti (voir « Table `zones` »).
+6. **Deux sens de « à reprendre ».** L'écran Zones dit « à reprendre » pour une action vieille de 30 jours ; la reprise dit aussi « à reprendre » pour un secteur pas converti. Pour éviter la confusion, l'écran de reprise dit « **à convertir** » (« 5 zones sur 7 à convertir ») ; « à reprendre » reste réservé à l'action.
+7. **Fiche zone et onglets.** La maquette montre une page sans onglets ; la règle 2 de la phase H les demande : trois onglets, contenu de la maquette (voir « Fiche zone »).
+8. **Les autres écrans qui lisent une zone.** `FenetreAnnonce` (champ « Secteur » de la pige), `FicheAnnonce`, `LienRueBien` (fiche et modification d'un bien), `Terrain` (« Nouvelle rue ») ne figuraient pas dans le plan : ils sont dans l'inventaire.
+9. **Test de sécurité d'écriture et export.** `zone_biens` entre dans `TABLES` (obligatoire), donc dans l'export sauf si elle est listée dans `TABLES_NON_EXPORTEES` : elle y est ajoutée (table dérivée).
+10. **Biens placés « au centre de la commune ».** Une position de source `commune` (voie non reconnue) est un point arbitraire au centre de la commune : il entrerait dans une zone par hasard. Voir la décision D11.
+
+## Décisions à confirmer
+
+Le détail avec la recommandation est dans la réponse de l'étape I.0 ; l'état de chaque décision est tenu dans [avancement-zones.md](avancement-zones.md). **Sans réponse, ce document applique la recommandation.**
+
+| N° | Sujet | Décision appliquée par défaut |
+| --- | --- | --- |
+| D1 | Stockage d'une zone | Colonne `contour`, un polygone, type `zone` |
+| D2 | Calcul de l'appartenance | `point_dans_contour` sans PostGIS, `zone_biens` par déclencheurs |
+| D3 | Les rues | Restent, cachées ; « dans » une zone si un bien placé y est |
+| D4 | Biens sans position | Dans aucune zone ; page Zones renvoie vers « Placer les biens » |
+| D5 | Un bien dans plusieurs zones | **Autorisé** |
+| D6 | Reprise des zones existantes | En place, contour proposé = enveloppe + 30 m, validé à l'œil ; moins de 3 biens : « à tracer » |
+| D7 | Campagne rattachée à une rue | Zone créée depuis la rue ; sinon la campagne reste sur la rue |
+| D8 | Données des découpages | Fichiers statiques dans `public/donnees-territoire/`, aucune donnée INSEE en base ; la licence des chiffres INSEE reste à confirmer |
+| D9 | Quartiers | Données ouvertes de la commune ou de la métropole ; sinon Communes et IRIS seulement |
+| D10 | Numérotation | Phase I, étapes I.0 à I.7 |
+| D11 | **(ajout I.0)** Biens placés « au centre de la commune » | Hors de toute zone (comme les biens sans position) ; `carte_biens` porte un neuvième élément « position approximative » |
+| D12 | **(ajout I.0)** Couleur d'une zone | Tirée de l'identifiant, non stockée |

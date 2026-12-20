@@ -14,6 +14,9 @@ Documents de référence :
 - [docs/plan-developpement-design.md](docs/plan-developpement-design.md) — la nouvelle interface (phase H, étapes H.0 à H.19) : inventaire des fonctionnalités, écran cible de chacune et prompts, d'après les maquettes « ImmoCRM, nouvelles maquettes ».
 - [docs/avancement-design.md](docs/avancement-design.md) — où en est la phase H, étape par étape.
 - [docs/nouvelle-interface.md](docs/nouvelle-interface.md) — la référence de la phase H : les règles, l'inventaire complet (fonctionnalité actuelle → écran cible → étape), le plan des adresses et leurs redirections, l'adaptation au téléphone et à la tablette, les nouveautés des maquettes non construites.
+- [docs/plan-developpement-zones.md](docs/plan-developpement-zones.md) — la prospection par zones dessinées (phase I, étapes I.0 à I.7) : principes, décisions, inventaire et prompts de chaque étape.
+- [docs/zones-dessinees.md](docs/zones-dessinees.md) — la référence de la phase I : les règles, l'inventaire complet, le modèle de données (contour, `zone_biens`, règle des bords), les écrans cibles, le téléphone et la tablette, ce qu'on ne construit pas et les sources de données de la couche des découpages.
+- [docs/avancement-zones.md](docs/avancement-zones.md) — où en est la phase I, étape par étape.
 - [docs/maquettes/README.md](docs/maquettes/README.md) — les maquettes « ImmoCRM, nouvelles maquettes » copiées dans le dépôt (53 écrans, variantes Forêt) : la liste des écrans et le texte visible de chacun, lisibles sans ouvrir l'artefact.
 - [docs/design.md](docs/design.md) — les composants d'interface disponibles, à réutiliser dans chaque écran.
 - [docs/revue-design.md](docs/revue-design.md) — la revue de design du 23/11/2026 : ses 19 corrections (phase E) et les règles d'interface 1 à 8 qui en découlent.
@@ -109,7 +112,7 @@ Principes qui en découlent :
 À appliquer à la fin de chaque étape du plan, dans cet ordre :
 
 1. Lancer `npm run lint`, `npm run test` et `npm run build`. Les trois doivent passer sans erreur ; sinon, corriger avant d'aller plus loin.
-2. Mettre à jour `docs/avancement.md` : état de l'étape, date, une ligne de notes. Pour une étape de la phase H (nouvelle interface), c'est `docs/avancement-design.md`, avec aussi le numéro de la pull request.
+2. Mettre à jour `docs/avancement.md` : état de l'étape, date, une ligne de notes. Pour une étape de la phase H (nouvelle interface), c'est `docs/avancement-design.md`, avec aussi le numéro de la pull request. Pour une étape de la phase I (zones dessinées), c'est `docs/avancement-zones.md`, avec aussi le numéro de la pull request.
 3. Faire un commit avec un message clair en français.
 4. Pousser la branche de travail (`git push`).
 5. Ouvrir une pull request vers `main`, qui résume ce qui a été fait.
