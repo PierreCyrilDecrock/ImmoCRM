@@ -22,6 +22,8 @@ function zone(id: string, type: string, parent_id: string | null = null, commune
     commune,
     notes: '',
     cle: '',
+    contour: null,
+    contour_a_valider: false,
   }
 }
 

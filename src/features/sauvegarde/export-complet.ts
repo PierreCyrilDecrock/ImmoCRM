@@ -100,15 +100,21 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   transactions_echeances: 'échéanciers des ventes',
   transactions_pieces: 'pièces des dossiers de vente',
   trajets: 'trajets (kilomètres)',
+  zone_biens: 'biens des zones (calculés)',
   zones: 'zones de prospection',
 }
 
 /**
  * Tables laissées hors de l'export : le jeton secret du flux d'agenda n'a rien à faire dans
  * un fichier qui circule (il se régénère en un geste dans Réglages). Les alertes reportées de
- * l'écran Aujourd'hui ne valent que quelques jours : rien à restaurer.
+ * l'écran Aujourd'hui ne valent que quelques jours : rien à restaurer. Les biens des zones
+ * dessinées (`zone_biens`) se déduisent des contours et des positions : la base les recalcule.
  */
-export const TABLES_NON_EXPORTEES: readonly NomTable[] = ['agenda_flux', 'alertes_reportees']
+export const TABLES_NON_EXPORTEES: readonly NomTable[] = [
+  'agenda_flux',
+  'alertes_reportees',
+  'zone_biens',
+]
 
 /**
  * Les tables exportées, dans l'ordre alphabétique : toutes celles que connaît l'application,

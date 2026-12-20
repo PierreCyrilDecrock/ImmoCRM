@@ -236,6 +236,28 @@ Totaux attendus : A = 4 biens (b1, b2, b5, b6) ; B = 4 biens (b2, b3, b5, b6) ; 
 
 **Cas d'état** (SQL, base de test) : un bien **sans position** n'a aucune ligne ; un bien **archivé** n'en a plus ; un bien **déplacé hors du contour** perd la ligne ; un bien **déplacé dans le contour** la gagne ; une zone **archivée** n'a plus de lignes ; une zone **rétablie** les retrouve ; une zone en `contour_a_valider` n'en a pas ; une zone dont le contour est **retouché** est recalculée.
 
+**Cas d'état en tableau** (écrits en SQL dans `supabase/tests/zones-contours.sql`, étape I.1). Zones A et B ci-dessus, biens b1 à b6 aux positions du tableau précédent (b1 posé avant les zones, les autres après), b7 sans position, b8 archivé à la création.
+
+| Action | Résultat attendu |
+| --- | --- |
+| Zones A et B créées | A : b1, b2, b5, b6 (4) ; B : b2, b3, b5, b6 (4) ; b4, b7, b8 : aucune ligne ; 5 biens distincts |
+| b2 déplacé en (20, 20) | b2 sort des deux zones (0 ligne) |
+| b2 replacé en (7, 7) | b2 entre dans les deux (2 lignes) |
+| Position de b2 effacée (« à placer ») | b2 sort de toutes les zones |
+| b6 archivé, puis rétabli | 0 ligne, puis 2 lignes |
+| Contour de B retouché en carré (0, 0)-(3, 3) | B : b1 seulement ; remis : 4 biens |
+| B en `contour_a_valider`, puis validée | 0 bien, puis 4 biens |
+| A archivée, puis rétablie | A : 0 bien (B garde ses 4), puis 4 biens |
+| Zone en U, un bien en (4, 5) puis en (1, 5) | encoche : dehors (0 ligne) ; bras : dedans (1 ligne) |
+| Zone supprimée | plus aucune ligne pour elle |
+| `zones_synthese` de A et de B | 4 biens chacune, `{"repere": 4}` ; un quartier ancien sans bien reste à 0 |
+| `zone_rues(A)` | une rue, 4 biens dans la zone, 7 biens actifs dans la rue |
+| `zone_apercu(carré A)` | 4 biens, 1 rue, chevauche B avec 3 biens en commun (b2, b5, b6) |
+| Création sans contour, contour croisé, zone dans une autre zone, rue devenue zone, zone qui change de type, contour retouché sans surface | Refusés, avec le message en français de « Validité d'un contour » |
+| Un quartier d'un secteur, puis un secteur, passent au type `zone` | Plus de parent ; la rue du quartier et le quartier du secteur sont détachés ; les biens sont calculés |
+
+**Écart assumé à l'étape I.1 (décision D11).** `zone_biens` compte tout bien actif ayant une latitude et une longitude, y compris une position de source `commune` (point au centre de la commune). La recommandation D11 (les écarter, avec un neuvième élément « position approximative » dans `carte_biens`) n'est pas appliquée : elle n'était pas dans le prompt de l'étape. Elle se fera dans une migration à part si elle est confirmée.
+
 ### Ce que deviennent `parent_id`, `secteur` et `quartier`
 
 | Moment | Effet |
