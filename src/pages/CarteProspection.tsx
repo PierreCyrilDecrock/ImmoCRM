@@ -34,7 +34,20 @@ import {
   type FiltresCarte,
 } from '../features/carte/carte'
 import BarreTrace from '../features/carte/BarreTrace'
+import {
+  chargerIndex,
+  choixEffectif,
+  choixGarde,
+  garderChoix,
+  useCoucheDecoupage,
+} from '../features/carte/chargement-decoupages'
+import {
+  compterBiensParUnite,
+  type ChoixDecoupage,
+  type IndexTerritoire,
+} from '../features/carte/decoupages'
 import FiltresSecteur from '../features/carte/FiltresSecteur'
+import SelecteurDecoupage from '../features/carte/SelecteurDecoupage'
 import MessagePlacement from '../features/carte/MessagePlacement'
 import PanneauTrace from '../features/carte/PanneauTrace'
 import { libellePlacer, usePlacementBiens } from '../features/carte/placement-biens'
@@ -193,6 +206,12 @@ export default function CarteProspection() {
   const [recherchePosition, setRecherchePosition] = useState(false)
   const [feuilleTrace, setFeuilleTrace] = useState(false)
   const cadreCarte = useRef<HTMLDivElement>(null)
+  // La couche des découpages (étape I.6) : le choix est gardé sur l'appareil ; au premier
+  // lancement, les quartiers, ou les communes faute de quartiers.
+  const [indexTerritoire, setIndexTerritoire] = useState<IndexTerritoire | null | undefined>(
+    undefined,
+  )
+  const [choixDecoupage, setChoixDecoupage] = useState<ChoixDecoupage | null>(choixGarde)
   const placement = usePlacementBiens(() => setTour((t) => t + 1))
 
   useEffect(() => {
@@ -213,6 +232,26 @@ export default function CarteProspection() {
     }
   }, [tour])
 
+  useEffect(() => {
+    let actif = true
+    void chargerIndex().then((lu) => {
+      if (actif) setIndexTerritoire(lu)
+    })
+    return () => {
+      actif = false
+    }
+  }, [])
+  const couchesDisponibles = useMemo(
+    () => indexTerritoire?.couches ?? (['communes', 'iris'] as const),
+    [indexTerritoire],
+  )
+  const decoupage = choixEffectif(choixDecoupage, couchesDisponibles)
+  const coucheDecoupage = useCoucheDecoupage(decoupage)
+  const choisirDecoupage = useCallback((choix: ChoixDecoupage) => {
+    setChoixDecoupage(choix)
+    garderChoix(choix)
+  }, [])
+
   const changerFiltres = useCallback((nouveaux: FiltresCarte) => {
     setFiltres(nouveaux)
     garderFiltres(nouveaux)
@@ -228,6 +267,23 @@ export default function CarteProspection() {
   const filtresEffectifs = useMemo(() => ({ ...filtres, zoneId }), [filtres, zoneId])
 
   const tous = useMemo(() => (lecture.phase === 'pret' ? lecture.donnees.points : []), [lecture])
+  const optionsCouche = useMemo(() => {
+    if (decoupage === 'aucune' || coucheDecoupage.etat.phase !== 'pret') return null
+    return {
+      couche: decoupage,
+      unites: coucheDecoupage.etat.unites,
+      biens: compterBiensParUnite(coucheDecoupage.etat.unites, tous),
+    }
+  }, [decoupage, coucheDecoupage.etat, tous])
+  const selecteurDecoupage = (
+    <SelecteurDecoupage
+      valeur={decoupage}
+      couches={couchesDisponibles}
+      etat={coucheDecoupage.etat}
+      onChange={choisirDecoupage}
+      onReessayer={coucheDecoupage.reessayer}
+    />
+  )
   // Une zone dessinée ne filtre pas les points : sa surface est surlignée et les biens hors
   // de son contour sont estompés. Un secteur ou un quartier garde l'ancien filtre.
   const zoneFiltre = useMemo(
@@ -285,6 +341,36 @@ export default function CarteProspection() {
     setTouches(ids)
     setChoisi(ids.length === 1 ? (ids[0] ?? null) : null)
   }, [])
+
+  // /carte?couche=iris&zone=<id> (« Voir la zone sur les IRIS », fiche d'une zone, étape I.6) :
+  // la couche des IRIS s'affiche et la carte se filtre sur la zone, une seule fois.
+  const demandeZoneIris = parametres.get('zone')
+  const demandeCouche = parametres.get('couche')
+  const demandeIrisFaite = useRef(false)
+  useEffect(() => {
+    if (demandeCouche !== 'iris' || demandeZoneIris === null) {
+      demandeIrisFaite.current = false
+      return
+    }
+    if (lecture.phase !== 'pret' || demandeIrisFaite.current) return
+    demandeIrisFaite.current = true
+    garderChoix('iris')
+    const zoneConnue = lecture.zones.some((z) => z.id === demandeZoneIris)
+    // Le changement d'état vient d'une adresse (système extérieur) : il est posé hors de l'effet.
+    queueMicrotask(() => {
+      setChoixDecoupage('iris')
+      if (zoneConnue) changerFiltres({ ...FILTRES_CARTE_VIDES, zoneId: demandeZoneIris })
+    })
+    setParametres(
+      (avant) => {
+        const suite = new URLSearchParams(avant)
+        suite.delete('couche')
+        suite.delete('zone')
+        return suite
+      },
+      { replace: true },
+    )
+  }, [demandeCouche, demandeZoneIris, lecture, changerFiltres, setParametres])
 
   // Le tracé d'une zone (étape I.2) : à la fin, la carte et les zones sont relues.
   const retirerParametre = useCallback(() => {
@@ -565,6 +651,7 @@ export default function CarteProspection() {
               onChange={changerFiltres}
               comptes={comptes}
               zones={listeZones}
+              decoupages={selecteurDecoupage}
             />
             {resume !== null && (
               <p className="text-sm text-encre-douce" aria-live="polite">
@@ -612,6 +699,8 @@ export default function CarteProspection() {
               zones={zonesCarte}
               zoneSurlignee={contourFiltre === null ? null : zoneId}
               estompes={estompes}
+              couche={optionsCouche}
+              mentionCouche={indexTerritoire?.mention ?? ''}
               trace={enTrace ? tracer.trace : null}
               onPoser={tracer.poser}
               onFermer={() => {
@@ -733,6 +822,7 @@ export default function CarteProspection() {
           onChange={changerFiltres}
           comptes={comptes}
           zones={listeZones}
+          decoupages={selecteurDecoupage}
         />
       </FenetreModale>
     </Page>

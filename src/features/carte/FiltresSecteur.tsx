@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Bouton from '../../components/Bouton'
 import ChampChoix from '../../components/ChampChoix'
 import ChoixMultiple from '../../components/ChoixMultiple'
@@ -20,6 +21,8 @@ type Props = {
   comptes: Record<CategorieCarte, number>
   /** Les zones en liste, dans l'ordre de l'arbre. */
   zones: readonly { valeur: string; libelle: string }[]
+  /** Le sélecteur des découpages INSEE (étape I.6), en tête des filtres. */
+  decoupages?: ReactNode
 }
 
 /**
@@ -27,10 +30,11 @@ type Props = {
  * l'isoler, avec son nombre et sa couleur ; le type de bien ; la zone ; le dernier échange.
  * Dans la colonne de gauche sur ordinateur, dans une feuille au téléphone et à la tablette.
  */
-export default function FiltresSecteur({ filtres, onChange, comptes, zones }: Props) {
+export default function FiltresSecteur({ filtres, onChange, comptes, zones, decoupages }: Props) {
   const actifs = nombreFiltres(filtres)
   return (
     <div className="flex flex-col gap-6">
+      {decoupages}
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-sm font-semibold text-encre">
           Situation <span className="font-normal text-encre-douce">(toucher pour isoler)</span>

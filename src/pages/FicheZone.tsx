@@ -17,6 +17,9 @@ import Tuile from '../components/Tuile'
 import { libelleTypeActivite } from '../features/activites/activites'
 import { communeBien, type Bien } from '../features/biens/biens'
 import PastilleStatut from '../features/biens/PastilleStatut'
+import type { HabitantsZone } from '../features/carte/habitants-zone'
+import { useHabitantsZone } from '../features/carte/habitants-zone'
+import ReperesInsee from '../features/carte/ReperesInsee'
 import FenetreCampagne from '../features/campagnes/FenetreCampagne'
 import { rectangleDuContour } from '../features/zones/contour'
 import FenetreZone from '../features/zones/FenetreZone'
@@ -218,6 +221,9 @@ export default function FicheZone() {
   const estDessinee = zone?.type === 'zone'
   const estRue = zone?.type === 'rue'
   const biensRue = useBiensRue(zone)
+  // Les IRIS touchés et les habitants estimés (étape I.6) : le fichier ne se charge que pour
+  // une zone dessinée.
+  const habitantsZone = useHabitantsZone(zone?.contour ?? null, estDessinee)
   const ruesTraversees = useRuesTraversees(estDessinee ? id : null)
 
   const biensDeLaZone = useMemo(
@@ -530,7 +536,12 @@ export default function FicheZone() {
             </section>
           ) : (
             <div className="flex flex-col gap-5">
-              <Tuiles synthese={synthese} action={action} avecVentes={!estDessinee} />
+              <Tuiles
+                synthese={synthese}
+                action={action}
+                avecVentes={!estDessinee}
+                habitants={estDessinee ? habitantsZone : null}
+              />
               {!estDessinee && (
                 <p className="-mt-2 text-sm text-encre-douce">
                   {accorder(synthese.contacts, 'contact lié', 'contacts liés')}.
@@ -593,6 +604,10 @@ export default function FicheZone() {
                       )}
                     </Carte>
                   </div>
+                  <ReperesInsee
+                    habitants={habitantsZone}
+                    onVoirSurLaCarte={() => navigate(`/carte?couche=iris&zone=${zone.id}`)}
+                  />
                 </>
               ) : (
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -669,13 +684,18 @@ function Tuiles({
   synthese,
   action,
   avecVentes,
+  habitants,
 }: {
   synthese: SyntheseZone
   action: ReturnType<typeof derniereActionCourte>
   avecVentes: boolean
+  /** Les habitants estimés (zone dessinée) ; `null` : pas de tuile. */
+  habitants: HabitantsZone | null
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div
+      className={`grid grid-cols-2 gap-3 ${habitants === null ? 'md:grid-cols-4' : 'md:grid-cols-5'}`}
+    >
       <Tuile valeur={formaterNombre(synthese.biens)} libelle="Biens connus" />
       <Tuile
         valeur={formaterNombre(synthese.mandats)}
@@ -690,6 +710,23 @@ function Tuiles({
         <Tuile
           valeur={formaterNombre(synthese.contacts)}
           libelle={synthese.contacts > 1 ? 'Contacts' : 'Contact'}
+        />
+      )}
+      {habitants !== null && (
+        <Tuile
+          valeur={
+            habitants.phase === 'pret' && habitants.habitants !== null
+              ? `≈ ${formaterNombre(habitants.habitants)}`
+              : '—'
+          }
+          libelle="Habitants (estimés)"
+          detail={
+            habitants.phase === 'chargement'
+              ? 'Chargement…'
+              : habitants.phase === 'pret' && habitants.habitants !== null
+                ? "Estimation d'après les IRIS"
+                : 'Non disponible'
+          }
         />
       )}
       <Tuile
