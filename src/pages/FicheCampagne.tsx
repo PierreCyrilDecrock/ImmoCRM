@@ -48,7 +48,8 @@ import InitialesRole from '../features/contacts/InitialesRole'
 import { rolesDuContact, teinteRole } from '../features/contacts/ligne-contact'
 import { initialesDe } from '../features/saisie/recents'
 import SelecteurContact from '../features/contacts/SelecteurContact'
-import { useRuesDeLaZone, useZones } from '../features/zones/lecture-zones'
+import AvertissementZone from '../features/campagnes/AvertissementZone'
+import { useRuesDeLaZone, useZones, useZonesAvecArchivees } from '../features/zones/lecture-zones'
 import { cheminZone, type Zone } from '../features/zones/zones'
 import { dateDuJour, formaterDateCourte } from '../lib/dates'
 import { etatAvecTitre, titreTransmis } from '../lib/navigation'
@@ -452,11 +453,16 @@ export default function FicheCampagne() {
     [id, type],
   )
 
+  // La zone de la campagne garde son nom même archivée (étape I.5) : on la joint aux zones actives.
+  const toutesLesZones = useZonesAvecArchivees()
+  const zonesActives = zones.phase === 'pret' ? zones.zones : []
+  const sienne = toutesLesZones?.find((z) => z.id === campagne?.zone_id)
+  const zonesDeLaFiche =
+    sienne !== undefined && !zonesActives.some((z) => z.id === sienne.id)
+      ? [...zonesActives, sienne]
+      : zonesActives
   // Les rues d'une zone dessinée sont lues à la base ; pour une zone d'avant, par l'arbre.
-  const ruesDeZone = useRuesDeLaZone(
-    zones.phase === 'pret' ? zones.zones : [],
-    campagne?.zone_id ?? null,
-  )
+  const ruesDeZone = useRuesDeLaZone(zonesDeLaFiche, campagne?.zone_id ?? null)
 
   const fil = (titre: string) => [{ libelle: 'Campagnes', vers: '/campagnes' }, { libelle: titre }]
 
@@ -485,7 +491,7 @@ export default function FicheCampagne() {
     )
   }
 
-  const listeZones = zones.phase === 'pret' ? zones.zones : []
+  const listeZones = zonesDeLaFiche
   const zone = listeZones.find((z) => z.id === campagne.zone_id)
   const bilan = lecture.bilans.get(campagne.id) ?? BILAN_VIDE
   const porteAPorte = campagne.type === 'porte_a_porte'
@@ -608,6 +614,7 @@ export default function FicheCampagne() {
       }
     >
       {erreur !== null && <Message genre="erreur">{erreur}</Message>}
+      <AvertissementZone zone={zone} />
 
       <OngletsPage
         libelle="Rubriques de la campagne"

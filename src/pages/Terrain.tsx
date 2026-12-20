@@ -41,7 +41,7 @@ import {
 import { nomComplet } from '../features/contacts/contacts'
 import ContactExpress from '../features/saisie/ContactExpress'
 import FenetreZone from '../features/zones/FenetreZone'
-import { useRuesDeLaZone, useZones } from '../features/zones/lecture-zones'
+import { useRuesDeLaZone, useZones, useZonesAvecArchivees } from '../features/zones/lecture-zones'
 import type { Zone } from '../features/zones/zones'
 import { dateDuJour, formaterDateCourte } from '../lib/dates'
 import { lire } from '../lib/donnees'
@@ -85,10 +85,16 @@ export default function Terrain() {
   const { id = '' } = useParams()
   const [lecture, setLecture] = useState<LectureCampagne>({ phase: 'chargement' })
   const zones = useZones()
-  const ruesDeZone = useRuesDeLaZone(
-    zones.lecture.phase === 'pret' ? zones.lecture.zones : [],
-    lecture.phase === 'pret' ? lecture.campagne.zone_id : null,
-  )
+  // La zone d'une campagne peut être archivée : on la joint aux zones actives pour lire ses rues.
+  const toutesLesZones = useZonesAvecArchivees()
+  const zonesActives = zones.lecture.phase === 'pret' ? zones.lecture.zones : []
+  const zoneId = lecture.phase === 'pret' ? lecture.campagne.zone_id : null
+  const sienne = toutesLesZones?.find((z) => z.id === zoneId)
+  const zonesDeLaSeance =
+    sienne !== undefined && !zonesActives.some((z) => z.id === sienne.id)
+      ? [...zonesActives, sienne]
+      : zonesActives
+  const ruesDeZone = useRuesDeLaZone(zonesDeLaSeance, zoneId)
 
   useEffect(() => {
     let actif = true
@@ -104,7 +110,14 @@ export default function Terrain() {
     }
   }, [id])
 
-  if (lecture.phase !== 'pret' || zones.lecture.phase !== 'pret' || !ruesDeZone.pret) {
+  const zoneAttendue =
+    zoneId !== null && !zonesActives.some((z) => z.id === zoneId) && toutesLesZones === null
+  if (
+    lecture.phase !== 'pret' ||
+    zones.lecture.phase !== 'pret' ||
+    !ruesDeZone.pret ||
+    zoneAttendue
+  ) {
     const erreur =
       lecture.phase === 'erreur'
         ? lecture.message
@@ -133,7 +146,7 @@ export default function Terrain() {
   return (
     <Seance
       campagne={lecture.campagne}
-      zones={zones.lecture.zones}
+      zones={zonesDeLaSeance}
       ruesDeZone={ruesDeZone.ids}
       relireZones={zones.relire}
     />

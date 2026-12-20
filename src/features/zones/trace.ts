@@ -87,6 +87,18 @@ export function phraseRuesTouchees(noms: readonly string[], limite = 8): string 
  */
 export const ETAT_NOUVELLE_ZONE = { nouvelleZone: true } as const
 
+/**
+ * État de navigation de « Dessiner une nouvelle zone sur la carte… » (fenêtre Nouvelle campagne,
+ * étape I.5) : la carte s'ouvre en mode tracé et, une fois la zone enregistrée (ou le tracé
+ * abandonné), revient aux campagnes.
+ */
+export const ETAT_NOUVELLE_ZONE_CAMPAGNE = { nouvelleZone: true, retourCampagne: true } as const
+
+/** La navigation demande-t-elle de revenir à la fenêtre « Nouvelle campagne » après le tracé ? */
+export function demandeRetourCampagne(etat: unknown): boolean {
+  return demandeNouveauTrace(etat) && (etat as { retourCampagne?: unknown }).retourCampagne === true
+}
+
 /** La navigation demande-t-elle d'ouvrir la carte en mode tracé ? */
 export function demandeNouveauTrace(etat: unknown): boolean {
   return (

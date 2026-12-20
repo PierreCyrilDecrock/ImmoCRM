@@ -3,6 +3,8 @@ import { MESSAGES_CONTOUR, type Sommet } from './contour'
 import {
   annulerSommet,
   demandeNouveauTrace,
+  demandeRetourCampagne,
+  ETAT_NOUVELLE_ZONE_CAMPAGNE,
   ETAT_NOUVELLE_ZONE,
   assezDeSommets,
   consigneTactile,
@@ -129,5 +131,17 @@ describe('ouverture de la carte en mode tracé depuis Zones', () => {
     expect(demandeNouveauTrace(undefined)).toBe(false)
     expect(demandeNouveauTrace({ titre: 'x' })).toBe(false)
     expect(demandeNouveauTrace({ nouvelleZone: 'oui' })).toBe(false)
+  })
+})
+
+describe('retour à la fenêtre de campagne (étape I.5)', () => {
+  it('reconnaît la demande venue de « Dessiner une nouvelle zone… »', () => {
+    expect(demandeRetourCampagne(ETAT_NOUVELLE_ZONE_CAMPAGNE)).toBe(true)
+    expect(demandeNouveauTrace(ETAT_NOUVELLE_ZONE_CAMPAGNE)).toBe(true)
+  })
+  it('« Nouvelle zone sur la carte » ne ramène pas aux campagnes', () => {
+    expect(demandeRetourCampagne(ETAT_NOUVELLE_ZONE)).toBe(false)
+    expect(demandeRetourCampagne(null)).toBe(false)
+    expect(demandeRetourCampagne({ retourCampagne: true })).toBe(false)
   })
 })

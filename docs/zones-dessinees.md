@@ -315,9 +315,21 @@ Ces descriptions remplacent la lecture de la maquette. Libellés entre guillemet
 ## Règles de campagne à écrire dans le code et les tests (I.5)
 
 - **Les portes déjà frappées restent comptées.** Une porte est une activité qui porte sa campagne et **sa rue** ; si le contour change et que la rue sort de la zone, les portes de cette rue restent dans le bilan et l'onglet Rues les garde, marquées « Hors de la zone de la campagne » (comportement déjà en place : `ruesDeLaCampagne`, `horsZone`). Test dans `campagnes.test.ts`.
-- La liste des rues à parcourir suit le contour en direct.
+- La liste des rues à parcourir suit le contour en direct : l'onglet Rues de la fiche campagne et le choix de la rue du mode terrain lisent `zone_rues` à chaque ouverture.
+- **Règle écrite et testée à l'étape I.5 (`campagnes.test.ts`, « portes déjà frappées et contour qui change »)** : une porte garde sa campagne et sa rue. Agrandir la zone n'enlève aucune porte et ajoute les nouvelles rues ; la réduire fait sortir une rue de la liste *à parcourir*, mais si des portes y ont été frappées, la rue reste dans l'onglet Rues (« Hors de la zone de la campagne ») et ses portes restent dans le bilan. Une rue sans porte qui sort du contour disparaît de la liste. Dans le mode terrain, une telle rue reste atteignable par « Autres rues ».
 - Une campagne dont la zone est archivée ou « à reprendre » s'affiche avec son nom de zone et un avertissement, sans bloquer le bilan.
 - Une campagne encore rattachée à une rue (moins de 3 biens placés à la reprise) affiche « Rue X » et reste utilisable.
+
+### Ce que l'étape I.5 a construit
+
+Aucune migration. Le code pur est dans `src/features/campagnes/zone-campagne.ts` (11 tests dans `zone-campagne.test.ts`).
+
+- **Liste des campagnes** : nouvelle colonne **Zone** (masquée au téléphone, où le nom reste sous celui de la campagne) : miniature du contour, nom, « 18 rues · 41 biens » (biens de `zones_synthese`, rues de `zone_rues`, une lecture par zone dessinée utilisée). Une rue affiche « Rue » ; une zone archivée ou à reprendre une pastille « Archivée » ou « À reprendre », avec son nom. Le reste du tableau et les onglets En cours et Terminées sont inchangés.
+- **Fenêtre « Nouvelle campagne »** : la liste ne propose que les zones dessinées (à la modification, la zone actuelle de la campagne reste proposée, même une rue), puis « Dessiner une nouvelle zone sur la carte… ». Sous la zone choisie, un encadré : « 18 rues à parcourir, déduites du contour » (porte-à-porte) ou « 41 biens et 13 contacts dans la zone » (boitage, appels) ; rien pour une pige. Le nom proposé suit toujours le type et la zone, tant qu'il n'a pas été touché.
+- **Détour par la carte** : le brouillon est gardé dans l'appareil (`sessionStorage`, clé `immocrm.campagne-brouillon`), la carte s'ouvre en mode tracé par l'état de navigation `ETAT_NOUVELLE_ZONE_CAMPAGNE` (aucun nouveau paramètre d'adresse). Zone enregistrée ou tracé abandonné, la carte revient à `/campagnes` avec l'état `{ nouvelleCampagne, zoneInitiale }` ; la fenêtre se rouvre sur son brouillon, la zone enregistrée déjà choisie (le paramètre `zoneInitiale` déjà utilisé par « Nouvelle campagne ici » de la fiche zone). Le brouillon n'est repris que sur ce retour : il n'est jamais rouvert ailleurs.
+- **Zone archivée ou à reprendre** : la fiche campagne et le mode terrain lisent aussi les zones archivées (`useZonesAvecArchivees`) ; le nom de la zone reste affiché (lien vers la fiche zone) et un encadré orange d'avertissement s'ajoute sous l'en-tête, sans bloquer le bilan, les rues déjà parcourues ni les contacts. « À reprendre » = secteur ou quartier d'avant la reprise, ou zone dont le contour reste à valider.
+- **Reprise (I.3)** : une campagne encore sur une rue affiche le nom de la rue (« Rue » en dessous), sans avertissement, et reste utilisable.
+- **Inchangés** : la pige (annonces liées à la campagne de type pige), le rattachement d'un contact à une campagne, le mode terrain (« Annuler la porte N »), le bilan. Les usages de `zone_id` des annonces et des portes n'ont pas été touchés.
 
 ## Plan des adresses
 

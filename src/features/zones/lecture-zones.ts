@@ -8,6 +8,7 @@ import {
   lireRuesDeZone,
   lireRuesTraversees,
   lireSyntheses,
+  lireToutesZones,
   lireZones,
   type RueTraversee,
   type SyntheseZone,
@@ -186,4 +187,51 @@ export function useBiensConnus(ids: readonly string[]): LectureBiensConnus {
   if (cle === '') return { phase: 'pret', biens: [] }
   if (lu === null || lu.cle !== cle) return { phase: 'chargement' }
   return lu.lecture
+}
+
+/**
+ * Toutes les zones, archivées comprises (`null` tant qu'elles ne sont pas lues ; vide si la lecture
+ * échoue) : une campagne garde le nom de sa zone même retirée (étape I.5).
+ */
+export function useZonesAvecArchivees(): Zone[] | null {
+  const [zones, setZones] = useState<Zone[] | null>(null)
+  useEffect(() => {
+    let actif = true
+    void lireToutesZones(exigerSupabase()).then((resultat) => {
+      if (actif) setZones(resultat.ok ? resultat.donnees : [])
+    })
+    return () => {
+      actif = false
+    }
+  }, [])
+  return zones
+}
+
+/**
+ * Le nombre de rues de chaque zone dessinée donnée (`zone_rues`), une lecture par zone. Une zone
+ * dont la lecture échoue n'a pas de nombre : l'écran ne dit alors pas combien de rues.
+ */
+export function useNombresDeRues(zoneIds: readonly string[]): ReadonlyMap<string, number> {
+  const cle = [...new Set(zoneIds)].sort().join(',')
+  const [lu, setLu] = useState<{ cle: string; nombres: Map<string, number> } | null>(null)
+  useEffect(() => {
+    if (cle === '') return
+    let actif = true
+    const ids = cle.split(',')
+    void Promise.all(ids.map((id) => lireRuesTraversees(exigerSupabase(), id))).then(
+      (resultats) => {
+        if (!actif) return
+        const nombres = new Map<string, number>()
+        resultats.forEach((r, i) => {
+          const id = ids[i]
+          if (r.ok && id !== undefined) nombres.set(id, r.donnees.length)
+        })
+        setLu({ cle, nombres })
+      },
+    )
+    return () => {
+      actif = false
+    }
+  }, [cle])
+  return lu !== null && lu.cle === cle ? lu.nombres : new Map()
 }

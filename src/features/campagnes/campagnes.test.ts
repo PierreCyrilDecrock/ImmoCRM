@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ruesDeLaCampagne } from './liste-campagnes'
 import {
   adressePorte,
   BILAN_VIDE,
@@ -403,5 +404,55 @@ describe('campagnes', () => {
     expect(pap.ok && pap.valeurs).toEqual(
       expect.objectContaining({ support: '', exemplaires: null }),
     )
+  })
+})
+
+describe('portes déjà frappées et contour qui change (étape I.5)', () => {
+  const rues = [
+    { id: 'a', type: 'rue', parent_id: null, nom: 'Rue A' },
+    { id: 'b', type: 'rue', parent_id: null, nom: 'Rue B' },
+    { id: 'c', type: 'rue', parent_id: null, nom: 'Rue C' },
+    { id: 'z', type: 'zone', parent_id: null, nom: 'Zone dessinée' },
+  ]
+  const porte = (id: string, rue: string, numero: string): Porte => ({
+    id,
+    zone_id: rue,
+    porte_numero: numero,
+    porte_resultat: 'absent',
+    contact_id: null,
+    date_activite: '2026-12-15',
+    heure: '10:00:00',
+    created_at: '2026-12-15T09:00:00Z',
+  })
+  const cinqPortes = [
+    porte('1', 'a', '1'),
+    porte('2', 'a', '3'),
+    porte('3', 'a', '5'),
+    porte('4', 'b', '2'),
+    porte('5', 'b', '4'),
+  ]
+
+  it('agrandir la zone : les 5 portes restent comptées et les nouvelles rues s’ajoutent', () => {
+    const avant = ruesDeLaCampagne(cinqPortes, ruesDeLaZone('z', rues, ['a', 'b']), rues)
+    const apres = ruesDeLaCampagne(cinqPortes, ruesDeLaZone('z', rues, ['a', 'b', 'c']), rues)
+    const total = (liste: typeof avant) => liste.reduce((somme, r) => somme + r.portes, 0)
+    expect(total(avant)).toBe(5)
+    expect(total(apres)).toBe(5)
+    expect(apres.map((r) => r.id).sort()).toEqual(['a', 'b', 'c'])
+    expect(apres.every((r) => !r.horsZone)).toBe(true)
+  })
+
+  it('réduire la zone : la rue qui sort du contour garde ses portes, marquée hors zone', () => {
+    const apres = ruesDeLaCampagne(cinqPortes, ruesDeLaZone('z', rues, ['a']), rues)
+    expect(apres.reduce((somme, r) => somme + r.portes, 0)).toBe(5)
+    expect(apres.find((r) => r.id === 'b')).toEqual(
+      expect.objectContaining({ portes: 2, horsZone: true }),
+    )
+    expect(apres.find((r) => r.id === 'a')?.horsZone).toBe(false)
+  })
+
+  it('la liste des rues suit le contour : une rue sans porte qui sort disparaît', () => {
+    const apres = ruesDeLaCampagne([], ruesDeLaZone('z', rues, ['a']), rues)
+    expect(apres.map((r) => r.id)).toEqual(['a'])
   })
 })
