@@ -68,11 +68,14 @@ describe('lireDonneesCarte', () => {
         ['b1', 46.8, 1.7, 'repere', 'maison', 'z1', null],
         ['b2', 46.81, 1.71, 'repere', 'appartement', null, '2026-12-01'],
         ['b3', 46.82, 1.72, 'repere', 'terrain', 'z1', null, true],
+        ['b4', 46.83, 1.73, 'repere', 'maison', null, null, false, true],
       ],
       a_placer: 3,
     })
     expect(donnees.aPlacer).toBe(3)
-    expect(donnees.points).toEqual<PointCarte[]>([
+    // Le neuvième élément : position approximative (au centre de la commune, décision D11).
+    expect(donnees.points.map((p) => p.approximative)).toEqual([false, false, false, true])
+    expect(donnees.points.slice(0, 3)).toEqual<PointCarte[]>([
       {
         id: 'b1',
         latitude: 46.8,
@@ -82,6 +85,7 @@ describe('lireDonneesCarte', () => {
         zoneId: 'z1',
         dernierEchange: null,
         proprietaireVeille: false,
+        approximative: false,
         categorie: 'jamais',
       },
       {
@@ -93,6 +97,7 @@ describe('lireDonneesCarte', () => {
         zoneId: null,
         dernierEchange: '2026-12-01',
         proprietaireVeille: false,
+        approximative: false,
         categorie: 'contacte',
       },
       {
@@ -104,6 +109,7 @@ describe('lireDonneesCarte', () => {
         zoneId: 'z1',
         dernierEchange: null,
         proprietaireVeille: true,
+        approximative: false,
         categorie: 'veille',
       },
     ])
@@ -130,6 +136,7 @@ function point(id: string, valeurs: Partial<PointCarte> = {}): PointCarte {
     zoneId: null,
     dernierEchange: null,
     proprietaireVeille: false,
+    approximative: false,
     categorie: 'jamais',
     ...valeurs,
   }

@@ -1,0 +1,82 @@
+import { SOMMETS_MAX, validerTrace, type Sommet } from './contour'
+
+/**
+ * L'état d'un tracé en cours sur la carte (étape I.2) : les sommets posés, et si le tracé est
+ * fermé. Des fonctions pures : la page les appelle, l'écran ne fait que les afficher.
+ */
+export type EtatTrace = {
+  /** Les sommets posés, en `[latitude, longitude]`. */
+  sommets: readonly Sommet[]
+  /** Le tracé est fermé : le dernier sommet rejoint le premier. */
+  ferme: boolean
+}
+
+export const TRACE_VIDE: EtatTrace = { sommets: [], ferme: false }
+
+/** Un tracé fermé se retouche : on ne pose plus de sommet. */
+export function poserSommet(trace: EtatTrace, sommet: Sommet): EtatTrace {
+  if (trace.ferme || trace.sommets.length >= SOMMETS_MAX) return trace
+  const dernier = trace.sommets[trace.sommets.length - 1]
+  if (dernier !== undefined && dernier[0] === sommet[0] && dernier[1] === sommet[1]) return trace
+  return { ...trace, sommets: [...trace.sommets, sommet] }
+}
+
+/** Défait le dernier sommet posé, jusqu'à zéro ; un tracé fermé se rouvre. */
+export function annulerSommet(trace: EtatTrace): EtatTrace {
+  return { sommets: trace.sommets.slice(0, -1), ferme: false }
+}
+
+/** Déplace un sommet (retouche en le glissant). */
+export function deplacerSommet(trace: EtatTrace, indice: number, sommet: Sommet): EtatTrace {
+  if (indice < 0 || indice >= trace.sommets.length) return trace
+  return { ...trace, sommets: trace.sommets.map((s, i) => (i === indice ? sommet : s)) }
+}
+
+export type FermetureTrace = { ok: true; trace: EtatTrace } | { ok: false; message: string }
+
+/**
+ * Ferme le tracé (« Terminer », ou toucher le premier sommet). Il faut trois sommets, et un
+ * tracé qui se croise est refusé avec son message : le tracé reste ouvert, à retoucher.
+ */
+export function fermerTrace(trace: EtatTrace): FermetureTrace {
+  if (trace.ferme) return { ok: true, trace }
+  const controle = validerTrace(trace.sommets)
+  if (!controle.ok) return { ok: false, message: controle.message }
+  return { ok: true, trace: { ...trace, ferme: true } }
+}
+
+/** Le message d'un tracé fermé devenu invalide (un sommet glissé trop loin), sinon `null`. */
+export function erreurDuTrace(trace: EtatTrace): string | null {
+  if (!trace.ferme) return null
+  const controle = validerTrace(trace.sommets)
+  return controle.ok ? null : controle.message
+}
+
+/** Le tracé a-t-il assez de sommets pour un décompte ? */
+export function assezDeSommets(trace: EtatTrace): boolean {
+  return trace.sommets.length >= 3
+}
+
+/** L'indication affichée sur la carte, selon l'avancement du tracé. */
+export function consigneTrace(trace: EtatTrace, retouche: boolean): string {
+  if (trace.ferme) {
+    return retouche
+      ? 'Glissez un point pour retoucher le tracé, puis enregistrez.'
+      : 'Tracé fermé. Retouchez-le (« Annuler un point ») ou nommez la zone puis enregistrez.'
+  }
+  if (trace.sommets.length < 3) return 'Cliquez sur la carte pour poser les sommets de la zone.'
+  return 'Cliquez sur le premier point (ou « Terminer ») pour fermer.'
+}
+
+/** Au toucher : « Touchez » au lieu de « Cliquez ». */
+export function consigneTactile(consigne: string): string {
+  return consigne.replace('Cliquez sur', 'Touchez')
+}
+
+/** « Rues touchées : A, B, C, … » : huit rues au plus, puis des points de suspension. */
+export function phraseRuesTouchees(noms: readonly string[], limite = 8): string | null {
+  if (noms.length === 0) return null
+  const trie = [...noms].sort((a, b) => a.localeCompare(b, 'fr'))
+  const debut = trie.slice(0, limite).join(', ')
+  return `Rues touchées : ${debut}${trie.length > limite ? ', …' : ''}`
+}

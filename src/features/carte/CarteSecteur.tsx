@@ -1,6 +1,8 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef } from 'react'
+import { contourVersTrace, rangCouleurZone, type Sommet } from '../zones/contour'
+import type { EtatTrace } from '../zones/trace'
 import {
   CATEGORIES_CARTE,
   compterParCategorie,
@@ -83,11 +85,15 @@ type DonneesDessin = {
   points: readonly PointCarte[]
   selection: string | null
   onChoisir: (ids: string[]) => void
+  /** Les biens hors de la zone choisie en filtre : dessinés estompés. */
+  estompes: ReadonlySet<string>
+  /** Pendant un tracé, un toucher sur un bien pose un sommet : les points ne réagissent pas. */
+  enTrace: boolean
 }
 
 /** Dessine les points et les bulles de la zone visible (et d'une marge autour). */
 function dessiner(carte: L.Map, calque: L.LayerGroup, rendu: L.Canvas, donnees: DonneesDessin) {
-  const { points: tous, selection: choisi, onChoisir: choisir } = donnees
+  const { points: tous, selection: choisi, onChoisir: choisir, estompes, enTrace } = donnees
   const couleurs = couleursCarte()
   const zoom = carte.getZoom()
   const limites = carte.getBounds().pad(0.25)
@@ -120,7 +126,9 @@ function dessiner(carte: L.Map, calque: L.LayerGroup, rendu: L.Canvas, donnees: 
         color: couleurs.get('--carte-contour') ?? 'white',
         weight: estChoisi ? 4 : 2,
         fillColor: couleur,
-        fillOpacity: 1,
+        fillOpacity: estompes.has(premier.id) ? 0.25 : 1,
+        opacity: estompes.has(premier.id) ? 0.35 : 1,
+        interactive: !enTrace,
         bubblingMouseEvents: false,
       })
         .on('click', () => choisir([premier.id]))
@@ -130,10 +138,12 @@ function dessiner(carte: L.Map, calque: L.LayerGroup, rendu: L.Canvas, donnees: 
     const centre = carte.unproject([groupe.x, groupe.y], zoom)
     const marqueur = L.marker(centre, {
       icon: iconeGroupe(membres, couleurs),
-      keyboard: true,
       title: libelleGroupe(membres.length),
       alt: libelleGroupe(membres.length),
       riseOnHover: true,
+      interactive: !enTrace,
+      keyboard: !enTrace,
+      opacity: membres.every((p) => estompes.has(p.id)) ? 0.35 : 1,
     })
     marqueur.on('click', () => {
       const etendue = L.latLngBounds(membres.map((p) => [p.latitude, p.longitude]))
@@ -159,6 +169,19 @@ type Props = {
   maPosition: { latitude: number; longitude: number; precision: number; tour: number } | null
   /** Vrai sur un écran tactile : la zone à toucher des points est agrandie. */
   tactile: boolean
+  /** Les zones dessinées à montrer : contour pointillé de leur couleur et nom au centre. */
+  zones: readonly { id: string; nom: string; contour: unknown }[]
+  /** La zone choisie en filtre : sa surface est surlignée. */
+  zoneSurlignee: string | null
+  /** Les biens à estomper (hors de la zone choisie en filtre). */
+  estompes: ReadonlySet<string>
+  /** Le tracé en cours (mode tracé), ou `null` : la carte montre alors les biens et les zones. */
+  trace: EtatTrace | null
+  onPoser: (sommet: Sommet) => void
+  onFermer: () => void
+  onDeplacer: (indice: number, sommet: Sommet) => void
+  /** Quand cet objet change, la carte se cadre sur ces sommets (ouverture d'une retouche). */
+  cadrage: { sommets: readonly Sommet[] } | null
 }
 
 /**
@@ -167,18 +190,37 @@ type Props = {
  * calculés, ce qui garde la carte fluide avec plusieurs milliers de biens. Toucher une bulle
  * rapproche la vue ; toucher un point ouvre son résumé.
  */
-export default function CarteSecteur({ points, selection, onChoisir, maPosition, tactile }: Props) {
+export default function CarteSecteur({
+  points,
+  selection,
+  onChoisir,
+  maPosition,
+  tactile,
+  zones,
+  zoneSurlignee,
+  estompes,
+  trace,
+  onPoser,
+  onFermer,
+  onDeplacer,
+  cadrage,
+}: Props) {
+  const enTrace = trace !== null
   const conteneur = useRef<HTMLDivElement>(null)
+  const calqueZonesRef = useRef<L.LayerGroup | null>(null)
+  const calqueTraceRef = useRef<L.LayerGroup | null>(null)
+  const actions = useRef({ onPoser, onFermer, onDeplacer })
   const carteRef = useRef<L.Map | null>(null)
   const calqueRef = useRef<L.LayerGroup | null>(null)
   const rendu = useRef<L.Canvas | null>(null)
-  const donnees = useRef<DonneesDessin>({ points, selection, onChoisir })
+  const donnees = useRef<DonneesDessin>({ points, selection, onChoisir, estompes, enTrace })
   const premiereVueFaite = useRef(false)
   const maPositionCalque = useRef<L.LayerGroup | null>(null)
 
   // Les données du dernier affichage, lues par la carte à chaque déplacement.
   useEffect(() => {
-    donnees.current = { points, selection, onChoisir }
+    donnees.current = { points, selection, onChoisir, estompes, enTrace }
+    actions.current = { onPoser, onFermer, onDeplacer }
   })
 
   // Création de la carte, une fois.
@@ -198,6 +240,9 @@ export default function CarteSecteur({ points, selection, onChoisir, maPosition,
       premiereVueFaite.current = true
     } else carte.setView(VUE_FRANCE.centre, VUE_FRANCE.zoom)
 
+    // Les zones passent sous les points ; le tracé en cours, au-dessus de tout.
+    carte.createPane('zones').style.zIndex = '350'
+    carte.createPane('trace').style.zIndex = '650'
     const toile = L.canvas({
       padding: 0.3,
       tolerance: TOLERANCE_TACTILE,
@@ -213,6 +258,8 @@ export default function CarteSecteur({ points, selection, onChoisir, maPosition,
     rendu.current = toile
     calqueRef.current = calque
     maPositionCalque.current = L.layerGroup().addTo(carte)
+    calqueZonesRef.current = L.layerGroup().addTo(carte)
+    calqueTraceRef.current = L.layerGroup().addTo(carte)
     carteRef.current = carte
 
     const auDeplacement = () => {
@@ -229,10 +276,14 @@ export default function CarteSecteur({ points, selection, onChoisir, maPosition,
       // Les points d'abord : sinon le calque de dessin, déjà retiré, serait redessiné une
       // dernière fois (erreur de Leaflet quand la carte est retirée avec ses points).
       calque.clearLayers()
+      calqueTraceRef.current?.clearLayers()
+      calqueZonesRef.current?.clearLayers()
       retirerCarte(carte)
       carteRef.current = null
       calqueRef.current = null
       maPositionCalque.current = null
+      calqueZonesRef.current = null
+      calqueTraceRef.current = null
     }
   }, [])
 
@@ -258,7 +309,7 @@ export default function CarteSecteur({ points, selection, onChoisir, maPosition,
     const calque = calqueRef.current
     const toile = rendu.current
     if (carte === null || calque === null || toile === null) return
-    donnees.current = { points, selection, onChoisir }
+    donnees.current = { points, selection, onChoisir, estompes, enTrace }
     if (!premiereVueFaite.current && points.length > 0) {
       premiereVueFaite.current = true
       const etendue = L.latLngBounds(points.map((p) => [p.latitude, p.longitude]))
@@ -266,7 +317,142 @@ export default function CarteSecteur({ points, selection, onChoisir, maPosition,
       return // `moveend` redessinera.
     }
     dessiner(carte, calque, toile, donnees.current)
-  }, [points, selection, onChoisir])
+  }, [points, selection, onChoisir, estompes, enTrace])
+
+  // Les zones dessinées : contour pointillé de leur couleur, nom au centre ; la zone choisie
+  // en filtre est surlignée (surface teintée).
+  useEffect(() => {
+    const calque = calqueZonesRef.current
+    if (calque === null) return
+    calque.clearLayers()
+    const couleurs = couleursCarte()
+    for (const zone of zones) {
+      const sommets = contourVersTrace(zone.contour)
+      if (sommets === null) continue
+      const couleur = couleurs.get(`--zone-${rangCouleurZone(zone.id)}`) ?? 'gray'
+      const surlignee = zone.id === zoneSurlignee
+      const polygone = L.polygon(
+        sommets.map((s) => L.latLng(s[0], s[1])),
+        {
+          pane: 'zones',
+          color: couleur,
+          weight: surlignee ? 3.5 : 2.5,
+          dashArray: '8 6',
+          fill: true,
+          fillColor: couleur,
+          fillOpacity: surlignee ? 0.2 : 0.04,
+          interactive: false,
+        },
+      ).addTo(calque)
+      const centre = polygone.getBounds().getCenter()
+      L.marker(centre, {
+        icon: L.divIcon({
+          html: `<span class="carte-nom-zone" style="color:${couleur}"></span>`,
+          className: '',
+          iconSize: [0, 0],
+        }),
+        interactive: false,
+        keyboard: false,
+        zIndexOffset: -500,
+      })
+        .addTo(calque)
+        .getElement()
+        ?.querySelector('span')
+        ?.replaceChildren(document.createTextNode(zone.nom))
+    }
+  }, [zones, zoneSurlignee])
+
+  // Mode tracé : curseur en croix, pas de zoom au double toucher, un clic pose un sommet. La
+  // carte se déplace toujours au glisser ; le seuil de 10 px sépare un toucher d'un glisser.
+  useEffect(() => {
+    const carte = carteRef.current
+    if (carte === null) return
+    const contenant = carte.getContainer()
+    contenant.classList.toggle('carte-trace', enTrace)
+    if (!enTrace) return
+    carte.doubleClickZoom.disable()
+    ;(carte.options as { clickTolerance?: number }).clickTolerance = 10
+    const poser = (evenement: L.LeafletMouseEvent) => {
+      const position = evenement.latlng.wrap()
+      actions.current.onPoser([position.lat, position.lng])
+    }
+    carte.on('click', poser)
+    return () => {
+      carte.off('click', poser)
+      carte.doubleClickZoom.enable()
+      contenant.classList.remove('carte-trace')
+    }
+  }, [enTrace])
+
+  // Le tracé en cours : le trait, et un sommet à toucher (44 px) par point posé.
+  useEffect(() => {
+    const calque = calqueTraceRef.current
+    if (calque === null) return
+    calque.clearLayers()
+    if (trace === null || trace.sommets.length === 0) return
+    const couleur = couleursCarte().get('--accent') ?? 'blue'
+    const positions = trace.sommets.map((s) => L.latLng(s[0], s[1]))
+    const style = { pane: 'trace', color: couleur, weight: 3, interactive: false }
+    const forme =
+      trace.ferme && positions.length >= 3
+        ? L.polygon(positions, { ...style, fillColor: couleur, fillOpacity: 0.15 })
+        : L.polyline(positions, style)
+    forme.addTo(calque)
+    // Avant la fermeture, le côté qui reviendrait au premier point, en pointillé.
+    if (!trace.ferme && positions.length >= 3) {
+      L.polyline([positions[positions.length - 1] as L.LatLng, positions[0] as L.LatLng], {
+        ...style,
+        weight: 2,
+        dashArray: '6 6',
+        opacity: 0.7,
+      }).addTo(calque)
+    }
+    const deplacable = trace.ferme || !tactile
+    positions.forEach((position, indice) => {
+      const premier = indice === 0
+      const peutFermer = premier && !trace.ferme && positions.length >= 3
+      const marqueur = L.marker(position, {
+        icon: L.divIcon({
+          html: '<span></span>',
+          className: `carte-sommet${premier ? ' carte-sommet-premier' : ''}`,
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
+        }),
+        pane: 'markerPane',
+        draggable: deplacable,
+        keyboard: false,
+        zIndexOffset: 1000,
+        title: peutFermer
+          ? 'Premier point : touchez-le pour fermer le tracé'
+          : `Point ${indice + 1}`,
+        alt: `Point ${indice + 1} du tracé`,
+        bubblingMouseEvents: false,
+      })
+      marqueur.on('click', () => {
+        if (peutFermer) actions.current.onFermer()
+      })
+      // Pendant le glissé, seul le trait suit ; la page est prévenue au relâcher.
+      marqueur.on('drag', () => {
+        const ici = marqueur.getLatLng()
+        const courants = positions.map((p, i) => (i === indice ? ici : p))
+        if (forme instanceof L.Polygon || forme instanceof L.Polyline) forme.setLatLngs(courants)
+      })
+      marqueur.on('dragend', () => {
+        const ici = marqueur.getLatLng().wrap()
+        actions.current.onDeplacer(indice, [ici.lat, ici.lng])
+      })
+      marqueur.addTo(calque)
+    })
+  }, [trace, tactile])
+
+  // Ouverture d'une retouche : la carte se cadre sur le tracé.
+  useEffect(() => {
+    const carte = carteRef.current
+    if (carte === null || cadrage === null || cadrage.sommets.length === 0) return
+    premiereVueFaite.current = true
+    const etendue = L.latLngBounds(cadrage.sommets.map((s) => L.latLng(s[0], s[1])))
+    carte.fitBounds(etendue, { padding: [48, 48], maxZoom: 18, animate: false })
+  }, [cadrage])
 
   // « Autour de moi » : la carte se centre sur ma position et la montre.
   useEffect(() => {
