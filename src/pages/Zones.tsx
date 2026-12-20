@@ -13,7 +13,9 @@ import Tableau, { type ColonneAffichee } from '../components/Tableau'
 import FenetreChoixRegroupement from '../features/zones/FenetreChoixRegroupement'
 import FenetreRegrouper from '../features/zones/FenetreRegrouper'
 import FenetreZone from '../features/zones/FenetreZone'
+import { useReprise } from '../features/zones/lecture-reprise'
 import { useZones } from '../features/zones/lecture-zones'
+import { phraseResteAConvertir } from '../features/zones/reprise'
 import {
   derniereActionCourte,
   detailZone,
@@ -46,6 +48,9 @@ export default function Zones() {
   const aujourdhui = dateDuJour()
   const navigate = useNavigate()
   const { lecture, relire } = useZones()
+  // La reprise des secteurs et quartiers en zones dessinées (étape I.3) : le bandeau reste
+  // tant qu'il y a quelque chose à convertir. Rien ne s'affiche tant qu'elle n'est pas lue.
+  const reprise = useReprise(lecture.phase === 'pret' ? lecture.zones : null).lecture
   const [recherche, setRecherche] = useState('')
   const [creation, setCreation] = useState(false)
   const [regroupement, setRegroupement] = useState<'choix' | Zone | null>(null)
@@ -160,6 +165,15 @@ export default function Zones() {
         </EtatVide>
       ) : (
         <>
+          {reprise.phase === 'pret' && reprise.plan.elements.length > 0 && (
+            <BandeauReprise
+              restantes={reprise.plan.elements.length}
+              total={
+                reprise.plan.elements.length +
+                lecture.zones.filter((z) => z.type === 'zone' && z.archived_at === null).length
+              }
+            />
+          )}
           <div className="md:max-w-sm">
             <ChampRecherche
               libelle="Chercher une zone ou une rue"
@@ -233,6 +247,24 @@ export default function Zones() {
         </>
       )}
     </Page>
+  )
+}
+
+/** « 5 zones sur 7 à convertir » : annonce la reprise tant qu'il en reste, et y mène. */
+function BandeauReprise({ restantes, total }: { restantes: number; total: number }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 text-accent-fort ring-1 ring-accent-texte/20 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-base font-semibold">
+        {phraseResteAConvertir(restantes, total)}
+        <span className="block text-sm font-normal">
+          Vos secteurs et quartiers deviennent des zones dessinées sur la carte, une par une, avec
+          votre validation.
+        </span>
+      </p>
+      <LienBouton icone="zones" vers="/zones/reprise" variante="principal">
+        Convertir mes zones
+      </LienBouton>
+    </div>
   )
 }
 

@@ -19,7 +19,7 @@ import PastilleStatut from '../features/biens/PastilleStatut'
 import FenetreCampagne from '../features/campagnes/FenetreCampagne'
 import FenetreRegrouper from '../features/zones/FenetreRegrouper'
 import FenetreZone from '../features/zones/FenetreZone'
-import { useZones } from '../features/zones/lecture-zones'
+import { useRuesDeLaZone, useZones } from '../features/zones/lecture-zones'
 import {
   biensParStatut,
   derniereActionCourte,
@@ -180,6 +180,11 @@ export default function FicheZone() {
 
   const zone = lecture.phase === 'pret' ? lecture.zones.find((z) => z.id === id) : undefined
   const biensRue = useBiensRue(zone)
+  // Une zone dessinée n'a pas de rues rangées dessous : ses rues se calculent d'après son contour.
+  const ruesDessinee = useRuesDeLaZone(
+    lecture.phase === 'pret' ? lecture.zones : [],
+    zone?.type === 'zone' ? zone.id : null,
+  )
 
   const titreProvisoire = titreTransmis(state) ?? 'Zone'
   const fil = (titre: string) => [{ libelle: 'Zones', vers: '/zones' }, { libelle: titre }]
@@ -216,12 +221,19 @@ export default function FicheZone() {
   const noeud = aplatirArbre(construireArbre(zones, syntheses)).find((n) => n.zone.id === id)
   const synthese = noeud?.synthese ?? SYNTHESE_VIDE
   const enfants = noeud?.enfants ?? []
-  const rues = noeud === undefined ? [] : ruesDeLaFiche(noeud)
+  const estDessinee = zone.type === 'zone'
+  const rues = estDessinee
+    ? aplatirArbre(construireArbre(zones, syntheses)).filter(
+        (n) => n.zone.type === 'rue' && ruesDessinee.ids.includes(n.zone.id),
+      )
+    : noeud === undefined
+      ? []
+      : ruesDeLaFiche(noeud)
   const ancetres = ancetresZone(zone, zones)
   const statuts = biensParStatut(synthese.parStatut)
   const action = derniereActionCourte(synthese, aujourdhui)
   const estRue = zone.type === 'rue'
-  const retirable = synthese.biens === 0 && enfants.length === 0
+  const retirable = estDessinee || (synthese.biens === 0 && enfants.length === 0)
   const nombreBiensRue = biensRue.phase === 'pret' ? biensRue.biens.length : null
 
   async function ranger(parentId: string) {
@@ -248,7 +260,10 @@ export default function FicheZone() {
       setErreur(resultat.erreur.message)
       return
     }
-    notifier('succes', `${libelleTypeZone(zone.type)} retiré${zone.type === 'rue' ? 'e' : ''}`)
+    notifier(
+      'succes',
+      `${libelleTypeZone(zone.type)} retiré${zone.type === 'secteur' || zone.type === 'quartier' ? '' : 'e'}`,
+    )
     navigate('/zones', { replace: true })
   }
 
@@ -291,7 +306,11 @@ export default function FicheZone() {
           fil={fil(zone.nom)}
           surtitre={surtitre}
           autresActions={
-            estRue ? undefined : (
+            estRue ? undefined : estDessinee ? (
+              <Bouton variante="secondaire" onClick={() => navigate(`/carte?tracer=${zone.id}`)}>
+                Modifier le tracé
+              </Bouton>
+            ) : (
               <Bouton variante="secondaire" onClick={() => setRegroupement(true)}>
                 Regrouper des rues
               </Bouton>
@@ -308,7 +327,7 @@ export default function FicheZone() {
               { libelle: 'Modifier', icone: 'modifier', onChoisir: () => setModification(true) },
               {
                 libelle: retirable
-                  ? `Retirer ${zone.type === 'rue' ? 'la rue' : `le ${zone.type}`}`
+                  ? `Retirer ${zone.type === 'rue' ? 'la rue' : estDessinee ? 'la zone' : `le ${zone.type}`}`
                   : estRue
                     ? 'Retirer : impossible, la rue a des biens'
                     : 'Retirer : sortez d’abord ses zones',
@@ -358,7 +377,15 @@ export default function FicheZone() {
             </Carte>
           ) : onglet === 'rues' ? (
             <section className="flex flex-col gap-3" aria-label="Rues de la zone">
-              {rues.length === 0 ? (
+              {rues.length === 0 && estDessinee ? (
+                ruesDessinee.pret ? (
+                  <EtatVide icone="lieu" titre="Aucune rue dans cette zone pour l’instant">
+                    Les rues sont celles où au moins un bien placé est dans le tracé.
+                  </EtatVide>
+                ) : (
+                  <EtatChargement />
+                )
+              ) : rues.length === 0 ? (
                 <EtatVide
                   icone="lieu"
                   titre={zone.type === 'secteur' ? 'Secteur encore vide' : 'Quartier encore vide'}

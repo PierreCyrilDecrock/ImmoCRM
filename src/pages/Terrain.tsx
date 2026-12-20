@@ -41,7 +41,7 @@ import {
 import { nomComplet } from '../features/contacts/contacts'
 import ContactExpress from '../features/saisie/ContactExpress'
 import FenetreZone from '../features/zones/FenetreZone'
-import { useZones } from '../features/zones/lecture-zones'
+import { useRuesDeLaZone, useZones } from '../features/zones/lecture-zones'
 import type { Zone } from '../features/zones/zones'
 import { dateDuJour, formaterDateCourte } from '../lib/dates'
 import { lire } from '../lib/donnees'
@@ -85,6 +85,10 @@ export default function Terrain() {
   const { id = '' } = useParams()
   const [lecture, setLecture] = useState<LectureCampagne>({ phase: 'chargement' })
   const zones = useZones()
+  const ruesDeZone = useRuesDeLaZone(
+    zones.lecture.phase === 'pret' ? zones.lecture.zones : [],
+    lecture.phase === 'pret' ? lecture.campagne.zone_id : null,
+  )
 
   useEffect(() => {
     let actif = true
@@ -100,7 +104,7 @@ export default function Terrain() {
     }
   }, [id])
 
-  if (lecture.phase !== 'pret' || zones.lecture.phase !== 'pret') {
+  if (lecture.phase !== 'pret' || zones.lecture.phase !== 'pret' || !ruesDeZone.pret) {
     const erreur =
       lecture.phase === 'erreur'
         ? lecture.message
@@ -127,7 +131,12 @@ export default function Terrain() {
   }
 
   return (
-    <Seance campagne={lecture.campagne} zones={zones.lecture.zones} relireZones={zones.relire} />
+    <Seance
+      campagne={lecture.campagne}
+      zones={zones.lecture.zones}
+      ruesDeZone={ruesDeZone.ids}
+      relireZones={zones.relire}
+    />
   )
 }
 
@@ -137,16 +146,22 @@ const DERNIERES_PORTES = 8
 function Seance({
   campagne,
   zones,
+  ruesDeZone,
   relireZones,
 }: {
   campagne: Campagne
   zones: Zone[]
+  /** Les rues d'une zone dessinée (lues à la base), vides pour une zone d'avant la reprise. */
+  ruesDeZone: readonly string[]
   relireZones: () => void
 }) {
   const { notifier } = useNotifications()
   const aujourdhui = dateDuJour()
   const maintenant = useMaintenant().getTime()
-  const ruesCampagne = useMemo(() => ruesDeLaZone(campagne.zone_id, zones), [campagne, zones])
+  const ruesCampagne = useMemo(
+    () => ruesDeLaZone(campagne.zone_id, zones, ruesDeZone),
+    [campagne, zones, ruesDeZone],
+  )
   const autresRues = useMemo(
     () =>
       zones

@@ -145,15 +145,23 @@ export function numeroDuCote(numero: string, cote: Cote): string {
 
 /**
  * Les rues d'une campagne : sa zone si c'est une rue, ses rues (sous-zones comprises) si c'est
- * un quartier ou un secteur ; par nom. Vide sans zone.
+ * un quartier ou un secteur ; par nom. Pour une zone dessinée (phase I), les rues viennent de
+ * la base (`zone_rues` : les rues dont un bien placé est dans le contour), passées dans
+ * `ruesCalculees` ; tant qu'elles ne sont pas lues, il n'y en a aucune. Vide sans zone.
  */
 export function ruesDeLaZone<
   Z extends { id: string; type: string; parent_id: string | null; nom: string },
->(zoneId: string | null, zones: readonly Z[]): Z[] {
+>(zoneId: string | null, zones: readonly Z[], ruesCalculees?: readonly string[]): Z[] {
   if (zoneId === null) return []
   const zone = zones.find((z) => z.id === zoneId)
   if (zone === undefined) return []
   if (zone.type === 'rue') return [zone]
+  if (zone.type === 'zone') {
+    const calculees = new Set(ruesCalculees ?? [])
+    return zones
+      .filter((z) => z.type === 'rue' && calculees.has(z.id))
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  }
   const dedans = new Set([zone.id])
   let ajout = true
   while (ajout) {

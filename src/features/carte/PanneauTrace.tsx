@@ -80,8 +80,8 @@ export function ChampNomZone({ t, autoFocus = false }: { t: TraceZone; autoFocus
  * « Option 1 retenue »). Au téléphone et à la tablette, c'est `BarreTrace`.
  */
 export default function PanneauTrace({ t }: { t: TraceZone }) {
-  const titre = t.retouche === null ? 'Nouvelle zone' : 'Modifier le tracé'
-  const consigne = consigneTrace(t.trace, t.retouche !== null)
+  const titre = t.titre
+  const consigne = consigneTrace(t.trace, t.retouche !== null || t.reprise !== null)
   return (
     <section
       aria-label={titre}
@@ -103,7 +103,7 @@ export default function PanneauTrace({ t }: { t: TraceZone }) {
         >
           {t.enregistrement
             ? 'Enregistrement…'
-            : t.retouche === null
+            : t.retouche === null || t.reprise !== null
               ? 'Enregistrer la zone'
               : 'Enregistrer'}
         </Bouton>
