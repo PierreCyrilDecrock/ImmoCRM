@@ -14,6 +14,10 @@ import {
   bienFictif,
   contactFictif,
   insererDonneesFictives,
+  JEU_ZONES_OULLINS,
+  JEUX_FICTIFS,
+  NOMBRE_ZONES_FICTIVES_OULLINS,
+  ZONES_FICTIVES_OULLINS,
   NOMBRE_ACTIVITES_FICTIVES,
   NOMBRE_BIENS_FICTIFS,
   NOMBRE_CONTACTS_FICTIFS,
@@ -167,7 +171,8 @@ describe('contacts fictifs', () => {
       NOMBRE_BIENS_FICTIFS +
       NOMBRE_TACHES_FICTIVES +
       NOMBRE_ACTIVITES_FICTIVES +
-      NOMBRE_LIGNES_JOURNEE_FICTIVE
+      NOMBRE_LIGNES_JOURNEE_FICTIVE +
+      NOMBRE_ZONES_FICTIVES_OULLINS
     expect(bilan).toEqual({ ok: true, lignes: attendues })
     expect(appels.filter((appel) => appel[0] === 'insert')).toHaveLength(attendues)
   })
@@ -464,5 +469,35 @@ describe("cas d'essai « Aujourd'hui chargé »", () => {
       false,
     )
     expect(reel.appels).toEqual([])
+  })
+})
+
+describe("Lot « Zones d'Oullins »", () => {
+  it('est dans la liste du bouton « Ajouter des données fictives »', () => {
+    expect(JEUX_FICTIFS).toContain(JEU_ZONES_OULLINS)
+  })
+
+  it('compte 2 secteurs, 3 quartiers et 8 rues, dont deux sans parent', () => {
+    expect(ZONES_FICTIVES_OULLINS.secteurs).toHaveLength(2)
+    expect(ZONES_FICTIVES_OULLINS.quartiers).toHaveLength(3)
+    expect(ZONES_FICTIVES_OULLINS.rues).toHaveLength(8)
+    expect(NOMBRE_ZONES_FICTIVES_OULLINS).toBe(13)
+    const sansParent = ZONES_FICTIVES_OULLINS.rues.filter(
+      (rue) => rue.quartier === undefined && rue.secteur === undefined,
+    )
+    expect(sansParent).toHaveLength(2)
+  })
+
+  it('ne fait rien quand les secteurs fictifs existent déjà', async () => {
+    const requete = {
+      select: () => requete,
+      is: () => requete,
+      eq: () => requete,
+      then: (suite: (reponse: unknown) => unknown) =>
+        Promise.resolve({ data: null, count: 2, error: null }).then(suite),
+    }
+    const client = { from: vi.fn(() => requete) }
+    const resultat = await JEU_ZONES_OULLINS.inserer(client as never)
+    expect(resultat).toEqual({ ok: true, donnees: 0 })
   })
 })

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ajouterJours, ajouterMois, dateDuJour } from './dates'
-import { creer, listerPage, modifier, type Creation, type Resultat } from './donnees'
+import { compter, creer, listerPage, modifier, type Creation, type Resultat } from './donnees'
 import type { Environnement } from './environnement'
 
 /**
@@ -1253,6 +1253,88 @@ export const JEU_AUJOURDHUI_CHARGE: JeuFictif = {
   },
 }
 
+/**
+ * Lot « Zones d'Oullins » : 2 secteurs, 3 quartiers et 8 rues rangés dedans, sans contour
+ * dessiné. C'est le cas d'un territoire hérité de l'ancien découpage, à convertir dans
+ * `/zones/reprise`. Deux rues restent sans parent (cas « à ranger »). Le lot ne s'ajoute
+ * qu'une fois : si les secteurs fictifs sont déjà là, il ne fait rien.
+ */
+export const NOTE_ZONES_OULLINS =
+  'Fiche fictive, créée pour les essais des zones dessinées (Oullins).'
+
+export const ZONES_FICTIVES_OULLINS = {
+  secteurs: ['Secteur fictif Nord', 'Secteur fictif Sud'],
+  quartiers: [
+    { nom: 'Quartier fictif des Lilas', secteur: 0 },
+    { nom: 'Quartier fictif du Moulin', secteur: 0 },
+    { nom: 'Quartier fictif de la Gare', secteur: 1 },
+  ],
+  /** `quartier` et `secteur` sont des rangs ; aucun des deux : la rue reste sans parent. */
+  rues: [
+    { nom: "Rue de l'Exemple", quartier: 0 },
+    { nom: 'Impasse Fictive', quartier: 0 },
+    { nom: 'Rue du Moulin Fictif', quartier: 1 },
+    { nom: 'Rue de la Gare Imaginaire', quartier: 2 },
+    { nom: 'Avenue du Test', secteur: 0 },
+    { nom: 'Chemin des Essais', secteur: 1 },
+    { nom: 'Place de la Démonstration' },
+    { nom: 'Rue du Brouillon' },
+  ] as readonly { nom: string; quartier?: number; secteur?: number }[],
+}
+
+export const NOMBRE_ZONES_FICTIVES_OULLINS =
+  ZONES_FICTIVES_OULLINS.secteurs.length +
+  ZONES_FICTIVES_OULLINS.quartiers.length +
+  ZONES_FICTIVES_OULLINS.rues.length
+
+export const JEU_ZONES_OULLINS: JeuFictif = {
+  libelle: "Zones d'Oullins",
+  async inserer(client) {
+    const deja = await compter(client, 'zones', {
+      filtres: [
+        { colonne: 'type', genre: 'egal', valeur: 'secteur' },
+        { colonne: 'notes', genre: 'egal', valeur: NOTE_ZONES_OULLINS },
+      ],
+    })
+    if (!deja.ok) return deja
+    if (deja.donnees > 0) return { ok: true, donnees: 0 }
+    const base = { commune: 'Oullins', notes: NOTE_ZONES_OULLINS }
+    const secteurs: string[] = []
+    for (const nom of ZONES_FICTIVES_OULLINS.secteurs) {
+      const cree = await creer(client, 'zones', { ...base, nom, type: 'secteur' })
+      if (!cree.ok) return cree
+      secteurs.push(cree.donnees.id)
+    }
+    const quartiers: string[] = []
+    for (const { nom, secteur } of ZONES_FICTIVES_OULLINS.quartiers) {
+      const cree = await creer(client, 'zones', {
+        ...base,
+        nom,
+        type: 'quartier',
+        parent_id: secteurs[secteur] ?? null,
+      })
+      if (!cree.ok) return cree
+      quartiers.push(cree.donnees.id)
+    }
+    for (const { nom, quartier, secteur } of ZONES_FICTIVES_OULLINS.rues) {
+      const parent =
+        quartier !== undefined
+          ? quartiers[quartier]
+          : secteur !== undefined
+            ? secteurs[secteur]
+            : undefined
+      const cree = await creer(client, 'zones', {
+        ...base,
+        nom,
+        type: 'rue',
+        parent_id: parent ?? null,
+      })
+      if (!cree.ok) return cree
+    }
+    return { ok: true, donnees: NOMBRE_ZONES_FICTIVES_OULLINS }
+  },
+}
+
 /** Les lots disponibles. Chaque étape qui crée une table y ajoute le sien. */
 export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_CONTACTS,
@@ -1263,6 +1345,7 @@ export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_PROJETS_VENDEURS,
   JEU_PROJETS_ACQUEREURS,
   JEU_JOURNEE,
+  JEU_ZONES_OULLINS,
 ]
 
 export type BilanFictif = { ok: true; lignes: number } | { ok: false; message: string }
