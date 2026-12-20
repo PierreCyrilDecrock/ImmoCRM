@@ -4,6 +4,9 @@ import {
   aplatirArbre,
   comptesStatuts,
   construireArbre,
+  estTypeZone,
+  libelleTypeZone,
+  TYPES_ZONE,
   filtrerArbre,
   lireParStatut,
   nomAvecType,
@@ -35,6 +38,8 @@ function zone(id: string, nom: string, type: string, parent_id: string | null = 
     commune: 'Villefictive',
     notes: '',
     cle: '',
+    contour: null,
+    contour_a_valider: false,
   }
 }
 
@@ -253,5 +258,24 @@ describe('zoneCorrespond', () => {
     expect(zoneCorrespond({ nom: 'Quartier Sainte-Anne', commune: '' }, 'sainte anne')).toBe(true)
     expect(zoneCorrespond({ nom: 'Rue des Lilas', commune: 'Villefictive' }, 'villef')).toBe(true)
     expect(zoneCorrespond({ nom: 'Thabor', commune: '' }, 'gare')).toBe(false)
+  })
+})
+
+describe('zone dessinée (type « zone »)', () => {
+  it('est un type connu, nommé « Zone »', () => {
+    expect(estTypeZone('zone')).toBe(true)
+    expect(libelleTypeZone('zone')).toBe('Zone')
+  })
+
+  it('ne se choisit pas dans la fenêtre de création : l\u2019écran ne la montre pas encore', () => {
+    expect(TYPES_ZONE.map((t) => t.valeur)).toEqual(['secteur', 'quartier', 'rue'])
+  })
+
+  it('se range comme une racine de l’arbre, sans parent', () => {
+    const racines = construireArbre(
+      [zone('d', 'Zone dessinée', 'zone'), zone('r', 'Rue', 'rue')],
+      new Map(),
+    )
+    expect(racines.map((n) => n.zone.id).sort()).toEqual(['d', 'r'])
   })
 })

@@ -70,6 +70,8 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   transactions_echeances: { archivable: true },
   transactions_pieces: { archivable: true },
   trajets: { archivable: true },
+  // Appartenance calculée par la base (déclencheurs) : l'application ne l'écrit jamais.
+  zone_biens: { archivable: false },
   zones: { archivable: true },
 }
 
@@ -137,6 +139,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   automatisation_active: { ecrit: false },
   automatisation_delai: { ecrit: false },
   automatisations_lisibles: { ecrit: false },
+  contour_valide: { ecrit: false },
   automatiser_acte: { ecrit: true },
   automatiser_estimation: { ecrit: true },
   automatiser_visite: { ecrit: true },
@@ -188,6 +191,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   planifier_tache_checklist: { ecrit: true },
   planifier_tache_echeance: { ecrit: true },
   planifier_visite: { ecrit: true },
+  point_dans_contour: { ecrit: false },
   projets_sans_activite: { ecrit: false },
   proposer_bien_correspondant: { ecrit: true },
   rapprochement_marge: { ecrit: false },
@@ -201,6 +205,10 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   revue_dossiers: { ecrit: false },
   // Réservée au rattachement d'un bien à sa rue (déclencheur) : l'application ne l'appelle pas.
   rue_de_l_adresse: { ecrit: true },
+  // Réservées aux déclencheurs (appartenance des biens aux zones dessinées) : l'application ne les appelle pas.
+  recalculer_bien: { ecrit: true },
+  recalculer_zone: { ecrit: true },
+  segments_se_touchent: { ecrit: false },
   sortir_projet_acquereur: { ecrit: true },
   signer_mandat: { ecrit: true },
   sortir_projet_vendeur: { ecrit: true },
@@ -210,7 +218,9 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   usage_supabase: { ecrit: false },
   vendeurs_sans_compte_rendu: { ecrit: false },
   vider_donnees_test: { ecrit: true },
+  zone_apercu: { ecrit: false },
   zone_rue_biens: { ecrit: false },
+  zone_rues: { ecrit: false },
   zones_synthese: { ecrit: false },
 }
 

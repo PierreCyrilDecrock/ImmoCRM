@@ -26,8 +26,14 @@ import { STATUTS_BIEN } from '../biens/biens'
 
 export type Zone = Ligne<'zones'>
 
-export type TypeZone = 'secteur' | 'quartier' | 'rue'
+/**
+ * `zone` : une zone dessinée sur la carte, avec son contour (migration 0048, phase I). Elle
+ * n'a pas de parent et se range comme une racine. L'écran ne la montre pas encore : elle
+ * n'est donc pas dans `TYPES_ZONE`, qui sert aux choix de la fenêtre de création.
+ */
+export type TypeZone = 'secteur' | 'quartier' | 'rue' | 'zone'
 
+/** Les types que l'on peut choisir à la main (pas la zone dessinée, créée depuis la carte). */
 export const TYPES_ZONE: readonly { valeur: TypeZone; libelle: string; pluriel: string }[] = [
   { valeur: 'secteur', libelle: 'Secteur', pluriel: 'Secteurs' },
   { valeur: 'quartier', libelle: 'Quartier', pluriel: 'Quartiers' },
@@ -35,15 +41,16 @@ export const TYPES_ZONE: readonly { valeur: TypeZone; libelle: string; pluriel: 
 ]
 
 /** Rang d'un type dans l'arbre : le secteur en haut, la rue en bas. */
-const RANG_TYPE: Record<TypeZone, number> = { secteur: 0, quartier: 1, rue: 2 }
+const RANG_TYPE: Record<TypeZone, number> = { zone: 0, secteur: 0, quartier: 1, rue: 2 }
 
 export const LONGUEURS_MAX_ZONE = { nom: 160, commune: 80, notes: 5000 } as const
 
 export function estTypeZone(valeur: string): valeur is TypeZone {
-  return valeur === 'secteur' || valeur === 'quartier' || valeur === 'rue'
+  return valeur === 'secteur' || valeur === 'quartier' || valeur === 'rue' || valeur === 'zone'
 }
 
 export function libelleTypeZone(type: string): string {
+  if (type === 'zone') return 'Zone'
   return TYPES_ZONE.find((t) => t.valeur === type)?.libelle ?? type
 }
 

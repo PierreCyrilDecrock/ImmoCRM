@@ -636,7 +636,7 @@ Toutes les fonctions s'exécutent avec les droits du compte connecté (règles d
 
 ### Zones de prospection
 
-Secteurs, quartiers et rues (étape 3.5, migration `0039_zones`). Aucun chargement en masse : une rue naît avec le premier bien saisi à son adresse ; aucune fiche de personne ne naît d'une adresse (précaution RGPD), les contacts viennent au premier échange réel.
+Secteurs, quartiers et rues (étape 3.5, migration `0039_zones`) ; les zones dessinées s'y ajoutent plus bas (phase I). Aucun chargement en masse : une rue naît avec le premier bien saisi à son adresse ; aucune fiche de personne ne naît d'une adresse (précaution RGPD), les contacts viennent au premier échange réel.
 
 | Élément | Rôle |
 | --- | --- |
@@ -647,6 +647,29 @@ Secteurs, quartiers et rues (étape 3.5, migration `0039_zones`). Aucun chargeme
 | Fonctions `decouper_adresse(p_adresse)`, `cle_voie(p_voie)` | « 12 bis, rue des Lilas » → 12, `bis`, « Rue des Lilas » ; « 3-5 place X » → 3 ; « av. St-Exupéry » et « Avenue Saint Exupery » ont la même clé (types de voie abrégés écrits en entier, st et ste en saint et sainte) |
 | Fonction `zones_synthese()` | Pour chaque zone active, sous-zones comprises : biens actifs (en tout et par statut), contacts liés comptés une fois (propriétaires, vendeurs d'un projet sur un bien de la zone, personnes d'un échange noté sur un bien), dernière action (échange le plus récent sur un bien ou avec un propriétaire), mandats, ventes (non annulées) |
 | Fonction `zone_rue_biens(p_zone)` | Les biens actifs d'une rue, avec numéro et dernier échange (sur le bien ou avec un propriétaire, notes comprises) |
+
+#### Zones dessinées : contour et appartenance calculée (phase I, migration `0048_zones_dessinees`)
+
+Une zone peut avoir un **contour** et la base sait en permanence quels biens sont dedans. Rien ne change encore à l'écran : les secteurs, quartiers et rues d'avant fonctionnent comme avant pendant toute la reprise (étapes I.3 à I.7). La référence (règle des bords, validité, cas fixes) est [zones-dessinees.md](zones-dessinees.md). Aucune extension (PostGIS n'est pas installé et n'est pas utilisé).
+
+| Élément | Rôle |
+| --- | --- |
+| Table `zones` : `type` = `zone`, `contour`, `contour_a_valider` | `zone` s'ajoute à `secteur`, `quartier`, `rue`. `contour` : GeoJSON `Polygon`, un seul anneau fermé de positions `[longitude, latitude]` (3 sommets distincts au moins, 500 au plus), vide pour une rue. `contour_a_valider` (faux par défaut) : proposition de la reprise pas encore validée, la zone n'a alors aucun bien. Une zone dessinée n'a pas de parent (contrainte `zones_zone_sans_parent`) et a un contour (ou `contour_a_valider`) |
+| Déclencheur `zones_verifier` (complété) | Laisse un secteur ou un quartier passer au type `zone` : ses enfants directs (rues et quartiers) sont **détachés** (`parent_id` vide). Refuse : une rue qui devient zone, une zone qui change de type, une zone dessinée dans une autre, un contour mal formé (message en français : « Posez au moins trois points. », « Le tracé se croise… », « Un point du tracé est hors de la carte. », « Le tracé n'entoure aucune surface. », « Le tracé a trop de points (500 au plus). », « Le tracé n'est pas un contour valide. ») |
+| Fonction `contour_valide(p_contour)` | Rend le message d'erreur d'un contour, ou rien s'il est valide. Appelée par le déclencheur et par `zone_apercu` |
+| Fonction `point_dans_contour(p_latitude, p_longitude, p_contour)` | Pure, `immutable`, sans extension : le point est-il dans le contour ? **Le contour compte comme dedans** (sommet ou côté). Faux sans position ou sans contour valide. Même calcul, dans le même ordre, que `pointDansContour` de l'étape I.2 |
+| Table `zone_biens` | `user_id`, `zone_id`, `bien_id` (clé primaire `zone_id, bien_id` ; clés étrangères composites `user_id` + zone et `user_id` + bien, suppression en cascade ; index `user_id, zone_id` et `user_id, bien_id`). Une ligne par bien actif placé dans le contour d'une zone `zone` active au contour validé. **Lecture seule** pour le compte (seul `select` est accordé), écrite uniquement par les fonctions de la base. Déclarée dans `TABLES` (`src/lib/donnees.ts`), jamais écrite par l'application ; **hors de l'export complet** (table dérivée : la base la recalcule) |
+| Fonctions `recalculer_zone(p_zone)`, `recalculer_bien(p_bien)` | Exécutées avec les droits du propriétaire de la base, **appelables par les déclencheurs seulement** (aucun droit pour `anon` ni `authenticated`). La première relit les biens du rectangle qui entoure le contour (index `biens_position_idx`) puis les teste exactement ; la seconde teste un bien contre les zones dessinées actives |
+| Déclencheurs `zones_recalculer_creation`, `zones_recalculer_modification` | Création d'une zone `zone` ; changement de `contour`, de `type`, de `contour_a_valider` ; archivage ou rétablissement |
+| Déclencheurs `biens_recalculer_zones_creation`, `biens_recalculer_zones_modification` | Création d'un bien placé ; changement de `latitude`, `longitude` ou archivage. Un bien sans position, archivé, ou dans une zone archivée n'a aucune ligne |
+| Fonction `zones_synthese()` (complétée) | Mêmes colonnes en sortie. Pour une zone `zone` : biens, statuts, contacts, dernière action, mandats et ventes lus par `zone_biens` (les chiffres de deux zones qui se chevauchent ne s'additionnent pas). Pour `rue`, `quartier`, `secteur` : inchangé |
+| Fonction `zone_rues(p_zone)` | Les rues dont au moins un bien actif placé est dans la zone : `rue_id`, `nom`, `commune`, `biens_dans_la_zone`, `biens_de_la_rue` |
+| Fonction `zone_apercu(p_contour)` | Le décompte d'un contour pas encore enregistré (tracé en direct, étape I.2) : `biens`, `rues`, `contacts`, `mandats` et `chevauchements` (liste `zone_id`, `nom`, `biens_communs`). Même règle des bords et même calcul des contacts que `zones_synthese` |
+| `vider_donnees_test()` | Vide aussi `zone_biens` |
+
+**Position approximative (D11, migration `0049_zones_position_approximative`).** Un bien dont `position_source` vaut `commune` n'est dans aucune zone dessinée (comme un bien sans position) : `recalculer_zone`, `recalculer_bien` et `zone_apercu` l'écartent, et les déclencheurs de modification suivent `position_source`. `carte_biens()` ajoute à chaque point un neuvième élément, vrai si la position est approximative.
+
+Tests : `supabase/tests/zones-contours.sql` (cas fixes de zones-dessinees.md, projet de test seulement, annulé à la fin ; attend « OK » partout). Les deux tests de sécurité passent sur toutes les tables, `zone_biens` comprise, sans modification : ils parcourent les tables de la base.
 
 L'ordre des numéros (1, 3, 3 bis, 3 ter, 3 A, 4… ; sans numéro à la fin), l'arbre (secteurs, quartiers seuls, rues seules ; quartiers avant rues, puis par nom) et les compteurs en mots sont dans `src/features/zones/zones.ts` (testé). Pages : `#/zones` (arbre), `#/zones/:id` (fiche d'une zone). La fiche d'un bien montre sa rue en lien.
 

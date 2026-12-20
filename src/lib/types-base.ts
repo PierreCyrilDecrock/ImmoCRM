@@ -2370,11 +2370,47 @@ export type Database = {
           },
         ]
       }
+      zone_biens: {
+        Row: {
+          bien_id: string
+          user_id: string
+          zone_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bien_id: string
+          user_id: string
+          zone_id: string
+        }
+        Update: {
+          bien_id?: string
+          user_id?: string
+          zone_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'zone_biens_bien_fk'
+            columns: ['user_id', 'bien_id']
+            isOneToOne: false
+            referencedRelation: 'biens'
+            referencedColumns: ['user_id', 'id']
+          },
+          {
+            foreignKeyName: 'zone_biens_zone_fk'
+            columns: ['user_id', 'zone_id']
+            isOneToOne: false
+            referencedRelation: 'zones'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       zones: {
         Row: {
           archived_at: string | null
           cle: string
           commune: string
+          contour: Json | null
+          contour_a_valider: boolean
           created_at: string
           id: string
           nom: string
@@ -2389,6 +2425,8 @@ export type Database = {
           archived_at?: string | null
           cle?: string
           commune?: string
+          contour?: Json | null
+          contour_a_valider?: boolean
           created_at?: string
           id?: string
           nom: string
@@ -2402,6 +2440,8 @@ export type Database = {
           archived_at?: string | null
           cle?: string
           commune?: string
+          contour?: Json | null
+          contour_a_valider?: boolean
           created_at?: string
           id?: string
           nom?: string
@@ -2710,6 +2750,7 @@ export type Database = {
           nombre: number
         }[]
       }
+      contour_valide: { Args: { p_contour: Json }; Returns: string }
       couper_flux_agenda: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3241,6 +3282,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      point_dans_contour: {
+        Args: { p_contour: Json; p_latitude: number; p_longitude: number }
+        Returns: boolean
+      }
       projets_sans_activite: {
         Args: { p_aujourdhui?: string; p_jours?: number; p_limite?: number }
         Returns: {
@@ -3327,6 +3372,8 @@ export type Database = {
           total: number
         }[]
       }
+      recalculer_bien: { Args: { p_bien: string }; Returns: undefined }
+      recalculer_zone: { Args: { p_zone: string }; Returns: undefined }
       recommandations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3403,6 +3450,19 @@ export type Database = {
       rue_de_l_adresse: {
         Args: { p_user: string; p_ville: string; p_voie: string }
         Returns: string
+      }
+      segments_se_touchent: {
+        Args: {
+          x1: number
+          x2: number
+          x3: number
+          x4: number
+          y1: number
+          y2: number
+          y3: number
+          y4: number
+        }
+        Returns: boolean
       }
       signer_mandat: {
         Args: {
@@ -3599,6 +3659,16 @@ export type Database = {
         }[]
       }
       vider_donnees_test: { Args: Record<PropertyKey, never>; Returns: number }
+      zone_apercu: {
+        Args: { p_contour: Json }
+        Returns: {
+          biens: number
+          chevauchements: Json
+          contacts: number
+          mandats: number
+          rues: number
+        }[]
+      }
       zone_rue_biens: {
         Args: { p_zone: string }
         Returns: {
@@ -3614,6 +3684,16 @@ export type Database = {
           statut: string
           type: string
           ville: string
+        }[]
+      }
+      zone_rues: {
+        Args: { p_zone: string }
+        Returns: {
+          biens_dans_la_zone: number
+          biens_de_la_rue: number
+          commune: string
+          nom: string
+          rue_id: string
         }[]
       }
       zones_synthese: {

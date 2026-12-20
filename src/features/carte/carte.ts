@@ -141,7 +141,7 @@ const estNombre = (valeur: Json | undefined): valeur is number =>
 
 /**
  * Lit la réponse de `carte_biens` : chaque point est une ligne compacte
- * `[id, latitude, longitude, statut, type, rue, dernier échange, propriétaire en veille]`
+ * `[id, latitude, longitude, statut, type, rue, dernier échange, propriétaire en veille, position approximative]` (le neuvième élément est lu à l'étape I.2)
  * (le dernier élément depuis la migration 0042 ; absent : faux). Une ligne illisible est
  * écartée ; une réponse inattendue donne une carte vide.
  */
