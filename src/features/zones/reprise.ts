@@ -448,3 +448,82 @@ export function dessinerVignette(
     points,
   }
 }
+
+// ---------------------------------------------------------------------------
+// « Ne pas reprendre »
+// ---------------------------------------------------------------------------
+
+/**
+ * Ce que devient la zone refusée, en une ou deux phrases, pour la confirmation. Un secteur ou un
+ * quartier est archivé (réversible, rien n'est supprimé) ; une rue n'a aucune zone à créer :
+ * elle reste telle quelle, avec ses campagnes.
+ */
+export function phraseRefus(element: ElementReprise, enfants: number): string[] {
+  const n = element.campagnes.length
+  const lignes: string[] = []
+  if (element.genre === 'rue') {
+    lignes.push(
+      `Aucune zone ne sera créée pour la rue « ${element.nom} » ; la rue reste telle quelle.`,
+    )
+    if (n > 0) {
+      const liste = element.campagnes.map((c) => c.nom).join(', ')
+      lignes.push(
+        `${n > 1 ? 'Ses campagnes restent' : 'Sa campagne reste'} sur la rue, comme avant : ${liste}.`,
+      )
+    }
+    lignes.push('Vous pourrez revenir sur ce choix depuis « Zones écartées ».')
+    return lignes
+  }
+  const nom = element.genre === 'secteur' ? 'Le secteur' : 'Le quartier'
+  lignes.push(
+    `${nom} « ${element.nom} » ne sera pas converti : il est archivé, rien n’est supprimé.`,
+  )
+  if (enfants > 0) {
+    const sous = element.genre === 'secteur' ? 'quartier' : 'rue'
+    lignes.push(
+      `Ses ${enfants} ${sous}${enfants > 1 ? 's' : ''} en sont détaché${enfants > 1 ? 's' : ''} et restent en place (ils ne seront pas rattachés de nouveau si vous le réintégrez).`,
+    )
+  }
+  if (n > 0) {
+    const liste = element.campagnes.map((c) => c.nom).join(', ')
+    lignes.push(
+      `${n > 1 ? `Ses ${n} campagnes restent rattachées` : 'Sa campagne reste rattachée'} à cette zone archivée : ${liste}. ${n > 1 ? 'Elles gardent' : 'Elle garde'} son nom, avec un avertissement, tant que vous ne la réintégrez pas ou ne changez pas leur zone.`,
+    )
+  }
+  lignes.push('Vous pourrez la réintégrer à tout moment depuis « Zones écartées ».')
+  return lignes
+}
+
+/** Clé de la mémoire de l'appareil pour les rues dont la zone est refusée (aucune zone à archiver). */
+export const CLE_RUES_ECARTEES = 'immocrm.zones-reprise-rues-ecartees'
+
+/** Lit la liste gardée sur l'appareil ; tout ce qui n'est pas une liste de textes est ignoré. */
+export function lireRuesEcartees(brut: string | null): Set<string> {
+  if (brut === null) return new Set()
+  try {
+    const valeur: unknown = JSON.parse(brut)
+    if (!Array.isArray(valeur)) return new Set()
+    return new Set(valeur.filter((v): v is string => typeof v === 'string'))
+  } catch {
+    return new Set()
+  }
+}
+
+export function ecrireRuesEcartees(ecartees: ReadonlySet<string>): string {
+  return JSON.stringify([...ecartees].sort())
+}
+
+/** Sépare les éléments à convertir de ceux dont la rue a été écartée sur cet appareil. */
+export function separerEcartees(
+  plan: PlanDeReprise,
+  ruesEcartees: ReadonlySet<string>,
+): { restants: PlanDeReprise; ecartes: ElementReprise[] } {
+  const ecartes = plan.elements.filter((e) => e.genre === 'rue' && ruesEcartees.has(e.zoneId))
+  return {
+    restants: {
+      ...plan,
+      elements: plan.elements.filter((e) => !ecartes.includes(e)),
+    },
+    ecartes,
+  }
+}

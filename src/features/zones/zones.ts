@@ -7,6 +7,7 @@ import {
   creer,
   lister,
   modifier,
+  restaurer,
   type Ligne,
   type Resultat,
 } from '../../lib/donnees'
@@ -666,4 +667,56 @@ export async function rangerZones(
     ranges += 1
   }
   return { ranges, erreur: null }
+}
+
+/**
+ * Les secteurs et quartiers d'avant écartés de la reprise (« Ne pas reprendre ») ou retirés :
+ * archivés, jamais supprimés. Ils se réintègrent depuis la page « Zones à convertir ».
+ */
+export function zonesEcartees(zones: readonly Zone[]): Zone[] {
+  return zones
+    .filter((z) => z.archived_at !== null && (z.type === 'secteur' || z.type === 'quartier'))
+    .sort(comparerZones)
+}
+
+/**
+ * Écarte un secteur ou un quartier de la reprise : il est archivé (réversible), rien n'est
+ * supprimé. La base refuse d'archiver une zone qui contient encore des zones : ses sous-zones
+ * directes en sont donc détachées d'abord (comme le fait la conversion) ; si l'archivage échoue,
+ * elles sont remises. Les campagnes gardent leur lien avec la zone archivée.
+ */
+export async function ecarterZone(
+  client: SupabaseClient,
+  zone: Pick<Zone, 'id' | 'type'>,
+  zones: readonly Zone[],
+): Promise<Resultat<Zone>> {
+  if (zone.type !== 'secteur' && zone.type !== 'quartier') {
+    return refus('Seuls un secteur et un quartier peuvent être écartés.')
+  }
+  const enfants = enfantsZone(zone.id, zones)
+  const detaches: Zone[] = []
+  for (const enfant of enfants) {
+    const retour = await modifier(client, 'zones', enfant.id, { parent_id: null })
+    if (!retour.ok) {
+      await remettreEnfants(client, zone.id, detaches)
+      return retour
+    }
+    detaches.push(enfant)
+  }
+  const resultat = await archiver(client, 'zones', zone.id)
+  if (!resultat.ok) await remettreEnfants(client, zone.id, detaches)
+  return resultat
+}
+
+async function remettreEnfants(
+  client: SupabaseClient,
+  parentId: string,
+  enfants: readonly Zone[],
+): Promise<void> {
+  for (const enfant of enfants) await modifier(client, 'zones', enfant.id, { parent_id: parentId })
+}
+
+/** Annule « Ne pas reprendre » : la zone revient dans la liste « à convertir ». */
+export function reintegrerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {
+  return restaurer(client, 'zones', id)
 }

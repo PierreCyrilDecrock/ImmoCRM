@@ -52,6 +52,7 @@ Recommandations de l'étape I.0 ; sans réponse, la recommandation s'applique. L
 Écarts relevés à l'étape I.0 (20/12/2026), détaillés dans [zones-dessinees.md](zones-dessinees.md), « Écarts et points de vigilance » :
 
 - I.1 avant I.2 ; fonction `zone_apercu` ajoutée à I.1 pour les contacts du décompte en direct ; conversion d'un secteur : ses quartiers sont détachés aussi.
+- **À traiter en I.7** : les secteurs et quartiers *écartés* de la reprise (« Ne pas reprendre », archivés) existent encore en base ; la migration 0050 doit les traiter (suppression ou conversion) avant de réduire les types.
 - I.3 doit inclure le minimum pour que les zones converties restent visibles et que leurs campagnes gardent leurs rues avant I.4 et I.5.
 - La reprise se dit « à convertir » (« à reprendre » reste réservé à l'action vieille de 30 jours).
 - Fiche zone : trois onglets (règle 2 de la phase H), contenu de la maquette.
