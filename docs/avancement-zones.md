@@ -21,7 +21,7 @@ La phase I se place avant l'étape 4.7 (recette finale et migration d'hébergeme
 
 | Étape | Intitulé | Écrans de la maquette | État | Date | Pull request | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| I.0 | Référence de la phase I | Tous (copiés dans `docs/maquettes/`) | terminée | 20/12/2026 | à renseigner | Référence [zones-dessinees.md](zones-dessinees.md) : règles, inventaire complété, modèle de données (contour, `zone_biens`, règle des bords et 18 cas fixes), écrans cibles, téléphone et tablette, ce qu'on ne construit pas, sources de données et licences ; maquette copiée ; état des lieux du projet de test ; requête de lecture pour le projet réel ; 10 écarts du plan relevés. Aucune migration, aucun code. |
+| I.0 | Référence de la phase I | Tous (copiés dans `docs/maquettes/`) | terminée | 20/12/2026 | [#118](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/118) | Référence [zones-dessinees.md](zones-dessinees.md) : règles, inventaire complété, modèle de données (contour, `zone_biens`, règle des bords et 18 cas fixes), écrans cibles, téléphone et tablette, ce qu'on ne construit pas, sources de données et licences ; maquette copiée ; état des lieux du projet de test ; requête de lecture pour le projet réel ; 10 écarts du plan relevés. Aucune migration, aucun code. |
 | I.1 | Base de données : contour et appartenance calculée | — | à faire | | | Migration 0048. |
 | I.2 | Carte : l'outil de tracé et les zones en contour | Carte | à faire | | | |
 | I.3 | Reprise des zones existantes | — | à faire | | | |
