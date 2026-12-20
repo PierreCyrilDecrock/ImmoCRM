@@ -36,10 +36,16 @@ Recommandations de l'étape I.0 ; sans réponse, la recommandation s'applique. L
 
 | N° | Sujet | État |
 | --- | --- | --- |
-| D1 à D10 | Tableau « Décisions prises dans ce plan » | à confirmer |
-| D5 | Un bien dans plusieurs zones | à confirmer avant I.1 (la contrainte se vérifierait dans la migration) |
-| D11 | Biens placés « au centre de la commune » hors de toute zone (ajout I.0) | à confirmer avant I.1 |
-| D12 | Couleur d'une zone tirée de son identifiant (ajout I.0) | à confirmer avant I.2 |
+| D1 à D10 | Tableau « Décisions prises dans ce plan » | **confirmées** (20/12/2026) |
+| D5 | Un bien dans plusieurs zones | **confirmée** : autorisé |
+| D11 | Biens placés « au centre de la commune » hors de toute zone (ajout I.0) | **confirmée** |
+| D12 | Couleur d'une zone tirée de son identifiant (ajout I.0) | **confirmée** |
+
+## Réponses de l'utilisateur (20/12/2026)
+
+- **Décisions D1 à D12 : toutes confirmées** (« oui pour tout »), D5 et D11 comprises : un bien peut être dans plusieurs zones ; les biens placés au centre de la commune sont hors de toute zone.
+- **Projet réel** : la requête d'état des lieux retourne 0 (aucune zone à reprendre).
+- **Territoire** : commune principale Oullins (69600), Métropole de Lyon ; extension possible aux communes limitrophes et à d'autres. Sources de la couche I.6 mises à jour dans [zones-dessinees.md](zones-dessinees.md).
 
 ## Écarts et décisions
 
