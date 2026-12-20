@@ -80,3 +80,19 @@ export function phraseRuesTouchees(noms: readonly string[], limite = 8): string 
   const debut = trie.slice(0, limite).join(', ')
   return `Rues touchées : ${debut}${trie.length > limite ? ', …' : ''}`
 }
+
+/**
+ * Ce que « Nouvelle zone sur la carte » (Zones) range dans la navigation vers `/carte` : la carte
+ * s'ouvre alors directement en mode tracé, sans paramètre dans l'adresse.
+ */
+export const ETAT_NOUVELLE_ZONE = { nouvelleZone: true } as const
+
+/** La navigation demande-t-elle d'ouvrir la carte en mode tracé ? */
+export function demandeNouveauTrace(etat: unknown): boolean {
+  return (
+    typeof etat === 'object' &&
+    etat !== null &&
+    'nouvelleZone' in etat &&
+    (etat as { nouvelleZone: unknown }).nouvelleZone === true
+  )
+}

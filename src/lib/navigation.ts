@@ -84,7 +84,7 @@ export const FAMILLES_NAVIGATION: readonly FamilleNavigation[] = [
         chemin: '/zones',
         libelle: 'Zones',
         icone: 'zones',
-        description: 'Découpage et couverture de secteur',
+        description: 'Vos zones dessinées sur la carte',
       },
       {
         chemin: '/campagnes',

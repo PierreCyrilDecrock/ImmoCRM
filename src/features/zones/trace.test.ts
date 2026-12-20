@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { MESSAGES_CONTOUR, type Sommet } from './contour'
 import {
   annulerSommet,
+  demandeNouveauTrace,
+  ETAT_NOUVELLE_ZONE,
   assezDeSommets,
   consigneTactile,
   consigneTrace,
@@ -114,5 +116,18 @@ describe('consignes et décompte', () => {
     expect(phraseRuesTouchees(dix)).toBe(
       'Rues touchées : Rue A, Rue B, Rue C, Rue D, Rue E, Rue F, Rue G, Rue H, …',
     )
+  })
+})
+
+describe('ouverture de la carte en mode tracé depuis Zones', () => {
+  it('reconnaît la demande rangée dans la navigation', () => {
+    expect(demandeNouveauTrace(ETAT_NOUVELLE_ZONE)).toBe(true)
+    expect(demandeNouveauTrace({ nouvelleZone: true, titre: 'x' })).toBe(true)
+  })
+  it('ignore toute autre navigation', () => {
+    expect(demandeNouveauTrace(null)).toBe(false)
+    expect(demandeNouveauTrace(undefined)).toBe(false)
+    expect(demandeNouveauTrace({ titre: 'x' })).toBe(false)
+    expect(demandeNouveauTrace({ nouvelleZone: 'oui' })).toBe(false)
   })
 })

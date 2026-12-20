@@ -6,6 +6,7 @@ import {
   archiver,
   creer,
   lister,
+  listerPage,
   modifier,
   restaurer,
   type Ligne,
@@ -31,12 +32,12 @@ export type Zone = Ligne<'zones'>
 
 /**
  * `zone` : une zone dessinée sur la carte, avec son contour (migration 0048, phase I). Elle
- * n'a pas de parent et se range comme une racine. L'écran ne la montre pas encore : elle
- * n'est donc pas dans `TYPES_ZONE`, qui sert aux choix de la fenêtre de création.
+ * n'a pas de parent et se range comme une racine ; son imbrication dans une autre se déduit
+ * des biens (`deduireImbrication`).
  */
 export type TypeZone = 'secteur' | 'quartier' | 'rue' | 'zone'
 
-/** Les types que l'on peut choisir à la main (pas la zone dessinée, créée depuis la carte). */
+/** Les libellés des types d'avant la reprise et de la rue (la zone dessinée se crée sur la carte). */
 export const TYPES_ZONE: readonly { valeur: TypeZone; libelle: string; pluriel: string }[] = [
   { valeur: 'secteur', libelle: 'Secteur', pluriel: 'Secteurs' },
   { valeur: 'quartier', libelle: 'Quartier', pluriel: 'Quartiers' },
@@ -232,18 +233,6 @@ export function aplatirArbre(noeuds: readonly NoeudZone[]): NoeudZone[] {
   return noeuds.flatMap((noeud) => [noeud, ...aplatirArbre(noeud.enfants)])
 }
 
-/** Garde les branches dont une zone contient le texte cherché (nom ou commune). */
-export function filtrerArbre(noeuds: readonly NoeudZone[], texte: string): NoeudZone[] {
-  const cherche = normaliser(texte)
-  if (cherche === '') return [...noeuds]
-  const garder = (noeud: NoeudZone): NoeudZone | null => {
-    if (normaliser(`${noeud.zone.nom} ${noeud.zone.commune}`).includes(cherche)) return noeud
-    const enfants = noeud.enfants.map(garder).filter((n): n is NoeudZone => n !== null)
-    return enfants.length === 0 ? null : { ...noeud, enfants }
-  }
-  return noeuds.map(garder).filter((n): n is NoeudZone => n !== null)
-}
-
 /** Le nom ou la commune de la zone contient-il le texte cherché (sans accents ni casse) ? */
 export function zoneCorrespond(zone: Pick<Zone, 'nom' | 'commune'>, texte: string): boolean {
   return normaliser(`${zone.nom} ${zone.commune}`).includes(normaliser(texte))
@@ -268,74 +257,153 @@ export function nomAvecType(zone: Pick<Zone, 'nom' | 'type'>): string {
   return normaliser(zone.nom).startsWith(normaliser(type)) ? zone.nom : `${type} ${zone.nom}`
 }
 
-/** Les zones qui contiennent une zone, de la plus haute à sa parente directe. */
-export function ancetresZone(zone: Zone, zones: readonly Zone[]): Zone[] {
-  const parId = new Map(zones.map((z) => [z.id, z]))
-  const chemin: Zone[] = []
-  const vues = new Set<string>([zone.id])
-  let courant = zone.parent_id === null ? undefined : parId.get(zone.parent_id)
-  while (courant !== undefined && !vues.has(courant.id)) {
-    chemin.unshift(courant)
-    vues.add(courant.id)
-    courant = courant.parent_id === null ? undefined : parId.get(courant.parent_id)
-  }
-  return chemin
-}
-
 /** Les sous-zones directes d'une zone, dans l'ordre de l'arbre. */
 export function enfantsZone(zoneId: string, zones: readonly Zone[]): Zone[] {
   return zones.filter((z) => z.parent_id === zoneId && z.archived_at === null).sort(comparerZones)
 }
 
-/**
- * Les zones où une zone de ce type peut se ranger : aucune pour un secteur, les secteurs pour
- * un quartier, les quartiers et les secteurs pour une rue. Chacune avec son libellé
- * (« Quartier Gare, dans Secteur Nord »), les secteurs d'abord.
- */
-export function parentsPossibles(
-  type: TypeZone,
-  zones: readonly Zone[],
-): { valeur: string; libelle: string }[] {
-  const types: readonly string[] =
-    type === 'secteur' ? [] : type === 'quartier' ? ['secteur'] : ['secteur', 'quartier']
-  return zones
-    .filter((z) => z.archived_at === null && types.includes(z.type))
-    .sort(comparerZones)
-    .map((z) => {
-      const parent = z.parent_id === null ? undefined : zones.find((p) => p.id === z.parent_id)
-      const nom = nomAvecType(z)
-      return { valeur: z.id, libelle: parent === undefined ? nom : `${nom}, dans ${parent.nom}` }
-    })
-}
+// ---------------------------------------------------------------------------
+// Imbrication déduite (étape I.4)
+// ---------------------------------------------------------------------------
 
 /**
- * Les zones que l'on peut regrouper dans une zone : les rues (et, pour un secteur, les
- * quartiers) qui ne sont pas déjà dedans directement. Celles qui ne sont dans aucune zone
- * d'abord, puis par nom ; chacune dit où elle est aujourd'hui.
+ * L'adresse de la page d'une zone, d'une zone dessinée comme d'une rue : `/zones/:id`. C'est
+ * la seule fonction qui fabrique ce lien (mode terrain, pige, biens, campagnes, recherche) ;
+ * les anciennes adresses restent donc valides (testé).
  */
-export function zonesARegrouper(
-  cible: Zone,
-  zones: readonly Zone[],
-): { zone: Zone; actuelle: string | null }[] {
-  const types: readonly string[] =
-    cible.type === 'secteur' ? ['quartier', 'rue'] : cible.type === 'quartier' ? ['rue'] : []
-  return zones
-    .filter(
-      (z) =>
-        z.archived_at === null &&
-        types.includes(z.type) &&
-        z.parent_id !== cible.id &&
-        z.id !== cible.id,
-    )
-    .map((zone) => {
-      const parent =
-        zone.parent_id === null ? undefined : zones.find((p) => p.id === zone.parent_id)
-      return { zone, actuelle: parent === undefined ? null : parent.nom }
+export function cheminZone(id: string): string {
+  return `/zones/${id}`
+}
+
+/** Une zone vue par l'imbrication : de quoi la nommer et la trier. */
+type ZoneImbriquee = Pick<Zone, 'id' | 'nom' | 'commune'>
+
+/**
+ * Où s'indente chaque zone : sous quelle zone, ou `null`. La zone A s'indente sous B quand
+ * **tous** les biens placés de A sont dans B et que B en a **strictement plus** (donc deux zones
+ * qui ont les mêmes biens ne s'indentent pas l'une sous l'autre). Le parent est la plus petite
+ * zone qui convient (à égalité de taille, la première par nom, puis par identifiant). Calculé
+ * d'après `zone_biens`, jamais d'après les contours. Une zone sans bien n'est sous aucune autre.
+ */
+export function deduireImbrication(
+  zones: readonly ZoneImbriquee[],
+  biensParZone: ReadonlyMap<string, ReadonlySet<string>>,
+): Map<string, string | null> {
+  const taille = (id: string) => biensParZone.get(id)?.size ?? 0
+  const ordre = [...zones].sort(
+    (a, b) =>
+      taille(a.id) - taille(b.id) ||
+      a.nom.localeCompare(b.nom, 'fr', { numeric: true, sensitivity: 'base' }) ||
+      a.id.localeCompare(b.id),
+  )
+  const parents = new Map<string, string | null>()
+  for (const zone of zones) {
+    const biens = biensParZone.get(zone.id)
+    let parent: string | null = null
+    if (biens !== undefined && biens.size > 0) {
+      // Les candidates sont triées de la plus petite à la plus grande : la première qui convient.
+      for (const candidate of ordre) {
+        if (candidate.id === zone.id || taille(candidate.id) <= biens.size) continue
+        const dans = biensParZone.get(candidate.id)
+        if (dans === undefined) continue
+        let toutDedans = true
+        for (const bien of biens) {
+          if (!dans.has(bien)) {
+            toutDedans = false
+            break
+          }
+        }
+        if (toutDedans) {
+          parent = candidate.id
+          break
+        }
+      }
+    }
+    parents.set(zone.id, parent)
+  }
+  return parents
+}
+
+/** Une ligne de la liste, avec sa profondeur d'indentation. */
+export type ZoneIndentee<Z extends ZoneImbriquee> = { zone: Z; profondeur: number }
+
+/**
+ * Les zones dans l'ordre d'affichage : les zones sans parent par nom, chacune suivie de celles
+ * qui s'indentent sous elle (par nom), en profondeur. Une zone dont le parent n'est pas dans la
+ * liste (retiré, hors recherche) remonte au premier niveau.
+ */
+export function ordonnerImbrication<Z extends ZoneImbriquee>(
+  zones: readonly Z[],
+  parents: ReadonlyMap<string, string | null>,
+): ZoneIndentee<Z>[] {
+  const comparer = (a: Z, b: Z) =>
+    a.nom.localeCompare(b.nom, 'fr', { numeric: true, sensitivity: 'base' }) ||
+    a.commune.localeCompare(b.commune, 'fr') ||
+    a.id.localeCompare(b.id)
+  const presentes = new Set(zones.map((z) => z.id))
+  const enfants = new Map<string, Z[]>()
+  const racines: Z[] = []
+  for (const zone of [...zones].sort(comparer)) {
+    const parent = parents.get(zone.id) ?? null
+    if (parent === null || !presentes.has(parent)) racines.push(zone)
+    else enfants.set(parent, [...(enfants.get(parent) ?? []), zone])
+  }
+  const lignes: ZoneIndentee<Z>[] = []
+  const vues = new Set<string>()
+  const parcourir = (zone: Z, profondeur: number) => {
+    if (vues.has(zone.id)) return
+    vues.add(zone.id)
+    lignes.push({ zone, profondeur })
+    for (const enfant of enfants.get(zone.id) ?? []) parcourir(enfant, profondeur + 1)
+  }
+  for (const racine of racines) parcourir(racine, 0)
+  return lignes
+}
+
+/** Les zones qui contiennent une zone, de la plus proche à la plus haute (« Dans : … »). */
+export function zonesQuiContiennent(
+  id: string,
+  parents: ReadonlyMap<string, string | null>,
+): string[] {
+  const chemin: string[] = []
+  const vues = new Set<string>([id])
+  let courant = parents.get(id) ?? null
+  while (courant !== null && !vues.has(courant)) {
+    chemin.push(courant)
+    vues.add(courant)
+    courant = parents.get(courant) ?? null
+  }
+  return chemin
+}
+
+/** Au plus autant de lignes de `zone_biens` lues d'un coup (la limite de Supabase). */
+const LIGNES_PAR_PAGE = 1000
+/** Garde-fou : 200 000 appartenances au plus (30 000 biens dans quelques zones). */
+const PAGES_MAX = 200
+
+/**
+ * Les biens de chaque zone, lus dans `zone_biens` page par page (table en lecture seule,
+ * calculée par la base). Une zone sans bien n'a pas d'entrée.
+ */
+export async function lireBiensDesZones(
+  client: SupabaseClient,
+): Promise<Resultat<Map<string, Set<string>>>> {
+  const parZone = new Map<string, Set<string>>()
+  for (let page = 0; page < PAGES_MAX; page++) {
+    const resultat = await listerPage(client, 'zone_biens', {
+      tri: [{ colonne: 'zone_id' }, { colonne: 'bien_id' }],
+      debut: page * LIGNES_PAR_PAGE,
+      taille: LIGNES_PAR_PAGE,
     })
-    .sort(
-      (a, b) =>
-        Number(a.actuelle !== null) - Number(b.actuelle !== null) || comparerZones(a.zone, b.zone),
-    )
+    if (!resultat.ok) return resultat
+    for (const ligne of resultat.donnees.lignes) {
+      const biens = parZone.get(ligne.zone_id) ?? new Set<string>()
+      biens.add(ligne.bien_id)
+      parZone.set(ligne.zone_id, biens)
+    }
+    if (resultat.donnees.lignes.length < LIGNES_PAR_PAGE) break
+  }
+  return { ok: true, donnees: parZone }
 }
 
 // ---------------------------------------------------------------------------
@@ -391,7 +459,6 @@ export function ordonnerBiensRue<B extends BienRue>(biens: readonly B[]): B[] {
 export type BrouillonZone = {
   nom: string
   type: TypeZone
-  parent_id: string
   commune: string
   notes: string
 }
@@ -408,21 +475,20 @@ export type ValeursZone = {
 
 export type ErreursZone = Partial<Record<'nom' | 'commune' | 'notes', string>>
 
-export function brouillonZoneVide(type: TypeZone = 'quartier'): BrouillonZone {
-  return { nom: '', type, parent_id: '', commune: '', notes: '' }
+export function brouillonZoneVide(type: TypeZone = 'rue'): BrouillonZone {
+  return { nom: '', type, commune: '', notes: '' }
 }
 
 export function brouillonZoneDepuis(zone: Zone): BrouillonZone {
   return {
     nom: zone.nom,
     type: estTypeZone(zone.type) ? zone.type : 'rue',
-    parent_id: zone.parent_id ?? '',
     commune: zone.commune,
     notes: zone.notes,
   }
 }
 
-/** Vérifie la saisie : un nom, des longueurs raisonnables ; un secteur n'a pas de parent. */
+/** Vérifie la saisie : un nom, des longueurs raisonnables. Plus aucune zone n'est rangée dans une autre (l'imbrication se déduit). */
 export function validerZone(
   brouillon: BrouillonZone,
 ): { ok: true; valeurs: ValeursZone } | { ok: false; erreurs: ErreursZone } {
@@ -443,10 +509,7 @@ export function validerZone(
     valeurs: {
       nom,
       type: brouillon.type,
-      parent_id:
-        brouillon.type === 'secteur' || brouillon.type === 'zone' || brouillon.parent_id === ''
-          ? null
-          : brouillon.parent_id,
+      parent_id: null,
       commune,
       notes,
     },
@@ -492,6 +555,47 @@ export async function lireRuesDeZone(
   const resultat = await appeler(client, 'zone_rues', { p_zone: zoneId })
   if (!resultat.ok) return resultat
   return { ok: true, donnees: resultat.donnees.map((ligne) => ligne.rue_id) }
+}
+
+/** Une rue traversée par une zone dessinée (`zone_rues`). */
+export type RueTraversee = {
+  id: string
+  nom: string
+  commune: string
+  /** Biens de la rue qui sont dans la zone. */
+  biensDansLaZone: number
+  biensDeLaRue: number
+}
+
+/** Les rues traversées par une zone dessinée, les plus fournies d'abord puis par nom. */
+export async function lireRuesTraversees(
+  client: SupabaseClient,
+  zoneId: string,
+): Promise<Resultat<RueTraversee[]>> {
+  const resultat = await appeler(client, 'zone_rues', { p_zone: zoneId })
+  if (!resultat.ok) return resultat
+  return {
+    ok: true,
+    donnees: ordonnerRuesTraversees(
+      resultat.donnees.map((ligne) => ({
+        id: ligne.rue_id,
+        nom: ligne.nom,
+        commune: ligne.commune,
+        biensDansLaZone: ligne.biens_dans_la_zone,
+        biensDeLaRue: ligne.biens_de_la_rue,
+      })),
+    ),
+  }
+}
+
+/** Les rues traversées : celles qui ont le plus de biens dans la zone d'abord, puis par nom. */
+export function ordonnerRuesTraversees(rues: readonly RueTraversee[]): RueTraversee[] {
+  return [...rues].sort(
+    (a, b) =>
+      b.biensDansLaZone - a.biensDansLaZone ||
+      a.nom.localeCompare(b.nom, 'fr', { numeric: true, sensitivity: 'base' }) ||
+      a.id.localeCompare(b.id),
+  )
 }
 
 export function creerZone(client: SupabaseClient, valeurs: ValeursZone): Promise<Resultat<Zone>> {
@@ -579,7 +683,6 @@ export async function convertirEnZone(
     const saisie = validerZone({
       nom: valeurs.nom,
       type: 'zone',
-      parent_id: '',
       commune: '',
       notes: '',
     })
@@ -649,24 +752,6 @@ export async function creerZoneDepuisRue(
 
 export function retirerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {
   return archiver(client, 'zones', id)
-}
-
-/**
- * Range plusieurs zones dans une zone (ou les en sort, avec `null`), l'une après l'autre.
- * S'arrête à la première erreur ; le nombre de zones déjà rangées est rendu avec elle.
- */
-export async function rangerZones(
-  client: SupabaseClient,
-  ids: readonly string[],
-  parentId: string | null,
-): Promise<{ ranges: number; erreur: string | null }> {
-  let ranges = 0
-  for (const id of ids) {
-    const resultat = await modifier(client, 'zones', id, { parent_id: parentId })
-    if (!resultat.ok) return { ranges, erreur: resultat.erreur.message }
-    ranges += 1
-  }
-  return { ranges, erreur: null }
 }
 
 /**

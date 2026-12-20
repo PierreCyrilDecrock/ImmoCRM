@@ -117,7 +117,7 @@ export default function EnTeteBien({
             <p>{[bien.complement, bien.code_postal].filter((m) => m !== '').join(' · ')}</p>
           )}
           {/* La rue de prospection où le bien est rangé (étape 3.5). */}
-          <LienRueBien zoneId={bien.zone_id} />
+          <LienRueBien zoneId={bien.zone_id} bienId={bien.id} />
         </div>
       }
       {...(avecActions

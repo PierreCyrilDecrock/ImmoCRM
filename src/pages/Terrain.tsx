@@ -534,8 +534,6 @@ function Seance({
       <FenetreZone
         ouverte={nouvelleRue}
         onFermer={() => setNouvelleRue(false)}
-        zones={zones}
-        typeInitial="rue"
         onEnregistree={(zone) => {
           setNouvelleRue(false)
           relireZones()
