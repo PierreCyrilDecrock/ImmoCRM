@@ -2799,3 +2799,9 @@ Administratif
 17 %
 Les autres onglets suivent le même gabarit : une question en titre, 4 chiffres cliquables, un graphique, une liste. Transformation : estimations → mandats → ventes, part d'exclusifs, visites par offre, délai de vente, étape où les dossiers se perdent. Revenu : en attente d'acte, encaissé face à l'objectif, portefeuille pondéré, trésorerie 3 et 6 mois. Sources : contacts, mandats et ventes par origine, délai de réponse aux demandes, meilleurs prescripteurs, proches sans nouvelles. Hygiène : sans prochaine action, tâches en retard, vendeurs sans compte rendu.
 ```
+
+## Prospection par zones dessinées (phase I)
+
+Étape I.0 (20/12/2026) : la source de l'artefact claude.ai « [Prospection par zones dessinées](https://claude.ai/artifact/KgzZ5xx3ue9tu6yLNj3Y1J) » est copiée dans [zones-dessinees.html](zones-dessinees.html). C'est une page interactive autonome (quatre écrans : Carte du secteur, Zones, Fiche zone, Campagnes ; trois variantes : Aujourd'hui, Option 1 retenue, Bilan des impacts) ; elle s'ouvre telle quelle dans un navigateur. Seule retouche, comme à l'étape H.0 pour le dépôt public : le prénom de l'utilisateur dans la colonne de navigation est remplacé par « Alex ».
+
+**Pour la phase I, cette maquette remplace les écrans r02 (Zones), r03 (Fiche zone) et r04 (Campagnes)**, dans sa variante « Option 1 retenue ». Seule l'« Option 1 » est retenue : l'« Option 2 » (composer une zone en cliquant des unités officielles, « Découper ») n'est pas construite. Les fichiers r02 à r05 restent en place : ils décrivent l'état actuel de l'application jusqu'à l'étape I.7, qui déplacera r02 à r04 dans `archives/`. L'écran r05 (Fiche campagne) reste valable. Le texte et les règles de la nouvelle maquette sont repris dans [zones-dessinees.md](../zones-dessinees.md), qui se lit sans ouvrir la maquette.

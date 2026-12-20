@@ -1,0 +1,52 @@
+# ImmoCRM — Avancement des zones dessinées (phase I)
+
+Ce tableau suit les 8 étapes du [plan de développement des zones dessinées](plan-developpement-zones.md), d'après la maquette « Prospection par zones dessinées » ([maquettes/zones-dessinees.html](maquettes/zones-dessinees.html)). La référence de la phase est [zones-dessinees.md](zones-dessinees.md). Il est mis à jour à la fin de chaque étape I, à la place de [avancement.md](avancement.md) et de [avancement-design.md](avancement-design.md).
+
+États possibles : **à faire**, **en cours**, **terminée**, **annulée**. Une étape est « terminée » quand sa pull request est ouverte ; elle n'est acquise qu'une fois vos vérifications faites et la pull request fusionnée dans `main`.
+
+## Résumé
+
+| Partie | Étapes | Terminées | État |
+| --- | --- | --- | --- |
+| Référence | I.0 | 1 sur 1 | terminée |
+| Base et carte | I.1 et I.2 | 0 sur 2 | à faire |
+| Reprise | I.3 | 0 sur 1 | à faire |
+| Écrans | I.4 et I.5 | 0 sur 2 | à faire |
+| Découpages officiels | I.6 | 0 sur 1 | à faire |
+| Nettoyage et recette | I.7 | 0 sur 1 | à faire |
+
+La phase I se place avant l'étape 4.7 (recette finale et migration d'hébergement). Version cible : 4.1.0. Ordre : I.1 avant I.2 (I.2 enregistre une zone et suppose la migration 0048) ; I.3 après I.1 et I.2 ; I.4 et I.5 après I.3 fusionnée **et** la reprise faite sur le projet réel ; I.6 est indépendante de I.3 à I.5.
+
+## Étapes
+
+| Étape | Intitulé | Écrans de la maquette | État | Date | Pull request | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| I.0 | Référence de la phase I | Tous (copiés dans `docs/maquettes/`) | terminée | 20/12/2026 | à renseigner | Référence [zones-dessinees.md](zones-dessinees.md) : règles, inventaire complété, modèle de données (contour, `zone_biens`, règle des bords et 18 cas fixes), écrans cibles, téléphone et tablette, ce qu'on ne construit pas, sources de données et licences ; maquette copiée ; état des lieux du projet de test ; requête de lecture pour le projet réel ; 10 écarts du plan relevés. Aucune migration, aucun code. |
+| I.1 | Base de données : contour et appartenance calculée | — | à faire | | | Migration 0048. |
+| I.2 | Carte : l'outil de tracé et les zones en contour | Carte | à faire | | | |
+| I.3 | Reprise des zones existantes | — | à faire | | | |
+| I.4 | Zones et Fiche zone | Zones, Fiche zone | à faire | | | |
+| I.5 | Campagnes | Campagnes | à faire | | | |
+| I.6 | Couche des découpages officiels | Carte, Fiche zone | à faire | | | |
+| I.7 | Nettoyage, recette, version 4.1.0 | Tous | à faire | | | Migration 0049. |
+
+## Décisions du plan à confirmer
+
+Recommandations de l'étape I.0 ; sans réponse, la recommandation s'applique. Liste complète dans [zones-dessinees.md](zones-dessinees.md), « Décisions à confirmer ».
+
+| N° | Sujet | État |
+| --- | --- | --- |
+| D1 à D10 | Tableau « Décisions prises dans ce plan » | à confirmer |
+| D5 | Un bien dans plusieurs zones | à confirmer avant I.1 (la contrainte se vérifierait dans la migration) |
+| D11 | Biens placés « au centre de la commune » hors de toute zone (ajout I.0) | à confirmer avant I.1 |
+| D12 | Couleur d'une zone tirée de son identifiant (ajout I.0) | à confirmer avant I.2 |
+
+## Écarts et décisions
+
+Écarts relevés à l'étape I.0 (20/12/2026), détaillés dans [zones-dessinees.md](zones-dessinees.md), « Écarts et points de vigilance » :
+
+- I.1 avant I.2 ; fonction `zone_apercu` ajoutée à I.1 pour les contacts du décompte en direct ; conversion d'un secteur : ses quartiers sont détachés aussi.
+- I.3 doit inclure le minimum pour que les zones converties restent visibles et que leurs campagnes gardent leurs rues avant I.4 et I.5.
+- La reprise se dit « à convertir » (« à reprendre » reste réservé à l'action vieille de 30 jours).
+- Fiche zone : trois onglets (règle 2 de la phase H), contenu de la maquette.
+- Copie de la maquette : le prénom de l'utilisateur dans la colonne de navigation est remplacé par « Alex » (même retouche qu'à l'étape H.0, dépôt public). Rien d'autre n'a changé.
