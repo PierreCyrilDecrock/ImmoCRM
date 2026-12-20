@@ -400,7 +400,16 @@ Un autre jeu, [Contours IRIS - géographie 2024](https://www.data.gouv.fr/datase
 
 ### Quartiers (données ouvertes de la commune ou de la métropole)
 
-La commune de l'utilisateur n'est pas écrite dans le dépôt : **à demander au début de l'étape I.6** (les écrans de la maquette prennent Rennes et Cesson-Sévigné en exemple). Pour Rennes, deux jeux ont été lus :
+**Commune principale (indiquée par l'utilisateur le 20/12/2026) : Oullins (69600), Métropole de Lyon ; le secteur pourra s'étendre aux communes limitrophes et à d'autres.** Les fichiers de l'étape I.6 sont donc à préparer pour la **Métropole de Lyon** (ou le département du Rhône), pas commune par commune. Le nom de la commune n'est pas un secret : il peut figurer dans ce document, mais **aucune donnée de zone réelle** n'entre dans le dépôt.
+
+Points propres à ce territoire, lus sur les fiches :
+
+- **Oullins et Pierre-Bénite ont fusionné au 1er janvier 2024** (la fiche des communes de la Métropole dit 58 communes à cette date) : la commune officielle est « Oullins-Pierre-Bénite ». Le code postal 69600 reste celui d'Oullins. La couche « Communes » montrera donc la commune nouvelle, et l'IGN, l'INSEE et la Métropole doivent être pris dans la même géographie.
+- Contours des IRIS plus précis que le produit national : [Contours IRIS Grande Echelle de la Métropole de Lyon](https://www.data.gouv.fr/datasets/contours-iris-grande-echelle-de-la-metropole-de-lyon) (Métropole de Lyon, **Licence Ouverte / Open Licence version 2.0**, fiche mise à jour le 15/12/2026 ; formats, tailles et millésime non lus). Alternative au produit IGN pour la Métropole ; à comparer à I.6 (même géographie que l'INSEE 2023 / 1er janvier 2025 exigée).
+- Contours des communes : [Communes de la Métropole de Lyon (à partir de 2024)](https://www.data.gouv.fr/en/datasets/communes-de-la-metropole-de-lyon-a-partir-de-2024/) (Métropole de Lyon, **Licence Ouverte / Open Licence version 2.0**, mise à jour le 25/11/2026 ; formats et tailles non lus). L'Admin Express de l'IGN (ci-dessus) couvre aussi les communes limitrophes hors Métropole.
+- **Quartiers : aucun jeu « quartiers d'Oullins » n'a été trouvé** (la recherche ne remonte que les quartiers prioritaires de la politique de la ville, [QPV et QPM 2024 de la Métropole](https://www.data.gouv.fr/datasets/669ae2b1439fc88b566116c4), qui ne sont pas un découpage en quartiers de la commune). Sans source, la couche n'offre que Communes et IRIS (le plan le prévoit). **À I.6, demander à l'utilisateur s'il a un découpage de quartiers à utiliser** (ville d'Oullins-Pierre-Bénite, Métropole) ; sinon, on s'en passe.
+
+À titre d'exemple, pour Rennes (utilisée par la maquette), deux jeux avaient été lus :
 
 | Jeu | Adresse | Licence lue | Dernière mise à jour | Tailles |
 | --- | --- | --- | --- | --- |
@@ -409,7 +418,7 @@ La commune de l'utilisateur n'est pas écrite dans le dépôt : **à demander au
 
 - **Mention obligatoire (ODbL)** : citer le producteur (Rennes Métropole) et la licence ODbL, et garder la mention sur la carte.
 - **Redistribution dans un dépôt public** : permise par l'ODbL, mais avec un **partage à l'identique** : toute base de données **dérivée** (un fichier simplifié du fichier source) doit elle-même être publiée sous ODbL. Le dépôt public peut donc contenir ce fichier, **accompagné de sa licence ODbL** (dans `public/donnees-territoire/LISEZ-MOI.md`) ; le code de l'application n'est pas concerné. Si l'utilisateur préfère éviter cette obligation, la couche « Quartiers » se retire (Communes et IRIS suffisent) ou on utilise les sous-quartiers… sous la même licence.
-- **Autres communes** : sans source de quartiers, la couche n'offre que Communes et IRIS (le plan le dit).
+- **Autres communes, dont Oullins** : sans source de quartiers, la couche n'offre que Communes et IRIS (le plan le dit).
 
 ### Synthèse
 
@@ -418,6 +427,7 @@ La commune de l'utilisateur n'est pas écrite dans le dépôt : **à demander au
 | IRIS (IGN) | Licence Ouverte 2.0 | Oui, avec mention |
 | Communes (IGN, Admin Express) | Licence Ouverte 2.0 | Oui, avec mention |
 | Population et logement (INSEE) | Aucune licence nommée sur les fiches ; conditions générales : source et date, pas d'altération | **À confirmer** avant copie |
+| Contours IRIS et communes de la Métropole de Lyon | Licence Ouverte 2.0 | Oui, avec mention |
 | Quartiers de Rennes (exemple) | ODbL | Oui, sous ODbL (partage à l'identique) avec mention |
 
 Budget de la couche : chaque fichier assez léger pour ne se charger qu'à l'affichage de la couche ; au-delà de 5 Mo pour l'ensemble, découpage par département (I.6).
@@ -440,7 +450,11 @@ Budget de la couche : chaque fichier assez léger pour ne se charger qu'à l'aff
 
 Le jeu est très petit : la reprise (I.3) se testera sur peu de données ; l'étape I.1 crée ses propres zones fictives de test. Aucun secteur n'existe sur le test : le cas « un secteur et ses quartiers » se testera avec des données créées pour l'occasion. PostGIS est disponible sur le projet mais non installé.
 
-### Projet réel : la requête à lancer
+### Projet réel : résultat (20/12/2026)
+
+Requête lancée par l'utilisateur sur le projet réel : **le résultat est « 0 »** (rapporté tel quel, sans le détail ligne par ligne). Lecture : aucune zone n'est à reprendre sur le projet réel (ni secteur, ni quartier), donc **l'étape I.3 aura peu ou rien à convertir**, et la précondition de la migration 0049 (« aucun secteur ni quartier ») est déjà remplie. Si un jour le détail montrait des rues ou des campagnes, c'est la requête ci-dessous qui les compte. À reconfirmer en I.3 et en I.7.
+
+### Projet réel : la requête lancée
 
 À coller dans l'éditeur SQL du **projet réel**. Elle est en **lecture seule** et ne renvoie que des nombres et des noms de types (aucun nom de zone, de rue, de bien ni de personne). Renvoyez-moi le résultat tel quel.
 
@@ -517,7 +531,7 @@ Relevés à la lecture du code. Chacun a une place dans l'étape indiquée.
 
 ## Décisions à confirmer
 
-Le détail avec la recommandation est dans la réponse de l'étape I.0 ; l'état de chaque décision est tenu dans [avancement-zones.md](avancement-zones.md). **Sans réponse, ce document applique la recommandation.**
+**Toutes les décisions D1 à D12 ont été confirmées par l'utilisateur le 20/12/2026** (voir [avancement-zones.md](avancement-zones.md)).
 
 | N° | Sujet | Décision appliquée par défaut |
 | --- | --- | --- |
