@@ -207,10 +207,11 @@ Sur le projet de test de Supabase (hébergé, pas une base locale : les temps ne
 2. **Sur le site de test** (une fois la pull request fusionnée) : aucune page ne mentionne plus de quartier ni de secteur à ranger ; la page Zones n'a plus de bandeau « à convertir ».
 3. **Trois anciens favoris** de zones ou de campagnes (dont `…#/zones/reprise`, qui doit ouvrir la liste des zones) ouvrent la bonne page.
 4. **Les chiffres sur dix zones** : sur le site de test, avec le jeu d'Oullins (« Données fictives » de Réglages, ou `supabase/tests/zones-fictives-oullins.sql`), le nombre de biens d'une zone est le même sur la carte, dans la liste et sur la fiche.
-5. **Les cinq règles de la phase H** sur la carte, Zones, la fiche zone, Campagnes et la fenêtre « Nouvelle campagne », au téléphone, à la tablette et sur ordinateur, en clair et en sombre.
-6. **La carte avec beaucoup de biens** : fluidité du déplacement et du zoom.
-7. **Le chargement de la couche des découpages** : aucune demande vers un autre site dans l'onglet réseau du navigateur.
-8. Une fois la migration appliquée sur le réel : **refaire une sauvegarde** (section 8).
+5. **Ajouter un point sur le tracé** (après la pull request « ajout d'un point entre deux sommets ») : sur une zone à quatre points, « Modifier le tracé », glisser la pastille au milieu d'un côté (dont celui qui ferme le tracé) crée un cinquième point et le décompte se met à jour ; double-clic ou double toucher sur un point le retire ; impossible sous trois points ; à la souris et au doigt, la carte ne bouge pas pendant le glissé d'une pastille.
+6. **Les cinq règles de la phase H** sur la carte, Zones, la fiche zone, Campagnes et la fenêtre « Nouvelle campagne », au téléphone, à la tablette et sur ordinateur, en clair et en sombre.
+7. **La carte avec beaucoup de biens** : fluidité du déplacement et du zoom.
+8. **Le chargement de la couche des découpages** : aucune demande vers un autre site dans l'onglet réseau du navigateur.
+9. Une fois la migration appliquée sur le réel : **refaire une sauvegarde** (section 8).
 
 ## 11. Étape suivante
 

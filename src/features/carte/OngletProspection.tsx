@@ -531,6 +531,8 @@ export default function OngletProspection({
                 if (tracer.terminer() && !ordinateur) setFeuilleTrace(true)
               }}
               onDeplacer={tracer.deplacer}
+              onInserer={tracer.inserer}
+              onSupprimer={tracer.supprimer}
               cadrage={tracer.cadrage}
             />
           </Suspense>

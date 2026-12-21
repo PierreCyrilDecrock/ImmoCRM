@@ -363,6 +363,8 @@ Le téléphone est le premier écran (règle de non-régression). Largeurs : té
 | Décompte (rues, biens, contacts) | Bandeau au-dessus de la barre d'outils, une ligne ; « Rues touchées » et chevauchements en feuille qui monte du bas au toucher | Dans la colonne de gauche |
 | Nom de la zone et « Enregistrer la zone » | Feuille du bas après **Terminer** ; le bouton reste visible au-dessus du clavier | Dans la colonne |
 | Retoucher un sommet | Une fois le tracé fermé, les sommets deviennent des poignées de 44 px ; on **glisse la poignée** (en dehors des poignées, le doigt déplace la carte) | Glisser le sommet |
+| Ajouter un sommet | Tracé fermé : une **pastille** (zone de 32 px, plus petite et translucide que les poignées) au milieu de chaque côté, y compris celui qui rejoint le dernier sommet au premier ; on la **glisse** et le sommet naît là où on la lâche, entre les deux sommets du côté | Idem à la souris |
+| Supprimer un sommet | Tracé fermé : **double toucher** sur la poignée ; refusé s'il ne reste que trois sommets | Double-clic |
 | Zoom | Pincer ; pas de boutons + et − (comme la carte actuelle) | Boutons et molette |
 | Un seul défilement | La page ne défile pas pendant le tracé : la carte occupe l'écran (règle 1 de la phase H) | Idem |
 | Biens sous le doigt | Toucher un point de bien **pose un sommet** (aucun résumé) | Idem |
@@ -386,7 +388,6 @@ Chacune de ces idées peut devenir une étape à part, plus tard.
 - **Partir d'un découpage officiel comme tracé de départ**, et mémoriser le nom de l'unité de départ.
 - **Zones multi-polygones** (une zone en plusieurs morceaux).
 - **Trous dans une zone** (anneaux intérieurs).
-- Ajouter un sommet au milieu d'un côté, ou supprimer un sommet autre que le dernier posé : la retouche se limite à glisser un sommet et à annuler les derniers points (à rediscuter si le tracé s'avère trop pénible à retoucher).
 - Fusionner ou découper des zones, dupliquer une zone.
 - Filtrer la carte sur une seule rue (écart accepté, voir l'inventaire).
 - Données d'une couche en base ou appel d'un service tiers à l'exécution : tout est dans des fichiers statiques.

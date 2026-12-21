@@ -2,7 +2,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef } from 'react'
 import { contourVersTrace, rangCouleurZone, type Sommet } from '../zones/contour'
-import type { EtatTrace } from '../zones/trace'
+import { milieuxDesCotes, type EtatTrace } from '../zones/trace'
 import {
   CATEGORIES_CARTE,
   compterParCategorie,
@@ -186,6 +186,10 @@ type Props = {
   onPoser: (sommet: Sommet) => void
   onFermer: () => void
   onDeplacer: (indice: number, sommet: Sommet) => void
+  /** Un côté glissé devient un sommet : ajouté entre le sommet `indice` et le suivant. */
+  onInserer: (indice: number, sommet: Sommet) => void
+  /** Double-clic (ou double toucher) sur un sommet d'un tracé fermé : le retire. */
+  onSupprimer: (indice: number) => void
   /** Quand cet objet change, la carte se cadre sur ces sommets (ouverture d'une retouche). */
   cadrage: { sommets: readonly Sommet[] } | null
 }
@@ -211,6 +215,8 @@ export default function CarteSecteur({
   onPoser,
   onFermer,
   onDeplacer,
+  onInserer,
+  onSupprimer,
   cadrage,
 }: Props) {
   const enTrace = trace !== null
@@ -219,7 +225,7 @@ export default function CarteSecteur({
   const calqueTraceRef = useRef<L.LayerGroup | null>(null)
   /** Les noms des zones : leur élément et leur centre, pour les masquer sous la couche. */
   const nomsZones = useRef<{ element: HTMLElement; centre: L.LatLng; nom: string }[]>([])
-  const actions = useRef({ onPoser, onFermer, onDeplacer })
+  const actions = useRef({ onPoser, onFermer, onDeplacer, onInserer, onSupprimer })
   const carteRef = useRef<L.Map | null>(null)
   const calqueRef = useRef<L.LayerGroup | null>(null)
   const rendu = useRef<L.Canvas | null>(null)
@@ -230,7 +236,7 @@ export default function CarteSecteur({
   // Les données du dernier affichage, lues par la carte à chaque déplacement.
   useEffect(() => {
     donnees.current = { points, selection, onChoisir, estompes, enTrace }
-    actions.current = { onPoser, onFermer, onDeplacer }
+    actions.current = { onPoser, onFermer, onDeplacer, onInserer, onSupprimer }
   })
 
   // Création de la carte, une fois.
@@ -488,7 +494,42 @@ export default function CarteSecteur({
         const ici = marqueur.getLatLng().wrap()
         actions.current.onDeplacer(indice, [ici.lat, ici.lng])
       })
+      marqueur.on('dblclick', (evenement) => {
+        L.DomEvent.stop(evenement)
+        if (trace.ferme) actions.current.onSupprimer(indice)
+      })
       marqueur.addTo(calque)
+    })
+    // Tracé fermé : une pastille au milieu de chaque côté. La glisser crée un sommet à l'endroit
+    // où on la lâche, entre les deux sommets du côté.
+    milieuxDesCotes(trace).forEach((milieu, indice) => {
+      const pastille = L.marker(L.latLng(milieu[0], milieu[1]), {
+        icon: L.divIcon({
+          html: '<span></span>',
+          className: 'carte-sommet carte-sommet-milieu',
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        }),
+        pane: 'sommets',
+        draggable: true,
+        keyboard: false,
+        zIndexOffset: 500,
+        title: 'Glissez pour ajouter un point sur ce côté',
+        alt: `Ajouter un point sur le côté ${indice + 1} du tracé`,
+        bubblingMouseEvents: false,
+      })
+      // Pendant le glissé, le trait montre déjà le nouveau sommet.
+      pastille.on('drag', () => {
+        const ici = pastille.getLatLng()
+        const courants = [...positions]
+        courants.splice(indice + 1, 0, ici)
+        forme.setLatLngs(courants)
+      })
+      pastille.on('dragend', () => {
+        const ici = pastille.getLatLng().wrap()
+        actions.current.onInserer(indice, [ici.lat, ici.lng])
+      })
+      pastille.addTo(calque)
     })
   }, [trace, tactile])
 
