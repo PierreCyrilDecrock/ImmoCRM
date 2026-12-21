@@ -515,15 +515,20 @@ input[type='time']::-webkit-date-and-time-value {
   display: block;
   font-weight: 700;
 }
-/* Un sommet du tracé : une zone à toucher de 44 px, un petit rond au centre. */
-.carte-sommet {
+/*
+ * Un sommet du tracé : une zone à toucher de 44 px, un petit rond au centre. Les sélecteurs sont
+ * précédés de `.carte-secteur` : sans cela, la règle `display: block` de la feuille de Leaflet,
+ * chargée après celle-ci, l'emportait et le rond devenait un petit rectangle vertical.
+ */
+.carte-secteur .carte-sommet {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
 }
-.carte-sommet > span {
+.carte-secteur .carte-sommet > span {
+  display: block;
   box-sizing: border-box;
   width: 14px;
   height: 14px;
@@ -532,7 +537,7 @@ input[type='time']::-webkit-date-and-time-value {
   border: 2.5px solid var(--accent);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
 }
-.carte-sommet.carte-sommet-premier > span {
+.carte-secteur .carte-sommet.carte-sommet-premier > span {
   width: 20px;
   height: 20px;
   background: var(--accent);

@@ -253,6 +253,8 @@ export default function CarteSecteur({
     // Les zones passent sous les points ; le tracé en cours, au-dessus de tout.
     carte.createPane('zones').style.zIndex = '350'
     carte.createPane('trace').style.zIndex = '650'
+    // Les poignées des angles passent au-dessus du trait : il ne traverse plus les ronds.
+    carte.createPane('sommets').style.zIndex = '660'
     const toile = L.canvas({
       padding: 0.3,
       tolerance: TOLERANCE_TACTILE,
@@ -463,7 +465,7 @@ export default function CarteSecteur({
           iconSize: [44, 44],
           iconAnchor: [22, 22],
         }),
-        pane: 'markerPane',
+        pane: 'sommets',
         draggable: deplacable,
         keyboard: false,
         zIndexOffset: 1000,
