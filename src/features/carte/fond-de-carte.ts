@@ -24,6 +24,11 @@ export function ajouterFondDeCarte(carte: L.Map): void {
   carte.attributionControl.setPrefix(
     '<a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>',
   )
+  // La mention des sources se replie en une pastille « i » (voir `.leaflet-control-attribution`
+  // dans `src/index.css`) : elle se déplie au survol, au clavier et au toucher.
+  const mention = carte.attributionControl.getContainer()
+  mention?.setAttribute('tabindex', '0')
+  mention?.setAttribute('aria-label', 'Sources de la carte')
   L.tileLayer(URL_TUILES, {
     maxZoom: ZOOM_MAX,
     attribution: ATTRIBUTION_OSM,

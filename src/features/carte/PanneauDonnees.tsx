@@ -6,6 +6,8 @@ import {
   type IdIndicateur,
 } from './donnees-carte'
 import type { ReactNode } from 'react'
+import CaseCarte from './CaseCarte'
+import RubriqueCarte from './RubriqueCarte'
 
 type Props = {
   couches: readonly DescriptionCouche[]
@@ -22,15 +24,6 @@ type Props = {
   selection: string | null
   onChoisir: (id: string | null) => void
   etat: ReactNode
-}
-
-function Rubrique({ titre, children }: { titre: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-xs font-semibold tracking-wide text-encre-douce uppercase">{titre}</h2>
-      {children}
-    </section>
-  )
 }
 
 /**
@@ -64,9 +57,9 @@ export default function PanneauDonnees({
           : e.nom,
     }))
   return (
-    <div className="flex flex-col gap-6">
-      <Rubrique titre="Couche à afficher">
-        <div role="radiogroup" aria-label="Couche à afficher" className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3.5">
+      <RubriqueCarte titre="Couche à afficher">
+        <div role="radiogroup" aria-label="Couche à afficher" className="flex flex-col gap-1.5">
           {couches.map((c) => {
             const choisie = c.id === couche
             const disponible = c.etat === 'disponible'
@@ -78,33 +71,36 @@ export default function PanneauDonnees({
                 aria-checked={choisie}
                 disabled={!disponible}
                 onClick={() => onCouche(c.id)}
-                className={`flex min-h-11 items-start gap-3 rounded-xl px-3 py-2 text-left ring-1 focus-visible:outline-2 focus-visible:outline-accent-texte ${
+                className={`flex h-16 items-center gap-2.5 overflow-hidden rounded-xl border px-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent-texte ${
                   choisie
-                    ? 'bg-accent-doux ring-accent-texte'
-                    : 'bg-surface ring-bord hover:bg-creux'
-                } ${disponible ? '' : 'cursor-not-allowed opacity-60'}`}
+                    ? 'border-accent-texte bg-accent-doux'
+                    : 'border-bord bg-surface hover:bg-creux'
+                } ${disponible ? '' : 'cursor-not-allowed opacity-55'}`}
               >
                 <span
                   aria-hidden
-                  className={`mt-1 size-4 shrink-0 rounded-full border-2 ${
-                    choisie ? 'border-accent-texte bg-accent' : 'border-bord-fort'
+                  className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border-2 ${
+                    choisie ? 'border-accent-texte' : 'border-bord-fort'
                   }`}
-                />
-                <span className="flex flex-col">
-                  <span className="font-semibold text-encre">{c.libelle}</span>
-                  <span className="text-sm text-encre-douce">{c.description}</span>
+                >
+                  {choisie && <span className="size-1.5 rounded-full bg-accent" />}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-[13px] font-semibold text-encre">{c.libelle}</span>
+                  <span className="line-clamp-2 text-xs text-encre-douce">{c.description}</span>
                 </span>
               </button>
             )
           })}
         </div>
         {etat}
-      </Rubrique>
+      </RubriqueCarte>
 
       {indicateurs.length > 0 && (
-        <Rubrique titre="Indicateur (coloration)">
+        <RubriqueCarte titre="Indicateur (coloration)">
           <ChampChoix
             libelle="Indicateur"
+            libelleMasque
             value={indicateur}
             onChange={(evenement) => {
               const choisi = indicateurs.find((i) => i === evenement.target.value)
@@ -113,34 +109,19 @@ export default function PanneauDonnees({
             options={indicateurs.map((i) => ({ valeur: i, libelle: INDICATEURS[i].libelle }))}
             aide={INDICATEURS[indicateur].aide}
           />
-        </Rubrique>
+        </RubriqueCarte>
       )}
 
-      <Rubrique titre="Superposer">
-        <label className="-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 text-base text-encre hover:bg-creux">
-          <input
-            type="checkbox"
-            className="size-5 accent-accent-texte"
-            checked={afficherZones}
-            onChange={(evenement) => onAfficherZones(evenement.target.checked)}
-          />
-          Mes zones
-        </label>
-        <label className="-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 text-base text-encre hover:bg-creux">
-          <input
-            type="checkbox"
-            className="size-5 accent-accent-texte"
-            checked={afficherBiens}
-            onChange={(evenement) => onAfficherBiens(evenement.target.checked)}
-          />
-          Mes biens
-        </label>
-      </Rubrique>
+      <RubriqueCarte titre="Superposer">
+        <CaseCarte libelle="Mes zones" coche={afficherZones} onChange={onAfficherZones} />
+        <CaseCarte libelle="Mes biens" coche={afficherBiens} onChange={onAfficherBiens} />
+      </RubriqueCarte>
 
       {elements.length > 0 && (
-        <Rubrique titre="Choisir dans la liste">
+        <RubriqueCarte titre="Choisir dans la liste">
           <ChampChoix
             libelle="Élément à détailler"
+            libelleMasque
             optionVide="Aucun"
             value={selection ?? ''}
             onChange={(evenement) =>
@@ -149,7 +130,7 @@ export default function PanneauDonnees({
             options={options}
             aide="Même geste qu’un clic sur la carte, au clavier ou au doigt."
           />
-        </Rubrique>
+        </RubriqueCarte>
       )}
     </div>
   )

@@ -305,7 +305,11 @@ export default function CarteSecteur({
     if (carte === null || toile === null) return
     toile.options.tolerance = tactile ? TOLERANCE_TACTILE : TOLERANCE_SOURIS
     if (tactile) return
-    const zoom = L.control.zoom({ zoomInTitle: 'Zoom avant', zoomOutTitle: 'Zoom arrière' })
+    const zoom = L.control.zoom({
+      position: 'bottomright',
+      zoomInTitle: 'Zoom avant',
+      zoomOutTitle: 'Zoom arrière',
+    })
     zoom.addTo(carte)
     return () => {
       zoom.remove()
@@ -434,21 +438,20 @@ export default function CarteSecteur({
     if (trace === null || trace.sommets.length === 0) return
     const couleur = couleursCarte().get('--accent') ?? 'blue'
     const positions = trace.sommets.map((s) => L.latLng(s[0], s[1]))
-    const style = { pane: 'trace', color: couleur, weight: 3, interactive: false }
+    // Trait pointillé et surface teintée, comme sur la maquette : le côté qui reviendrait au
+    // premier point fait partie de la forme, il suit donc les points quand on en glisse un.
+    const style = {
+      pane: 'trace',
+      color: couleur,
+      weight: 2.2,
+      dashArray: '5 4',
+      interactive: false,
+    }
     const forme =
-      trace.ferme && positions.length >= 3
+      positions.length >= 3
         ? L.polygon(positions, { ...style, fillColor: couleur, fillOpacity: 0.15 })
         : L.polyline(positions, style)
     forme.addTo(calque)
-    // Avant la fermeture, le côté qui reviendrait au premier point, en pointillé.
-    if (!trace.ferme && positions.length >= 3) {
-      L.polyline([positions[positions.length - 1] as L.LatLng, positions[0] as L.LatLng], {
-        ...style,
-        weight: 2,
-        dashArray: '6 6',
-        opacity: 0.7,
-      }).addTo(calque)
-    }
     const deplacable = trace.ferme || !tactile
     positions.forEach((position, indice) => {
       const premier = indice === 0

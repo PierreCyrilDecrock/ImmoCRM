@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
 import ChampRecherche from '../../components/ChampRecherche'
 import Icone from '../../components/Icone'
 import type { CategorieCarte, FiltresCarte } from './carte'
+import CaseCarte from './CaseCarte'
 import FiltresSecteur from './FiltresSecteur'
+import RubriqueCarte from './RubriqueCarte'
 
 export type LigneZone = { id: string; nom: string; detail: string; rang: number }
 
@@ -12,6 +13,7 @@ type Props = {
   filtres: FiltresCarte
   onChangerFiltres: (filtres: FiltresCarte) => void
   comptes: Record<CategorieCarte, number>
+  comptesTypes: Record<string, number>
   onNouvelleZone: () => void
   recherche: string
   onRecherche: (valeur: string) => void
@@ -21,8 +23,6 @@ type Props = {
   onAfficherBiens: (valeur: boolean) => void
   nombreZones: number
   nombreBiens: number
-  /** Le sélecteur des limites officielles (communes, IRIS) : un fond, sans clic. */
-  decoupages: ReactNode
   /** Les zones dessinées qui répondent à la recherche, avec leurs biens. */
   zones: readonly LigneZone[]
   /** Les rues qui répondent à la recherche (rien tant que la recherche est vide). */
@@ -30,42 +30,6 @@ type Props = {
   zoneChoisie: string | null
   onChoisirZone: (id: string | null) => void
   onOuvrirDonnees: () => void
-}
-
-function Rubrique({ titre, children }: { titre: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-xs font-semibold tracking-wide text-encre-douce uppercase">{titre}</h2>
-      {children}
-    </section>
-  )
-}
-
-function Case({
-  libelle,
-  coche,
-  onChange,
-  nombre,
-}: {
-  libelle: string
-  coche: boolean
-  onChange: (valeur: boolean) => void
-  nombre: number
-}) {
-  return (
-    <label className="-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 text-base text-encre hover:bg-creux">
-      <input
-        type="checkbox"
-        className="size-5 accent-accent-texte"
-        checked={coche}
-        onChange={(evenement) => onChange(evenement.target.checked)}
-      />
-      <span className="flex-1">{libelle}</span>
-      <span className="text-sm text-encre-douce tabular-nums">
-        {nombre.toLocaleString('fr-FR')}
-      </span>
-    </label>
-  )
 }
 
 function LigneDeZone({
@@ -85,7 +49,7 @@ function LigneDeZone({
         type="button"
         aria-pressed={choisie}
         onClick={() => onChoisir(choisie ? null : ligne.id)}
-        className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 text-left text-base hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte ${
+        className={`flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left text-[13px] hover:bg-creux pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-accent-texte ${
           choisie ? 'bg-creux font-semibold' : ''
         }`}
       >
@@ -95,13 +59,13 @@ function LigneDeZone({
           style={{ backgroundColor: `var(--zone-${ligne.rang})` }}
         />
         <span className="min-w-0 flex-1 truncate">{ligne.nom}</span>
-        <span className="shrink-0 text-sm text-encre-douce tabular-nums">{ligne.detail}</span>
+        <span className="shrink-0 text-xs text-encre-douce tabular-nums">{ligne.detail}</span>
       </button>
       {fiche && (
         <Link
           to={`/zones/${ligne.id}`}
           aria-label={`Ouvrir la fiche de ${ligne.nom}`}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
+          className="inline-flex size-9 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-xl text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone nom="chevron" className="size-4" />
         </Link>
@@ -120,6 +84,7 @@ export default function PanneauProspection({
   filtres,
   onChangerFiltres,
   comptes,
+  comptesTypes,
   onNouvelleZone,
   recherche,
   onRecherche,
@@ -129,7 +94,6 @@ export default function PanneauProspection({
   onAfficherBiens,
   nombreZones,
   nombreBiens,
-  decoupages,
   zones,
   rues,
   zoneChoisie,
@@ -138,7 +102,7 @@ export default function PanneauProspection({
 }: Props) {
   const recherchee = recherche.trim() !== ''
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5">
       <Bouton pleineLargeur icone="ajouter" onClick={onNouvelleZone}>
         Nouvelle zone sur la carte
       </Bouton>
@@ -150,35 +114,35 @@ export default function PanneauProspection({
         autoComplete="off"
         compact
       />
-      <Rubrique titre="Afficher sur la carte">
+      <RubriqueCarte titre="Afficher sur la carte">
         <div className="flex flex-col">
-          <Case
+          <CaseCarte
             libelle="Zones"
             coche={afficherZones}
             onChange={onAfficherZones}
             nombre={nombreZones}
           />
-          <Case
+          <CaseCarte
             libelle="Biens"
             coche={afficherBiens}
             onChange={onAfficherBiens}
             nombre={nombreBiens}
           />
         </div>
-        {decoupages}
-      </Rubrique>
-      <Rubrique titre="Filtrer les biens">
+      </RubriqueCarte>
+      <RubriqueCarte titre="Filtrer les biens">
         <FiltresSecteur
           filtres={filtres}
           onChange={onChangerFiltres}
           comptes={comptes}
+          comptesTypes={comptesTypes}
           zones={[]}
           sansZone
         />
-      </Rubrique>
-      <Rubrique titre="Mes zones">
+      </RubriqueCarte>
+      <RubriqueCarte titre="Mes zones">
         {zones.length === 0 && rues.length === 0 ? (
-          <p className="text-sm text-encre-douce">
+          <p className="text-[13px] text-encre-douce">
             {recherchee
               ? 'Aucune zone ni rue ne correspond.'
               : 'Aucune zone pour l’instant. Dessinez-en une sur la carte.'}
@@ -198,7 +162,7 @@ export default function PanneauProspection({
         )}
         {rues.length > 0 && (
           <>
-            <h3 className="mt-2 text-sm font-semibold text-encre">Rues</h3>
+            <h3 className="mt-2 text-[13px] font-semibold text-encre">Rues</h3>
             <ul className="flex flex-col">
               {rues.map((ligne) => (
                 <LigneDeZone
@@ -212,8 +176,8 @@ export default function PanneauProspection({
             </ul>
           </>
         )}
-      </Rubrique>
-      <p className="text-sm text-encre-douce">
+      </RubriqueCarte>
+      <p className="text-[13px] text-encre-douce">
         Pour voir les chiffres d’une commune ou d’un IRIS, ouvrez l’onglet{' '}
         <button
           type="button"

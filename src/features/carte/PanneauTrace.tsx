@@ -81,7 +81,10 @@ export function ChampNomZone({ t, autoFocus = false }: { t: TraceZone; autoFocus
  */
 export default function PanneauTrace({ t }: { t: TraceZone }) {
   const titre = t.titre
-  const consigne = consigneTrace(t.trace, t.retouche !== null)
+  const consigne =
+    !t.trace.ferme && t.trace.sommets.length >= 3
+      ? 'Cliquez sur le premier point pour fermer le tracé, ou nommez la zone et enregistrez.'
+      : consigneTrace(t.trace, t.retouche !== null)
   return (
     <section
       aria-label={titre}
@@ -107,24 +110,20 @@ export default function PanneauTrace({ t }: { t: TraceZone }) {
               ? 'Enregistrer la zone'
               : 'Enregistrer'}
         </Bouton>
-        <div className="grid grid-cols-2 gap-2">
-          <Bouton
-            variante="secondaire"
-            disabled={t.trace.ferme || t.trace.sommets.length < 3}
-            onClick={() => t.terminer()}
-          >
-            Terminer
-          </Bouton>
-          <Bouton variante="secondaire" disabled={t.trace.sommets.length === 0} onClick={t.annuler}>
-            Annuler un point
-          </Bouton>
-        </div>
+        <Bouton
+          variante="secondaire"
+          pleineLargeur
+          disabled={t.trace.sommets.length === 0}
+          onClick={t.annuler}
+        >
+          Annuler un point
+        </Bouton>
         <Bouton variante="sobre" onClick={t.abandonner}>
           Abandonner
         </Bouton>
       </div>
       <p className="text-xs text-encre-douce">
-        Clavier : Entrée termine, Retour arrière annule un point, Échap abandonne.
+        Clavier : Entrée ferme le tracé, Retour arrière annule un point, Échap abandonne.
       </p>
     </section>
   )

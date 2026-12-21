@@ -2,13 +2,14 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import Bouton from '../../components/Bouton'
 import EtatChargement from '../../components/EtatChargement'
 import FenetreModale from '../../components/FenetreModale'
-import Icone from '../../components/Icone'
 import { useTailleEcran, useSurvolPossible } from '../../lib/ecran'
 import { zonesDessinees } from '../zones/contour'
 import type { Zone } from '../zones/zones'
 import type { PointCarte } from './carte'
 import { useCoucheDecoupage } from './chargement-decoupages'
 import { compterBiensParUnite, type ChoixDecoupage, type IndexTerritoire } from './decoupages'
+import BoutonOutilCarte from './BoutonOutilCarte'
+import CadreOutilsCarte from './CadreOutilsCarte'
 import DetailElement from './DetailElement'
 import {
   contourDepuisElement,
@@ -153,13 +154,13 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
         ref={cadre}
         style={{ height: hauteur }}
         className={`-mx-4 grid overflow-hidden bg-surface ring-1 ring-bord md:mx-0 md:rounded-2xl ${
-          ordinateur ? 'grid-cols-[20rem_minmax(0,1fr)_22rem]' : 'grid-cols-1'
+          ordinateur ? 'grid-cols-[19rem_minmax(0,1fr)_20rem]' : 'grid-cols-1'
         }`}
       >
         {ordinateur && (
           <aside
             aria-label="Couche et indicateur"
-            className="overflow-y-auto border-r border-bord p-4"
+            className="overflow-y-auto border-r border-bord p-3.5"
           >
             {panneau}
           </aside>
@@ -189,27 +190,21 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
           )}
 
           {ordinateur && (
-            <p
-              className={`pointer-events-none absolute top-3 ${tactile ? 'left-3' : 'left-16'} z-[900] rounded-xl bg-surface/95 px-3 py-2 text-sm text-encre-douce shadow-md ring-1 ring-bord`}
-            >
+            <p className="pointer-events-none absolute top-3 left-3 z-[900] rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] text-encre-douce shadow-md">
               Cliquez un élément pour voir son détail
             </p>
           )}
           {!ordinateur && (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setFeuillePanneau(true)}
-              className="absolute top-3 right-3 z-[900] inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 font-medium text-encre shadow-md ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
-            >
-              <Icone nom="filtrer" className="size-5 text-accent-texte" />
-              Couches
-            </button>
+            <CadreOutilsCarte coin="droite">
+              <BoutonOutilCarte icone="filtrer" haspopup onClick={() => setFeuillePanneau(true)}>
+                Couches
+              </BoutonOutilCarte>
+            </CadreOutilsCarte>
           )}
 
           {bornes !== null && (
-            <div className="absolute bottom-6 left-3 z-[900] flex max-w-[calc(100%-1.5rem)] flex-col gap-1 rounded-xl bg-surface/95 px-3 py-2 text-sm shadow-md ring-1 ring-bord">
-              <p className="font-semibold text-encre">{INDICATEURS[indicateur].libelle}</p>
+            <div className="absolute bottom-6 left-3 z-[900] flex max-w-[calc(100%-1.5rem)] flex-col gap-1 rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] shadow-md">
+              <p className="font-bold text-encre">{INDICATEURS[indicateur].libelle}</p>
               <div className="flex h-2.5 w-48 overflow-hidden rounded-full" aria-hidden>
                 {Array.from({ length: NOMBRE_CLASSES }, (_, rang) => (
                   <span
@@ -219,7 +214,7 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
                   />
                 ))}
               </div>
-              <p className="flex w-48 justify-between text-xs text-encre-douce tabular-nums">
+              <p className="flex w-48 justify-between text-[11.5px] text-encre-douce tabular-nums">
                 <span>{bornes.min.toLocaleString('fr-FR')}</span>
                 <span>{bornes.max.toLocaleString('fr-FR')}</span>
               </p>
@@ -234,7 +229,7 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
           <aside
             aria-label="Détail de l'élément"
             aria-live="polite"
-            className="overflow-y-auto border-l border-bord p-4"
+            className="overflow-y-auto border-l border-bord p-3.5"
           >
             {detail}
           </aside>
