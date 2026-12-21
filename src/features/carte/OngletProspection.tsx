@@ -18,6 +18,8 @@ import {
 import { demandeNouveauTrace, demandeRetourCampagne } from '../zones/trace'
 import { comparerZones, type Zone } from '../zones/zones'
 import BarreTrace from './BarreTrace'
+import BoutonOutilCarte from './BoutonOutilCarte'
+import CadreOutilsCarte from './CadreOutilsCarte'
 import {
   ANCIENNETES_ECHANGE,
   CATEGORIES_CARTE,
@@ -30,20 +32,11 @@ import {
   type DonneesCarte,
   type FiltresCarte,
 } from './carte'
-import {
-  chargerIndex,
-  choixEffectif,
-  choixGarde,
-  garderChoix,
-  useCoucheDecoupage,
-} from './chargement-decoupages'
-import { compterBiensParUnite, type ChoixDecoupage, type IndexTerritoire } from './decoupages'
 import type { DemandeContour } from './OngletDonnees'
 import { useHauteurRestante } from './hauteur-restante'
 import PanneauProspection, { type LigneZone } from './PanneauProspection'
 import PanneauTrace from './PanneauTrace'
 import ResumePoint from './ResumePoint'
-import SelecteurDecoupage from './SelecteurDecoupage'
 import { useTracerZone } from './tracer-zone'
 
 // Leaflet (environ 150 Ko) n'est chargé qu'à l'ouverture de la carte.
@@ -140,33 +133,6 @@ export default function OngletProspection({
   const [afficherBiens, setAfficherBiens] = useState(true)
   const [noteContour, setNoteContour] = useState<string | null>(null)
   const cadreCarte = useRef<HTMLDivElement>(null)
-  // La couche des découpages (étape I.6) : un fond sans clic. Le choix est gardé sur l'appareil ;
-  // au premier lancement, les quartiers, ou les communes faute de quartiers.
-  const [indexTerritoire, setIndexTerritoire] = useState<IndexTerritoire | null | undefined>(
-    undefined,
-  )
-  const [choixDecoupage, setChoixDecoupage] = useState<ChoixDecoupage | null>(choixGarde)
-
-  useEffect(() => {
-    let actif = true
-    void chargerIndex().then((lu) => {
-      if (actif) setIndexTerritoire(lu)
-    })
-    return () => {
-      actif = false
-    }
-  }, [])
-  const couchesDisponibles = useMemo(
-    () => indexTerritoire?.couches ?? (['communes', 'iris'] as const),
-    [indexTerritoire],
-  )
-  const decoupage = choixEffectif(choixDecoupage, couchesDisponibles)
-  const coucheDecoupage = useCoucheDecoupage(decoupage)
-  const choisirDecoupage = useCallback((choix: ChoixDecoupage) => {
-    setChoixDecoupage(choix)
-    garderChoix(choix)
-  }, [])
-
   const changerFiltres = useCallback((nouveaux: FiltresCarte) => {
     setFiltres(nouveaux)
     garderFiltres(nouveaux)
@@ -175,23 +141,6 @@ export default function OngletProspection({
   }, [])
 
   const tous = donnees.points
-  const optionsCouche = useMemo(() => {
-    if (decoupage === 'aucune' || coucheDecoupage.etat.phase !== 'pret') return null
-    return {
-      couche: decoupage,
-      unites: coucheDecoupage.etat.unites,
-      biens: compterBiensParUnite(coucheDecoupage.etat.unites, tous),
-    }
-  }, [decoupage, coucheDecoupage.etat, tous])
-  const selecteurDecoupage = (
-    <SelecteurDecoupage
-      valeur={decoupage}
-      couches={couchesDisponibles}
-      etat={coucheDecoupage.etat}
-      onChange={choisirDecoupage}
-      onReessayer={coucheDecoupage.reessayer}
-    />
-  )
 
   // Une zone gardée qui n'existe plus est oubliée.
   const zoneConnue = filtres.zoneId !== null && zones.some((z) => z.id === filtres.zoneId)
@@ -238,6 +187,17 @@ export default function OngletProspection({
         .map((p) => p.id),
     )
   }, [horsCouleurs, contourFiltre])
+  // Les nombres de chaque type suivent tous les filtres sauf celui des types.
+  const comptesTypes = useMemo(() => {
+    const horsTypes = filtrerPoints(
+      tous,
+      { ...filtres, types: [], zoneId },
+      { aujourdhui: dateDuJour(), zonesRetenues },
+    ).filter((p) => !estompes.has(p.id))
+    const comptes: Record<string, number> = {}
+    for (const p of horsTypes) comptes[p.type] = (comptes[p.type] ?? 0) + 1
+    return comptes
+  }, [tous, filtres, zoneId, zonesRetenues, estompes])
   // Les nombres de la légende suivent la zone dessinée choisie : seuls les biens dedans comptent.
   const comptes = useMemo(
     () =>
@@ -259,7 +219,8 @@ export default function OngletProspection({
   }, [])
 
   // /carte?couche=iris&zone=<id> (« Voir la zone sur les IRIS », fiche d'une zone, étape I.6) :
-  // la couche des IRIS s'affiche et la carte se filtre sur la zone, une seule fois.
+  // la carte se filtre sur la zone, une seule fois. Les découpages INSEE ne sont plus dessinés
+  // ici : ils sont dans l'onglet « Données et statistiques ».
   const demandeZoneIris = parametres.get('zone')
   const demandeCouche = parametres.get('couche')
   const demandeIrisFaite = useRef(false)
@@ -270,11 +231,9 @@ export default function OngletProspection({
     }
     if (demandeIrisFaite.current) return
     demandeIrisFaite.current = true
-    garderChoix('iris')
     const zoneExiste = zones.some((z) => z.id === demandeZoneIris)
     // Le changement d'état vient d'une adresse (système extérieur) : il est posé hors de l'effet.
     queueMicrotask(() => {
-      setChoixDecoupage('iris')
       if (zoneExiste) changerFiltres({ ...FILTRES_CARTE_VIDES, zoneId: demandeZoneIris })
     })
     setParametres(
@@ -495,6 +454,15 @@ export default function OngletProspection({
   }
 
   const nbFiltres = nombreFiltres(filtresEffectifs)
+  // La légende ne montre que les situations visibles sur la carte. Au téléphone, une situation
+  // isolée par un filtre reste listée, pour qu'on puisse la lâcher.
+  const comptesCarte = useMemo(() => compterParCategorie(pointsCarte), [pointsCarte])
+  const categoriesVisibles = CATEGORIES_CARTE.filter((c) => comptesCarte[c.valeur] > 0)
+  const categoriesTouches = afficherBiens
+    ? CATEGORIES_CARTE.filter(
+        (c) => comptes[c.valeur] > 0 || filtresEffectifs.categories.includes(c.valeur),
+      )
+    : []
   const hauteurCarte = useHauteurRestante(cadreCarte, ecran, [enTrace, noteContour])
   const total = tous.length
   const resume =
@@ -507,6 +475,7 @@ export default function OngletProspection({
       filtres={filtresEffectifs}
       onChangerFiltres={changerFiltres}
       comptes={comptes}
+      comptesTypes={comptesTypes}
       onNouvelleZone={lancerTrace}
       recherche={recherche}
       onRecherche={setRecherche}
@@ -516,7 +485,6 @@ export default function OngletProspection({
       onAfficherBiens={setAfficherBiens}
       nombreZones={dessinees.length}
       nombreBiens={total}
-      decoupages={selecteurDecoupage}
       zones={lignesZones}
       rues={lignesRues}
       zoneChoisie={zoneId}
@@ -524,9 +492,6 @@ export default function OngletProspection({
       onOuvrirDonnees={onOuvrirDonnees}
     />
   )
-
-  const boutonFlottant =
-    'inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 font-medium text-encre shadow-md ring-1 ring-bord hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte disabled:opacity-60'
 
   return (
     <>
@@ -541,7 +506,7 @@ export default function OngletProspection({
         {ordinateur && (
           <aside
             aria-label={enTrace ? "Tracé d'une zone" : 'Zones, affichage et filtres'}
-            className="overflow-y-auto border-r border-bord p-4"
+            className="overflow-y-auto border-r border-bord p-3.5"
           >
             {enTrace ? <PanneauTrace t={tracer} /> : panneau}
           </aside>
@@ -558,8 +523,8 @@ export default function OngletProspection({
               zones={zonesCarte}
               zoneSurlignee={contourFiltre === null ? null : zoneId}
               estompes={estompes}
-              couche={optionsCouche}
-              mentionCouche={indexTerritoire?.mention ?? ''}
+              couche={null}
+              mentionCouche=""
               trace={enTrace ? tracer.trace : null}
               onPoser={tracer.poser}
               onFermer={() => {
@@ -570,51 +535,60 @@ export default function OngletProspection({
             />
           </Suspense>
 
-          {/* Les outils flottants : tracer, filtres (au téléphone), ma position. */}
-          {!enTrace && (
-            <div
-              className={`absolute top-3 ${tactile ? 'left-3' : 'left-16'} z-[900] flex flex-col items-start gap-2`}
-            >
-              <button type="button" onClick={lancerTrace} className={boutonFlottant}>
-                <Icone nom="modifier" className="size-5 text-accent-texte" />
-                Tracer une zone
-              </button>
-              {!ordinateur && (
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => setFeuilleFiltres(true)}
-                  className={boutonFlottant}
-                >
-                  <Icone nom="filtrer" className="size-5 text-accent-texte" />
-                  {nbFiltres > 0 ? `Filtres (${nbFiltres})` : 'Filtres'}
-                </button>
-              )}
-            </div>
-          )}
-          <div className="absolute top-3 right-3 z-[900] flex flex-col items-end gap-2">
-            <button
-              type="button"
-              onClick={autourDeMoi}
-              disabled={recherchePosition}
-              className={boutonFlottant}
-            >
-              <Icone nom="itineraire" className="size-5 text-accent-texte" />
-              {recherchePosition ? 'Recherche…' : 'Autour de moi'}
-            </button>
-            {ordinateur && !enTrace && (
-              <p
-                className="rounded-xl bg-surface/95 px-3 py-2 text-sm text-encre shadow-md ring-1 ring-bord"
-                aria-live="polite"
+          {/* Les outils flottants : tracer, filtres (au téléphone), ma position. Pendant un tracé
+              au téléphone, la consigne prend le coin gauche : « Ma position » passe à droite. */}
+          <CadreOutilsCarte coin={enTrace && !ordinateur ? 'droite' : 'gauche'}>
+            {!(enTrace && !ordinateur) && (
+              <BoutonOutilCarte
+                icone="modifier"
+                actif={enTrace}
+                disabled={enTrace}
+                onClick={lancerTrace}
               >
-                {resume ??
-                  `${total.toLocaleString('fr-FR')} bien${total > 1 ? 's' : ''} · ${dessinees.length.toLocaleString('fr-FR')} zone${dessinees.length > 1 ? 's' : ''}`}
-              </p>
+                Tracer
+              </BoutonOutilCarte>
             )}
-          </div>
+            {!ordinateur && !enTrace && (
+              <BoutonOutilCarte icone="filtrer" haspopup onClick={() => setFeuilleFiltres(true)}>
+                {nbFiltres > 0 ? `Filtres (${nbFiltres})` : 'Filtres'}
+              </BoutonOutilCarte>
+            )}
+            <BoutonOutilCarte icone="itineraire" onClick={autourDeMoi} disabled={recherchePosition}>
+              {recherchePosition ? 'Recherche…' : 'Ma position'}
+            </BoutonOutilCarte>
+          </CadreOutilsCarte>
+          {ordinateur && !enTrace && (
+            <p
+              className="absolute top-3 right-3 z-[900] rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] text-encre shadow-md"
+              aria-live="polite"
+            >
+              {resume ??
+                `${total.toLocaleString('fr-FR')} bien${total > 1 ? 's' : ''} · ${dessinees.length.toLocaleString('fr-FR')} zone${dessinees.length > 1 ? 's' : ''}`}
+            </p>
+          )}
+
+          {/* Légende sur la carte : seulement les situations visibles, comme la maquette. Sur
+              ordinateur, une ligne à lire ; au téléphone et à la tablette, un menu dont chaque
+              ligne isole sa couleur. */}
+          {ordinateur && !enTrace && categoriesVisibles.length > 0 && (
+            <ul
+              aria-label="Légende des biens"
+              className="absolute bottom-3 left-3 z-[900] flex max-w-[calc(100%-6rem)] flex-wrap gap-x-3 gap-y-1 rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] text-encre shadow-md"
+            >
+              {categoriesVisibles.map((categorie) => (
+                <li key={categorie.valeur} className="flex items-center gap-1">
+                  <span
+                    aria-hidden
+                    className={`size-2.5 shrink-0 rounded-full ${categorie.classe}`}
+                  />
+                  {categorie.libelle}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {/* Légende, au téléphone et à la tablette : chaque ligne isole sa couleur. */}
-          {!ordinateur && !enTrace && (
+          {!ordinateur && !enTrace && categoriesTouches.length > 0 && (
             <div className="absolute bottom-6 left-2 z-[900] max-w-[calc(100%-1rem)] rounded-2xl bg-surface/95 shadow-md ring-1 ring-bord">
               <button
                 type="button"
@@ -623,7 +597,7 @@ export default function OngletProspection({
                 className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
                 <span className="flex -space-x-1" aria-hidden>
-                  {CATEGORIES_CARTE.slice(0, 5).map((c) => (
+                  {categoriesTouches.slice(0, 5).map((c) => (
                     <span
                       key={c.valeur}
                       className={`size-3 rounded-full ring-2 ring-surface ${c.classe}`}
@@ -638,7 +612,7 @@ export default function OngletProspection({
               </button>
               {legendeOuverte && (
                 <ul className="flex flex-col px-1 pb-1">
-                  {CATEGORIES_CARTE.map((categorie) => {
+                  {categoriesTouches.map((categorie) => {
                     const masquee =
                       filtresEffectifs.categories.length > 0 &&
                       !filtresEffectifs.categories.includes(categorie.valeur)

@@ -55,7 +55,7 @@ export type TraceZone = {
   decompte: DecompteTrace
   chevauchements: Chevauchement[]
   enregistrement: boolean
-  /** Le tracé est fermé, valide, et la zone a un nom : on peut enregistrer. */
+  /** Le tracé a trois points au moins, valide, et la zone a un nom : on peut enregistrer. */
   peutEnregistrer: boolean
   /** Pour cadrer la carte quand une retouche s'ouvre. */
   cadrage: { sommets: readonly Sommet[] } | null
@@ -149,8 +149,7 @@ export function useTracerZone(options: {
 
   const erreurRetouche = erreurDuTrace(trace)
   const nomValide = validerZone({ nom, type: 'zone', commune: '', notes: '' }).ok
-  const peutEnregistrer =
-    actif && trace.ferme && contour !== null && erreurRetouche === null && nomValide
+  const peutEnregistrer = actif && contour !== null && erreurRetouche === null && nomValide
 
   const fermer = useCallback(() => {
     setActif(false)
@@ -224,10 +223,9 @@ export function useTracerZone(options: {
       return
     }
     const controleFinal = validerTrace(trace.sommets)
-    if (!trace.ferme || !controleFinal.ok) {
-      setErreur(
-        controleFinal.ok ? 'Terminez le tracé avant de l’enregistrer.' : controleFinal.message,
-      )
+    // Un tracé encore ouvert (trois points au moins) se ferme tout seul à l'enregistrement.
+    if (!controleFinal.ok) {
+      setErreur(controleFinal.message)
       return
     }
     const client = exigerSupabase()

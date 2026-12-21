@@ -119,7 +119,11 @@ export default function CarteDonnees({
     const carte = carteRef.current
     if (carte === null) return
     if (tactile) return
-    const zoom = L.control.zoom({ zoomInTitle: 'Zoom avant', zoomOutTitle: 'Zoom arrière' })
+    const zoom = L.control.zoom({
+      position: 'bottomright',
+      zoomInTitle: 'Zoom avant',
+      zoomOutTitle: 'Zoom arrière',
+    })
     zoom.addTo(carte)
     return () => {
       zoom.remove()

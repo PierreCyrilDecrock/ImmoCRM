@@ -11,6 +11,8 @@ type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id' | 'className' | 
   optionVide?: string
   aide?: string
   erreur?: string
+  /** Libellé lu par les lecteurs d'écran seulement (le titre de la rubrique le remplace). */
+  libelleMasque?: boolean
 }
 
 /** Liste déroulante : le téléphone affiche son propre sélecteur, facile à utiliser au pouce. */
@@ -20,11 +22,18 @@ export default function ChampChoix({
   optionVide,
   aide,
   erreur,
+  libelleMasque,
   ...champ
 }: Props) {
   const id = useId()
   return (
-    <EnveloppeChamp id={id} libelle={libelle} aide={aide} erreur={erreur}>
+    <EnveloppeChamp
+      id={id}
+      libelle={libelle}
+      aide={aide}
+      erreur={erreur}
+      libelleMasque={libelleMasque}
+    >
       <select
         id={id}
         className={CLASSES_CHAMP}

@@ -401,9 +401,42 @@ input[type='time']::-webkit-date-and-time-value {
  * sur ce fond blanc (contraste de 2,1). Le lien prend la couleur de texte du thème.
  */
 .carte-secteur.leaflet-container .leaflet-control-attribution {
-  font-size: 11px;
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  font-size: 0;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   color: var(--encre-douce);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+/* Repliée : une pastille « i », pour que la mention ne recouvre pas la légende. */
+.carte-secteur.leaflet-container .leaflet-control-attribution::before {
+  content: 'i';
+  display: block;
+  font:
+    italic 700 13px/24px Georgia,
+    serif;
+  text-align: center;
+}
+.carte-secteur.leaflet-container .leaflet-control-attribution:hover,
+.carte-secteur.leaflet-container .leaflet-control-attribution:focus,
+.carte-secteur.leaflet-container .leaflet-control-attribution:focus-within {
+  width: auto;
+  height: auto;
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: 2px 8px;
+  overflow: visible;
+  border-radius: 8px;
+  font-size: 11px;
+  cursor: auto;
+}
+.carte-secteur.leaflet-container .leaflet-control-attribution:hover::before,
+.carte-secteur.leaflet-container .leaflet-control-attribution:focus::before,
+.carte-secteur.leaflet-container .leaflet-control-attribution:focus-within::before {
+  display: none;
 }
 .carte-secteur.leaflet-container .leaflet-control-attribution a {
   color: var(--accent-texte);
@@ -491,16 +524,17 @@ input[type='time']::-webkit-date-and-time-value {
   height: 44px;
 }
 .carte-sommet > span {
-  width: 16px;
-  height: 16px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
   background: var(--carte-contour);
-  border: 3px solid var(--accent);
+  border: 2.5px solid var(--accent);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
 }
 .carte-sommet.carte-sommet-premier > span {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   background: var(--accent);
   border-color: var(--carte-contour);
 }
