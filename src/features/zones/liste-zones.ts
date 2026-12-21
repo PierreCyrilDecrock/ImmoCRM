@@ -125,8 +125,7 @@ export type LigneListeZone = {
 
 /**
  * Les lignes de la liste : les zones dessinées actives, leur synthèse, leurs rues et leur place
- * dans l'imbrication déduite. Les secteurs et quartiers d'avant la reprise n'y figurent pas (ils
- * se convertissent sur « Zones à convertir »), ni les rues (cachées).
+ * dans l'imbrication déduite. Les rues n'y figurent pas (cachées).
  */
 export function construireListeZones(entree: {
   zones: readonly Zone[]

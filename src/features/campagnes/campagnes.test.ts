@@ -198,28 +198,23 @@ describe('contact créé à une porte', () => {
 
 describe('rues d’une campagne', () => {
   const zones = [
-    { id: 's', type: 'secteur', parent_id: null, nom: 'Centre' },
-    { id: 'q', type: 'quartier', parent_id: 's', nom: 'Gare' },
-    { id: 'r1', type: 'rue', parent_id: 'q', nom: 'Rue B' },
-    { id: 'r2', type: 'rue', parent_id: 's', nom: 'Rue A' },
-    { id: 'r3', type: 'rue', parent_id: null, nom: 'Rue C' },
+    { id: 'r1', type: 'rue', nom: 'Rue B' },
+    { id: 'r2', type: 'rue', nom: 'Rue A' },
+    { id: 'r3', type: 'rue', nom: 'Rue C' },
   ]
-  it('une rue, ses rues pour un quartier, sous-zones comprises pour un secteur', () => {
+  it('une rue donne elle-même ; sans zone ou zone inconnue, aucune rue', () => {
     expect(ruesDeLaZone('r3', zones).map((z) => z.id)).toEqual(['r3'])
-    expect(ruesDeLaZone('q', zones).map((z) => z.id)).toEqual(['r1'])
-    expect(ruesDeLaZone('s', zones).map((z) => z.id)).toEqual(['r2', 'r1'])
     expect(ruesDeLaZone(null, zones)).toEqual([])
+    expect(ruesDeLaZone('inconnue', zones)).toEqual([])
   })
 
-  it('une zone dessinée : les rues calculées par la base, sans rien tirer de l’arbre', () => {
-    const avecZone = [...zones, { id: 'z', type: 'zone', parent_id: null, nom: 'Zone dessinée' }]
+  it('une zone dessinée : les rues calculées par la base, par nom', () => {
+    const avecZone = [...zones, { id: 'z', type: 'zone', nom: 'Zone dessinée' }]
     expect(ruesDeLaZone('z', avecZone, ['r3', 'r1']).map((z) => z.id)).toEqual(['r1', 'r3'])
     // Pas encore lues : aucune rue.
     expect(ruesDeLaZone('z', avecZone)).toEqual([])
     // Un identifiant qui n'est pas une rue est ignoré.
-    expect(ruesDeLaZone('z', avecZone, ['s', 'q']).map((z) => z.id)).toEqual([])
-    // Les zones d'avant ne sont pas touchées par les rues calculées.
-    expect(ruesDeLaZone('q', avecZone, ['r3']).map((z) => z.id)).toEqual(['r1'])
+    expect(ruesDeLaZone('z', avecZone, ['z']).map((z) => z.id)).toEqual([])
   })
 })
 
@@ -409,10 +404,10 @@ describe('campagnes', () => {
 
 describe('portes déjà frappées et contour qui change (étape I.5)', () => {
   const rues = [
-    { id: 'a', type: 'rue', parent_id: null, nom: 'Rue A' },
-    { id: 'b', type: 'rue', parent_id: null, nom: 'Rue B' },
-    { id: 'c', type: 'rue', parent_id: null, nom: 'Rue C' },
-    { id: 'z', type: 'zone', parent_id: null, nom: 'Zone dessinée' },
+    { id: 'a', type: 'rue', nom: 'Rue A' },
+    { id: 'b', type: 'rue', nom: 'Rue B' },
+    { id: 'c', type: 'rue', nom: 'Rue C' },
+    { id: 'z', type: 'zone', nom: 'Zone dessinée' },
   ]
   const porte = (id: string, rue: string, numero: string): Porte => ({
     id,

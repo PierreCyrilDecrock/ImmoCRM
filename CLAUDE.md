@@ -15,7 +15,7 @@ Documents de référence :
 - [docs/avancement-design.md](docs/avancement-design.md) — où en est la phase H, étape par étape.
 - [docs/nouvelle-interface.md](docs/nouvelle-interface.md) — la référence de la phase H : les règles, l'inventaire complet (fonctionnalité actuelle → écran cible → étape), le plan des adresses et leurs redirections, l'adaptation au téléphone et à la tablette, les nouveautés des maquettes non construites.
 - [docs/plan-developpement-zones.md](docs/plan-developpement-zones.md) — la prospection par zones dessinées (phase I, étapes I.0 à I.7) : principes, décisions, inventaire et prompts de chaque étape.
-- [docs/zones-dessinees.md](docs/zones-dessinees.md) — la référence de la phase I : les règles, l'inventaire complet, le modèle de données (contour, `zone_biens`, règle des bords), les écrans cibles, le téléphone et la tablette, ce qu'on ne construit pas et les sources de données de la couche des découpages.
+- [docs/zones-dessinees.md](docs/zones-dessinees.md) — la référence de la phase I (deux types de zone seulement, `rue` et `zone`, depuis la migration 0050) : les règles, l'inventaire complet, le modèle de données (contour, `zone_biens`, règle des bords), les écrans cibles, le téléphone et la tablette, ce qu'on ne construit pas et les sources de données de la couche des découpages.
 - [docs/avancement-zones.md](docs/avancement-zones.md) — où en est la phase I, étape par étape.
 - [docs/maquettes/README.md](docs/maquettes/README.md) — les maquettes « ImmoCRM, nouvelles maquettes » copiées dans le dépôt (53 écrans, variantes Forêt) : la liste des écrans et le texte visible de chacun, lisibles sans ouvrir l'artefact.
 - [docs/design.md](docs/design.md) — les composants d'interface disponibles, à réutiliser dans chaque écran.
@@ -30,6 +30,7 @@ Documents de référence :
 - [docs/recette-v2.md](docs/recette-v2.md) — la recette de la version 2 : mandats, ventes, automatisations, le dossier complet déroulé, la sécurité et le scénario manuel.
 - [docs/recette-design-3.md](docs/recette-design-3.md) — la vérification de la phase G (étape G.7) : les 16 propositions de la revue n° 3 et les règles 13 à 17, les mesures et les écarts corrigés.
 - [docs/recette-nouvelle-interface.md](docs/recette-nouvelle-interface.md) — la recette de la nouvelle interface (étape H.19, version 4.0.0) : les 131 lignes de l'inventaire, les cinq règles, les anciennes adresses, les parcours aux trois tailles et en Forêt, les mesures avec 30 000 contacts et les écarts corrigés.
+- [docs/recette-zones-dessinees.md](docs/recette-zones-dessinees.md) — la recette des zones dessinées (étape I.7, version 4.1.0) : l'inventaire de la phase I, la non-régression, la cohérence des chiffres, la couche des découpages, les mesures avec 30 000 biens et 50 zones, la sécurité, et ce qui reste à vérifier à l'écran.
 
 ## Les trois règles du dépôt public
 

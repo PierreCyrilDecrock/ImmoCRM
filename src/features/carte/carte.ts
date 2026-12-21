@@ -243,35 +243,6 @@ export function ancienneteDe(dernierEchange: string | null, aujourdhui: string):
 }
 
 /**
- * Les zones contenues dans une zone, elle comprise : un secteur contient ses quartiers et ses
- * rues, un quartier ses rues. Les zones archivées ne sont pas parcourues.
- */
-export function zonesContenues(
-  zones: readonly { id: string; parent_id: string | null }[],
-  zoneId: string,
-): Set<string> {
-  const enfants = new Map<string, string[]>()
-  for (const zone of zones) {
-    if (zone.parent_id === null) continue
-    const liste = enfants.get(zone.parent_id) ?? []
-    liste.push(zone.id)
-    enfants.set(zone.parent_id, liste)
-  }
-  const contenues = new Set<string>([zoneId])
-  const aVoir = [zoneId]
-  while (aVoir.length > 0) {
-    const courante = aVoir.pop()
-    if (courante === undefined) break
-    for (const enfant of enfants.get(courante) ?? []) {
-      if (contenues.has(enfant)) continue
-      contenues.add(enfant)
-      aVoir.push(enfant)
-    }
-  }
-  return contenues
-}
-
-/**
  * Toucher une situation dans la colonne des filtres (étape H.14, maquette r01) : sans filtre,
  * elle est **isolée** (seule montrée) ; une situation déjà montrée se retire, une autre
  * s'ajoute. Retirer la dernière remontre tout. L'ordre suit la légende.

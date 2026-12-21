@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { rangCouleurZone, validerContour } from './contour'
-import { dessinerVignette } from './reprise'
+import { dessinerVignette } from './vignette'
 
 const LARGEUR = 64
 const HAUTEUR = 48

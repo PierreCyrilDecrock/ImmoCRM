@@ -52,7 +52,6 @@ import NouveauMotDePasse from './pages/NouveauMotDePasse'
 import Projets from './pages/Projets'
 import Ventes from './pages/Ventes'
 import Zones from './pages/Zones'
-import ZonesAReprendre from './pages/ZonesAReprendre'
 import FicheZone from './pages/FicheZone'
 import Campagnes from './pages/Campagnes'
 import CarteProspection from './pages/CarteProspection'
@@ -138,7 +137,7 @@ const ROUTES_CONNECTE = createRoutesFromElements(
       <Route path="/taches" element={<Taches />} />
       <Route path="/carte" element={<CarteProspection />} />
       <Route path="/zones" element={<Zones />} />
-      <Route path="/zones/reprise" element={<ZonesAReprendre />} />
+      <Route path="/zones/reprise" element={<Navigate to="/zones" replace />} />
       <Route path="/zones/:id" element={<FicheZone />} />
       <Route path="/campagnes" element={<Campagnes />} />
       <Route path="/campagnes/:id" element={<FicheCampagne />} />

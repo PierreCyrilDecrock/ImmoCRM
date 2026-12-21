@@ -9,7 +9,6 @@ import LienBouton from '../components/LienBouton'
 import Message from '../components/Message'
 import Page from '../components/Page'
 import Tableau, { type ColonneAffichee } from '../components/Tableau'
-import { useReprise } from '../features/zones/lecture-reprise'
 import { useAppartenances, useZones } from '../features/zones/lecture-zones'
 import {
   chercherDansLesZones,
@@ -20,7 +19,6 @@ import {
   type LigneListeZone,
 } from '../features/zones/liste-zones'
 import MiniatureZone from '../features/zones/MiniatureZone'
-import { phraseResteAConvertir } from '../features/zones/reprise'
 import { ETAT_NOUVELLE_ZONE } from '../features/zones/trace'
 import { cheminZone } from '../features/zones/zones'
 import { dateDuJour } from '../lib/dates'
@@ -37,16 +35,13 @@ const RETRAIT_REM = 1.25
  * 30 jours). Une zone dont tous les biens placés sont dans une autre, plus grande, s'indente
  * dessous : c'est déduit de `zone_biens`, jamais rangé à la main. « Nouvelle zone sur la carte »
  * ouvre la carte en mode tracé ; la recherche porte sur le nom d'une zone ou d'une de ses rues.
- * Un bandeau signale les biens sans position (dans aucune zone) et la reprise en cours.
+ * Un bandeau signale les biens sans position (dans aucune zone).
  */
 export default function Zones() {
   const aujourdhui = dateDuJour()
   const navigate = useNavigate()
   const { lecture } = useZones()
   const appartenances = useAppartenances()
-  // La reprise des secteurs et quartiers en zones dessinées (étape I.3) : le bandeau reste
-  // tant qu'il y a quelque chose à convertir. Rien ne s'affiche tant qu'elle n'est pas lue.
-  const reprise = useReprise(lecture.phase === 'pret' ? lecture.zones : null).lecture
   const [recherche, setRecherche] = useState('')
 
   const liste = useMemo(() => {
@@ -156,15 +151,6 @@ export default function Zones() {
         <Message genre="erreur">Les zones n’ont pas pu être lues. {lecture.message}</Message>
       ) : (
         <>
-          {reprise.phase === 'pret' && reprise.plan.elements.length > 0 && (
-            <BandeauReprise
-              restantes={reprise.plan.elements.length}
-              total={
-                reprise.plan.elements.length +
-                lecture.zones.filter((z) => z.type === 'zone' && z.archived_at === null).length
-              }
-            />
-          )}
           {appartenances.phase === 'pret' && appartenances.aPlacer > 0 && (
             <div className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 text-accent-fort ring-1 ring-accent-texte/20 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-base font-semibold">
@@ -221,24 +207,6 @@ export default function Zones() {
         </>
       )}
     </Page>
-  )
-}
-
-/** « 5 zones sur 7 à convertir » : annonce la reprise tant qu'il en reste, et y mène. */
-function BandeauReprise({ restantes, total }: { restantes: number; total: number }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 text-accent-fort ring-1 ring-accent-texte/20 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-base font-semibold">
-        {phraseResteAConvertir(restantes, total)}
-        <span className="block text-sm font-normal">
-          Vos secteurs et quartiers deviennent des zones dessinées sur la carte, une par une, avec
-          votre validation.
-        </span>
-      </p>
-      <LienBouton icone="zones" vers="/zones/reprise" variante="principal">
-        Convertir mes zones
-      </LienBouton>
-    </div>
   )
 }
 

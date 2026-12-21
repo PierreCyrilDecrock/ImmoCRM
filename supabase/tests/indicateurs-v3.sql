@@ -28,7 +28,7 @@
 --     C8 Hugo Fauxacheteur    réseaux sociaux et site, créé L-3 ; projet d'achat reçu J-30 à
 --                             10 h, rappelé J-30 à 14 h ; offre sur B2
 --     C9 Inès Fauxnotaire     notaire, sans origine, créée L-2
---   Zones : secteur S1 > quartier Q1 > rues R1 (rue des Faux-Essais) et R2 (avenue des Fictions)
+--   Zones : rues R1 (rue des Faux-Essais) et R2 (avenue des Fictions), nées avec les biens
 --   Biens, tous à Fauxville
 --     B1 5 rue des Faux-Essais       en mandat (M1), placé
 --     B2 7 bis rue des Faux-Essais   sous offre (M2, vente V1), placé
@@ -55,7 +55,7 @@ declare
   compte uuid := gen_random_uuid();
   c1 uuid; c2 uuid; c3 uuid; c4 uuid; c5 uuid; c6 uuid; c7 uuid; c8 uuid; c9 uuid;
   b1 uuid; b2 uuid; b3 uuid; b4 uuid; b5 uuid; b6 uuid; b7 uuid; b8 uuid;
-  r1 uuid; r2 uuid; q1 uuid; s1 uuid;
+  r1 uuid; r2 uuid;
   pv1 uuid; pv2 uuid; pv3 uuid; pa1 uuid;
   m1 uuid; m2 uuid; o1 uuid; v1 uuid;
   k1 uuid; k2 uuid; k3 uuid; a1 uuid;
@@ -85,12 +85,6 @@ begin
       'echeancier_compromis', jsonb_build_object('active', false),
       'acte_signe', jsonb_build_object('active', false),
       'revue_sans_action', jsonb_build_object('active', false)));
-
-    -- Zones : secteur et quartier (les rues naissent avec les biens).
-    insert into public.zones (type, nom, commune) values ('secteur', 'Secteur Recette', 'Fauxville')
-    returning id into s1;
-    insert into public.zones (type, nom, commune, parent_id)
-    values ('quartier', 'Quartier Recette', 'Fauxville', s1) returning id into q1;
 
     -- Campagnes.
     -- (K1 reçoit sa rue une fois les biens saisis.)
@@ -166,7 +160,6 @@ begin
     returning id into b8;
     select zone_id into r1 from public.biens where id = b1;
     select zone_id into r2 from public.biens where id = b5;
-    update public.zones set parent_id = q1 where id in (r1, r2);
     update public.campagnes set zone_id = r1 where id = k1;
 
     insert into public.biens_proprietaires (bien_id, contact_id) values
@@ -376,12 +369,11 @@ begin
     verifs := verifs || jsonb_build_array(jsonb_build_array('Zone : avenue des Fictions', t,
       '4 biens {"repere": 2, "retire": 1, "en_veille": 1}, 3 contacts, 0 mandats, 0 ventes, '
       || 'dernière action aucune'));
-    select format('quartier %s biens, %s contacts, %s mandats, %s ventes ; secteur %s biens, %s contacts',
-      q.biens, q.contacts, q.mandats, q.ventes, s.biens, s.contacts) into t
-    from public.zones_synthese() q, public.zones_synthese() s
-    where q.zone_id = q1 and s.zone_id = s1;
-    verifs := verifs || jsonb_build_array(jsonb_build_array('Zones : quartier et secteur cumulent', t,
-      'quartier 8 biens, 6 contacts, 2 mandats, 1 ventes ; secteur 8 biens, 6 contacts'));
+    select format('rues : %s biens, %s mandats, %s ventes',
+      sum(z.biens), sum(z.mandats), sum(z.ventes)) into t
+    from public.zones_synthese() z where z.zone_id in (r1, r2);
+    verifs := verifs || jsonb_build_array(jsonb_build_array('Zones : les deux rues additionnent', t,
+      'rues : 8 biens, 2 mandats, 1 ventes'));
     select string_agg(format('%s%s', z.adresse_numero, z.adresse_suffixe), ' ' order by
       z.adresse_numero, z.adresse_suffixe) into t
     from public.zone_rue_biens(r1) z;

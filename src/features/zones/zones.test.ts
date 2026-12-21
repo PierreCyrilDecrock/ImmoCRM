@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  aplatirArbre,
+  comparerZones,
   comptesStatuts,
-  construireArbre,
   estTypeZone,
   libelleTypeZone,
   TYPES_ZONE,
@@ -26,7 +25,7 @@ import {
   type Zone,
 } from './zones'
 
-function zone(id: string, nom: string, type: string, parent_id: string | null = null): Zone {
+function zone(id: string, nom: string, type: string): Zone {
   return {
     id,
     user_id: 'u',
@@ -35,7 +34,6 @@ function zone(id: string, nom: string, type: string, parent_id: string | null = 
     archived_at: null,
     nom,
     type,
-    parent_id,
     commune: 'Villefictive',
     notes: '',
     cle: '',
@@ -61,50 +59,21 @@ function bienRue(id: string, numero: number | null, suffixe = '', complement = '
   }
 }
 
-describe('arbre des zones', () => {
-  const zones = [
-    zone('r1', 'Rue des Essais', 'rue', 'q1'),
-    zone('r2', 'Avenue du Test', 'rue', 'q1'),
-    zone('r3', 'Impasse Fictive', 'rue'),
-    zone('q1', 'Quartier Gare', 'quartier', 's1'),
-    zone('s1', 'Secteur Nord', 'secteur'),
-    zone('r4', 'Allée Seule', 'rue', 's1'),
-    zone('q2', 'Quartier Orphelin', 'quartier'),
-  ]
-
-  it('range secteurs, quartiers et rues, les quartiers avant les rues, par nom', () => {
-    const arbre = construireArbre(zones, new Map())
-    expect(arbre.map((n) => n.zone.id)).toEqual(['s1', 'q2', 'r3'])
-    const nord = arbre[0]
-    expect(nord?.enfants.map((n) => n.zone.id)).toEqual(['q1', 'r4'])
-    expect(nord?.enfants[0]?.enfants.map((n) => n.zone.nom)).toEqual([
-      'Avenue du Test',
-      'Rue des Essais',
-    ])
-    expect(aplatirArbre(arbre)).toHaveLength(7)
-  })
-
-  it('remonte au premier niveau une zone dont la parente est retirée', () => {
-    const arbre = construireArbre(
-      [zone('r1', 'Rue A', 'rue', 'q9'), { ...zone('q9', 'Q', 'quartier'), archived_at: 'x' }],
-      new Map(),
-    )
-    expect(arbre.map((n) => n.zone.id)).toEqual(['r1'])
-  })
-
-  it('donne à chaque zone sa synthèse, vide par défaut', () => {
-    const syntheses = new Map([['q1', { ...SYNTHESE_VIDE, biens: 3 }]])
-    const arbre = construireArbre(zones, syntheses)
-    const q1 = aplatirArbre(arbre).find((n) => n.zone.id === 'q1')
-    expect(q1?.synthese.biens).toBe(3)
-    expect(arbre[1]?.synthese).toBe(SYNTHESE_VIDE)
+describe('ordre et noms des zones', () => {
+  it('range les zones dessinées avant les rues, puis par nom', () => {
+    const zones = [
+      zone('r1', 'Rue des Essais', 'rue'),
+      zone('r2', 'Avenue du Test', 'rue'),
+      zone('z2', 'Zone Sud', 'zone'),
+      zone('z1', 'Zone Nord', 'zone'),
+    ]
+    expect([...zones].sort(comparerZones).map((z) => z.id)).toEqual(['z1', 'z2', 'r2', 'r1'])
   })
 
   it('ne répète pas le type quand le nom le dit déjà', () => {
-    expect(nomAvecType({ nom: 'Centre-ville', type: 'secteur' })).toBe('Secteur Centre-ville')
-    expect(nomAvecType({ nom: 'quartier de la Gare', type: 'quartier' })).toBe(
-      'quartier de la Gare',
-    )
+    expect(nomAvecType({ nom: 'Thabor', type: 'zone' })).toBe('Zone Thabor')
+    expect(nomAvecType({ nom: 'rue des Lilas', type: 'rue' })).toBe('rue des Lilas')
+    expect(nomAvecType({ nom: 'des Lilas', type: 'rue' })).toBe('Rue des Lilas')
   })
 })
 
@@ -205,11 +174,11 @@ describe('saisie d’une zone', () => {
   it('nettoie les espaces, et aucune zone ne se range dans une autre', () => {
     expect(validerZone({ ...brouillonZoneVide(), nom: '  Rue   des Lilas ' })).toEqual({
       ok: true,
-      valeurs: { nom: 'Rue des Lilas', type: 'rue', parent_id: null, commune: '', notes: '' },
+      valeurs: { nom: 'Rue des Lilas', type: 'rue', commune: '', notes: '' },
     })
     expect(validerZone({ ...brouillonZoneVide('zone'), nom: 'Thabor' })).toEqual({
       ok: true,
-      valeurs: { nom: 'Thabor', type: 'zone', parent_id: null, commune: '', notes: '' },
+      valeurs: { nom: 'Thabor', type: 'zone', commune: '', notes: '' },
     })
   })
 })
@@ -228,16 +197,10 @@ describe('zone dessinée (type « zone »)', () => {
     expect(libelleTypeZone('zone')).toBe('Zone')
   })
 
-  it('n’est pas un type à choisir à la main : elle se dessine sur la carte', () => {
-    expect(TYPES_ZONE.map((t) => t.valeur)).toEqual(['secteur', 'quartier', 'rue'])
-  })
-
-  it('se range comme une racine de l’arbre, sans parent', () => {
-    const racines = construireArbre(
-      [zone('d', 'Zone dessinée', 'zone'), zone('r', 'Rue', 'rue')],
-      new Map(),
-    )
-    expect(racines.map((n) => n.zone.id).sort()).toEqual(['d', 'r'])
+  it('les deux seuls types sont la zone dessinée et la rue', () => {
+    expect(TYPES_ZONE.map((t) => t.valeur)).toEqual(['zone', 'rue'])
+    expect(estTypeZone('secteur')).toBe(false)
+    expect(estTypeZone('quartier')).toBe(false)
   })
 })
 

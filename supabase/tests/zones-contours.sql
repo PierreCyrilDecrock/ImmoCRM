@@ -40,7 +40,7 @@ declare
   carre_b jsonb := pg_temp.carre(5, 5, 15, 15);
   zone_u jsonb := pg_temp.anneau(array[0,0, 9,0, 9,9, 6,9, 6,3, 3,3, 3,9, 0,9, 0,0]);
   cas record;
-  za uuid; zb uuid; zu uuid; zq uuid; zs uuid; zs2 uuid; zq2 uuid; zr uuid;
+  za uuid; zb uuid; zu uuid; zq uuid; zs2 uuid; zr uuid;
   b1 uuid; b2 uuid; b3 uuid; b4 uuid; b5 uuid; b6 uuid; b7 uuid; b8 uuid;
   ids uuid[];
   n integer;
@@ -279,14 +279,24 @@ begin
     verifs := pg_temp.v(verifs, 'zone au contour croisé refusée',
       'Le tracé se croise : retouchez-le pour que les côtés ne se coupent pas.', txt);
 
+    -- Plus d'arbre depuis la migration 0050 : ni colonne « parent_id », ni secteur, ni quartier.
+    select count(*) into n from information_schema.columns
+    where table_schema = 'public' and table_name = 'zones' and column_name = 'parent_id';
+    verifs := pg_temp.v(verifs, 'la colonne parent_id n''existe plus', '0', n::text);
+
     begin
-      insert into public.zones (user_id, nom, type, contour, parent_id)
-      values (compte, 'Avec parent', 'zone', carre_a, za);
+      insert into public.zones (user_id, nom, type) values (compte, 'Secteur refusé', 'secteur');
       txt := 'accepté';
-    exception when sqlstate '22023' then get stacked diagnostics txt = message_text;
+    exception when check_violation then txt := 'refusé';
     end;
-    verifs := pg_temp.v(verifs, 'zone dessinée dans une autre zone refusée',
-      'Une zone dessinée ne se range dans aucune autre zone.', txt);
+    verifs := pg_temp.v(verifs, 'le type « secteur » est refusé', 'refusé', txt);
+
+    begin
+      insert into public.zones (user_id, nom, type) values (compte, 'Quartier refusé', 'quartier');
+      txt := 'accepté';
+    exception when check_violation then txt := 'refusé';
+    end;
+    verifs := pg_temp.v(verifs, 'le type « quartier » est refusé', 'refusé', txt);
 
     insert into public.zones (user_id, nom, type, commune)
     values (compte, 'Rue fictive des Tests', 'rue', 'Fauxville') returning id into zr;
@@ -297,28 +307,16 @@ begin
     end;
     verifs := pg_temp.v(verifs, 'une rue ne devient pas une zone', 'Une rue ne devient pas une zone.', txt);
 
-    -- Un quartier d'un secteur devient une zone : plus de parent, ses rues sont détachées.
-    insert into public.zones (user_id, nom, type) values (compte, 'Secteur fictif', 'secteur') returning id into zs;
-    insert into public.zones (user_id, nom, type, parent_id) values (compte, 'Quartier fictif', 'quartier', zs)
+    -- Deux autres zones dessinées qui contiennent les mêmes biens que A ou B.
+    insert into public.zones (user_id, nom, type, contour) values (compte, 'Zone fictive Q', 'zone', carre_a)
     returning id into zq;
-    update public.zones set parent_id = zq where id = zr;
-    update public.zones set type = 'zone', contour = carre_a where id = zq;
-    select (select parent_id is null from public.zones where id = zq)::text
-      || '/' || (select parent_id is null from public.zones where id = zr)::text into txt;
-    verifs := pg_temp.v(verifs, 'quartier devenu zone : sans parent, sa rue détachée', 'true/true', txt);
     select count(*) into n from public.zone_biens where zone_id = zq and bien_id = any (ids);
-    verifs := pg_temp.v(verifs, 'quartier devenu zone : ses biens sont calculés', '4', n::text);
-
-    -- Un secteur devient une zone : ses quartiers sont détachés aussi.
-    insert into public.zones (user_id, nom, type) values (compte, 'Secteur fictif 2', 'secteur') returning id into zs2;
-    insert into public.zones (user_id, nom, type, parent_id) values (compte, 'Quartier fictif 2', 'quartier', zs2)
-    returning id into zq2;
-    update public.zones set type = 'zone', contour = carre_b where id = zs2;
-    select (select parent_id is null from public.zones where id = zq2)::text into txt;
-    verifs := pg_temp.v(verifs, 'secteur devenu zone : son quartier est détaché', 'true', txt);
+    verifs := pg_temp.v(verifs, 'zone sur le carré A : ses biens sont calculés', '4', n::text);
+    insert into public.zones (user_id, nom, type, contour) values (compte, 'Zone fictive S', 'zone', carre_b)
+    returning id into zs2;
 
     begin
-      update public.zones set type = 'quartier' where id = zq;
+      update public.zones set type = 'rue' where id = zq;
       txt := 'accepté';
     exception when sqlstate '22023' then get stacked diagnostics txt = message_text;
     end;
@@ -331,7 +329,6 @@ begin
     end;
     verifs := pg_temp.v(verifs, 'contour retouché mal formé refusé', 'Le tracé n''entoure aucune surface.', txt);
 
-    -- Anciens types : une zone ancienne (rue, quartier) garde son comportement.
     -- Position approximative (« au centre de la commune ») : hors de toute zone (D11).
     insert into public.biens (user_id, adresse, ville, type, latitude, longitude, position_source)
     values (compte, '10 rue des Essais', 'Fauxville', 'appartement', 7, 7, 'commune') returning id into b8;
@@ -344,14 +341,13 @@ begin
       (select count(*)::text from public.zone_biens where zone_id = za), n::text);
     update public.biens set position_source = 'manuelle' where id = b8;
     select count(*) into n from public.zone_biens where bien_id = b8;
-    verifs := pg_temp.v(verifs, 'bien replacé à la main : il entre dans les quatre zones qui le contiennent (A, B, quartier et secteur devenus zones)', '4', n::text);
+    verifs := pg_temp.v(verifs, 'bien replacé à la main : il entre dans les quatre zones qui le contiennent (A, B, Q et S)', '4', n::text);
     update public.biens set position_source = 'commune' where id = b8;
     select count(*) into n from public.zone_biens where bien_id = b8;
     verifs := pg_temp.v(verifs, 'bien repassé en position approximative : il sort', '0', n::text);
 
-    insert into public.zones (user_id, nom, type) values (compte, 'Quartier ancien fictif', 'quartier') returning id into zq2;
-    select count(*) into n from public.zones_synthese() s where s.zone_id = zq2 and s.biens = 0;
-    verifs := pg_temp.v(verifs, 'quartier ancien : synthèse inchangée (0 bien)', '1', n::text);
+    select count(*) into n from public.zones_synthese() s where s.zone_id = zr and s.biens = 0;
+    verifs := pg_temp.v(verifs, 'rue sans bien : synthèse à 0 bien', '1', n::text);
 
     -- Annule tout ce que le test a créé.
     raise exception using errcode = 'IC999', message = 'annulation du test';

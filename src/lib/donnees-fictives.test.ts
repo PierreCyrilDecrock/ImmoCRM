@@ -1,3 +1,4 @@
+import { validerContour } from '../features/zones/contour'
 import { exigencesEtape, type EtapeVendeur } from '../features/projets/pipeline-vendeur'
 import {
   exigencesEtapeAcquereur,
@@ -477,18 +478,16 @@ describe("Lot « Zones d'Oullins »", () => {
     expect(JEUX_FICTIFS).toContain(JEU_ZONES_OULLINS)
   })
 
-  it('compte 2 secteurs, 3 quartiers et 8 rues, dont deux sans parent', () => {
-    expect(ZONES_FICTIVES_OULLINS.secteurs).toHaveLength(2)
-    expect(ZONES_FICTIVES_OULLINS.quartiers).toHaveLength(3)
+  it('compte 2 zones dessinées avec un contour et 8 rues', () => {
+    expect(ZONES_FICTIVES_OULLINS.zones).toHaveLength(2)
     expect(ZONES_FICTIVES_OULLINS.rues).toHaveLength(8)
-    expect(NOMBRE_ZONES_FICTIVES_OULLINS).toBe(13)
-    const sansParent = ZONES_FICTIVES_OULLINS.rues.filter(
-      (rue) => rue.quartier === undefined && rue.secteur === undefined,
-    )
-    expect(sansParent).toHaveLength(2)
+    expect(NOMBRE_ZONES_FICTIVES_OULLINS).toBe(10)
+    for (const zone of ZONES_FICTIVES_OULLINS.zones) {
+      expect(validerContour(zone.contour).ok).toBe(true)
+    }
   })
 
-  it('ne fait rien quand les secteurs fictifs existent déjà', async () => {
+  it('ne fait rien quand les zones fictives existent déjà', async () => {
     const requete = {
       select: () => requete,
       is: () => requete,

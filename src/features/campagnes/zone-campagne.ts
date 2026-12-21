@@ -23,10 +23,10 @@ export type ZoneDeCampagne = {
 
 /**
  * - `aucune` : la campagne n'a pas de zone (une pige, par exemple) ;
- * - `rue` : encore rattachée à une rue (reprise I.3, moins de 3 biens placés) : « Rue X », utilisable ;
+ * - `rue` : rattachée à une rue : « Rue X », utilisable ;
  * - `active` : une zone dessinée ;
  * - `archivee` : la zone est retirée ;
- * - `a_reprendre` : un secteur ou un quartier d'avant, ou une zone dont le contour reste à valider.
+ * - `a_reprendre` : une zone dont le contour reste à valider (pas de contour lisible).
  */
 export type EtatZoneCampagne = 'aucune' | 'rue' | 'active' | 'archivee' | 'a_reprendre'
 
@@ -34,9 +34,7 @@ export function etatZoneCampagne(zone: ZoneDeCampagne | undefined | null): EtatZ
   if (zone === undefined || zone === null) return 'aucune'
   if (zone.archived_at !== null) return 'archivee'
   if (zone.type === 'rue') return 'rue'
-  if (zone.type === 'secteur' || zone.type === 'quartier' || zone.contour_a_valider) {
-    return 'a_reprendre'
-  }
+  if (zone.contour_a_valider) return 'a_reprendre'
   return 'active'
 }
 
@@ -48,7 +46,7 @@ export function avertissementZone(zone: ZoneDeCampagne | undefined | null): stri
     return `La zone « ${zone.nom} » est archivée : le bilan de la campagne reste consultable, mais la zone n’est plus à jour.`
   }
   if (etat === 'a_reprendre') {
-    return `La zone « ${zone.nom} » est encore à reprendre : son contour n’est pas validé, donc ses rues ne sont pas calculées. Le bilan reste consultable ; reprenez la zone depuis Zones.`
+    return `La zone « ${zone.nom} » est encore à reprendre : son contour n’est pas validé, donc ses rues ne sont pas calculées. Le bilan reste consultable ; redessinez la zone sur la carte.`
   }
   return null
 }

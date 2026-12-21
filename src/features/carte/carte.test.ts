@@ -12,7 +12,6 @@ import {
   nombreFiltres,
   partsGroupe,
   regrouper,
-  zonesContenues,
   type PointCarte,
   type PointEcran,
   resumePlacement,
@@ -151,30 +150,6 @@ describe('ancienneteDe', () => {
     expect(ancienneteDe('2026-09-13', aujourdhui)).toBe('moyen') // 91 jours
     expect(ancienneteDe('2025-12-14', aujourdhui)).toBe('moyen') // 364 jours
     expect(ancienneteDe('2025-12-13', aujourdhui)).toBe('ancien') // 365 jours
-  })
-})
-
-describe('zonesContenues', () => {
-  const zones = [
-    { id: 'secteur', parent_id: null },
-    { id: 'quartier', parent_id: 'secteur' },
-    { id: 'rue1', parent_id: 'quartier' },
-    { id: 'rue2', parent_id: 'secteur' },
-    { id: 'rue3', parent_id: null },
-  ]
-  it('un secteur contient ses quartiers et toutes leurs rues', () => {
-    expect(zonesContenues(zones, 'secteur')).toEqual(
-      new Set(['secteur', 'quartier', 'rue1', 'rue2']),
-    )
-    expect(zonesContenues(zones, 'quartier')).toEqual(new Set(['quartier', 'rue1']))
-    expect(zonesContenues(zones, 'rue3')).toEqual(new Set(['rue3']))
-  })
-  it('ne boucle pas sur un arbre abîmé', () => {
-    const boucle = [
-      { id: 'a', parent_id: 'b' },
-      { id: 'b', parent_id: 'a' },
-    ]
-    expect(zonesContenues(boucle, 'a')).toEqual(new Set(['a', 'b']))
   })
 })
 
