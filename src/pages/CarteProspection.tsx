@@ -28,7 +28,6 @@ import {
   nombreFiltres,
   resumePlacement,
   toucherCategorie,
-  zonesContenues,
   type CategorieCarte,
   type DonneesCarte,
   type FiltresCarte,
@@ -53,17 +52,9 @@ import PanneauTrace from '../features/carte/PanneauTrace'
 import { libellePlacer, usePlacementBiens } from '../features/carte/placement-biens'
 import ResumePoint from '../features/carte/ResumePoint'
 import { useTracerZone } from '../features/carte/tracer-zone'
-import { lireCampagnes, type Campagne } from '../features/campagnes/campagnes'
 import { pointDansContour, zonesDessinees } from '../features/zones/contour'
-import { planDeReprise } from '../features/zones/reprise'
 import { demandeNouveauTrace, demandeRetourCampagne } from '../features/zones/trace'
-import {
-  construireArbre,
-  lireZones,
-  nomAvecType,
-  type NoeudZone,
-  type Zone,
-} from '../features/zones/zones'
+import { comparerZones, lireZones, nomAvecType, type Zone } from '../features/zones/zones'
 import { dateDuJour } from '../lib/dates'
 import { useSurvolPossible, useTailleEcran } from '../lib/ecran'
 import { exigerSupabase } from '../lib/supabase'
@@ -109,22 +100,15 @@ function garderFiltres(filtres: FiltresCarte) {
   }
 }
 
-/** Les zones en liste, dans l'ordre de l'arbre, décalées selon leur profondeur. */
+/** Les zones en liste : les zones dessinées, puis les rues, par nom. */
 function optionsZones(zones: readonly Zone[]): { valeur: string; libelle: string }[] {
-  const options: { valeur: string; libelle: string }[] = []
-  const parcourir = (noeuds: readonly NoeudZone[], profondeur: number) => {
-    for (const noeud of noeuds) {
-      const commune =
-        noeud.zone.type === 'rue' && noeud.zone.commune !== '' ? ` (${noeud.zone.commune})` : ''
-      options.push({
-        valeur: noeud.zone.id,
-        libelle: `${'   '.repeat(profondeur)}${nomAvecType(noeud.zone)}${commune}`,
-      })
-      parcourir(noeud.enfants, profondeur + 1)
-    }
-  }
-  parcourir(construireArbre(zones, new Map()), 0)
-  return options
+  return zones
+    .filter((zone) => zone.archived_at === null)
+    .sort(comparerZones)
+    .map((zone) => {
+      const commune = zone.type === 'rue' && zone.commune !== '' ? ` (${zone.commune})` : ''
+      return { valeur: zone.id, libelle: `${nomAvecType(zone)}${commune}` }
+    })
 }
 
 /** Place gardée sous la carte : la barre de navigation sur téléphone, une marge ailleurs. */
@@ -285,7 +269,7 @@ export default function CarteProspection() {
     />
   )
   // Une zone dessinée ne filtre pas les points : sa surface est surlignée et les biens hors
-  // de son contour sont estompés. Un secteur ou un quartier garde l'ancien filtre.
+  // de son contour sont estompés. Une rue garde l'ancien filtre : ses biens seulement.
   const zoneFiltre = useMemo(
     () => (zoneId === null ? null : (zones.find((z) => z.id === zoneId) ?? null)),
     [zones, zoneId],
@@ -298,8 +282,8 @@ export default function CarteProspection() {
     [zoneFiltre],
   )
   const zonesRetenues = useMemo(
-    () => (zoneId === null || zoneFiltre?.type === 'zone' ? null : zonesContenues(zones, zoneId)),
-    [zones, zoneId, zoneFiltre],
+    () => (zoneId === null || zoneFiltre?.type === 'zone' ? null : new Set([zoneId])),
+    [zoneId, zoneFiltre],
   )
   // Les nombres de la situation suivent tous les filtres sauf celui des situations.
   const horsCouleurs = useMemo(
@@ -378,13 +362,11 @@ export default function CarteProspection() {
       (avant) => {
         const suite = new URLSearchParams(avant)
         suite.delete('tracer')
-        suite.delete('reprendre')
         return suite
       },
       { replace: true },
     )
   }, [setParametres])
-  const repriseDemandee = useRef(false)
   // Tracé ouvert depuis la fenêtre « Nouvelle campagne » (étape I.5) : enregistré ou abandonné, on
   // y revient, avec la zone enregistrée déjà choisie.
   const retourCampagne = useRef(false)
@@ -403,12 +385,6 @@ export default function CarteProspection() {
         retourCampagne.current = false
         zoneEnregistree.current = null
         navigate('/campagnes', { state: { nouvelleCampagne: true, zoneInitiale } })
-        return
-      }
-      // Une reprise se fait depuis « Zones à convertir » : enregistrée ou abandonnée, on y revient.
-      if (repriseDemandee.current) {
-        repriseDemandee.current = false
-        navigate('/zones/reprise')
         return
       }
       retirerParametre()
@@ -435,40 +411,6 @@ export default function CarteProspection() {
   useEffect(() => {
     if (demandeRetouche === null) retoucheOuverte.current = null
   }, [demandeRetouche])
-
-  // /carte?reprendre=<clé> (étape I.3) : le tracé s'ouvre sur la proposition de reprise de cette
-  // zone (ou vide, si elle est « à tracer »), nom prérempli ; l'enregistrement la convertit.
-  const demandeReprise = parametres.get('reprendre')
-  const { reprendre: ouvrirReprise } = tracer
-  const repriseOuverte = useRef<string | null>(null)
-  const [campagnesReprise, setCampagnesReprise] = useState<Campagne[] | null>(null)
-  useEffect(() => {
-    if (demandeReprise === null) {
-      repriseOuverte.current = null
-      return
-    }
-    let actif = true
-    void lireCampagnes(exigerSupabase()).then((resultat) => {
-      if (actif) setCampagnesReprise(resultat.ok ? resultat.donnees : [])
-    })
-    return () => {
-      actif = false
-    }
-  }, [demandeReprise])
-  useEffect(() => {
-    if (demandeReprise === null || lecture.phase !== 'pret' || campagnesReprise === null) return
-    if (repriseOuverte.current === demandeReprise) return
-    repriseOuverte.current = demandeReprise
-    const plan = planDeReprise(lecture.zones, lecture.donnees.points, campagnesReprise)
-    const element = plan.elements.find((e) => e.cle === demandeReprise)
-    if (element === undefined) {
-      notifier('erreur', "Cette zone n'est plus à convertir.")
-      navigate('/zones/reprise', { replace: true })
-      return
-    }
-    repriseDemandee.current = true
-    ouvrirReprise(element)
-  }, [demandeReprise, lecture, campagnesReprise, notifier, navigate, ouvrirReprise])
 
   // Au clavier : Entrée termine le tracé, Retour arrière annule un point, Échap abandonne.
   const { terminer, annuler, abandonner } = tracer

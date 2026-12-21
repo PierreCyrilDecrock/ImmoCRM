@@ -81,7 +81,7 @@ export function ChampNomZone({ t, autoFocus = false }: { t: TraceZone; autoFocus
  */
 export default function PanneauTrace({ t }: { t: TraceZone }) {
   const titre = t.titre
-  const consigne = consigneTrace(t.trace, t.retouche !== null || t.reprise !== null)
+  const consigne = consigneTrace(t.trace, t.retouche !== null)
   return (
     <section
       aria-label={titre}
@@ -103,7 +103,7 @@ export default function PanneauTrace({ t }: { t: TraceZone }) {
         >
           {t.enregistrement
             ? 'Enregistrement…'
-            : t.retouche === null || t.reprise !== null
+            : t.retouche === null
               ? 'Enregistrer la zone'
               : 'Enregistrer'}
         </Bouton>

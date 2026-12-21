@@ -15,7 +15,7 @@ import {
 } from './liste-zones'
 import { SYNTHESE_VIDE, type Zone } from './zones'
 
-function zone(id: string, type: string, parent_id: string | null = null, commune = ''): Zone {
+function zone(id: string, type: string, commune = ''): Zone {
   return {
     id,
     user_id: 'u',
@@ -24,7 +24,6 @@ function zone(id: string, type: string, parent_id: string | null = null, commune
     archived_at: null,
     nom: `Zone ${id}`,
     type,
-    parent_id,
     commune,
     notes: '',
     cle: '',
@@ -132,8 +131,6 @@ describe('la liste unique des zones', () => {
     dessinee('centre', 'Rennes centre'),
     dessinee('thabor', 'Thabor'),
     dessinee('archivee', 'Ancienne', { archived_at: '2026-12-02T09:00:00Z' }),
-    zone('q', 'quartier'),
-    zone('s', 'secteur'),
     rue1,
     rue2,
   ]

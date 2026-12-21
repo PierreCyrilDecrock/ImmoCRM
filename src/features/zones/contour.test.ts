@@ -265,14 +265,14 @@ describe('contenu et chevauchements', () => {
   })
 
   it('ne montre que les zones dessinées actives au contour valide', () => {
-    const secteur = { ...zoneA, id: 'S', type: 'secteur', contour: null }
+    const rue = { ...zoneA, id: 'S', type: 'rue', contour: null }
     const archivee = { ...zoneA, id: 'X', archived_at: '2026-12-01T00:00:00Z' }
     const croisee = {
       ...zoneA,
       id: 'C',
       contour: polygone([0, 0], [10, 10], [10, 0], [0, 10]) as never,
     }
-    expect(zonesDessinees([zoneA, secteur, archivee, croisee, zoneB]).map((z) => z.id)).toEqual([
+    expect(zonesDessinees([zoneA, rue, archivee, croisee, zoneB]).map((z) => z.id)).toEqual([
       'A',
       'B',
     ])

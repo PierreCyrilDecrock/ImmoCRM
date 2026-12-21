@@ -8,21 +8,18 @@ import {
   lister,
   listerPage,
   modifier,
-  restaurer,
   type Ligne,
   type Resultat,
 } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
-import type { ErreurDonnees } from '../../lib/erreurs-donnees'
 import type { Json } from '../../lib/types-base'
 import { libelleTypeActivite } from '../activites/activites'
 import { STATUTS_BIEN } from '../biens/biens'
-import { validerContour } from './contour'
 
 /**
- * Les zones de prospection (étape 3.5) : secteurs, quartiers et rues, rangés en arbre. Une
+ * Les zones de prospection (étape 3.5, puis phase I) : des rues et des zones dessinées. Une
  * rue naît toute seule avec le premier bien saisi à son adresse (la base s'en charge) ; les
- * quartiers et les secteurs se créent à la main, pour regrouper les rues. Aucune fiche de
+ * zones se dessinent sur la carte. Aucune fiche de
  * personne ne naît d'une adresse : seulement des biens, les contacts venant au premier échange.
  * Les règles sont ici, en fonctions pures testées ; les écrans sont dans `src/pages`
  * (`Zones.tsx`, `FicheZone.tsx`).
@@ -31,30 +28,28 @@ import { validerContour } from './contour'
 export type Zone = Ligne<'zones'>
 
 /**
- * `zone` : une zone dessinée sur la carte, avec son contour (migration 0048, phase I). Elle
- * n'a pas de parent et se range comme une racine ; son imbrication dans une autre se déduit
- * des biens (`deduireImbrication`).
+ * `zone` : une zone dessinée sur la carte, avec son contour (migration 0048, phase I) ; `rue` :
+ * une rue née des adresses. Il n'y a plus d'autre type depuis la migration 0050 : l'imbrication
+ * d'une zone dans une autre se déduit des biens (`deduireImbrication`).
  */
-export type TypeZone = 'secteur' | 'quartier' | 'rue' | 'zone'
+export type TypeZone = 'rue' | 'zone'
 
-/** Les libellés des types d'avant la reprise et de la rue (la zone dessinée se crée sur la carte). */
+/** Les libellés des deux types (la zone dessinée se crée sur la carte). */
 export const TYPES_ZONE: readonly { valeur: TypeZone; libelle: string; pluriel: string }[] = [
-  { valeur: 'secteur', libelle: 'Secteur', pluriel: 'Secteurs' },
-  { valeur: 'quartier', libelle: 'Quartier', pluriel: 'Quartiers' },
+  { valeur: 'zone', libelle: 'Zone', pluriel: 'Zones' },
   { valeur: 'rue', libelle: 'Rue', pluriel: 'Rues' },
 ]
 
-/** Rang d'un type dans l'arbre : le secteur en haut, la rue en bas. */
-const RANG_TYPE: Record<TypeZone, number> = { zone: 0, secteur: 0, quartier: 1, rue: 2 }
+/** Rang d'un type pour l'ordre des listes : les zones dessinées avant les rues. */
+const RANG_TYPE: Record<TypeZone, number> = { zone: 0, rue: 1 }
 
 export const LONGUEURS_MAX_ZONE = { nom: 160, commune: 80, notes: 5000 } as const
 
 export function estTypeZone(valeur: string): valeur is TypeZone {
-  return valeur === 'secteur' || valeur === 'quartier' || valeur === 'rue' || valeur === 'zone'
+  return valeur === 'rue' || valeur === 'zone'
 }
 
 export function libelleTypeZone(type: string): string {
-  if (type === 'zone') return 'Zone'
   return TYPES_ZONE.find((t) => t.valeur === type)?.libelle ?? type
 }
 
@@ -183,16 +178,14 @@ export function phraseDerniereAction(synthese: SyntheseZone, aujourdhui: string)
 }
 
 // ---------------------------------------------------------------------------
-// Arbre
+// Ordre et recherche
 // ---------------------------------------------------------------------------
 
-export type NoeudZone = { zone: Zone; synthese: SyntheseZone; enfants: NoeudZone[] }
-
 function rangType(type: string): number {
-  return estTypeZone(type) ? RANG_TYPE[type] : 3
+  return estTypeZone(type) ? RANG_TYPE[type] : 2
 }
 
-/** Ordre de deux zones sœurs : le type d'abord (quartiers avant rues), puis le nom. */
+/** Ordre de deux zones : le type d'abord (zones dessinées avant rues), puis le nom. */
 export function comparerZones(a: Zone, b: Zone): number {
   return (
     rangType(a.type) - rangType(b.type) ||
@@ -200,37 +193,6 @@ export function comparerZones(a: Zone, b: Zone): number {
     a.commune.localeCompare(b.commune, 'fr') ||
     a.id.localeCompare(b.id)
   )
-}
-
-/**
- * Range les zones actives en arbre : les secteurs, puis les quartiers sans secteur, puis les
- * rues qui ne sont dans aucune zone. Une zone dont la zone parente n'est pas dans la liste
- * (retirée) remonte au premier niveau. Chaque zone reçoit sa synthèse (vide si la base n'en
- * a pas donné).
- */
-export function construireArbre(
-  zones: readonly Zone[],
-  syntheses: ReadonlyMap<string, SyntheseZone>,
-): NoeudZone[] {
-  const actives = zones.filter((zone) => zone.archived_at === null)
-  const noeuds = new Map<string, NoeudZone>()
-  for (const zone of actives) {
-    noeuds.set(zone.id, { zone, synthese: syntheses.get(zone.id) ?? SYNTHESE_VIDE, enfants: [] })
-  }
-  const racines: NoeudZone[] = []
-  for (const zone of [...actives].sort(comparerZones)) {
-    const noeud = noeuds.get(zone.id)
-    if (noeud === undefined) continue
-    const parent = zone.parent_id === null ? undefined : noeuds.get(zone.parent_id)
-    if (parent === undefined || parent === noeud) racines.push(noeud)
-    else parent.enfants.push(noeud)
-  }
-  return racines
-}
-
-/** Toutes les zones d'un arbre, en profondeur (pour compter ou chercher). */
-export function aplatirArbre(noeuds: readonly NoeudZone[]): NoeudZone[] {
-  return noeuds.flatMap((noeud) => [noeud, ...aplatirArbre(noeud.enfants)])
 }
 
 /** Le nom ou la commune de la zone contient-il le texte cherché (sans accents ni casse) ? */
@@ -249,17 +211,12 @@ function normaliser(texte: string): string {
 }
 
 /**
- * Le nom d'une zone précédé de son type, sauf s'il le dit déjà : « Secteur Centre », mais
- * « Quartier de la Gare » et non « Quartier Quartier de la Gare ».
+ * Le nom d'une zone précédé de son type, sauf s'il le dit déjà : « Rue des Lilas » reste telle
+ * quelle, « Thabor » devient « Zone Thabor ».
  */
 export function nomAvecType(zone: Pick<Zone, 'nom' | 'type'>): string {
   const type = libelleTypeZone(zone.type)
   return normaliser(zone.nom).startsWith(normaliser(type)) ? zone.nom : `${type} ${zone.nom}`
-}
-
-/** Les sous-zones directes d'une zone, dans l'ordre de l'arbre. */
-export function enfantsZone(zoneId: string, zones: readonly Zone[]): Zone[] {
-  return zones.filter((z) => z.parent_id === zoneId && z.archived_at === null).sort(comparerZones)
 }
 
 // ---------------------------------------------------------------------------
@@ -466,10 +423,9 @@ export type BrouillonZone = {
 export type ValeursZone = {
   nom: string
   type: TypeZone
-  parent_id: string | null
   commune: string
   notes: string
-  /** Le contour GeoJSON d'une zone dessinée (étape I.2) ; absent pour une rue ou un quartier. */
+  /** Le contour GeoJSON d'une zone dessinée (étape I.2) ; absent pour une rue. */
   contour?: Json | null
 }
 
@@ -509,7 +465,6 @@ export function validerZone(
     valeurs: {
       nom,
       type: brouillon.type,
-      parent_id: null,
       commune,
       notes,
     },
@@ -612,7 +567,7 @@ export function creerZone(client: SupabaseClient, valeurs: ValeursZone): Promise
 }
 
 /**
- * Crée une zone dessinée sur la carte (type « zone », sans parent, avec son contour). La base
+ * Crée une zone dessinée sur la carte (type « zone », avec son contour). La base
  * contrôle le contour et calcule les biens dedans (`zone_biens`).
  */
 export function creerZoneDessinee(
@@ -622,7 +577,6 @@ export function creerZoneDessinee(
   return creerZone(client, {
     nom: valeurs.nom,
     type: 'zone',
-    parent_id: null,
     commune: '',
     notes: '',
     contour: valeurs.contour,
@@ -664,153 +618,6 @@ export function modifierZone(
   return modifier(client, 'zones', id, valeurs)
 }
 
-/**
- * La fonction de la reprise (étape I.3) : un secteur ou un quartier devient une zone dessinée,
- * **en place** : même identifiant, même nom (sauf si `nom` est donné), mêmes notes, donc les
- * campagnes, les annonces de pige et les portes frappées gardent leur lien. Une seule écriture
- * change le type et écrit le contour ; la base la contrôle (contour valide, une zone dessinée
- * n'a pas de parent) et détache d'elle-même les sous-zones. Tout réussit ou rien ne change.
- * Le contour est vérifié ici d'abord, pour dire pourquoi en français sans attendre la base.
- */
-export async function convertirEnZone(
-  client: SupabaseClient,
-  zone: Pick<Zone, 'id' | 'type'>,
-  valeurs: { contour: Json; nom?: string },
-): Promise<Resultat<Zone>> {
-  if (zone.type !== 'secteur' && zone.type !== 'quartier') {
-    return refus('Seuls un secteur et un quartier se convertissent en zone dessinée.')
-  }
-  const controle = validerContour(valeurs.contour)
-  if (!controle.ok) return refus(controle.message)
-  const changements: Partial<ValeursZone> & { contour_a_valider: boolean } = {
-    type: 'zone',
-    parent_id: null,
-    contour: valeurs.contour,
-    contour_a_valider: false,
-  }
-  if (valeurs.nom !== undefined) {
-    const saisie = validerZone({
-      nom: valeurs.nom,
-      type: 'zone',
-      commune: '',
-      notes: '',
-    })
-    if (!saisie.ok) return refus(saisie.erreurs.nom ?? 'Donnez un nom à la zone.')
-    changements.nom = saisie.valeurs.nom
-  }
-  const resultat = await modifier(client, 'zones', zone.id, changements)
-  if (!resultat.ok) return resultat
-  if (resultat.donnees.type !== 'zone') {
-    return refus('La zone n’a pas pu être convertie. Rien n’a été changé : réessayez.')
-  }
-  return resultat
-}
-
-/** Un refus de la reprise, dans la forme des erreurs de la couche d'accès. */
-function refus(message: string): { ok: false; erreur: ErreurDonnees } {
-  return { ok: false, erreur: { genre: 'invalide', message } }
-}
-
-/**
- * La zone tirée d'une rue qui porte des campagnes (étape I.3) : une zone dessinée est créée
- * avec le contour validé, puis chaque campagne y est reportée (la rue garde ses biens, ses
- * annonces et ses portes). Si une étape échoue, ce qui a été fait est défait : les campagnes
- * déjà reportées retrouvent la rue, la zone créée est retirée. Le message d'erreur est en
- * français ; il dit si le retour en arrière a réussi.
- */
-export async function creerZoneDepuisRue(
-  client: SupabaseClient,
-  rue: Pick<Zone, 'id' | 'nom' | 'commune'>,
-  contour: Json,
-  campagnesIds: readonly string[],
-): Promise<Resultat<Zone>> {
-  const controle = validerContour(contour)
-  if (!controle.ok) return refus(controle.message)
-  const creation = await creerZone(client, {
-    nom: rue.nom,
-    type: 'zone',
-    parent_id: null,
-    commune: rue.commune,
-    notes: '',
-    contour,
-  })
-  if (!creation.ok) return creation
-  const zone = creation.donnees
-  const reportees: string[] = []
-  for (const campagneId of campagnesIds) {
-    const report = await modifier(client, 'campagnes', campagneId, { zone_id: zone.id })
-    if (report.ok) {
-      reportees.push(campagneId)
-      continue
-    }
-    let defait = true
-    for (const id of reportees) {
-      const retour = await modifier(client, 'campagnes', id, { zone_id: rue.id })
-      if (!retour.ok) defait = false
-    }
-    const retrait = await retirerZone(client, zone.id)
-    if (!retrait.ok) defait = false
-    return refus(
-      defait
-        ? `Une campagne n’a pas pu être reportée sur la zone « ${rue.nom} » : rien n’a été changé. ${report.erreur.message}`
-        : `Une campagne n’a pas pu être reportée sur la zone « ${rue.nom} » et le retour en arrière est incomplet : vérifiez les campagnes de cette rue. ${report.erreur.message}`,
-    )
-  }
-  return creation
-}
-
 export function retirerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {
   return archiver(client, 'zones', id)
-}
-
-/**
- * Les secteurs et quartiers d'avant écartés de la reprise (« Ne pas reprendre ») ou retirés :
- * archivés, jamais supprimés. Ils se réintègrent depuis la page « Zones à convertir ».
- */
-export function zonesEcartees(zones: readonly Zone[]): Zone[] {
-  return zones
-    .filter((z) => z.archived_at !== null && (z.type === 'secteur' || z.type === 'quartier'))
-    .sort(comparerZones)
-}
-
-/**
- * Écarte un secteur ou un quartier de la reprise : il est archivé (réversible), rien n'est
- * supprimé. La base refuse d'archiver une zone qui contient encore des zones : ses sous-zones
- * directes en sont donc détachées d'abord (comme le fait la conversion) ; si l'archivage échoue,
- * elles sont remises. Les campagnes gardent leur lien avec la zone archivée.
- */
-export async function ecarterZone(
-  client: SupabaseClient,
-  zone: Pick<Zone, 'id' | 'type'>,
-  zones: readonly Zone[],
-): Promise<Resultat<Zone>> {
-  if (zone.type !== 'secteur' && zone.type !== 'quartier') {
-    return refus('Seuls un secteur et un quartier peuvent être écartés.')
-  }
-  const enfants = enfantsZone(zone.id, zones)
-  const detaches: Zone[] = []
-  for (const enfant of enfants) {
-    const retour = await modifier(client, 'zones', enfant.id, { parent_id: null })
-    if (!retour.ok) {
-      await remettreEnfants(client, zone.id, detaches)
-      return retour
-    }
-    detaches.push(enfant)
-  }
-  const resultat = await archiver(client, 'zones', zone.id)
-  if (!resultat.ok) await remettreEnfants(client, zone.id, detaches)
-  return resultat
-}
-
-async function remettreEnfants(
-  client: SupabaseClient,
-  parentId: string,
-  enfants: readonly Zone[],
-): Promise<void> {
-  for (const enfant of enfants) await modifier(client, 'zones', enfant.id, { parent_id: parentId })
-}
-
-/** Annule « Ne pas reprendre » : la zone revient dans la liste « à convertir ». */
-export function reintegrerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {
-  return restaurer(client, 'zones', id)
 }

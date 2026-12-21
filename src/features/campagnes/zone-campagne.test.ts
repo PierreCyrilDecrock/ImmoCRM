@@ -28,15 +28,13 @@ describe('état de la zone d’une campagne', () => {
     expect(etatZoneCampagne(zone({ type: 'rue', nom: 'Rue X' }))).toBe('rue')
     expect(etatZoneCampagne(zone())).toBe('active')
     expect(etatZoneCampagne(zone({ archived_at: '2026-12-01T00:00:00Z' }))).toBe('archivee')
-    expect(etatZoneCampagne(zone({ type: 'quartier' }))).toBe('a_reprendre')
-    expect(etatZoneCampagne(zone({ type: 'secteur' }))).toBe('a_reprendre')
     expect(etatZoneCampagne(zone({ contour_a_valider: true }))).toBe('a_reprendre')
   })
 
   it('une zone archivée l’emporte sur « à reprendre » ; une rue archivée reste archivée', () => {
-    expect(etatZoneCampagne(zone({ type: 'quartier', archived_at: '2026-12-01T00:00:00Z' }))).toBe(
-      'archivee',
-    )
+    expect(
+      etatZoneCampagne(zone({ contour_a_valider: true, archived_at: '2026-12-01T00:00:00Z' })),
+    ).toBe('archivee')
     expect(etatZoneCampagne(zone({ type: 'rue', archived_at: '2026-12-01T00:00:00Z' }))).toBe(
       'archivee',
     )
@@ -45,8 +43,10 @@ describe('état de la zone d’une campagne', () => {
   it('avertit pour une zone archivée ou à reprendre, en gardant son nom, et pas sinon', () => {
     expect(avertissementZone(zone({ archived_at: '2026-12-01T00:00:00Z' }))).toContain('Thabor')
     expect(avertissementZone(zone({ archived_at: '2026-12-01T00:00:00Z' }))).toContain('archivée')
-    expect(avertissementZone(zone({ type: 'quartier' }))).toContain('à reprendre')
-    expect(avertissementZone(zone({ type: 'quartier' }))).toContain('bilan reste consultable')
+    expect(avertissementZone(zone({ contour_a_valider: true }))).toContain('à reprendre')
+    expect(avertissementZone(zone({ contour_a_valider: true }))).toContain(
+      'bilan reste consultable',
+    )
     expect(avertissementZone(zone())).toBeNull()
     // Une campagne encore sur une rue reste utilisable, sans avertissement.
     expect(avertissementZone(zone({ type: 'rue', nom: 'Rue X' }))).toBeNull()

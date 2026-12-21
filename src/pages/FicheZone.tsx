@@ -5,7 +5,6 @@ import Carte from '../components/Carte'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
-import LienBouton from '../components/LienBouton'
 import LigneListe from '../components/LigneListe'
 import Liste from '../components/Liste'
 import Message from '../components/Message'
@@ -198,8 +197,6 @@ function LigneBienRue({ bien, aujourdhui }: { bien: BienRue; aujourdhui: string 
  * (`?onglet=rues`). Les chiffres sont ceux de la carte (`zone_biens`). « Dans : … » est déduit
  * des biens. La même adresse ouvre la fiche d'une rue (biens par numéro), atteinte depuis les
  * rues traversées, un bien, une campagne ou le mode terrain, sans fil vers la liste des zones.
- * Un secteur ou un quartier d'avant la reprise garde une fiche réduite, avec un renvoi vers la
- * conversion.
  */
 export default function FicheZone() {
   const { id = '' } = useParams()
@@ -305,7 +302,6 @@ export default function FicheZone() {
   }
 
   const synthese = syntheses.get(id) ?? SYNTHESE_VIDE
-  const ancienne = zone.type === 'secteur' || zone.type === 'quartier'
   const action = derniereActionCourte(synthese, aujourdhui)
   const statuts = biensParStatut(synthese.parStatut)
   const retirable = !estRue || synthese.biens === 0
@@ -354,11 +350,6 @@ export default function FicheZone() {
     </>
   ) : estDessinee && contenantes !== null && contenantes.length > 0 ? (
     <>Dans : {liensZones(contenantes)}</>
-  ) : ancienne ? (
-    <>
-      {libelleTypeZone(zone.type)}
-      {zone.commune !== '' && ` · ${zone.commune}`}
-    </>
   ) : undefined
 
   const sousTitre = estDessinee
@@ -382,7 +373,7 @@ export default function FicheZone() {
       ? { valeur: 'biens' as const, libelle: 'Biens', compteur: nombreBiensRue }
       : { valeur: 'rues' as const, libelle: 'Rues', compteur: nombreRues },
     { valeur: 'notes' as const, libelle: 'Notes' },
-  ].filter((o) => !(ancienne && o.valeur === 'rues'))
+  ]
 
   return (
     <Page
@@ -422,20 +413,6 @@ export default function FicheZone() {
       }
     >
       {erreur !== null && <Message genre="erreur">{erreur}</Message>}
-      {ancienne && (
-        <div className="flex flex-col gap-3 rounded-2xl bg-accent-doux p-4 text-accent-fort ring-1 ring-accent-texte/20 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-base font-semibold">
-            Ce {zone.type} n’est pas encore une zone dessinée.
-            <span className="block text-sm font-normal">
-              Convertissez-le : il garde son nom, ses notes et ses campagnes.
-            </span>
-          </p>
-          <LienBouton icone="zones" vers="/zones/reprise" variante="principal">
-            Convertir mes zones
-          </LienBouton>
-        </div>
-      )}
-
       <OngletsPage
         libelle="Rubriques de la zone"
         id="zone-onglet"

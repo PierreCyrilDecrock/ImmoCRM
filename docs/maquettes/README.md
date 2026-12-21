@@ -47,9 +47,9 @@ Chaque fichier `.dc.html` est la source exacte de l'écran dans l'artefact. Il n
 | 27 | [p04-Ventes.dc.html](p04-Ventes.dc.html) | 5 · Projets et ventes | Ventes · liste |
 | 28 | [p05-FicheVente.dc.html](p05-FicheVente.dc.html) | 5 · Projets et ventes | Fiche vente |
 | 29 | [r01-Carte.dc.html](r01-Carte.dc.html) | 6 · Prospection | Carte du secteur |
-| 30 | [r02-Zones.dc.html](r02-Zones.dc.html) | 6 · Prospection | Zones |
-| 31 | [r03-FicheZone.dc.html](r03-FicheZone.dc.html) | 6 · Prospection | Fiche zone |
-| 32 | [r04-Campagnes.dc.html](r04-Campagnes.dc.html) | 6 · Prospection | Campagnes |
+| 30 | [r02-Zones.dc.html](archives/r02-Zones.dc.html) | 6 · Prospection | Zones |
+| 31 | [r03-FicheZone.dc.html](archives/r03-FicheZone.dc.html) | 6 · Prospection | Fiche zone |
+| 32 | [r04-Campagnes.dc.html](archives/r04-Campagnes.dc.html) | 6 · Prospection | Campagnes |
 | 33 | [r05-FicheCampagne.dc.html](r05-FicheCampagne.dc.html) | 6 · Prospection | Fiche campagne · bilan |
 | 34 | [r06-Terrain.dc.html](r06-Terrain.dc.html) | 6 · Prospection | Mode terrain |
 | 35 | [r07-Pige.dc.html](r07-Pige.dc.html) | 6 · Prospection | Pige |
@@ -1546,7 +1546,7 @@ Itinéraire
 
 #### r02-Zones · Zones
 
-Fichier [r02-Zones.dc.html](r02-Zones.dc.html) · écran 30.
+Fichier [r02-Zones.dc.html](archives/r02-Zones.dc.html) · écran 30.
 
 ```text
 [composant Nav · actif : zones]
@@ -1590,7 +1590,7 @@ Il y a 9 j · estimation
 
 #### r03-FicheZone · Fiche zone
 
-Fichier [r03-FicheZone.dc.html](r03-FicheZone.dc.html) · écran 31.
+Fichier [r03-FicheZone.dc.html](archives/r03-FicheZone.dc.html) · écran 31.
 
 ```text
 [composant Nav · actif : zones]
@@ -1631,7 +1631,7 @@ Voir les 2 autres rues
 
 #### r04-Campagnes · Campagnes
 
-Fichier [r04-Campagnes.dc.html](r04-Campagnes.dc.html) · écran 32.
+Fichier [r04-Campagnes.dc.html](archives/r04-Campagnes.dc.html) · écran 32.
 
 ```text
 [composant Nav · actif : campagnes]
@@ -2804,4 +2804,8 @@ Les autres onglets suivent le même gabarit : une question en titre, 4 chiffres 
 
 Étape I.0 (20/12/2026) : la source de l'artefact claude.ai « [Prospection par zones dessinées](https://claude.ai/artifact/KgzZ5xx3ue9tu6yLNj3Y1J) » est copiée dans [zones-dessinees.html](zones-dessinees.html). C'est une page interactive autonome (quatre écrans : Carte du secteur, Zones, Fiche zone, Campagnes ; trois variantes : Aujourd'hui, Option 1 retenue, Bilan des impacts) ; elle s'ouvre telle quelle dans un navigateur. Seule retouche, comme à l'étape H.0 pour le dépôt public : le prénom de l'utilisateur dans la colonne de navigation est remplacé par « Alex ».
 
-**Pour la phase I, cette maquette remplace les écrans r02 (Zones), r03 (Fiche zone) et r04 (Campagnes)**, dans sa variante « Option 1 retenue ». Seule l'« Option 1 » est retenue : l'« Option 2 » (composer une zone en cliquant des unités officielles, « Découper ») n'est pas construite. Les fichiers r02 à r05 restent en place : ils décrivent l'état actuel de l'application jusqu'à l'étape I.7, qui déplacera r02 à r04 dans `archives/`. L'écran r05 (Fiche campagne) reste valable. Le texte et les règles de la nouvelle maquette sont repris dans [zones-dessinees.md](../zones-dessinees.md), qui se lit sans ouvrir la maquette.
+**Pour la phase I, cette maquette remplace les écrans r02 (Zones), r03 (Fiche zone) et r04 (Campagnes)**, dans sa variante « Option 1 retenue ». Seule l'« Option 1 » est retenue : l'« Option 2 » (composer une zone en cliquant des unités officielles, « Découper ») n'est pas construite. Les fichiers r02 à r04 ont été déplacés dans `archives/` à l'étape I.7 (ils décrivaient l'arbre secteur, quartier, rue, supprimé) ; r05 (Fiche campagne) reste valable. L'écran r05 (Fiche campagne) reste valable. Le texte et les règles de la nouvelle maquette sont repris dans [zones-dessinees.md](../zones-dessinees.md), qui se lit sans ouvrir la maquette.
+
+## Archives
+
+Étape I.7 (21/12/2026) : [archives/](archives/) contient r02-Zones, r03-FicheZone et r04-Campagnes, devenus faux depuis la phase I (zones dessinées, plus de secteur ni de quartier). Ils sont gardés pour l'historique ; la référence est [zones-dessinees.html](zones-dessinees.html).

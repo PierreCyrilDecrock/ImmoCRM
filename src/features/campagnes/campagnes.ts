@@ -149,9 +149,11 @@ export function numeroDuCote(numero: string, cote: Cote): string {
  * la base (`zone_rues` : les rues dont un bien placé est dans le contour), passées dans
  * `ruesCalculees` ; tant qu'elles ne sont pas lues, il n'y en a aucune. Vide sans zone.
  */
-export function ruesDeLaZone<
-  Z extends { id: string; type: string; parent_id: string | null; nom: string },
->(zoneId: string | null, zones: readonly Z[], ruesCalculees?: readonly string[]): Z[] {
+export function ruesDeLaZone<Z extends { id: string; type: string; nom: string }>(
+  zoneId: string | null,
+  zones: readonly Z[],
+  ruesCalculees?: readonly string[],
+): Z[] {
   if (zoneId === null) return []
   const zone = zones.find((z) => z.id === zoneId)
   if (zone === undefined) return []
@@ -162,20 +164,7 @@ export function ruesDeLaZone<
       .filter((z) => z.type === 'rue' && calculees.has(z.id))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   }
-  const dedans = new Set([zone.id])
-  let ajout = true
-  while (ajout) {
-    ajout = false
-    for (const z of zones) {
-      if (z.parent_id !== null && dedans.has(z.parent_id) && !dedans.has(z.id)) {
-        dedans.add(z.id)
-        ajout = true
-      }
-    }
-  }
-  return zones
-    .filter((z) => z.type === 'rue' && dedans.has(z.id))
-    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  return []
 }
 
 /** La porte précédente ; jamais en dessous de 1. */

@@ -1,11 +1,11 @@
--- Données fictives pour tester les zones dessinées (phase I : tracé, reprise, campagnes) autour
--- d'Oullins (69600) : 17 biens placés (ou non) sur la carte, 2 secteurs, 3 quartiers et leurs
--- rues, 6 campagnes rattachées à des zones, 2 annonces de pige, 9 contacts liés (propriétaires
+-- Données fictives pour tester les zones dessinées (phase I : tracé, liste, campagnes) autour
+-- d'Oullins (69600) : 17 biens placés (ou non) sur la carte, 5 zones dessinées (dont deux qui en
+-- contiennent trois) et les rues des biens, 6 campagnes rattachées à des zones, 2 annonces de pige, 9 contacts liés (propriétaires
 -- et retours de campagne) et 3 échanges.
 --
 -- !!! PROJET DE TEST UNIQUEMENT (« Immo CRM - test »). Ne jamais lancer sur le projet réel. !!!
 --
--- Ce que l'on y trouve pour les essais de I.2 (tracé) et I.3 (reprise) :
+-- Ce que l'on y trouve pour les essais du tracé, de la liste et des campagnes :
 --   - un groupe de 6 biens proches (rue de l'Exemple, un bien tous les 12 m environ) : à encercler d'un
 --     seul tracé, ou à voir se regrouper à petite échelle ;
 --   - un groupe de 2 biens proches (avenue du Test) ;
@@ -13,9 +13,9 @@
 --   - 2 biens en position approximative « centre de la commune » (position_source = 'commune') :
 --     ils ne doivent entrer dans aucune zone dessinée (décision D11) ;
 --   - 3 biens sans position : ils n'apparaissent pas sur la carte ;
---   - 2 secteurs, 3 quartiers et les rues de ces biens rangées dedans (deux rues restent sans
---     parent) : de quoi essayer la reprise en zones dessinées ;
---   - 6 campagnes (boîtage, porte-à-porte, appels, pige) sur un secteur, un quartier, une rue
+--   - 5 zones dessinées (Nord et Sud contiennent chacune d'autres zones) : de quoi vérifier les
+--     chiffres de la carte, de la liste et de la fiche ;
+--   - 6 campagnes (boîtage, porte-à-porte, appels, pige) sur une zone, une rue
 --     ou aucune zone, et des contacts qui en viennent.
 --
 -- Tout est inventé : noms de voies imaginaires, personnes factices, téléphones de la tranche
@@ -56,20 +56,28 @@ begin
     raise exception 'Jeu des zones dessinées déjà chargé.';
   end if;
 
-  -- Secteurs et quartiers (les rues naissent avec les biens, plus bas).
-  insert into public.zones (user_id, nom, type, commune, notes)
-  values (compte, 'Secteur fictif Nord', 'secteur', 'Oullins', note) returning id into sec_nord;
-  insert into public.zones (user_id, nom, type, commune, notes)
-  values (compte, 'Secteur fictif Sud', 'secteur', 'Oullins', note) returning id into sec_sud;
-  insert into public.zones (user_id, nom, type, parent_id, commune, notes)
-  values (compte, 'Quartier fictif des Lilas', 'quartier', sec_nord, 'Oullins', note)
-  returning id into q_lilas;
-  insert into public.zones (user_id, nom, type, parent_id, commune, notes)
-  values (compte, 'Quartier fictif du Moulin', 'quartier', sec_nord, 'Oullins', note)
-  returning id into q_moulin;
-  insert into public.zones (user_id, nom, type, parent_id, commune, notes)
-  values (compte, 'Quartier fictif de la Gare', 'quartier', sec_sud, 'Oullins', note)
-  returning id into q_gare;
+  -- Zones dessinées (les rues naissent avec les biens, plus bas). Les zones Nord et Sud
+  -- contiennent les trois autres : l'imbrication se déduit des biens.
+  insert into public.zones (user_id, nom, type, contour, commune, notes)
+  values (compte, 'Zone fictive Nord', 'zone',
+          '{"type":"Polygon","coordinates":[[[4.803,45.715],[4.815,45.715],[4.815,45.72],[4.803,45.72],[4.803,45.715]]]}'::jsonb,
+          'Oullins', note) returning id into sec_nord;
+  insert into public.zones (user_id, nom, type, contour, commune, notes)
+  values (compte, 'Zone fictive Sud', 'zone',
+          '{"type":"Polygon","coordinates":[[[4.801,45.7085],[4.816,45.7085],[4.816,45.713],[4.801,45.713],[4.801,45.7085]]]}'::jsonb,
+          'Oullins', note) returning id into sec_sud;
+  insert into public.zones (user_id, nom, type, contour, commune, notes)
+  values (compte, 'Zone fictive des Lilas', 'zone',
+          '{"type":"Polygon","coordinates":[[[4.8034,45.7158],[4.8046,45.7158],[4.8046,45.7166],[4.8034,45.7166],[4.8034,45.7158]]]}'::jsonb,
+          'Oullins', note) returning id into q_lilas;
+  insert into public.zones (user_id, nom, type, contour, commune, notes)
+  values (compte, 'Zone fictive du Moulin', 'zone',
+          '{"type":"Polygon","coordinates":[[[4.811,45.718],[4.814,45.718],[4.814,45.7195],[4.811,45.7195],[4.811,45.718]]]}'::jsonb,
+          'Oullins', note) returning id into q_moulin;
+  insert into public.zones (user_id, nom, type, contour, commune, notes)
+  values (compte, 'Zone fictive de la Gare', 'zone',
+          '{"type":"Polygon","coordinates":[[[4.8115,45.709],[4.8145,45.709],[4.8145,45.711],[4.8115,45.711],[4.8115,45.709]]]}'::jsonb,
+          'Oullins', note) returning id into q_gare;
 
   -- Biens : (adresse, type, statut, prix, surface, pièces, latitude, longitude, source).
   -- Latitude et longitude vides : bien sans position.
@@ -106,21 +114,9 @@ begin
     ('22 rue de la Gare Imaginaire',  'appartement', 'repere', 143000, 38.0, 2, null, null, null)
   ) as v (adresse, type, statut, prix, surface, pieces, lat, lon, source);
 
-  -- Rangement des rues (la rue d'un bien est créée par la base) : deux restent sans parent.
-  update public.zones set parent_id = q_lilas
-  where user_id = compte and type = 'rue' and nom in ('Rue de l''Exemple', 'Impasse Fictive');
-  update public.zones set parent_id = q_moulin
-  where user_id = compte and type = 'rue' and nom = 'Rue du Moulin Fictif';
-  update public.zones set parent_id = q_gare
-  where user_id = compte and type = 'rue' and nom = 'Rue de la Gare Imaginaire';
-  update public.zones set parent_id = sec_nord
-  where user_id = compte and type = 'rue' and nom = 'Avenue du Test';
-  update public.zones set parent_id = sec_sud
-  where user_id = compte and type = 'rue' and nom = 'Chemin des Essais';
-
   -- Campagnes.
   insert into public.campagnes (user_id, nom, type, zone_id, date_debut, date_fin, support, exemplaires, objectif, notes)
-  values (compte, 'Boîtage fictif - Quartier des Lilas', 'boitage', q_lilas,
+  values (compte, 'Boîtage fictif - Zone des Lilas', 'boitage', q_lilas,
           current_date - 45, current_date - 45, 'Flyer fictif « Estimation offerte »', 400,
           '5 appels en retour', note) returning id into c_lilas;
   insert into public.campagnes (user_id, nom, type, zone_id, date_debut, objectif, notes)
@@ -128,14 +124,14 @@ begin
           (select id from public.zones where user_id = compte and type = 'rue' and nom = 'Rue de l''Exemple'),
           current_date - 10, 'Voir les 6 immeubles du groupe', note) returning id into c_rue;
   insert into public.campagnes (user_id, nom, type, zone_id, date_debut, date_fin, support, exemplaires, notes)
-  values (compte, 'Boîtage fictif - Secteur Nord', 'boitage', sec_nord,
+  values (compte, 'Boîtage fictif - Zone Nord', 'boitage', sec_nord,
           current_date - 20, current_date - 20, 'Lettre fictive « Votre quartier se vend »', 1200, note)
   returning id into c_nord;
   insert into public.campagnes (user_id, nom, type, zone_id, date_debut, objectif, notes)
-  values (compte, 'Appels fictifs - Quartier de la Gare', 'appels', q_gare,
+  values (compte, 'Appels fictifs - Zone de la Gare', 'appels', q_gare,
           current_date - 5, '20 appels de qualification', note) returning id into c_gare;
   insert into public.campagnes (user_id, nom, type, zone_id, date_debut, notes)
-  values (compte, 'Pige fictive - Secteur Sud', 'pige', sec_sud, current_date - 30, note)
+  values (compte, 'Pige fictive - Zone Sud', 'pige', sec_sud, current_date - 30, note)
   returning id into c_pige;
   insert into public.campagnes (user_id, nom, type, date_debut, support, exemplaires, notes)
   values (compte, 'Boîtage fictif sans zone', 'boitage', current_date - 60, 'Carte fictive', 300, note)
@@ -206,7 +202,7 @@ select
   (select count(*) from public.biens where description like 'Bien fictif, créé pour les essais des zones dessinées%') as biens,
   (select count(*) from public.biens where description like 'Bien fictif, créé pour les essais des zones dessinées%' and latitude is null) as sans_position,
   (select count(*) from public.biens where description like 'Bien fictif, créé pour les essais des zones dessinées%' and position_source = 'commune') as position_commune,
-  (select count(*) from public.zones where type in ('secteur', 'quartier', 'rue')) as zones_anciennes,
+  (select count(*) from public.zones where type in ('zone', 'rue')) as zones,
   (select count(*) from public.campagnes) as campagnes,
   (select count(*) from public.contacts) as contacts,
   (select count(*) from public.biens_proprietaires) as proprietaires;
@@ -217,6 +213,5 @@ select
 --   delete from public.biens where description = 'Bien fictif, créé pour les essais des zones dessinées (Oullins).';
 --   delete from public.contacts where notes = 'Fiche fictive, créée pour les essais des zones dessinées (Oullins).';
 --   delete from public.campagnes where notes = 'Fiche fictive, créée pour les essais des zones dessinées (Oullins).';
---   delete from public.zones where type in ('rue', 'quartier') and commune = 'Oullins';
---   delete from public.zones where type = 'secteur' and notes = 'Fiche fictive, créée pour les essais des zones dessinées (Oullins).';
+--   delete from public.zones where type in ('rue', 'zone') and commune = 'Oullins';
 -- Alternative : « Vider le projet de test… » dans Réglages efface tout, y compris ce jeu.

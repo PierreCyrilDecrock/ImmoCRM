@@ -2415,7 +2415,6 @@ export type Database = {
           id: string
           nom: string
           notes: string
-          parent_id: string | null
           type: string
           updated_at: string
           user_id: string
@@ -2431,7 +2430,6 @@ export type Database = {
           id?: string
           nom: string
           notes?: string
-          parent_id?: string | null
           type: string
           updated_at?: string
           user_id?: string
@@ -2446,20 +2444,11 @@ export type Database = {
           id?: string
           nom?: string
           notes?: string
-          parent_id?: string | null
           type?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: 'zones_parent_fk'
-            columns: ['user_id', 'parent_id']
-            isOneToOne: false
-            referencedRelation: 'zones'
-            referencedColumns: ['user_id', 'id']
-          },
-        ]
+        Relationships: []
       }
     }
     Views: {

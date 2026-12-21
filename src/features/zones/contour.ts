@@ -375,7 +375,7 @@ export type ZoneDessinee = {
 
 /**
  * Les zones qui comptent sur la carte : de type « zone », actives, au contour validé et
- * lisible. Les secteurs et quartiers pas encore repris (sans contour) n'y sont pas.
+ * lisible. Les rues et les zones sans contour validé n'y sont pas.
  */
 export function zonesDessinees<Z extends ZoneDessinee>(zones: readonly Z[]): Z[] {
   return zones.filter(
