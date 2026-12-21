@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmoCRM · Carte du secteur en deux onglets (maquette)</title>
+<meta name="claude:search" content="Maquette interactive d'une page de carte pour un CRM immobilier, en deux onglets. Le premier sert à créer et visualiser des zones et des biens avec un panneau de filtres à gauche. Le second affiche des données et statistiques (communes, IRIS, parcelles cadastrales) cliquables, avec le détail à côté de la carte. Données fictives, carte schématique.">
+<style>
+:root{--fond:#f3f4f6;--surface:#fff;--creux:#eef0f3;--bord:#e3e5ea;--fort:#868b98;--encre:#151821;--douce:#5b6170;--acc:#2a44d4;--acc2:#1d32a8;--accdoux:#eef1fd;--ok:#08703f;--okdoux:#e6f4ec;--warn:#8a5a00;--warndoux:#fbf1dc;--danger:#b42318;
+--txt:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--fond);color:var(--encre);font:14px/1.4 var(--txt)}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1400px;margin:0 auto;padding:16px 20px 40px}
+.note{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px}
+.note div{background:var(--surface);border:1px solid var(--bord);border-radius:12px;padding:10px 12px;font-size:13px}
+.note b{display:block;margin-bottom:2px}
+.page{background:var(--surface);border:1px solid var(--fort);border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(21,24,33,.1)}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 18px 0;border-bottom:1px solid var(--bord)}
+.top h1{font-size:20px;font-weight:800}
+.top .sub{color:var(--douce);font-size:13px}
+.tabs{display:flex;gap:2px;width:100%}
+.tab{padding:10px 16px;font-weight:600;color:var(--douce);border-bottom:3px solid transparent}
+.tab:hover{color:var(--encre)}
+.tab[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.body{display:grid;grid-template-columns:320px 1fr;height:660px}
+.body.t2{grid-template-columns:300px 1fr 330px}
+.side{border-right:1px solid var(--bord);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;background:#fafbfc}
+.side.right{border-right:0;border-left:1px solid var(--bord);background:var(--surface)}
+.sec h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--douce);margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:9px 12px;font-weight:600;border:1px solid var(--bord);background:var(--surface)}
+.btn:hover{background:var(--creux)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn.p:hover{background:var(--acc2)}
+.btn.full{width:100%}
+.search{width:100%;padding:8px 10px;border:1px solid var(--bord);border-radius:10px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:99px;border:1px solid var(--bord);background:#fff;font-size:12.5px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--accdoux);border-color:var(--acc);color:var(--acc2)}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:10px;font-size:13px}
+.row:hover{background:var(--creux)}
+.row .n{margin-left:auto;color:var(--douce);font-size:12px}
+.row input{accent-color:var(--acc)}
+.mapbox{position:relative;background:#e8eef0;overflow:hidden}
+svg.map{width:100%;height:100%;display:block}
+.float{position:absolute;background:#fff;border:1px solid var(--bord);border-radius:12px;box-shadow:0 4px 14px rgba(21,24,33,.12);padding:8px 10px;font-size:12.5px}
+.tl{top:12px;left:12px}.tr{top:12px;right:12px}.bl{bottom:12px;left:12px}.br{bottom:12px;right:12px}
+.tools{display:flex;gap:4px;padding:4px}
+.tools button{padding:6px 10px;border-radius:8px;font-weight:600;font-size:12.5px}
+.tools button:hover{background:var(--creux)}
+.tools button.on{background:var(--acc);color:#fff}
+.hint{color:var(--douce)}
+.legend .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 2px;width:200px}
+.legend .bar i{flex:1}
+.legend .lab{display:flex;justify-content:space-between;color:var(--douce);font-size:11.5px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.kpi{background:var(--creux);border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:17px}.kpi span{font-size:11.5px;color:var(--douce)}
+.dl{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bord);font-size:13px}
+.dl span:first-child{color:var(--douce)}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--warndoux);color:var(--warn)}
+.empty{color:var(--douce);text-align:center;padding:40px 10px}
+.empty b{display:block;color:var(--encre);margin-bottom:4px}
+.meter{height:8px;border-radius:4px;background:var(--creux);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--acc)}
+select{width:100%;padding:8px 10px;border:1px solid var(--bord);border-radius:10px;background:#fff}
+.layerbtn{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:9px 10px;border:1px solid var(--bord);border-radius:10px;background:#fff;margin-bottom:6px}
+.layerbtn[aria-pressed=true]{border-color:var(--acc);background:var(--accdoux)}
+.layerbtn small{display:block;color:var(--douce);font-size:12px}
+.layerbtn.soon{opacity:.55;cursor:default}
+.layerbtn .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--fort);margin-top:2px;flex-shrink:0}
+.layerbtn[aria-pressed=true] .dot{border-color:var(--acc);background:radial-gradient(var(--acc) 45%,transparent 50%)}
+.form{display:flex;flex-direction:column;gap:8px;width:250px}
+.form input{padding:7px 9px;border:1px solid var(--bord);border-radius:8px}
+@media(max-width:1000px){.body,.body.t2{grid-template-columns:1fr;height:auto}.mapbox{height:460px}.side,.side.right{border:0;border-bottom:1px solid var(--bord)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note">
+    <div><b>Onglet 1 · Prospection</b>Créer et voir les zones et les biens. Filtres dans un panneau à gauche, carte pleine hauteur, outils flottants sur la carte. Rien n'y est cliquable.</div>
+    <div><b>Onglet 2 · Données et statistiques</b>On choisit une couche (communes, IRIS, parcelles…) et un indicateur. Un clic sur la carte ouvre le détail à droite.</div>
+    <div><b>Maquette</b>Carte schématique et chiffres fictifs. Aucun fond de carte réel. Essayez : tracer une zone (onglet 1), cliquer un IRIS puis passer en « Parcelles » (onglet 2).</div>
+  </div>
+
+  <div class="page">
+    <div class="top">
+      <h1>Carte du secteur</h1><span class="sub">Métropole de Lyon · données fictives</span>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab1" aria-selected="true">Prospection · zones et biens</button>
+        <button class="tab" role="tab" id="tab2" aria-selected="false">Données et statistiques</button>
+      </div>
+    </div>
+    <div class="body" id="body"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+// ---------- données fictives ----------
+function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+var R=rng(42);
+var W=880,H=600;
+// sommets grossiers 4x3
+var P=[];for(var j=0;j<3;j++){P[j]=[];for(var i=0;i<4;i++){
+  var jx=(i==0||i==3)?8:26, jy=(j==0||j==2)?8:26;
+  P[j][i]=[40+i*267+(R()-.5)*2*jx, 30+j*270+(R()-.5)*2*jy];}}
+function bil(q,u,v){var A=q[0],B=q[1],C=q[2],D=q[3];
+  return [ (1-v)*((1-u)*A[0]+u*B[0])+v*((1-u)*D[0]+u*C[0]), (1-v)*((1-u)*A[1]+u*B[1])+v*((1-u)*D[1]+u*C[1]) ]}
+function sub(q,nx,ny,i,j){return [bil(q,i/nx,j/ny),bil(q,(i+1)/nx,j/ny),bil(q,(i+1)/nx,(j+1)/ny),bil(q,i/nx,(j+1)/ny)]}
+var NOMS=['Sainte-Foy-lès-Lyon','Lyon 7e','Irigny','La Mulatière','Oullins-Pierre-Bénite','Saint-Genis-Laval'];
+var communes=[],iris=[];
+var k=0;
+for(var j=0;j<2;j++)for(var i=0;i<3;i++){
+  var q=[P[j][i],P[j][i+1],P[j+1][i+1],P[j+1][i]];
+  var pop=Math.round(14000+R()*38000);
+  var c={id:'c'+k,type:'commune',nom:NOMS[k],pts:q,pop:pop,log:Math.round(pop*(0.52+R()*0.1)),prop:Math.round(32+R()*28),rev:Math.round(19500+R()*9000),vac:+(4+R()*6).toFixed(1),code:'69'+(100+Math.round(R()*200))};
+  communes.push(c);
+  for(var b=0;b<3;b++)for(var a=0;a<3;a++){
+    var pp=Math.round(1200+R()*3400);
+    iris.push({id:'i'+k+'_'+a+'_'+b,type:'iris',commune:c.nom,nom:'IRIS '+(k+1)+'-'+(b*3+a+1),pts:sub(q,3,3,a,b),pop:pp,log:Math.round(pp*(0.5+R()*0.15)),prop:Math.round(20+R()*55),rev:Math.round(16500+R()*14000),vac:+(3+R()*9).toFixed(1),code:String(Math.round(690000000+R()*9999999))});
+  }
+  k++;
+}
+// zones dessinées (coordonnées à la main, autour de Oullins = commune 4)
+var zones=[
+ {id:'z1',nom:'Oullins centre',pts:[[330,380],[420,360],[470,420],[450,490],[360,500],[320,450]],type:'Tracé à la main',rues:18},
+ {id:'z2',nom:'Rue de la République',pts:[[560,340],[640,335],[648,372],[565,380]],type:'Rue',rues:1}
+];
+function inPoly(p,poly){var c=false;for(var i=0,j=poly.length-1;i<poly.length;j=i++){var a=poly[i],b=poly[j];
+  if(((a[1]>p[1])!=(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}
+var biens=[];var ST=[['mandat','Mandat','#2a44d4'],['estim','Estimation','#d9822b'],['connu','Bien connu','#6b7280'],['vendu','Vendu','#08703f']];
+for(var n=0;n<70;n++){var cx=(n<26)?[390+(R()-.5)*170,430+(R()-.5)*150]:[R()*780+50,R()*500+50];
+  var s=ST[Math.floor(R()*R()*4)];biens.push({id:'b'+n,p:cx,st:s[0],type:R()<.6?'Appartement':'Maison'})}
+zones.forEach(function(z){z.nb=biens.filter(function(b){return inPoly(b.p,z.pts)}).length});
+
+// ---------- état ----------
+var S={tab:1,layer:'commune',ind:'pop',sel:null,irisOuvert:null,
+  showZ:true,showB:true,fSt:{mandat:1,estim:1,connu:1,vendu:1},fType:{Appartement:1,Maison:1},
+  zOn:{z1:1,z2:1},draw:false,pts:[],saved:null,q:''};
+var IND={pop:{l:'Population',f:function(o){return o.pop},u:' hab.'},log:{l:'Logements',f:function(o){return o.log},u:' logements'},
+ prop:{l:'Part de propriétaires',f:function(o){return o.prop},u:' %'},rev:{l:'Revenu médian',f:function(o){return o.rev},u:' €'},vac:{l:'Logements vacants',f:function(o){return o.vac},u:' %'}};
+var RAMP=['#e8edfb','#c3cff5','#8fa5ec','#5a76dd','#2a44d4'];
+function fmt(n){return Number(n).toLocaleString('fr-FR')}
+function pts(a){return a.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ')}
+function cen(a){var x=0,y=0;a.forEach(function(p){x+=p[0];y+=p[1]});return [x/a.length,y/a.length]}
+
+// parcelles de l'IRIS ouvert
+var parcelCache={};
+function parcelles(ir){if(parcelCache[ir.id])return parcelCache[ir.id];var r=rng(ir.id.length*977+ir.pop),out=[];
+  for(var b=0;b<5;b++)for(var a=0;a<7;a++){var surf=Math.round(180+r()*1400);
+    out.push({id:ir.id+'p'+a+'_'+b,type:'parcelle',pts:sub(ir.pts,7,5,a,b),ref:'AB '+(100+Math.round(r()*400)),surf:surf,usage:r()<.6?'Habitation':(r()<.5?'Commerce':'Terrain nu'),bati:Math.round(surf*(0.15+r()*0.35)),iris:ir.nom,commune:ir.commune})}
+  return parcelCache[ir.id]=out}
+
+// ---------- rendu ----------
+var $=function(s){return document.querySelector(s)};
+function render(){
+  $('#tab1').setAttribute('aria-selected',S.tab==1);$('#tab2').setAttribute('aria-selected',S.tab==2);
+  var body=$('#body');body.className='body'+(S.tab==2?' t2':'');
+  body.innerHTML=(S.tab==1?side1():side2())+'<div class="mapbox" id="mapbox">'+mapSvg()+overlays()+'</div>'+(S.tab==2?'<div class="side right">'+detail()+'</div>':'');
+  bind();
+}
+function side1(){
+  var zl=zones.concat(S.saved?[S.saved]:[]).filter(function(z){return z.nom.toLowerCase().indexOf(S.q.toLowerCase())>-1});
+  return '<div class="side">'+
+   '<button class="btn p full" id="newzone">＋ Nouvelle zone sur la carte</button>'+
+   '<input class="search" id="q" placeholder="Rechercher une zone ou une rue" value="'+S.q+'">'+
+   '<div class="sec"><h3>Afficher sur la carte</h3>'+
+     '<label class="row"><input type="checkbox" id="showZ" '+(S.showZ?'checked':'')+'> Zones<span class="n">'+(zones.length+(S.saved?1:0))+'</span></label>'+
+     '<label class="row"><input type="checkbox" id="showB" '+(S.showB?'checked':'')+'> Biens<span class="n">'+biens.length+'</span></label></div>'+
+   '<div class="sec"><h3>Filtrer les biens</h3><div class="chips">'+
+     ST.map(function(s){return '<button class="chip" data-st="'+s[0]+'" aria-pressed="'+!!S.fSt[s[0]]+'"><i style="background:'+s[2]+'"></i>'+s[1]+'</button>'}).join('')+'</div>'+
+     '<div class="chips" style="margin-top:6px">'+['Appartement','Maison'].map(function(t){return '<button class="chip" data-ty="'+t+'" aria-pressed="'+!!S.fType[t]+'">'+t+'</button>'}).join('')+'</div></div>'+
+   '<div class="sec"><h3>Mes zones</h3>'+zl.map(function(z){return '<label class="row"><input type="checkbox" data-z="'+z.id+'" '+(S.zOn[z.id]?'checked':'')+'><span>'+z.nom+'</span><span class="n">'+z.nb+' biens</span></label>'}).join('')+
+   (zl.length?'':'<p class="hint">Aucune zone.</p>')+'</div>'+
+   '<p class="hint" style="margin-top:auto">Pour voir les chiffres d\'une commune, d\'un IRIS ou d\'une parcelle, ouvrez l\'onglet « Données et statistiques ».</p></div>';
+}
+function side2(){
+  var L=[['commune','Communes','Contours et statistiques communales'],['iris','IRIS','Découpage infracommunal INSEE'],['parcelle','Parcelles cadastrales','S\'affichent à l\'ouverture d\'un IRIS']];
+  return '<div class="side"><div class="sec"><h3>Couche à afficher</h3>'+
+   L.map(function(l){return '<button class="layerbtn" data-l="'+l[0]+'" aria-pressed="'+(S.layer==l[0])+'"><span class="dot"></span><span><b>'+l[1]+'</b><small>'+l[2]+'</small></span></button>'}).join('')+
+   '<button class="layerbtn soon" disabled><span class="dot"></span><span><b>Transactions (DVF)</b><small>Bientôt</small></span></button>'+
+   '<button class="layerbtn soon" disabled><span class="dot"></span><span><b>Autres couches…</b><small>Extensible</small></span></button></div>'+
+   (S.layer!='parcelle'?'<div class="sec"><h3>Indicateur (coloration)</h3><select id="ind">'+Object.keys(IND).map(function(k){return '<option value="'+k+'"'+(S.ind==k?' selected':'')+'>'+IND[k].l+'</option>'}).join('')+'</select></div>':'')+
+   '<div class="sec"><h3>Superposer</h3><label class="row"><input type="checkbox" id="showZ" '+(S.showZ?'checked':'')+'> Mes zones</label><label class="row"><input type="checkbox" id="showB" '+(S.showB?'checked':'')+'> Mes biens</label></div></div>';
+}
+function dataset(){
+  if(S.tab!=2)return [];
+  if(S.layer=='commune')return communes;
+  if(S.layer=='iris')return iris;
+  return iris; // parcelle : IRIS en fond, parcelles de l'IRIS ouvert
+}
+function color(o,lo,hi){var v=IND[S.ind].f(o);var t=(v-lo)/(hi-lo||1);return RAMP[Math.max(0,Math.min(4,Math.floor(t*5)))]}
+function mapSvg(){
+  var s='<svg class="map" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid slice" id="svg">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#e8eef0"/><path d="M0 250 C200 210 300 330 520 290 S800 330 880 270 L880 305 C800 365 650 335 520 335 S200 270 0 295Z" fill="#cfe0ea"/>';
+  var ds=dataset(),vals=ds.map(IND[S.ind].f),lo=Math.min.apply(0,vals),hi=Math.max.apply(0,vals);
+  if(S.tab==1){
+    communes.forEach(function(c){s+='<polygon points="'+pts(c.pts)+'" fill="#f6f7f4" stroke="#b8bdc6" stroke-width="1.2" pointer-events="none"/>'});
+  }else{
+    var base=S.layer=='parcelle';
+    ds.forEach(function(o){
+      var sel=S.sel&&S.sel.id==o.id, open=S.irisOuvert&&S.irisOuvert.id==o.id;
+      s+='<polygon class="el" data-id="'+o.id+'" points="'+pts(o.pts)+'" fill="'+(base?(open?'#fff':'#f1f2f4'):color(o,lo,hi))+'" stroke="'+(sel?'#151821':'#fff')+'" stroke-width="'+(sel?3:(S.layer=='iris'?1:1.4))+'" style="cursor:pointer"/>';
+    });
+    if(S.layer!='iris'){communes.forEach(function(c){s+='<polygon points="'+pts(c.pts)+'" fill="none" stroke="#3b4252" stroke-width="'+(S.layer=='commune'?0:1.8)+'" pointer-events="none"/>'});}
+    if(base&&S.irisOuvert){parcelles(S.irisOuvert).forEach(function(p){var sel=S.sel&&S.sel.id==p.id;
+      s+='<polygon class="el" data-id="'+p.id+'" points="'+pts(p.pts)+'" fill="'+(sel?'#ffe08a':'#fbfaf3')+'" stroke="'+(sel?'#151821':'#9aa0ac')+'" stroke-width="'+(sel?2.4:.8)+'" style="cursor:pointer"/>'});}
+    if(S.layer=='commune')communes.forEach(function(c){var m=cen(c.pts);s+='<text x="'+m[0]+'" y="'+m[1]+'" text-anchor="middle" font-size="13" font-weight="700" fill="#151821" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">'+c.nom+'</text>'});
+  }
+  if(S.showZ)zones.concat(S.saved?[S.saved]:[]).forEach(function(z){if(!S.zOn[z.id])return;
+    s+='<polygon points="'+pts(z.pts)+'" fill="rgba(217,130,43,'+(S.tab==1?.28:.05)+')" stroke="#c2691a" stroke-width="2.2" '+(S.tab==2?'stroke-dasharray="6 4" ':'')+'pointer-events="none"/>';
+    if(S.tab==1){var m=cen(z.pts);s+='<text x="'+m[0]+'" y="'+m[1]+'" text-anchor="middle" font-size="12" font-weight="700" fill="#7a3f06" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">'+z.nom+'</text>'}});
+  if(S.showB)biens.forEach(function(b){if(!S.fSt[b.st]||!S.fType[b.type])return;
+    var c=ST.filter(function(x){return x[0]==b.st})[0][2];
+    s+='<circle cx="'+b.p[0]+'" cy="'+b.p[1]+'" r="'+(S.tab==1?5:3.5)+'" fill="'+c+'" stroke="#fff" stroke-width="1.5" pointer-events="none"/>'});
+  if(S.draw){s+='<polyline points="'+pts(S.pts.concat(S.pts.length?[S.pts[0]]:[]))+'" fill="rgba(42,68,212,.15)" stroke="#2a44d4" stroke-width="2.2" stroke-dasharray="5 4" pointer-events="none"/>';
+    S.pts.forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#fff" stroke="#2a44d4" stroke-width="2.5" pointer-events="none"/>'});
+    s+='<rect width="'+W+'" height="'+H+'" fill="transparent" id="drawlayer" style="cursor:crosshair"/>'}
+  return s+'</svg>';
+}
+function overlays(){
+  var o='';
+  if(S.tab==1){
+    o+='<div class="float tl tools"><button id="tdraw" class="'+(S.draw?'on':'')+'">✎ Tracer</button><button disabled style="opacity:.5">▭ Rectangle</button><button disabled style="opacity:.5">⌖ Ma position</button></div>';
+    o+='<div class="float tr">'+biens.filter(function(b){return S.fSt[b.st]&&S.fType[b.type]}).length+' biens affichés · '+(zones.length+(S.saved?1:0))+' zones</div>';
+    o+='<div class="float bl">'+ST.map(function(s){return '<span style="margin-right:10px"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+s[2]+';margin-right:4px"></i>'+s[1]+'</span>'}).join('')+'</div>';
+    if(S.draw){o+='<div class="float br form"><b>Nouvelle zone</b><span class="hint">Cliquez sur la carte pour poser les points ('+S.pts.length+').</span><input id="zname" placeholder="Nom de la zone" value="Ma nouvelle zone"><div style="display:flex;gap:6px"><button class="btn p" id="zok" style="flex:1" '+(S.pts.length<3?'disabled':'')+'>Enregistrer</button><button class="btn" id="zno">Annuler</button></div></div>'}
+  }else{
+    var ds=dataset(),vals=ds.map(IND[S.ind].f),lo=Math.min.apply(0,vals),hi=Math.max.apply(0,vals);
+    if(S.layer!='parcelle')o+='<div class="float bl legend"><b>'+IND[S.ind].l+'</b><div class="bar">'+RAMP.map(function(c){return '<i style="background:'+c+'"></i>'}).join('')+'</div><div class="lab"><span>'+fmt(Math.round(lo))+'</span><span>'+fmt(Math.round(hi))+'</span></div></div>';
+    o+='<div class="float tl hint">'+(S.layer=='parcelle'?(S.irisOuvert?'Cliquez une parcelle pour son détail':'Cliquez un IRIS pour charger ses parcelles'):'Cliquez un élément pour voir son détail')+'</div>';
+  }
+  return o;
+}
+function detail(){
+  var o=S.sel;
+  if(!o)return '<div class="empty"><b>Aucun élément sélectionné</b>Cliquez sur la carte pour afficher ici les statistiques de l\'élément.</div>';
+  var h='<span class="tag">'+({commune:'Commune',iris:'IRIS',parcelle:'Parcelle'})[o.type]+'</span><h2 style="font-size:19px;margin:6px 0 2px">'+(o.nom||('Parcelle '+o.ref))+'</h2>';
+  if(o.type=='parcelle'){
+    h+='<p class="hint">'+o.iris+' · '+o.commune+'</p><div class="kpis"><div class="kpi"><b>'+fmt(o.surf)+' m²</b><span>Surface</span></div><div class="kpi"><b>'+fmt(o.bati)+' m²</b><span>Emprise bâtie</span></div></div>'+
+     '<div class="dl"><span>Référence</span><span>'+o.ref+'</span></div><div class="dl"><span>Usage</span><span>'+o.usage+'</span></div>'+
+     '<div class="dl"><span>Dans une zone dessinée</span><span>'+(zones.some(function(z){return inPoly(cen(o.pts),z.pts)})?'Oui':'Non')+'</span></div>';
+    return h+'<button class="btn full" style="margin-top:14px">Ouvrir la fiche du bien associé</button>';
+  }
+  var nz=zones.filter(function(z){return inPoly(cen(z.pts),o.pts)||inPoly(cen(o.pts),z.pts)}),nb=biens.filter(function(b){return inPoly(b.p,o.pts)}).length;
+  h+='<p class="hint">'+(o.commune?o.commune+' · ':'')+'code '+o.code+'</p>'+
+   '<div class="kpis"><div class="kpi"><b>'+fmt(o.pop)+'</b><span>Habitants</span></div><div class="kpi"><b>'+fmt(o.log)+'</b><span>Logements</span></div><div class="kpi"><b>'+fmt(o.rev)+' €</b><span>Revenu médian</span></div><div class="kpi"><b>'+o.vac+' %</b><span>Logements vacants</span></div></div>'+
+   '<div class="dl" style="display:block;border:0"><div style="display:flex;justify-content:space-between"><span class="hint">Propriétaires occupants</span><b>'+o.prop+' %</b></div><div class="meter"><i style="width:'+o.prop+'%"></i></div></div>'+
+   '<div class="dl"><span>Mes biens dans le périmètre</span><span>'+nb+'</span></div><div class="dl"><span>Mes zones concernées</span><span>'+(nz.length?nz.map(function(z){return z.nom}).join(', '):'Aucune')+'</span></div>';
+  h+='<button class="btn p full" style="margin-top:14px" id="mkzone">Créer une zone depuis ce contour</button>';
+  if(o.type=='iris')h+='<button class="btn full" style="margin-top:8px" id="openparcels">Voir les parcelles de cet IRIS</button>';
+  return h+'<p class="hint" style="margin-top:12px;font-size:12px">Chiffres fictifs de maquette.</p>';
+}
+// ---------- événements ----------
+function pt(e){var svg=$('#svg'),r=svg.getBoundingClientRect(),sc=Math.max(r.width/W,r.height/H),ox=(r.width-W*sc)/2,oy=(r.height-H*sc)/2;return [(e.clientX-r.left-ox)/sc,(e.clientY-r.top-oy)/sc]}
+function find(id){var all=communes.concat(iris);if(S.irisOuvert)all=all.concat(parcelles(S.irisOuvert));return all.filter(function(x){return x.id==id})[0]}
+function bind(){
+  var q;
+  if(q=$('#newzone'))q.onclick=function(){S.draw=true;S.pts=[];render()};
+  if(q=$('#tdraw'))q.onclick=function(){S.draw=!S.draw;S.pts=[];render()};
+  if(q=$('#q'))q.oninput=function(e){S.q=e.target.value;var p=e.target.selectionStart;render();var n=$('#q');n.focus();n.setSelectionRange(p,p)};
+  if(q=$('#showZ'))q.onchange=function(e){S.showZ=e.target.checked;render()};
+  if(q=$('#showB'))q.onchange=function(e){S.showB=e.target.checked;render()};
+  document.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){var k=b.dataset.st;S.fSt[k]=S.fSt[k]?0:1;render()}});
+  document.querySelectorAll('[data-ty]').forEach(function(b){b.onclick=function(){var k=b.dataset.ty;S.fType[k]=S.fType[k]?0:1;render()}});
+  document.querySelectorAll('[data-z]').forEach(function(b){b.onchange=function(){S.zOn[b.dataset.z]=b.checked?1:0;render()}});
+  document.querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){S.layer=b.dataset.l;S.sel=null;if(S.layer!='parcelle')S.irisOuvert=null;render()}});
+  if(q=$('#ind'))q.onchange=function(e){S.ind=e.target.value;render()};
+  if(q=$('#drawlayer')){q.onclick=function(e){S.pts.push(pt(e));render()}}
+  if(q=$('#zok'))q.onclick=function(){var z={id:'zn',nom:$('#zname').value||'Nouvelle zone',pts:S.pts,type:'Tracé à la main',rues:0};z.nb=biens.filter(function(b){return inPoly(b.p,z.pts)}).length;S.saved=z;S.zOn.zn=1;S.draw=false;S.pts=[];render()};
+  if(q=$('#zno'))q.onclick=function(){S.draw=false;S.pts=[];render()};
+  document.querySelectorAll('.el').forEach(function(el){el.onclick=function(){var o=find(el.dataset.id);S.sel=o;if(S.layer=='parcelle'&&o.type=='iris')S.irisOuvert=o;render()}});
+  if(q=$('#openparcels'))q.onclick=function(){S.layer='parcelle';S.irisOuvert=S.sel;render()};
+  if(q=$('#mkzone'))q.onclick=function(){var o=S.sel;var z={id:'zn',nom:'Zone · '+(o.nom||o.ref),pts:o.pts,type:'Depuis un découpage',rues:0};z.nb=biens.filter(function(b){return inPoly(b.p,z.pts)}).length;S.saved=z;S.zOn.zn=1;S.tab=1;render()};
+}
+$('#tab1').onclick=function(){S.tab=1;S.draw=false;S.pts=[];render()};
+$('#tab2').onclick=function(){S.tab=2;S.draw=false;S.pts=[];render()};
+render();
+})();
+</script>
+</body>
+</html>

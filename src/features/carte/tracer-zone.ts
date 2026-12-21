@@ -61,6 +61,8 @@ export type TraceZone = {
   cadrage: { sommets: readonly Sommet[] } | null
   demarrer: () => void
   retoucher: (zone: Zone) => void
+  /** Ouvre le tracé sur un contour déjà fermé (zone créée depuis une commune ou un IRIS). */
+  demarrerDepuis: (sommets: readonly Sommet[], nom: string) => void
   poser: (sommet: Sommet) => void
   terminer: () => boolean
   annuler: () => void
@@ -180,6 +182,15 @@ export function useTracerZone(options: {
     setCadrage({ sommets })
   }, [])
 
+  const demarrerDepuis = useCallback((sommets: readonly Sommet[], nom: string) => {
+    setActif(true)
+    setRetouche(null)
+    setTrace({ sommets: [...sommets], ferme: true })
+    setNomBrut(nom)
+    setErreur(null)
+    setCadrage({ sommets })
+  }, [])
+
   const poser = useCallback((sommet: Sommet) => {
     setErreur(null)
     setTrace((avant) => poserSommet(avant, sommet))
@@ -261,6 +272,7 @@ export function useTracerZone(options: {
     cadrage,
     demarrer,
     retoucher,
+    demarrerDepuis,
     poser,
     terminer,
     annuler,

@@ -23,6 +23,8 @@ type Props = {
   zones: readonly { valeur: string; libelle: string }[]
   /** Le sélecteur des découpages INSEE (étape I.6), en tête des filtres. */
   decoupages?: ReactNode
+  /** Sans le filtre « Zone » : la liste « Mes zones » du panneau fait le même geste. */
+  sansZone?: boolean
 }
 
 /**
@@ -30,7 +32,14 @@ type Props = {
  * l'isoler, avec son nombre et sa couleur ; le type de bien ; la zone ; le dernier échange.
  * Dans la colonne de gauche sur ordinateur, dans une feuille au téléphone et à la tablette.
  */
-export default function FiltresSecteur({ filtres, onChange, comptes, zones, decoupages }: Props) {
+export default function FiltresSecteur({
+  filtres,
+  onChange,
+  comptes,
+  zones,
+  decoupages,
+  sansZone = false,
+}: Props) {
   const actifs = nombreFiltres(filtres)
   return (
     <div className="flex flex-col gap-6">
@@ -82,19 +91,21 @@ export default function FiltresSecteur({ filtres, onChange, comptes, zones, deco
         onChange={(types) => onChange({ ...filtres, types })}
         aide="Aucun choisi : tous."
       />
-      <ChampChoix
-        libelle="Zone"
-        optionVide="Toutes les zones"
-        options={zones}
-        value={filtres.zoneId ?? ''}
-        onChange={(evenement) =>
-          onChange({
-            ...filtres,
-            zoneId: evenement.target.value === '' ? null : evenement.target.value,
-          })
-        }
-        aide="Un secteur ou un quartier montre aussi les biens de ses rues."
-      />
+      {!sansZone && (
+        <ChampChoix
+          libelle="Zone"
+          optionVide="Toutes les zones"
+          options={zones}
+          value={filtres.zoneId ?? ''}
+          onChange={(evenement) =>
+            onChange({
+              ...filtres,
+              zoneId: evenement.target.value === '' ? null : evenement.target.value,
+            })
+          }
+          aide="Une zone dessinée est surlignée ; les biens hors de la zone sont estompés."
+        />
+      )}
       <ChampChoix
         libelle="Dernier échange"
         options={ANCIENNETES_ECHANGE}
