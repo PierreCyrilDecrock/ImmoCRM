@@ -32,6 +32,35 @@ export function deplacerSommet(trace: EtatTrace, indice: number, sommet: Sommet)
   return { ...trace, sommets: trace.sommets.map((s, i) => (i === indice ? sommet : s)) }
 }
 
+/**
+ * Ajoute un sommet entre le sommet `indice` et le suivant (le dernier côté rejoint le premier).
+ * Réservé à un tracé fermé, sous la limite de sommets : sinon le tracé est rendu tel quel.
+ */
+export function insererSommet(trace: EtatTrace, indice: number, sommet: Sommet): EtatTrace {
+  if (!trace.ferme || trace.sommets.length >= SOMMETS_MAX) return trace
+  if (indice < 0 || indice >= trace.sommets.length) return trace
+  const sommets = [...trace.sommets]
+  sommets.splice(indice + 1, 0, sommet)
+  return { ...trace, sommets }
+}
+
+/** Retire un sommet d'un tracé fermé ; il en reste toujours trois au moins. */
+export function supprimerSommet(trace: EtatTrace, indice: number): EtatTrace {
+  if (!trace.ferme || trace.sommets.length <= 3) return trace
+  if (indice < 0 || indice >= trace.sommets.length) return trace
+  return { ...trace, sommets: trace.sommets.filter((_, i) => i !== indice) }
+}
+
+/** Le milieu de chaque côté d'un tracé fermé : le côté `i` va du sommet `i` au suivant. */
+export function milieuxDesCotes(trace: EtatTrace): Sommet[] {
+  if (!trace.ferme) return []
+  const n = trace.sommets.length
+  return trace.sommets.map((a, i) => {
+    const b = trace.sommets[(i + 1) % n] as Sommet
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  })
+}
+
 export type FermetureTrace = { ok: true; trace: EtatTrace } | { ok: false; message: string }
 
 /**
@@ -61,8 +90,8 @@ export function assezDeSommets(trace: EtatTrace): boolean {
 export function consigneTrace(trace: EtatTrace, retouche: boolean): string {
   if (trace.ferme) {
     return retouche
-      ? 'Glissez un point pour retoucher le tracé, puis enregistrez.'
-      : 'Tracé fermé. Retouchez-le (« Annuler un point ») ou nommez la zone puis enregistrez.'
+      ? 'Glissez un point pour le déplacer, ou la pastille d’un côté pour ajouter un point (double-clic sur un point : le retirer). Puis enregistrez.'
+      : 'Tracé fermé. Retouchez-le (« Annuler un point », ou glissez la pastille d’un côté pour ajouter un point) ou nommez la zone puis enregistrez.'
   }
   if (trace.sommets.length < 3) return 'Cliquez sur la carte pour poser les sommets de la zone.'
   return 'Cliquez sur le premier point (ou « Terminer ») pour fermer.'

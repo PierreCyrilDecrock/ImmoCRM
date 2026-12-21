@@ -17,7 +17,9 @@ import {
   deplacerSommet,
   erreurDuTrace,
   fermerTrace,
+  insererSommet,
   poserSommet,
+  supprimerSommet,
   TRACE_VIDE,
   type EtatTrace,
 } from '../zones/trace'
@@ -67,6 +69,10 @@ export type TraceZone = {
   terminer: () => boolean
   annuler: () => void
   deplacer: (indice: number, sommet: Sommet) => void
+  /** Ajoute un sommet entre le sommet `indice` et le suivant (tracé fermé). */
+  inserer: (indice: number, sommet: Sommet) => void
+  /** Retire un sommet (tracé fermé, trois sommets au moins). */
+  supprimer: (indice: number) => void
   abandonner: () => void
   enregistrer: () => void
 }
@@ -216,6 +222,16 @@ export function useTracerZone(options: {
     setTrace((avant) => deplacerSommet(avant, indice, sommet))
   }, [])
 
+  const inserer = useCallback((indice: number, sommet: Sommet) => {
+    setErreur(null)
+    setTrace((avant) => insererSommet(avant, indice, sommet))
+  }, [])
+
+  const supprimer = useCallback((indice: number) => {
+    setErreur(null)
+    setTrace((avant) => supprimerSommet(avant, indice))
+  }, [])
+
   const enregistrer = useCallback(() => {
     const saisie = validerZone({ nom, type: 'zone', commune: '', notes: '' })
     if (!saisie.ok) {
@@ -275,6 +291,8 @@ export function useTracerZone(options: {
     terminer,
     annuler,
     deplacer,
+    inserer,
+    supprimer,
     abandonner: fermer,
     enregistrer,
   }

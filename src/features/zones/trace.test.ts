@@ -10,6 +10,9 @@ import {
   consigneTactile,
   consigneTrace,
   deplacerSommet,
+  insererSommet,
+  milieuxDesCotes,
+  supprimerSommet,
   erreurDuTrace,
   fermerTrace,
   phraseRuesTouchees,
@@ -65,6 +68,49 @@ describe('poser et annuler des sommets', () => {
     const trace = deplacerSommet({ sommets: CARRE, ferme: true }, 2, [20, 20])
     expect(trace.sommets[2]).toEqual([20, 20])
     expect(deplacerSommet(trace, 9, [0, 0])).toBe(trace)
+  })
+
+  it('insère un sommet entre deux sommets, y compris sur le côté de fermeture', () => {
+    const ferme: EtatTrace = { sommets: CARRE, ferme: true }
+    expect(insererSommet(ferme, 0, [0, 5]).sommets).toEqual([
+      CARRE[0],
+      [0, 5],
+      CARRE[1],
+      CARRE[2],
+      CARRE[3],
+    ])
+    const dernier = insererSommet(ferme, 3, [5, 0]).sommets
+    expect(dernier).toHaveLength(5)
+    expect(dernier[4]).toEqual([5, 0])
+  })
+
+  it('n’insère ni dans un tracé ouvert, ni hors limites, ni au-delà de 500', () => {
+    const ouvert: EtatTrace = { sommets: CARRE, ferme: false }
+    expect(insererSommet(ouvert, 0, [0, 5])).toBe(ouvert)
+    const ferme: EtatTrace = { sommets: CARRE, ferme: true }
+    expect(insererSommet(ferme, 9, [0, 5])).toBe(ferme)
+    const plein: EtatTrace = {
+      sommets: Array.from({ length: 500 }, (_, i) => [i / 1000, 0] as Sommet),
+      ferme: true,
+    }
+    expect(insererSommet(plein, 0, [9, 9])).toBe(plein)
+  })
+
+  it('supprime un sommet, jamais sous trois', () => {
+    const ferme: EtatTrace = { sommets: CARRE, ferme: true }
+    const trois = supprimerSommet(ferme, 1)
+    expect(trois.sommets).toEqual([CARRE[0], CARRE[2], CARRE[3]])
+    expect(supprimerSommet(trois, 0)).toBe(trois)
+    const ouvert: EtatTrace = { sommets: CARRE, ferme: false }
+    expect(supprimerSommet(ouvert, 1)).toBe(ouvert)
+  })
+
+  it('calcule le milieu de chaque côté, le dernier rejoignant le premier', () => {
+    const milieux = milieuxDesCotes({ sommets: CARRE, ferme: true })
+    expect(milieux).toHaveLength(4)
+    const [d, a] = [CARRE[3] as Sommet, CARRE[0] as Sommet]
+    expect(milieux[3]).toEqual([(d[0] + a[0]) / 2, (d[1] + a[1]) / 2])
+    expect(milieuxDesCotes({ sommets: CARRE, ferme: false })).toEqual([])
   })
 })
 
