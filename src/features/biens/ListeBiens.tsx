@@ -1,3 +1,4 @@
+import { fonduPhoto } from '../../components/fondu-photo'
 import { useEffect, useState } from 'react'
 import Bouton from '../../components/Bouton'
 import ChampRecherche from '../../components/ChampRecherche'
@@ -69,7 +70,13 @@ function colonnesBiens(
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-creux text-encre-douce">
               {vignette !== undefined ? (
-                <img src={vignette} alt="" loading="lazy" className="size-full object-cover" />
+                <img
+                  ref={fonduPhoto}
+                  src={vignette}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover"
+                />
               ) : (
                 <Icone nom="biens" className="size-5" />
               )}

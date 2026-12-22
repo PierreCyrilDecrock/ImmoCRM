@@ -1,3 +1,4 @@
+import { useReorganisation } from './reorganisation'
 import { Children, useRef, type ReactNode } from 'react'
 import { useCascade } from './cascade'
 
@@ -7,6 +8,7 @@ type Props = { children: ReactNode }
 export default function Liste({ children }: Props) {
   const liste = useRef<HTMLUListElement>(null)
   useCascade(liste, 'liste', Children.count(children))
+  useReorganisation(liste)
   return (
     <ul
       ref={liste}

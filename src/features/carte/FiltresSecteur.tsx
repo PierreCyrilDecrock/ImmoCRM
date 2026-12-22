@@ -46,7 +46,7 @@ function Puce({
       title={titre}
       className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium focus-visible:outline-2 focus-visible:outline-accent-texte pointer-coarse:min-h-11 ${
         choisie
-          ? 'border-accent-texte bg-accent-doux text-accent-fort'
+          ? 'puce-entree border-accent-texte bg-accent-doux text-accent-fort'
           : 'border-bord bg-surface text-encre hover:bg-creux'
       }`}
     >

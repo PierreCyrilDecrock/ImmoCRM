@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import { CLASSES_CHAMP } from './champ-commun'
+import { animerRetrait } from './retrait-puce'
 import Icone from './Icone'
 
 type Props = {
@@ -54,11 +55,14 @@ export default function ChampEtiquettes({
       {etiquettes.length > 0 && (
         <ul className="mt-1 flex flex-wrap gap-2">
           {etiquettes.map((etiquette) => (
-            <li key={etiquette}>
+            <li key={etiquette} className="puce-entree">
               <button
                 type="button"
                 aria-label={`Retirer l'étiquette ${etiquette}`}
-                onClick={() => onChange(etiquettes.filter((e) => e !== etiquette))}
+                onClick={(evenement) => {
+                  animerRetrait(evenement.currentTarget)
+                  onChange(etiquettes.filter((e) => e !== etiquette))
+                }}
                 className="inline-flex min-h-11 items-center gap-1 rounded-full bg-creux py-1 pr-2 pl-4 text-base font-medium text-encre ring-1 ring-bord-fort ring-inset hover:bg-danger-doux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
               >
                 {etiquette}

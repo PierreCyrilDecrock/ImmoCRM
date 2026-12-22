@@ -637,6 +637,22 @@ Règles qui s'ajoutent aux douze des phases E et F, dès maintenant, pour tout n
 | Pipeline | `TableauPipeline` |
 | Chargement | `EtatChargement` (classe `reflet`) |
 
+### Série 2 (12 animations, choisies le 22/12/2026)
+
+| Animation | Composant ou module |
+| --- | --- |
+| Recherche : arrivée et sélection qui glisse | `RechercheCommande` |
+| Lignes qui se réorganisent au filtre et au tri (30 lignes au plus) | `useReorganisation` dans `Liste` et `Tableau` |
+| Puces de filtres et d'étiquettes | classe `puce-entree`, `retrait-puce.ts` |
+| Copie confirmée sur place | `BoutonCopier` |
+| Champ à corriger | `EnveloppeChamp` |
+| Épingle des favoris | `ColonneNavigation` |
+| Jauge de température | `JaugeTemperature` |
+| Ma journée : cadre qui glisse, détail en fondu, repère « maintenant » (trois fois) | `RubanJournee` |
+| Nom de la fiche en haut au défilement | `useTitreColle`, dans `Page` et `EnTetePage` |
+| Photos en fondu | `fondu-photo.ts` |
+| Bandeau hors connexion | `BandeauHorsLigne` |
+
 ## Composants prévus (phase D)
 
 Les composants montrés par les maquettes de la version 3 (canevas « ImmoCRM — nouveau style ») sont tous construits : ceux de D.1 sont décrits dans « Gestes rapides », ceux de D.2 dans « Structure » et « Saisie rapide », ceux de D.3 et D.4 dans « Écran Aujourd'hui », ceux de D.5, D.6 et D.7 dans « Fiches ». L'étape D.7 a repris ces composants pour les fiches Bien et Projet ; elle n'ajoute que ce que ces fiches demandaient en plus : `PhotoPrincipale` (photo et galerie), `ProchaineTacheFiche` et `CarteProchaineTache` (la carte commune avec `ProchaineAction`), `CartesProjet` (ex-`LiensProjet`), les étapes à toucher de `BarreEtapes` (`choix`), et les crochets communs de `src/lib/fiche.ts`.

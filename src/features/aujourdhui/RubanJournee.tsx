@@ -1,3 +1,4 @@
+import FondGlissant from '../../components/FondGlissant'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
@@ -137,7 +138,7 @@ export default function RubanJournee({
                 aria-controls="detail-journee"
                 aria-label={`${formaterHeure(tache.heure)}, ${tache.titre}, ${etat === 'passe' ? 'terminé' : tempsRestant(tache, minutes)}`}
                 onClick={() => setTouche(affichee.id)}
-                className={`h-15 min-w-0 cursor-pointer rounded-xl border px-0.5 text-center text-xs md:px-1.5 md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte md:absolute md:top-(--haut) md:left-(--gauche) md:w-(--largeur) md:min-w-0 md:text-left ${COULEURS_BLOC[etat]} ${actif ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface' : ''}`}
+                className={`relative h-15 min-w-0 cursor-pointer rounded-xl border px-0.5 text-center text-xs md:px-1.5 md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte md:absolute md:top-(--haut) md:left-(--gauche) md:w-(--largeur) md:min-w-0 md:text-left ${COULEURS_BLOC[etat]}`}
                 style={
                   {
                     '--gauche': `${placeSurLeRuban(bloc.debut, ruban)}%`,
@@ -146,6 +147,13 @@ export default function RubanJournee({
                   } as CSSProperties
                 }
               >
+                {actif && (
+                  <FondGlissant
+                    groupe="ruban-journee"
+                    duree={220}
+                    className="-inset-px rounded-xl ring-2 ring-accent ring-offset-2 ring-offset-surface"
+                  />
+                )}
                 <span className="block truncate font-bold tabular-nums">
                   {formaterHeure(tache.heure)}
                 </span>
@@ -166,6 +174,15 @@ export default function RubanJournee({
                   style={{ '--gauche': `${place}%` } as CSSProperties}
                 />
               ))}
+              {/* Le point qui respire trois fois à l'ouverture de la page. */}
+              <span
+                aria-hidden="true"
+                className="absolute top-2 left-(--gauche) -ml-[3px] hidden size-2 md:block"
+                style={{ '--gauche': `${place}%` } as CSSProperties}
+              >
+                <span className="absolute inset-0 rounded-full bg-danger" />
+                <span className="point-respire absolute inset-0 rounded-full border-2 border-danger opacity-0" />
+              </span>
             </>
           )}
         </div>
@@ -174,6 +191,7 @@ export default function RubanJournee({
       <div id="detail-journee" aria-live="polite">
         {choisi !== undefined ? (
           <Detail
+            key={choisi.id}
             affichee={choisi}
             minutes={minutes}
             preparees={aPreparer(choisi, aFaire)}
@@ -230,7 +248,7 @@ function Detail({
 
   return (
     <Cadre>
-      <div className="min-w-0 flex-1">
+      <div className="fondu-entree min-w-0 flex-1">
         <p className="text-sm font-bold text-accent-texte uppercase tabular-nums">
           {etat} · {horaireTache(tache)}
         </p>

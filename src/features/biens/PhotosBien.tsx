@@ -1,3 +1,4 @@
+import { fonduPhoto } from '../../components/fondu-photo'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
@@ -300,6 +301,7 @@ export default function PhotosBien({
                     >
                       {vignettes.has(photo.chemin_vignette) && (
                         <img
+                          ref={fonduPhoto}
                           src={vignettes.get(photo.chemin_vignette)}
                           alt=""
                           loading="lazy"
@@ -425,6 +427,8 @@ export default function PhotosBien({
             <div className="flex min-h-40 items-center justify-center overflow-hidden rounded-lg bg-creux">
               {adresseOuverte !== undefined && (
                 <img
+                  key={adresseOuverte}
+                  ref={fonduPhoto}
                   src={adresseOuverte}
                   alt={`Photo ${rangOuverte + 1} du bien`}
                   // Grande photo illisible (réseau, lien expiré) : on retombe sur la vignette.

@@ -1,3 +1,4 @@
+import { useTitreColle } from './titre-colle'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Icone from './Icone'
@@ -72,6 +73,8 @@ export default function Page({
   children,
 }: Props) {
   const onglet = titreOnglet ?? titre
+  const titrePage = useRef<HTMLHeadingElement>(null)
+  useTitreColle(titrePage, fiche && enTete === undefined)
   // Le titre de l'onglet (et de l'historique) suit la page affichée.
   useEffect(() => {
     document.title = `${onglet} · ImmoCRM`
@@ -115,7 +118,10 @@ export default function Page({
           <div
             className={`flex min-h-11 items-center justify-between gap-x-4 gap-y-2 ${aActions ? 'flex-wrap' : ''}`}
           >
-            <h1 className="min-w-0 font-titre text-2xl leading-tight font-extrabold tracking-tight break-words text-encre md:text-titre">
+            <h1
+              ref={titrePage}
+              className="min-w-0 font-titre text-2xl leading-tight font-extrabold tracking-tight break-words text-encre md:text-titre"
+            >
               {titre}
             </h1>
             {/* La loupe suit les actions (celles-ci ne s'affichent que sur ordinateur, sans loupe). */}

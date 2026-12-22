@@ -26,15 +26,26 @@ export default function JaugeTemperature({ jauge, className = '' }: Props) {
       focusable="false"
     >
       {HAUTEURS.map((hauteur, rang) => (
-        <rect
-          key={hauteur}
-          x={rang * 5}
-          y={12 - hauteur}
-          width="3"
-          height={hauteur}
-          rx="1"
-          className={rang < pleines ? 'fill-encre' : 'fill-bord-fort'}
-        />
+        <g key={hauteur}>
+          <rect
+            x={rang * 5}
+            y={12 - hauteur}
+            width="3"
+            height={hauteur}
+            rx="1"
+            className="fill-bord-fort"
+          />
+          {/* Le plein monte ou descend, une barre après l'autre. */}
+          <rect
+            x={rang * 5}
+            y={12 - hauteur}
+            width="3"
+            height={hauteur}
+            rx="1"
+            className={`origin-bottom fill-encre [transform-box:fill-box] motion-safe:transition-transform motion-safe:duration-200 ${rang < pleines ? '' : 'scale-y-0'}`}
+            style={{ transitionDelay: `${rang * 60}ms` }}
+          />
+        </g>
       ))}
     </svg>
   )

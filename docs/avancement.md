@@ -342,3 +342,4 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 - 22/12/2026 : sur l'écran Aujourd'hui, la carte « Maintenant » et l'agenda en frise sont remplacés par « Ma journée » : les rendez-vous en ruban, et dessous le détail de celui qu'on touche. Les anciens composants sont retirés. Aucune migration.
 - 22/12/2026 : 23 animations d'interface (pages, fiches, onglets, listes, saisie, chiffres, pipeline, chargement), sans nouvelle bibliothèque ; voir la rubrique « Animations » de `design.md`. Aucune migration.
 - 22/12/2026 : à l'ouverture d'une fiche, les initiales et le nom ne glissent plus depuis la ligne : la fiche s'ouvre comme les autres pages.
+- 22/12/2026 : 12 animations d'interface de plus (recherche, filtres, copie, champs à corriger, favoris, température, « Ma journée », nom de fiche au défilement, photos, réseau). Aucune migration.

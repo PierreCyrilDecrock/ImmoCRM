@@ -1,3 +1,4 @@
+import { fonduPhoto } from '../../components/fondu-photo'
 import { useEffect, useState } from 'react'
 import Bouton from '../../components/Bouton'
 import FenetreModale from '../../components/FenetreModale'
@@ -108,7 +109,7 @@ export default function PhotoPrincipale({ bienId, version, taille, description }
         className={`${cadre} relative block overflow-hidden bg-creux ring-1 ring-bord focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte`}
       >
         {etat.apercu !== null && (
-          <img src={etat.apercu} alt="" className="size-full object-cover" />
+          <img ref={fonduPhoto} src={etat.apercu} alt="" className="size-full object-cover" />
         )}
         {photos.length > 1 && (
           <span
@@ -153,6 +154,8 @@ export default function PhotoPrincipale({ bienId, version, taille, description }
           <div className="flex min-h-40 items-center justify-center overflow-hidden rounded-lg bg-creux">
             {adresseOuverte !== undefined && (
               <img
+                key={adresseOuverte}
+                ref={fonduPhoto}
                 src={adresseOuverte}
                 alt={`${description}, photo ${ouverte + 1} sur ${photos.length}`}
                 className="max-h-[65dvh] w-full object-contain"

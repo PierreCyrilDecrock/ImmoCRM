@@ -1,3 +1,4 @@
+import { animer, COURBES } from '../lib/mouvement'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { rappelRecherche } from '../lib/clavier'
@@ -146,6 +147,24 @@ function Logo({ taille }: { taille: number }) {
   )
 }
 
+/** La page tout juste épinglée : sa nouvelle ligne arrive en fondu. */
+let epingleRecente = { chemin: '', quand: 0 }
+
+/** L'étoile se remplit avec un petit rebond. */
+function repondreEpingle(etoile: Element, chemin: string) {
+  epingleRecente = { chemin, quand: Date.now() }
+  animer(etoile, [{ scale: 0.6 }, { scale: 1.35 }, { scale: 1 }], {
+    duration: 320,
+    easing: COURBES.sortie,
+  })
+}
+
+function accueillirEpingle(ligne: HTMLElement | null, chemin: string) {
+  if (ligne === null || epingleRecente.chemin !== chemin) return
+  if (Date.now() - epingleRecente.quand > 500) return
+  animer(ligne, [{ opacity: 0 }, { opacity: 1 }])
+}
+
 /** L'étoile qui épingle une page aux favoris. */
 function Etoile({ entree, epinglee }: { entree: EntreeNavigation; epinglee: boolean }) {
   return (
@@ -154,7 +173,10 @@ function Etoile({ entree, epinglee }: { entree: EntreeNavigation; epinglee: bool
       aria-pressed={epinglee}
       aria-label={`${epinglee ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${entree.libelle}`}
       title={epinglee ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-      onClick={() => basculerFavoriColonne(entree.chemin)}
+      onClick={(evenement) => {
+        if (!epinglee) repondreEpingle(evenement.currentTarget, entree.chemin)
+        basculerFavoriColonne(entree.chemin)
+      }}
       className={`flex size-11 shrink-0 items-center justify-center rounded-lg pointer-fine:size-7 ${CONTOUR} ${
         epinglee ? 'text-favori' : 'text-sur-inverse-doux opacity-50 hover:opacity-100'
       } hover:bg-sur-inverse/10`}
@@ -180,6 +202,7 @@ function LigneEntree({
 }) {
   return (
     <li
+      ref={(ligne) => accueillirEpingle(ligne, entree.chemin)}
       className={`flex items-center rounded-lg pr-1 ${active ? 'bg-inverse-creux' : 'hover:bg-sur-inverse/5'}`}
     >
       <Link

@@ -1,3 +1,4 @@
+import FondGlissant from '../../components/FondGlissant'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icone, { type NomIcone } from '../../components/Icone'
@@ -58,6 +59,8 @@ export default function RechercheCommande({ onFermer }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const idTitre = useId()
   const idListe = useId()
+  // Un groupe par ouverture : le fond ne part pas de la place d'une recherche précédente.
+  const [groupeFond] = useState(() => `recherche-${Date.now()}`)
   const [saisie, setSaisie] = useState('')
   const [choix, setChoix] = useState<{ pour: string; rang: number }>({ pour: '', rang: 0 })
 
@@ -201,7 +204,7 @@ export default function RechercheCommande({ onFermer }: Props) {
       onClick={(evenement) => {
         if (evenement.target === evenement.currentTarget) onFermer()
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] md:mx-auto md:mt-[12dvh] md:h-fit md:max-h-[76dvh] md:w-[38.75rem] md:max-w-[calc(100vw-4rem)] md:rounded-2xl md:shadow-2xl md:ring-1 md:ring-bord"
+      className="fenetre-recherche m-0 h-dvh max-h-none w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] md:mx-auto md:mt-[12dvh] md:h-fit md:max-h-[76dvh] md:w-[38.75rem] md:max-w-[calc(100vw-4rem)] md:rounded-2xl md:shadow-2xl md:ring-1 md:ring-bord"
     >
       <div className="flex h-dvh flex-col md:h-auto md:max-h-[76dvh]">
         <h2 id={idTitre} className="sr-only">
@@ -280,8 +283,15 @@ export default function RechercheCommande({ onFermer }: Props) {
                         onMouseMove={() => {
                           if (!active) setChoix({ pour: saisie, rang: rangCourant })
                         }}
-                        className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${active ? 'bg-accent-doux' : 'hover:bg-creux'}`}
+                        className={`relative isolate flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${active ? '' : 'hover:bg-creux'}`}
                       >
+                        {active && (
+                          <FondGlissant
+                            groupe={groupeFond}
+                            duree={120}
+                            className="inset-0 -z-10 rounded-lg bg-accent-doux"
+                          />
+                        )}
                         <Repere repere={ligne.repere} />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate font-semibold text-encre">{ligne.titre}</span>
