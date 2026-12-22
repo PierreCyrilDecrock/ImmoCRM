@@ -4,10 +4,10 @@ import Etiquette from '../../components/Etiquette'
 import {
   ecrireIndicateur,
   INDICATEURS,
+  tuilesDe,
   valeurDe,
   type DescriptionCouche,
   type ElementDonnees,
-  type IdIndicateur,
 } from './donnees-carte'
 
 type Props = {
@@ -19,8 +19,6 @@ type Props = {
   peutCreerZone: boolean
   onCreerZone: () => void
 }
-
-const TUILES: readonly IdIndicateur[] = ['habitants', 'proprietaires', 'densite', 'biens']
 
 /**
  * Le détail de l'élément cliqué (onglet « Données et statistiques ») : son nom, ses chiffres, les
@@ -48,7 +46,13 @@ export default function DetailElement({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col items-start gap-2">
-        <Etiquette>{couche.libelle === 'Communes' ? 'Commune' : 'IRIS'}</Etiquette>
+        <Etiquette>
+          {couche.parcelles === true
+            ? 'Parcelle'
+            : couche.libelle === 'Communes'
+              ? 'Commune'
+              : 'IRIS'}
+        </Etiquette>
         <h2 className="font-titre text-xl leading-tight font-extrabold break-words text-encre">
           {element.nom}
         </h2>
@@ -56,7 +60,7 @@ export default function DetailElement({
       </div>
 
       <dl className="grid grid-cols-2 gap-2">
-        {TUILES.filter((id) => id !== 'proprietaires').map((id) => {
+        {tuilesDe(element).map((id) => {
           const indicateur = INDICATEURS[id]
           const valeur = valeurDe(element, id)
           return (
@@ -83,28 +87,30 @@ export default function DetailElement({
         </div>
       </dl>
 
-      <div className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-2 text-sm">
-          <span className="text-encre-douce">{INDICATEURS.proprietaires.court}</span>
-          <span className="font-semibold text-encre tabular-nums">
-            {ecrireIndicateur(proprietaires, INDICATEURS.proprietaires)}
-          </span>
-        </div>
-        <div
-          role="img"
-          aria-label={
-            proprietaires === null
-              ? 'Part de propriétaires non connue'
-              : `${proprietaires} % de propriétaires occupants`
-          }
-          className="h-2 overflow-hidden rounded-full bg-creux"
-        >
+      {'proprietaires' in element.valeurs && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="text-encre-douce">{INDICATEURS.proprietaires.court}</span>
+            <span className="font-semibold text-encre tabular-nums">
+              {ecrireIndicateur(proprietaires, INDICATEURS.proprietaires)}
+            </span>
+          </div>
           <div
-            className="h-full bg-accent"
-            style={{ width: `${Math.max(0, Math.min(100, proprietaires ?? 0))}%` }}
-          />
+            role="img"
+            aria-label={
+              proprietaires === null
+                ? 'Part de propriétaires non connue'
+                : `${proprietaires} % de propriétaires occupants`
+            }
+            className="h-2 overflow-hidden rounded-full bg-creux"
+          >
+            <div
+              className="h-full bg-accent"
+              style={{ width: `${Math.max(0, Math.min(100, proprietaires ?? 0))}%` }}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex flex-col gap-1 border-t border-bord pt-3 text-sm">
         <p className="text-encre-douce">Mes zones concernées</p>
@@ -135,7 +141,9 @@ export default function DetailElement({
         </p>
       </div>
       <p className="text-xs text-encre-douce">
-        Les chiffres de population sont des estimations de l’Insee.
+        {couche.parcelles === true
+          ? 'Contours et contenances du Plan cadastral ; aucun propriétaire n’y figure.'
+          : 'Les chiffres de population sont des estimations de l’Insee ; les prix sont des médianes calculées sur les ventes passées.'}
       </p>
     </div>
   )

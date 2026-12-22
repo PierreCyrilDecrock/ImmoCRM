@@ -29,6 +29,8 @@ type Props = {
   zones: readonly { id: string; nom: string; contour: unknown }[]
   /** Les biens, en petits points sans interaction. `[]` : masqués. */
   biens: readonly PointCarte[]
+  /** Change quand la couche change : la carte se recadre alors sur ses éléments. */
+  cadrage: string
   /** La mention de la source des éléments, ajoutée à l'attribution. */
   mention: string
   tactile: boolean
@@ -54,6 +56,7 @@ export default function CarteDonnees({
   onChoisir,
   zones,
   biens,
+  cadrage,
   mention,
   tactile,
 }: Props) {
@@ -63,7 +66,7 @@ export default function CarteDonnees({
   const calqueZones = useRef<L.LayerGroup | null>(null)
   const calqueBiens = useRef<L.LayerGroup | null>(null)
   const polygones = useRef(new Map<string, L.Polygon>())
-  const cadree = useRef(false)
+  const cadree = useRef<string | null>(null)
   const choisir = useRef(onChoisir)
   const biensRef = useRef(biens)
   const dessinerBiens = useRef<() => void>(() => {})
@@ -160,8 +163,8 @@ export default function CarteDonnees({
       polygone.addTo(calque)
       polygones.current.set(element.id, polygone)
     }
-    if (!cadree.current && elements.length > 0) {
-      cadree.current = true
+    if (cadree.current !== cadrage && elements.length > 0) {
+      cadree.current = cadrage
       const etendue = L.latLngBounds(
         elements.flatMap((e) => [
           [e.rect.minLat, e.rect.minLon] as [number, number],
@@ -170,7 +173,7 @@ export default function CarteDonnees({
       )
       carte.fitBounds(etendue, { padding: [24, 24], animate: false })
     }
-  }, [elements, indicateur, seuils, tactile])
+  }, [elements, indicateur, seuils, tactile, cadrage])
 
   // L'élément choisi : contour épais et noir, au premier plan.
   useEffect(() => {
