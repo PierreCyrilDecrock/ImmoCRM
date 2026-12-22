@@ -96,7 +96,7 @@ export default function EtapeRetards({ aujourdhui }: Props) {
           {report ? 'Report…' : `Tout reporter à lundi`}
         </Bouton>
       </div>
-      <div className="rounded-2xl bg-surface px-3 ring-1 ring-bord md:px-4">
+      <div className="overflow-hidden rounded-2xl bg-surface ring-1 ring-bord">
         <ListeTaches taches={lecture.taches} aujourdhui={aujourdhui} onChangement={relire} />
       </div>
     </div>

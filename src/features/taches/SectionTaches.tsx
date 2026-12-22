@@ -123,7 +123,7 @@ export default function SectionTaches(props: Props) {
         <p className="text-sm text-encre-douce">{rienDautre}</p>
       )}
       {etat.phase === 'pret' && (montrees ?? etat.taches).length > 0 && (
-        <div className="-mx-4">
+        <div className="-mx-4 md:-mx-5">
           <ListeTaches
             taches={montrees ?? etat.taches}
             aujourdhui={aujourdhui}

@@ -83,13 +83,13 @@ export default function Tableau<L extends { id: string }>({
                 <Link
                   to={versLigne(ligne)}
                   state={etatLigne?.(ligne)}
-                  className="flex min-h-15 items-center gap-3 px-4 py-3 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
+                  className="flex min-h-15 items-center gap-3 px-4 py-3 md:px-5 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
                 >
                   {contenu}
                   <Icone nom="chevron" className="size-5 shrink-0 text-encre-douce" />
                 </Link>
               ) : (
-                <div className="flex min-h-15 items-center gap-3 px-4 py-3">{contenu}</div>
+                <div className="flex min-h-15 items-center gap-3 px-4 py-3 md:px-5">{contenu}</div>
               )}
             </li>
           )
@@ -106,7 +106,7 @@ export default function Tableau<L extends { id: string }>({
                 key={colonne.cle}
                 scope="col"
                 style={colonne.largeur === undefined ? undefined : { width: colonne.largeur }}
-                className={`px-4 py-3 text-mini font-bold tracking-wider text-encre-douce uppercase ${classesCellule(colonne)}`}
+                className={`px-4 py-3 md:px-5 text-mini font-bold tracking-wider text-encre-douce uppercase ${classesCellule(colonne)}`}
               >
                 {colonne.titre}
               </th>
@@ -139,7 +139,7 @@ export default function Tableau<L extends { id: string }>({
                     <Cellule
                       key={colonne.cle}
                       scope={rang === 0 ? 'row' : undefined}
-                      className={`h-15 px-4 py-2 align-middle text-base font-normal break-words text-encre ${classesCellule(colonne)}`}
+                      className={`h-15 px-4 py-2 md:px-5 align-middle text-base font-normal break-words text-encre ${classesCellule(colonne)}`}
                     >
                       {rang === 0 && vers !== undefined ? (
                         <Link

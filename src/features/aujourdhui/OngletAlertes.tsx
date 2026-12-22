@@ -111,7 +111,7 @@ export default function OngletAlertes({
             </Link>
           )}
         </div>
-        <ul className={`divide-y divide-bord ${sansAction ? '-mx-2' : ''}`}>
+        <ul className={`divide-y divide-bord ${''}`}>
           {montrees.map((alerte) => (
             <LigneAlerte
               key={alerte.cle}

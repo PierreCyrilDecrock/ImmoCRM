@@ -69,7 +69,7 @@ type Props = {
   onAction?: () => void
 }
 
-const CLASSES_LIGNE = 'flex min-h-15 w-full items-center gap-3 px-4 py-2 text-left'
+const CLASSES_LIGNE = 'flex min-h-15 w-full items-center gap-3 px-4 py-2 text-left md:px-5'
 const CLASSES_ACTIVE =
   'hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte'
 

@@ -512,7 +512,7 @@ export default function FicheZone() {
               )}
             </section>
           ) : (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
               <Tuiles
                 synthese={synthese}
                 action={action}
@@ -545,7 +545,7 @@ export default function FicheZone() {
                       </Suspense>
                     )}
                   </Carte>
-                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <Carte titre="Biens par situation">
                       {situations.length === 0 ? (
                         <p className="text-base text-encre-douce">Aucun bien connu dans la zone.</p>
@@ -587,7 +587,7 @@ export default function FicheZone() {
                   />
                 </>
               ) : (
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <Carte titre="Biens par statut">
                     {statuts.length === 0 ? (
                       <p className="text-base text-encre-douce">Aucun bien connu dans la zone.</p>

@@ -112,11 +112,11 @@ export default function BiensCorrespondants({
             </p>
           )}
           {etat.phase === 'pret' && etat.biens.length > 0 && (
-            <ul className="-mx-4 divide-y divide-bord">
+            <ul className="-mx-4 divide-y divide-bord md:-mx-5">
               {etat.biens.map((correspondant) => {
                 const { bien } = correspondant
                 return (
-                  <li key={bien.id} className="flex flex-col gap-2 px-4 py-3">
+                  <li key={bien.id} className="flex flex-col gap-2 px-4 py-3 md:px-5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <Link to={`/biens/${bien.id}`} className={`${CLASSES_LIEN} break-words`}>

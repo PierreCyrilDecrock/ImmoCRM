@@ -34,6 +34,25 @@ Pour voir tous les composants à l'écran : la page **« Composants de l'interfa
 
 L'application occupe exactement l'écran : le bandeau « Connexion perdue » (si besoin), la navigation, et la page, **seule zone qui défile**. Le contenu d'une page est limité à une colonne lisible (`max-w-5xl`), gérée par le composant `Page` ; seules les pages Projets et Ventes, dont le tableau a besoin de place sur ordinateur, prennent toute la largeur (`large`, jusqu'à `max-w-[100rem]`).
 
+## Espacements
+
+Les marges s'écrivent dans chaque composant (classes Tailwind, 1 = 4 px). Ces règles leur sont communes.
+
+| Règle | Valeur | Classes |
+| --- | --- | --- |
+| Retrait dans une carte | 16 px au téléphone, 20 px dès la tablette ; les tuiles de chiffres restent à 16 px | `p-4 md:p-5` |
+| Un seul bord gauche et droit | Titre, lignes, icônes, ronds à cocher et boutons suivent le retrait du titre de la carte | liste en pleine largeur `-mx-4 md:-mx-5`, lignes `px-4 md:px-5` |
+| Filets et survol | D'un bord de la carte à l'autre, ou arrêtés au retrait ; jamais à 4 px du bord | idem |
+| En bas comme en haut | L'espace sous le dernier élément vaut le retrait, sans s'ajouter à la marge de la dernière ligne ou d'un lien de 44 px | `last:-mb-2`, `-mb-3` |
+| Entre les blocs | 16 px entre deux cartes, deux colonnes, l'en-tête et les onglets, les onglets et le contenu | `gap-4` |
+| Sous un titre de carte | 12 px | `mb-3`, `gap-3` |
+| Lignes de liste | 60 px de haut au moins, 8 px au-dessus et au-dessous | `min-h-15 py-2` |
+| Marges de page | 16 px au téléphone, 32 px à la tablette, 40 px à l'ordinateur (composant `Page`) | `px-4 md:px-8 lg:px-10` |
+| Échelle | Multiples de 4 px (4, 8, 12, 16, 20, 24) ; les demi-pas restent à l'intérieur d'un composant (icône et texte) | |
+| Titre de page | 24 px au téléphone, 28 px à l'ordinateur, partout (sauf le salut d'Aujourd'hui) | `text-2xl md:text-titre` |
+
+Les lignes avec un rond à cocher ou une zone à toucher de 44 px comptent le vide autour du dessin : c'est le dessin visible qui s'aligne sur le titre (`LigneTache`).
+
 ## Couleurs
 
 Les couleurs sont des noms, définis dans `src/index.css` avec une valeur claire et une valeur sombre. **Ne jamais écrire une couleur en dur** (`bg-white`, `text-slate-700`…) : le thème sombre ne suivrait pas.
@@ -106,7 +125,7 @@ Texte en **Inter**, titres en **Manrope** (étape H.1), toutes deux servies avec
 
 | Usage | Classes |
 | --- | --- |
-| Titre de page | `text-titre font-bold tracking-tight` (`md:text-4xl`) — fourni par `Page` |
+| Titre de page | `font-titre text-2xl font-extrabold tracking-tight md:text-titre` — fourni par `Page` |
 | Titre de page de la nouvelle interface | `font-titre text-2xl font-extrabold tracking-tight md:text-titre` — fourni par `EnTetePage` |
 | Titre de carte ou de section | `text-lg font-bold tracking-tight` (Manrope) — fourni par `Carte` |
 | Texte courant, saisie, boutons | `text-base` |

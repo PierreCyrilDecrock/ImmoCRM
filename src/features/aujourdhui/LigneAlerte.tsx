@@ -46,7 +46,7 @@ type Props = {
 export type IssueEcheance = 'renouveler' | 'renegocier' | 'cloturer'
 
 const CLASSES_LIGNE =
-  'flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte'
+  'flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-0 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte'
 
 /**
  * Une alerte de l'écran Aujourd'hui, avec le geste qui la traite. Chaque genre d'alerte a
@@ -95,7 +95,7 @@ export default function LigneAlerte({
   if (alerte.genre === 'retractation_mandat') {
     const { mandat, fin, bien } = alerte.retractation
     return (
-      <li className="flex items-center gap-2 pr-1">
+      <li className="flex items-center gap-2">
         <Link to={`/mandats/${mandat.id}`} className={CLASSES_LIGNE}>
           <Icone nom="alerte" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -122,7 +122,7 @@ export default function LigneAlerte({
     const { retard } = alerte
     const qui = retard.contact === null ? null : nomComplet(retard.contact)
     return (
-      <li className="flex items-center gap-2 pr-1">
+      <li className="flex items-center gap-2">
         <Link to={`/mandats/${retard.mandatId}`} className={CLASSES_LIGNE}>
           <Icone nom="taches" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -202,7 +202,7 @@ export default function LigneAlerte({
     // Second rappel ou date dépassée : en rouge ; premier rappel : en orange.
     const couleur = palier === 60 ? 'text-alerte' : 'text-danger'
     return (
-      <li className="flex items-center gap-2 pr-1">
+      <li className="flex items-center gap-2">
         <Link to="/formation" className={CLASSES_LIGNE}>
           <Icone nom="document" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -228,7 +228,7 @@ export default function LigneAlerte({
   if (alerte.genre === 'formation_retard') {
     const { compteur } = alerte
     return (
-      <li className="flex items-center gap-2 pr-1">
+      <li className="flex items-center gap-2">
         <Link to="/formation" className={CLASSES_LIGNE}>
           <Icone nom="objectif" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -299,7 +299,7 @@ export default function LigneAlerte({
     const { suivi } = alerte
     const nom = suivi.contact === null ? 'Vendeur inconnu' : nomComplet(suivi.contact)
     return (
-      <li className="flex items-center gap-2 pr-1">
+      <li className="flex items-center gap-2">
         <Link to={`/mandats/${suivi.mandatId}/compte-rendu`} className={CLASSES_LIGNE}>
           <Icone nom="sms" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -327,7 +327,7 @@ export default function LigneAlerte({
     const { echeance } = alerte
     const qui = echeance.contact === null ? null : nomComplet(echeance.contact)
     return (
-      <li className="flex items-center gap-2 pr-1">
+      <li className="flex items-center gap-2">
         <Link to={`/ventes/${echeance.transactionId}`} className={CLASSES_LIGNE}>
           <Icone nom="document" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -364,10 +364,10 @@ export default function LigneAlerte({
     const nom = projet.contact === null ? 'Contact introuvable' : nomComplet(projet.contact)
     // Règle 1 (recette D.8) : un seul geste visible, le rond Appeler ; la ligne ouvre le projet.
     return (
-      <li className="flex items-center gap-2 pr-1">
+      <li className="flex items-center gap-2">
         <Link
           to={`/projets/${vendeur ? 'vendeurs' : 'acquereurs'}/${projet.projetId}`}
-          className="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
+          className="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-lg py-2 pr-1 pl-0 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
         >
           <Icone nom="pipelines" className="mt-0.5 size-6 shrink-0 text-encre-douce" />
           <span className="min-w-0 flex-1">
@@ -397,10 +397,10 @@ export default function LigneAlerte({
   const nom = nomComplet(contact)
   const role = rolesDuContact(contact)
   return (
-    <li className="flex items-center gap-2 pr-1">
+    <li className="flex items-center gap-2">
       <Link
         to={`/contacts/${contact.id}`}
-        className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-1 pl-2 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
+        className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-1 pl-0 text-left hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
       >
         <InitialesRole initiales={initialesDe(nom)} teinte={teinteRole(contact)} role={role} />
         <span className="min-w-0 flex-1">

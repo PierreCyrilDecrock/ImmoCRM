@@ -84,7 +84,7 @@ export default function SectionProjetsAcquereurs({
         </p>
       )}
       {etat.phase === 'pret' && etat.projets.length > 0 && (
-        <ul className="-mx-4 divide-y divide-bord">
+        <ul className="-mx-4 divide-y divide-bord md:-mx-5">
           {etat.projets.map((affiche) => {
             const { id, projet, contact: principal } = affiche
             const recherche = resumeRecherche(projet)
@@ -129,7 +129,7 @@ export default function SectionProjetsAcquereurs({
                   />
                 </ul>
                 {dansLePipeline && (
-                  <div className="px-4 pb-4">
+                  <div className="px-4 pb-4 md:px-5">
                     <BarreEtapes
                       etapes={etatsEtapes(ETAPES_ACQUEREUR, projet.etape, projet.etat === 'gagne')}
                       anciennete={

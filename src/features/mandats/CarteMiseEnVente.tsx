@@ -158,7 +158,7 @@ export default function CarteMiseEnVente({ mandat, aujourdhui, version }: Props)
           )}
           <Link
             to={`/mandats/${mandat.id}`}
-            className="inline-flex min-h-11 items-center gap-1 self-start rounded-lg font-semibold text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
+            className="-mb-3 inline-flex min-h-11 items-center gap-1 self-start rounded-lg font-semibold text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
           >
             Ouvrir le mandat
             <Icone nom="chevron" className="size-4" />
