@@ -20,8 +20,8 @@ type Props = {
   aujourdhui: string
   occupee: boolean
   /**
-   * Appareil à souris (ordinateur) : la ligne mène à la fiche, et les reports en un geste
-   * avec « Fait » apparaissent au survol ou au clavier. Sinon, toucher la ligne la déplie.
+   * Appareil à souris (ordinateur) : la ligne mène à la fiche, et les boutons « Reporter »
+   * et « Fait » apparaissent au survol ou au clavier. Sinon, toucher la ligne la déplie.
    */
   survol: boolean
   /** La ligne est dépliée (écran tactile ; une seule à la fois, choisie par la page). */
@@ -47,10 +47,10 @@ const CLASSES_ZONE =
  * un seul geste, Appeler, qui compose le numéro et ouvre aussitôt la saisie du résultat.
  *
  * Sur écran tactile, toucher la ligne la déplie (l'équivalent visible du glisser) : le
- * dernier échange, puis Consigner, Fait, la fiche et les reports en un geste ; Échap la
+ * dernier échange, puis Consigner, Fait, Reporter et la fiche ; Échap la
  * replie. Glisser la ligne découvre toujours Reporter et Fait. Sur ordinateur, la ligne
  * garde la même forme, mène à la fiche, montre le dernier échange à droite du motif, et les
- * reports avec « Fait » apparaissent au survol ou au clavier.
+ * boutons « Reporter » et « Fait » apparaissent au survol ou au clavier.
  */
 export default function LigneRelance({
   relance,
@@ -117,7 +117,7 @@ export default function LigneRelance({
       className="group/ligne"
       desactivee={occupee}
       actions={[
-        { libelle: 'Reporter', icone: 'horloge', genre: 'alerte', onAction: onReporter },
+        { libelle: 'Reporter', icone: 'reporter', genre: 'alerte', onAction: onReporter },
         { libelle: 'Fait', icone: 'succes', genre: 'succes', onAction: onConsigner },
       ]}
     >
@@ -147,9 +147,11 @@ export default function LigneRelance({
               </button>
             )}
 
-            {/* Ordinateur : les reports et « Fait » viennent par-dessus la fin du texte. */}
+            {/* Ordinateur : « Reporter » et « Fait » viennent par-dessus la fin du texte. */}
             {survol && (
-              <div className={`absolute inset-y-0 right-0 flex ${VISIBLE_AU_SURVOL}`}>
+              <div
+                className={`absolute inset-y-0 right-0 flex has-[[aria-expanded=true]]:opacity-100! ${VISIBLE_AU_SURVOL}`}
+              >
                 <span aria-hidden="true" className="w-6 bg-linear-to-r from-transparent to-creux" />
                 <div className="flex items-center gap-1.5 bg-creux pl-1">
                   <ReportsRapides
@@ -210,6 +212,14 @@ export default function LigneRelance({
               >
                 <span className="text-sm">Fait</span>
               </Bouton>
+              <ReportsRapides
+                avecLibelle="toujours"
+                aujourdhui={aujourdhui}
+                titre={tache.titre}
+                desactive={occupee}
+                onReporter={onReporterA}
+                onAutreDate={onReporter}
+              />
               {contact !== null ? (
                 <LienBouton
                   icone="contacts"
@@ -224,18 +234,6 @@ export default function LigneRelance({
                   <span className="text-sm">Ouvrir</span>
                 </Bouton>
               )}
-            </div>
-            <div className="flex flex-col gap-1">
-              <p aria-hidden="true" className="text-xs font-semibold text-encre-douce">
-                Reporter
-              </p>
-              <ReportsRapides
-                aujourdhui={aujourdhui}
-                titre={tache.titre}
-                desactive={occupee}
-                onReporter={onReporterA}
-                onAutreDate={onReporter}
-              />
             </div>
           </div>
         )}

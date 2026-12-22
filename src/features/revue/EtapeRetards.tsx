@@ -83,7 +83,7 @@ export default function EtapeRetards({ aujourdhui }: Props) {
         </p>
         <Bouton
           variante="secondaire"
-          icone="horloge"
+          icone="reporter"
           disabled={report}
           onClick={() =>
             void actions.reporterToutes(

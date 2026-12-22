@@ -19,7 +19,7 @@ type Props = {
   jour?: string
   /**
    * Les gestes de chaque ligne à côté de « Reporter », sur tablette et ordinateur (Tâches et
-   * agenda, étape H.6) : écrire, compte rendu, agenda, et le menu « … ».
+   * agenda, étape H.6) : écrire, compte rendu, agenda.
    */
   actionsVisibles?: boolean
   /** Appelé après chaque geste : la liste doit se relire. */
@@ -30,8 +30,8 @@ type Props = {
  * Liste de tâches avec leurs gestes : cocher, reporter, ouvrir pour modifier, rouvrir.
  * Sert à la page Tâches et aux rubriques Tâches des fiches. Cocher une tâche liée à un
  * contact ouvre la boucle de relance (résultat, compte rendu, prochaine action) ; une tâche
- * sans contact est faite en un geste. Chaque ligne se reporte en un geste (derrière le bouton
- * horloge sur écran tactile, au survol sur ordinateur) et se glisse au doigt.
+ * sans contact est faite en un geste. Chaque ligne se reporte en un geste (le bouton
+ * « Reporter » montre les dates) et se glisse au doigt.
  */
 export default function ListeTaches({
   taches,
@@ -69,7 +69,6 @@ export default function ListeTaches({
                   occupee={gestes.occupee === affichee.id}
                   onEcrire={() => gestes.ecrire(affichee)}
                   onOuvrir={() => gestes.ouvrir(affichee)}
-                  onAnnuler={(arreterSerie) => gestes.annuler(affichee, arreterSerie)}
                 />
               ) : undefined
             }

@@ -696,7 +696,11 @@ export default function FicheMandat() {
           }
           vers={lienCompteRendu}
           occupee={actions.occupee === suivi.prochain.id}
-          onReporter={() => {
+          aujourdhui={aujourdhui}
+          onReporter={(date) => {
+            if (suivi.prochain !== null) void actions.reporter(suivi.prochain, date, aujourdhui)
+          }}
+          onAutreDate={() => {
             if (suivi.prochain !== null) setFenetre({ genre: 'reporter', tache: suivi.prochain })
           }}
         />

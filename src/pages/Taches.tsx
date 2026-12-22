@@ -273,7 +273,7 @@ export default function Taches() {
                   <span className="ml-auto">
                     <Bouton
                       variante="sobre"
-                      icone="horloge"
+                      icone="reporter"
                       disabled={reportEnCours}
                       onClick={() => void toutReporter()}
                     >
