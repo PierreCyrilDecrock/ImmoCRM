@@ -61,7 +61,6 @@ import {
   type FiltreRappels,
 } from '../features/aujourdhui/ordre-journee'
 import TraitMaintenant from '../features/aujourdhui/TraitMaintenant'
-import TroisActions from '../features/aujourdhui/TroisActions'
 import EffortCompact from '../features/tableau-de-bord/EffortCompact'
 import type { Contact } from '../features/contacts/contacts'
 import FenetreAvenant from '../features/mandats/FenetreAvenant'
@@ -135,8 +134,7 @@ function VoirTout({
  *
  * Puis le haut de page, deux colonnes à partir de 1200 px : à gauche la carte « Maintenant »
  * (le rendez-vous en cours ou le prochain ; après le dernier, la première relance), à droite
- * les trois actions du jour puis l'agenda du jour en frise. Au téléphone et à la tablette, une
- * colonne dans le même ordre.
+ * l'agenda du jour en frise. Au téléphone et à la tablette, une colonne dans le même ordre.
  *
  * Enfin cinq onglets, chacun avec son chiffre (qui remplace les compteurs de l'en-tête) : À
  * rappeler, Nouvelles demandes, Tâches, Alertes (urgentes en rouge, à surveiller en gris),
@@ -668,34 +666,24 @@ export default function Aujourdhui() {
       </div>
 
       {/* Le tout de suite : deux colonnes à partir de 1200 px, une seule en dessous. */}
-      <div className="flex flex-col gap-4 min-[1200px]:grid min-[1200px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] min-[1200px]:items-start min-[1200px]:gap-6">
-        {choix !== null ? (
-          <>
-            <CarteMaintenant
-              choix={choix}
-              minutes={minutes}
-              aujourdhui={aujourdhui}
-              aPreparer={preparees}
-              cartes={cartes}
-              occupee={gestes.occupee}
-              onCocher={gestes.cocher}
-              onOuvrir={gestes.ouvrir}
-            />
-            <div className="flex min-w-0 flex-col gap-4">
-              <TroisActions key={aujourdhui} jour={aujourdhui} />
-              {agendaDuJour}
-            </div>
-          </>
-        ) : (
-          // Sans carte « Maintenant » : les trois actions à gauche, l'agenda à droite.
-          <>
-            <div className="min-w-0">
-              <TroisActions key={aujourdhui} jour={aujourdhui} />
-            </div>
-            <div className="min-w-0">{agendaDuJour}</div>
-          </>
-        )}
-      </div>
+      {choix !== null ? (
+        <div className="flex flex-col gap-4 min-[1200px]:grid min-[1200px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] min-[1200px]:items-start min-[1200px]:gap-6">
+          <CarteMaintenant
+            choix={choix}
+            minutes={minutes}
+            aujourdhui={aujourdhui}
+            aPreparer={preparees}
+            cartes={cartes}
+            occupee={gestes.occupee}
+            onCocher={gestes.cocher}
+            onOuvrir={gestes.ouvrir}
+          />
+          <div className="min-w-0">{agendaDuJour}</div>
+        </div>
+      ) : (
+        // Sans carte « Maintenant » : l'agenda prend toute la largeur.
+        agendaDuJour
+      )}
 
       {/* Les cinq listes, en onglets ; la rangée défile de côté au téléphone. */}
       <OngletsPage
