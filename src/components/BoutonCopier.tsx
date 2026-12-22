@@ -12,11 +12,11 @@ type Props = {
 }
 
 /** Durée pendant laquelle le bouton dit « Copié ». */
-const DUREE_COPIE_MS = 2000
+const DUREE_COPIE_MS = 1500
 
 /**
  * Petit bouton « Copier » à côté d'un numéro, d'un courriel ou d'une adresse. Il copie la
- * valeur et dit « Copié » deux secondes, annoncé aux lecteurs d'écran. Sur ordinateur, il
+ * valeur et dit « Copié » une seconde et demie, annoncé aux lecteurs d'écran. Sur ordinateur, il
  * n'apparaît qu'au survol de sa ligne (qui porte `group/ligne`) ou au clavier ; sur un écran
  * tactile, il est toujours visible. Si le navigateur refuse la copie, un message le dit.
  */
@@ -51,8 +51,27 @@ export default function BoutonCopier({ valeur, quoi }: Props) {
           copie ? 'text-succes' : `text-accent-texte ${VISIBLE_AU_SURVOL}`
         }`}
       >
-        <Icone nom={copie ? 'succes' : 'copier'} className="size-4" />
-        {copie ? 'Copié' : 'Copier'}
+        {copie ? (
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path className="coche-trace" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        ) : (
+          <Icone nom="copier" className="size-4" />
+        )}
+        {/* Les deux mots se superposent : le bouton ne change pas de largeur. */}
+        <span className="grid *:[grid-area:1/1]">
+          <span className={copie ? 'invisible' : undefined}>Copier</span>
+          <span className={copie ? undefined : 'invisible'}>Copié</span>
+        </span>
       </button>
       <span className="sr-only" aria-live="polite">
         {copie ? 'Copié dans le presse-papiers.' : ''}

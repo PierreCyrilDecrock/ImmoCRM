@@ -1,3 +1,4 @@
+import { fonduPhoto } from '../../components/fondu-photo'
 import { Link } from 'react-router-dom'
 import Etiquette from '../../components/Etiquette'
 import Icone from '../../components/Icone'
@@ -35,6 +36,7 @@ export default function CarteBien({ bien, vignette, mandat, aujourdhui, etat }: 
       <span className="relative block aspect-[16/10] overflow-hidden bg-creux">
         {vignette !== undefined ? (
           <img
+            ref={fonduPhoto}
             src={vignette}
             alt=""
             loading="lazy"

@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import BoutonCopier from '../../components/BoutonCopier'
+import ChampEtiquettes from '../../components/ChampEtiquettes'
+import ChampSaisie from '../../components/ChampSaisie'
+import JaugeTemperature from '../contacts/JaugeTemperature'
+import { jaugeTemperature } from '../contacts/fiche-contact'
 import BarreAvancement from '../../components/BarreAvancement'
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
@@ -15,6 +20,9 @@ export default function ExemplesAnimations() {
   const [retards, setRetards] = useState(3)
   const [envoi, setEnvoi] = useState(false)
   const [charge, setCharge] = useState(true)
+  const [chaud, setChaud] = useState(false)
+  const [etiquettes, setEtiquettes] = useState(['investisseur', 'voisin'])
+  const [erreur, setErreur] = useState<string>()
   const attente = useRef(0)
   useEffect(() => () => window.clearTimeout(attente.current), [])
 
@@ -66,6 +74,32 @@ export default function ExemplesAnimations() {
             {charge ? 'Montrer le contenu' : 'Recharger'}
           </Bouton>
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-encre">06 39 98 00 00</span>
+          <BoutonCopier valeur="06 39 98 00 00" quoi="le numéro d’exemple" />
+          <Bouton variante="secondaire" onClick={() => setChaud((c) => !c)}>
+            <JaugeTemperature jauge={jaugeTemperature(chaud ? 'chaud' : 'froid')} />
+            {chaud ? 'Chaud' : 'Froid'}
+          </Bouton>
+        </div>
+        <ChampEtiquettes
+          libelle="Étiquettes d’exemple"
+          etiquettes={etiquettes}
+          onChange={setEtiquettes}
+          ajouter={(actuelles, saisie) => [...new Set([...actuelles, saisie.trim()])]}
+        />
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(evenement) => {
+            evenement.preventDefault()
+            setErreur('Indiquez un nom.')
+          }}
+        >
+          <ChampSaisie libelle="Nom d’exemple" erreur={erreur} />
+          <Bouton type="submit" variante="secondaire">
+            Créer sans nom
+          </Bouton>
+        </form>
         {charge ? (
           <EtatChargement libelle="Chargement d’exemple…" />
         ) : (

@@ -771,3 +771,84 @@ input[type='time']::-webkit-date-and-time-value {
     translate: 100% 0;
   }
 }
+
+/* Série 2 : recherche, champs à corriger, coche de copie, détail de la journée, réseau. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.fenetre-recherche[open] {
+    animation: recherche-entree 160ms var(--courbe-sortie);
+  }
+
+  .fondu-entree {
+    animation: fondu var(--duree-normal) var(--courbe-sortie);
+  }
+
+  .coche-trace {
+    stroke-dasharray: 1;
+    animation: tracer 260ms var(--courbe-sortie) both;
+  }
+
+  .point-respire {
+    animation: respirer 900ms var(--courbe-sortie) 3;
+  }
+
+  .bandeau-reseau {
+    animation: descendre var(--duree-normal) var(--courbe-sortie);
+  }
+
+  .bandeau-reseau-part {
+    animation: remonter var(--duree-normal) var(--courbe-entree) 1s forwards;
+  }
+}
+
+@keyframes recherche-entree {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@keyframes tracer {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes respirer {
+  from {
+    opacity: 0.8;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 2.8;
+  }
+}
+
+@keyframes descendre {
+  from {
+    translate: 0 -100%;
+  }
+}
+
+@keyframes remonter {
+  to {
+    translate: 0 -100%;
+  }
+}
+
+/* Une puce de filtre ou d'étiquette qui arrive : léger zoom. */
+@media (prefers-reduced-motion: no-preference) {
+  .puce-entree {
+    animation: puce-entree 160ms var(--courbe-sortie);
+  }
+}
+
+@keyframes puce-entree {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}

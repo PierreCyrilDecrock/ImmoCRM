@@ -1,3 +1,4 @@
+import { useReorganisation } from './reorganisation'
 import { useRef, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCascade } from './cascade'
@@ -45,7 +46,9 @@ export default function Tableau<L extends { id: string }>({
   const telephone = useRef<HTMLUListElement>(null)
   const tableau = useRef<HTMLTableElement>(null)
   useCascade(telephone, `${libelle} (téléphone)`, lignes.length)
+  useReorganisation(telephone)
   useCascade(tableau, libelle, lignes.length)
+  useReorganisation(tableau)
   if (lignes.length === 0 && vide !== undefined) return <>{vide}</>
   const { titre, detail, fin } = repartirColonnes(colonnes)
 

@@ -1,3 +1,4 @@
+import { fonduPhoto } from './fondu-photo'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { etatAvecTitre } from '../lib/navigation'
@@ -101,7 +102,13 @@ export default function LigneListe({
         <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-creux text-encre-douce">
           {vignette !== null ? (
             // Image décorative : le titre de la ligne dit déjà de quoi il s'agit.
-            <img src={vignette} alt="" loading="lazy" className="size-full object-cover" />
+            <img
+              ref={fonduPhoto}
+              src={vignette}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover"
+            />
           ) : (
             icone !== undefined && <Icone nom={icone} className="size-6" />
           )}

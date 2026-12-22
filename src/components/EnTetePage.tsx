@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useTitreColle } from './titre-colle'
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { retourDuFil, type MaillonFil } from './en-tete-page'
 import Icone from './Icone'
@@ -66,6 +67,8 @@ export default function EnTetePage({
   illustration,
   children,
 }: Props) {
+  const titreColle = useRef<HTMLHeadingElement>(null)
+  useTitreColle(titreColle, fil !== undefined)
   const retour = fil === undefined ? null : retourDuFil(fil)
   const aActions = action !== undefined || autresActions !== undefined || menu !== undefined
   return (
@@ -125,7 +128,10 @@ export default function EnTetePage({
           <div className="flex min-w-0 flex-col gap-1">
             {surtitre !== undefined && <p className="text-sm text-encre-douce">{surtitre}</p>}
             <div className="flex flex-wrap items-baseline gap-x-3">
-              <h1 className="min-w-0 font-titre text-2xl leading-tight font-extrabold tracking-tight break-words text-encre md:text-titre">
+              <h1
+                ref={titreColle}
+                className="min-w-0 font-titre text-2xl leading-tight font-extrabold tracking-tight break-words text-encre md:text-titre"
+              >
                 {titre}
               </h1>
               {compteur !== undefined && (
