@@ -11,11 +11,11 @@ Preuves : **T** = test automatique du dépôt (`npm run test`), **B** = vérifi�
 ## En bref
 
 - **Aucun secteur ni quartier ne subsiste.** Projet réel : la requête de contrôle (état des lieux par type) a renvoyé « Success. No rows returned », donc aucune zone du tout dans la table `zones` du projet réel. Projet de test : 0 secteur et 0 quartier actifs ; 1 secteur et 1 quartier **archivés** (« Ne pas reprendre »), traités par la migration.
-- **Migration `0050_zones_nettoyage` appliquée sur le projet de TEST seulement** : types réduits à `rue` et `zone`, colonne `parent_id` retirée avec ses contraintes et son index, `zones_verifier` et `zones_synthese` réécrits. **Rien n'a été appliqué sur le projet réel** : c'est à vous de décider, après avoir lu cette recette.
+- **Migration `0050_zones_nettoyage` appliquée sur le projet de test, puis sur le projet réel le 22/12/2026** avec votre accord : types réduits à `rue` et `zone`, colonne `parent_id` retirée avec ses contraintes et son index, `zones_verifier` et `zones_synthese` réécrits. Sur le réel, seule la structure a été contrôlée (historique, types, colonne disparue, audit de sécurité sans nouvelle alerte) : refaites une sauvegarde (section 8).
 - Le code qui construisait ou lisait l'arbre est retiré (page « Zones à convertir », reprise, regroupement, `zonesContenues`…) ; `/zones/reprise` renvoie à `/zones`. Après le nettoyage, `npm run lint`, `npm run test` (158 fichiers, 2 217 tests) et `npm run build` passent.
 - Cohérence des chiffres : sur 10 zones (parmi 50) et 30 000 biens, **zéro écart** entre `zones_synthese`, `zone_biens` et un décompte indépendant (section 3).
 - **Ce que cette recette n'a pas pu voir** (section 1) : tout ce qui demande l'application ouverte dans un navigateur sur un téléphone, une tablette et un ordinateur, en clair et en sombre. Les cinq règles de la phase H sur les écrans modifiés et la séance de prospection ne sont donc **pas vérifiées à l'œil** ; elles sont à faire par vous (section 10).
-- L'étape **4.7 (recette finale et migration d'hébergement) peut commencer** une fois la migration appliquée sur le réel et vos vérifications faites. Un point la concerne : voir « Sauvegardes » en section 8.
+- L'étape **4.7 (recette finale et migration d'hébergement) peut commencer** une fois vos vérifications faites et la sauvegarde refaite. Un point la concerne : voir « Sauvegardes » en section 8.
 
 ## 1. Comment la recette a été faite
 
@@ -31,7 +31,7 @@ Cette recette est **plus légère que celle de la phase H**, et il faut le dire 
 - Tout le parcours à l'écran : tracer une zone au doigt, créer une campagne, noter des portes en mode terrain, ouvrir le bilan, aux trois tailles, en clair, en sombre et en thème Forêt.
 - La carte réelle : le fond de carte, la lisibilité des libellés des découpages, la fluidité avec 30 000 biens.
 - Les anciens favoris, ouverts dans un vrai navigateur.
-- Le projet réel : jamais touché, hormis la requête de comptage que vous avez lancée.
+- Le projet réel : pendant la recette, jamais touché hormis la requête de comptage que vous avez lancée. La migration 0050 y a été appliquée ensuite (22/12/2026).
 
 ## 2. L'inventaire, ligne par ligne
 
@@ -192,13 +192,12 @@ Sur le projet de test de Supabase (hébergé, pas une base locale : les temps ne
 
 **Accepté** :
 
-- **Sauvegardes.** Les sauvegardes chiffrées sont des copies des données seules (`supabase db dump --data-only`) : **une sauvegarde faite avant la migration 0050 ne se restaure pas sur une base migrée** (la colonne `parent_id` n'existe plus), et inversement. À savoir pour l'étape 4.7 : appliquez la migration sur le réel, puis refaites tout de suite une sauvegarde ; ne restaurez pas une ancienne sauvegarde sans l'adapter.
+- **Sauvegardes.** Les sauvegardes chiffrées sont des copies des données seules (`supabase db dump --data-only`) : **une sauvegarde faite avant la migration 0050 ne se restaure pas sur une base migrée** (la colonne `parent_id` n'existe plus), et inversement. À savoir pour l'étape 4.7 : la migration est appliquée sur le réel depuis le 22/12/2026, refaites une sauvegarde sans attendre ; ne restaurez pas une ancienne sauvegarde sans l'adapter.
 - **Le projet de test s'est vidé** pendant la session (voir section 1) : je n'en connais pas la cause.
 - `zones-contours.sql` complet et `indicateurs-v3.sql` non rejoués en entier.
 
 ## 9. Ce qui reste à décider
 
-- **La migration 0050 sur le projet réel.** Le réel ne contient aucune zone : la migration n'y supprime rien (aucun secteur ni quartier) et retire seulement la colonne `parent_id` et ses règles. **Dites-moi « go » et je l'applique**, en vous redonnant le résultat ; je ne le fais pas sans votre accord explicite.
 - **`zone_apercu` (949 ms à 30 000 biens)** : acceptable pour un usage de tracé ponctuel, mais le décompte en direct pourrait demander de ne pas rappeler la fonction à chaque point posé sur une très grande base. À mesurer à l'écran avant de décider.
 
 ## 10. À vérifier vous-même
@@ -211,7 +210,7 @@ Sur le projet de test de Supabase (hébergé, pas une base locale : les temps ne
 6. **Les cinq règles de la phase H** sur la carte, Zones, la fiche zone, Campagnes et la fenêtre « Nouvelle campagne », au téléphone, à la tablette et sur ordinateur, en clair et en sombre.
 7. **La carte avec beaucoup de biens** : fluidité du déplacement et du zoom.
 8. **Le chargement de la couche des découpages** : aucune demande vers un autre site dans l'onglet réseau du navigateur.
-9. Une fois la migration appliquée sur le réel : **refaire une sauvegarde** (section 8).
+9. La migration étant appliquée sur le réel : **refaire une sauvegarde** (section 8).
 
 ## 11. Étape suivante
 
