@@ -7,6 +7,20 @@ import { zonesDessinees } from '../zones/contour'
 import type { Zone } from '../zones/zones'
 import type { PointCarte } from './carte'
 import { useCoucheDecoupage } from './chargement-decoupages'
+import {
+  garderJeux,
+  jeuxGardes,
+  useCommunesParcelles,
+  useJeux,
+  useParcelles,
+} from './chargement-jeux'
+import {
+  activiteParUnite,
+  ajouterActivite,
+  ajouterJeu,
+  jeuxSurEchelle,
+  type IdJeu,
+} from './jeux-donnees'
 import { compterBiensParUnite, type ChoixDecoupage, type IndexTerritoire } from './decoupages'
 import BoutonOutilCarte from './BoutonOutilCarte'
 import CadreOutilsCarte from './CadreOutilsCarte'
@@ -17,6 +31,7 @@ import {
   elementsDepuisUnites,
   etendue,
   INDICATEURS,
+  INDICATEURS_SOCLE,
   NOMBRE_CLASSES,
   OPACITES_CLASSES,
   seuilsDeClasses,
@@ -42,6 +57,13 @@ type Props = {
   onCreerZone: (demande: DemandeContour) => void
 }
 
+function communeDispo(
+  communes: readonly { code: string; nom: string }[],
+  choisie: string | null,
+): { code: string; nom: string } | undefined {
+  return communes.find((c) => c.code === choisie) ?? communes[0]
+}
+
 const LIBELLE_ETAT = {
   chargement: 'Chargement des contours…',
 } as const
@@ -57,23 +79,96 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
   const ordinateur = ecran === 'ordinateur'
   const tactile = !useSurvolPossible()
   const [coucheId, setCoucheId] = useState('communes')
-  const [indicateur, setIndicateur] = useState<IdIndicateur>('habitants')
+  const [indicateurChoisi, setIndicateur] = useState<IdIndicateur>('habitants')
   const [afficherZones, setAfficherZones] = useState(true)
   const [afficherBiens, setAfficherBiens] = useState(false)
   const [selection, setSelection] = useState<string | null>(null)
   const [feuillePanneau, setFeuillePanneau] = useState(false)
+  const [jeux, setJeux] = useState<ReadonlySet<IdJeu>>(jeuxGardes)
+  const [communeChoisie, setCommuneChoisie] = useState<string | null>(null)
   const cadre = useRef<HTMLDivElement>(null)
 
   const couche = COUCHES_DONNEES.find((c) => c.id === coucheId) ?? (COUCHES_DONNEES[0] as never)
   const decoupage: ChoixDecoupage =
     couche.etat === 'disponible' && couche.decoupage !== undefined ? couche.decoupage : 'aucune'
   const fichier = useCoucheDecoupage(decoupage)
+  const echelle = decoupage === 'iris' ? 'iris' : 'communes'
+  const surParcelles = couche.parcelles === true
+  const jeuxCharges = useJeux(jeux)
+  const communesParcelles = useCommunesParcelles(surParcelles)
+  const communesDispo = communesParcelles.etat.phase === 'pret' ? communesParcelles.etat.valeur : []
+  const communeActive = surParcelles
+    ? (communeDispo(communesDispo, communeChoisie)?.code ?? null)
+    : null
+  const parcelles = useParcelles(communeActive)
 
-  const elements: readonly ElementDonnees[] = useMemo(() => {
+  const elementsBase: readonly ElementDonnees[] = useMemo(() => {
     if (fichier.etat.phase !== 'pret' || decoupage === 'aucune') return []
     const unites = fichier.etat.unites
     return elementsDepuisUnites(unites, compterBiensParUnite(unites, points), decoupage)
   }, [fichier.etat, decoupage, points])
+
+  const surEchelle = useMemo(
+    () => (surParcelles ? [] : jeuxSurEchelle(jeux, echelle)),
+    [jeux, echelle, surParcelles],
+  )
+  const elements: readonly ElementDonnees[] = useMemo(() => {
+    if (surParcelles) return parcelles.etat.phase === 'pret' ? parcelles.etat.valeur : []
+    let resultat: ElementDonnees[] = [...elementsBase]
+    for (const jeu of surEchelle) {
+      if (jeu.id === 'activite') {
+        if (fichier.etat.phase !== 'pret') continue
+        resultat = ajouterActivite(resultat, activiteParUnite(fichier.etat.unites, points))
+        continue
+      }
+      const donnees = jeuxCharges.fichiers.get(jeu.id)
+      if (donnees !== undefined) resultat = ajouterJeu(resultat, jeu, donnees, echelle)
+    }
+    return resultat
+  }, [
+    surParcelles,
+    parcelles.etat,
+    elementsBase,
+    surEchelle,
+    fichier.etat,
+    points,
+    jeuxCharges.fichiers,
+    echelle,
+  ])
+
+  const indicateursOfferts: readonly IdIndicateur[] = useMemo(
+    () =>
+      surParcelles
+        ? ['surface']
+        : [...INDICATEURS_SOCLE, ...surEchelle.flatMap((j) => j.indicateurs)],
+    [surParcelles, surEchelle],
+  )
+  // L'indicateur choisi disparaît avec son jeu ou sa couche : on retombe sur le premier proposé.
+  const indicateur: IdIndicateur = indicateursOfferts.includes(indicateurChoisi)
+    ? indicateurChoisi
+    : (indicateursOfferts[0] ?? 'habitants')
+  const mentions = useMemo(
+    () =>
+      [
+        index?.mention ?? '',
+        ...(surParcelles
+          ? ['Parcelles : DGFiP, Plan cadastral informatisé, via Etalab (Licence Ouverte)']
+          : surEchelle.map((j) => j.mention)),
+      ]
+        .filter((m) => m !== '')
+        .join(' · '),
+    [index?.mention, surEchelle, surParcelles],
+  )
+
+  function basculerJeu(id: IdJeu, actif: boolean) {
+    setJeux((avant) => {
+      const apres = new Set(avant)
+      if (actif) apres.add(id)
+      else apres.delete(id)
+      garderJeux(apres)
+      return apres
+    })
+  }
 
   const seuils = useMemo(
     () => seuilsDeClasses(elements.map((e) => valeurDe(e, indicateur))),
@@ -116,6 +211,17 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
       <p className="text-sm text-encre-douce" role="status">
         {LIBELLE_ETAT.chargement}
       </p>
+    ) : surParcelles && parcelles.etat.phase === 'erreur' ? (
+      <div className="flex flex-col items-start gap-1" role="alert">
+        <p className="text-sm text-encre">Les parcelles n’ont pas pu être chargées.</p>
+        <Bouton variante="discret" onClick={parcelles.reessayer}>
+          Réessayer
+        </Bouton>
+      </div>
+    ) : surParcelles && parcelles.etat.phase === 'chargement' ? (
+      <p className="text-sm text-encre-douce" role="status">
+        Chargement des parcelles…
+      </p>
     ) : null
 
   const panneau = (
@@ -123,8 +229,17 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
       couches={COUCHES_DONNEES}
       couche={coucheId}
       onCouche={changerCouche}
+      indicateurs={indicateursOfferts}
       indicateur={indicateur}
       onIndicateur={setIndicateur}
+      jeux={jeux}
+      onJeu={basculerJeu}
+      jeuxEnCours={jeuxCharges.enCours}
+      jeuxEnEchec={jeuxCharges.enEchec}
+      onReessayerJeux={jeuxCharges.reessayer}
+      communesParcelles={surParcelles ? communesDispo : null}
+      communeParcelles={communeActive}
+      onCommuneParcelles={setCommuneChoisie}
       afficherZones={afficherZones}
       onAfficherZones={setAfficherZones}
       afficherBiens={afficherBiens}
@@ -176,7 +291,8 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
               onChoisir={setSelection}
               zones={zonesCarte}
               biens={biensCarte}
-              mention={index?.mention ?? ''}
+              cadrage={surParcelles ? `parcelles-${communeActive ?? ''}` : 'decoupages'}
+              mention={mentions}
               tactile={tactile}
             />
           </Suspense>

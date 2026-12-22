@@ -8,6 +8,7 @@ import {
   elementsDepuisUnites,
   etendue,
   INDICATEURS,
+  tuilesDe,
   NOMBRE_CLASSES,
   seuilsDeClasses,
   SOMMETS_VISES,
@@ -210,16 +211,27 @@ describe('zonesTouchees', () => {
 })
 
 describe('catalogue des couches', () => {
-  it('annonce les parcelles sans les proposer', () => {
+  it('propose les communes, les IRIS et les parcelles', () => {
     const parcelles = COUCHES_DONNEES.find((c) => c.id === 'parcelles')
-    expect(parcelles?.etat).toBe('bientot')
+    expect(parcelles?.etat).toBe('disponible')
+    expect(parcelles?.parcelles).toBe(true)
     expect(COUCHES_DONNEES.filter((c) => c.etat === 'disponible').map((c) => c.id)).toEqual([
       'communes',
       'iris',
+      'parcelles',
     ])
   })
   it('écrit un indicateur avec son unité', () => {
     expect(ecrireIndicateur(41, INDICATEURS.proprietaires)).toBe('41 %')
     expect(ecrireIndicateur(null, INDICATEURS.habitants)).toBe('non connu')
+  })
+})
+
+describe('tuilesDe', () => {
+  it('met le socle d’abord, puis les indicateurs des jeux, sans la part de propriétaires', () => {
+    const element = {
+      valeurs: { prixMaison: 1, proprietaires: 2, biens: 3, habitants: 4, densite: 5 },
+    } as unknown as Parameters<typeof tuilesDe>[0]
+    expect(tuilesDe(element)).toEqual(['habitants', 'densite', 'biens', 'prixMaison'])
   })
 })

@@ -6,15 +6,29 @@ import {
   type IdIndicateur,
 } from './donnees-carte'
 import type { ReactNode } from 'react'
+import Bouton from '../../components/Bouton'
 import CaseCarte from './CaseCarte'
+import { JEUX_DONNEES, type IdJeu } from './jeux-donnees'
 import RubriqueCarte from './RubriqueCarte'
 
 type Props = {
   couches: readonly DescriptionCouche[]
   couche: string
   onCouche: (id: string) => void
+  /** Les indicateurs proposés pour la couche et les jeux actifs. */
+  indicateurs: readonly IdIndicateur[]
   indicateur: IdIndicateur
   onIndicateur: (id: IdIndicateur) => void
+  /** Les jeux de données actifs, et leur chargement. */
+  jeux: ReadonlySet<IdJeu>
+  onJeu: (id: IdJeu, actif: boolean) => void
+  jeuxEnCours: readonly IdJeu[]
+  jeuxEnEchec: readonly IdJeu[]
+  onReessayerJeux: () => void
+  /** Les communes dont les parcelles sont préparées, pour la couche des parcelles ; `null` ailleurs. */
+  communesParcelles: readonly { code: string; nom: string }[] | null
+  communeParcelles: string | null
+  onCommuneParcelles: (code: string) => void
   afficherZones: boolean
   onAfficherZones: (valeur: boolean) => void
   afficherBiens: boolean
@@ -34,8 +48,17 @@ export default function PanneauDonnees({
   couches,
   couche,
   onCouche,
+  indicateurs,
   indicateur,
   onIndicateur,
+  jeux,
+  onJeu,
+  jeuxEnCours,
+  jeuxEnEchec,
+  onReessayerJeux,
+  communesParcelles,
+  communeParcelles,
+  onCommuneParcelles,
   afficherZones,
   onAfficherZones,
   afficherBiens,
@@ -45,8 +68,6 @@ export default function PanneauDonnees({
   onChoisir,
   etat,
 }: Props) {
-  const actuelle = couches.find((c) => c.id === couche)
-  const indicateurs = actuelle?.indicateurs ?? []
   const options = [...elements]
     .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
     .map((e) => ({
@@ -94,7 +115,52 @@ export default function PanneauDonnees({
           })}
         </div>
         {etat}
+        {communesParcelles !== null && communesParcelles.length > 0 && (
+          <ChampChoix
+            libelle="Commune des parcelles"
+            value={communeParcelles ?? ''}
+            onChange={(evenement) => onCommuneParcelles(evenement.target.value)}
+            options={communesParcelles.map((c) => ({ valeur: c.code, libelle: c.nom }))}
+            aide="Une commune à la fois : ses parcelles se chargent à l’ouverture."
+          />
+        )}
       </RubriqueCarte>
+
+      {communesParcelles === null && (
+        <RubriqueCarte titre="Jeux de données à ajouter">
+          <p className="text-xs text-encre-douce">
+            Cochez ceux que vous voulez essayer : ils ajoutent des indicateurs à la liste ci-dessous
+            et ne se chargent que s’ils sont cochés.
+          </p>
+          {JEUX_DONNEES.map((jeu) => (
+            <div key={jeu.id} className="flex flex-col">
+              <CaseCarte
+                libelle={jeu.libelle}
+                coche={jeux.has(jeu.id)}
+                onChange={(actif) => onJeu(jeu.id, actif)}
+              />
+              <p className="ml-6 text-xs text-encre-douce">
+                {jeu.description} {jeu.interet}
+                {jeu.echelles.length === 1 ? ' Par commune seulement.' : ''}
+                {jeu.tailleKo !== null ? ` (${jeu.tailleKo} Ko)` : ' (calculé sur votre écran)'}
+              </p>
+              {jeuxEnCours.includes(jeu.id) && (
+                <p className="ml-6 text-xs text-encre-douce" role="status">
+                  Chargement…
+                </p>
+              )}
+              {jeuxEnEchec.includes(jeu.id) && (
+                <div className="ml-6 flex items-center gap-2 text-xs" role="alert">
+                  <span className="text-encre">Ce jeu n’a pas pu être chargé.</span>
+                  <Bouton variante="discret" onClick={onReessayerJeux}>
+                    Réessayer
+                  </Bouton>
+                </div>
+              )}
+            </div>
+          ))}
+        </RubriqueCarte>
+      )}
 
       {indicateurs.length > 0 && (
         <RubriqueCarte titre="Indicateur (coloration)">

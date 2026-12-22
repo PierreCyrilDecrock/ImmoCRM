@@ -42,7 +42,21 @@ Le choix est gardé dans l'adresse (`/carte?onglet=donnees`) ; **Prospection** e
 
 La liste, la coloration, la légende, le clic et le détail suivent sans autre changement. Le détail (`DetailElement.tsx`) affiche les tuiles d'`INDICATEURS` ; une couche de parcelles voudra y ajouter ses propres lignes (référence, usage, surface bâtie).
 
-## Parcelles cadastrales : ce qui est proposé (rien n'est ajouté)
+## Jeux de données à tester (étape I.10)
+
+Dans le panneau de gauche des communes et des IRIS, la rubrique « Jeux de données à ajouter » permet de cocher des jeux ; chacun ajoute ses indicateurs à la liste de coloration et ses tuiles au détail, et ne se télécharge que s'il est coché (choix gardé sur l'appareil). Catalogue et indicateurs : `src/features/carte/jeux-donnees.ts` et `donnees-carte.ts`. Fichiers, sources, licences et poids : `public/donnees-couches/LISEZ-MOI.md`. Préparation : `scripts/donnees-couches/LISEZ-MOI.md`.
+
+| Jeu | Échelle | Poids | Intérêt |
+| --- | --- | --- | --- |
+| Ventes passées (DVF) | communes, IRIS | 15 Ko | prix au m² réels, pour estimer et argumenter |
+| Logement (Insee) | communes, IRIS | 15 Ko | vacance, maisons, parc ancien, ménages stables, fioul |
+| Passoires thermiques (DPE) | communes | 2 Ko | argument de prospection (F et G) |
+| Mon activité | communes, IRIS | 0 (calculé) | mandats, ventes, biens jamais contactés, part contactée |
+| Parcelles cadastrales | couche à part, Oullins d'abord | 1,5 Mo (200 Ko compressés) par commune | contour et surface de chaque parcelle |
+
+Non ajoutés (source ou licence à clarifier) : transports TCL (licence « domaine public / autre » à confirmer), équipements de la base permanente des équipements, permis de construire, zonage du PLU-H (licence Ouverte 2.0, à préparer à part).
+
+## Parcelles cadastrales (ajoutées à l'étape I.10 ; la proposition d'origine est conservée ci-dessous)
 
 - **Source** : le Plan cadastral informatisé de la DGFiP, republié par Etalab (« Cadastre », data.gouv.fr). Licence : **Licence Ouverte 2.0 d'Etalab** (réutilisation libre, y compris commerciale, avec mention de la source ; à reconfirmer sur la fiche data.gouv.fr avant toute reprise, la fiche n'ayant pas pu être lue depuis l'environnement de travail).
 - **Taille** (relevée le 21/12/2026 sur `cadastre.data.gouv.fr`, fichier GeoJSON des parcelles d'une commune, compressé) : Oullins-Pierre-Bénite environ **0,6 Mo**, Lyon 8e environ **0,8 Mo**. Les 59 communes de la Métropole : de l'ordre de **30 à 40 Mo** compressés, donc **trop lourd pour le dépôt** (le dossier `public/donnees-territoire/` pèse 0,6 Mo en tout).

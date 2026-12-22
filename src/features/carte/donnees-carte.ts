@@ -20,7 +20,41 @@ import {
   type UniteDecoupage,
 } from './decoupages'
 
-export type IdIndicateur = 'habitants' | 'proprietaires' | 'densite' | 'biens'
+export type IdIndicateur =
+  // Le socle (couches communes et IRIS).
+  | 'habitants'
+  | 'proprietaires'
+  | 'densite'
+  | 'biens'
+  // Ventes passées (DVF).
+  | 'prixAppartement'
+  | 'prixMaison'
+  | 'ventes'
+  // Logement (Insee).
+  | 'vacants'
+  | 'maisons'
+  | 'ancien'
+  | 'stables'
+  | 'fioul'
+  // Passoires thermiques (DPE).
+  | 'passoires'
+  | 'efg'
+  | 'nbDpe'
+  // Mon activité (calculée dans le navigateur).
+  | 'mandats'
+  | 'vendus'
+  | 'jamaisContactes'
+  | 'couverture'
+  // Parcelles cadastrales.
+  | 'surface'
+
+/** Les indicateurs du socle : toujours proposés sur les communes et les IRIS. */
+export const INDICATEURS_SOCLE: readonly IdIndicateur[] = [
+  'habitants',
+  'proprietaires',
+  'densite',
+  'biens',
+]
 
 export type Indicateur = {
   id: IdIndicateur
@@ -62,6 +96,118 @@ export const INDICATEURS: Readonly<Record<IdIndicateur, Indicateur>> = {
     unite: '',
     aide: 'Biens connus placés dans le périmètre',
   },
+  prixAppartement: {
+    id: 'prixAppartement',
+    libelle: 'Ventes : prix au m² des appartements',
+    court: 'Prix m² appartements',
+    unite: ' €/m²',
+    aide: 'Prix médian au m² des appartements vendus de 2023 à 2025 (DVF) ; non affiché sous 5 ventes',
+  },
+  prixMaison: {
+    id: 'prixMaison',
+    libelle: 'Ventes : prix au m² des maisons',
+    court: 'Prix m² maisons',
+    unite: ' €/m²',
+    aide: 'Prix médian au m² des maisons vendues de 2023 à 2025 (DVF) ; non affiché sous 5 ventes',
+  },
+  ventes: {
+    id: 'ventes',
+    libelle: 'Ventes : nombre de ventes',
+    court: 'Ventes 2023-2025',
+    unite: '',
+    aide: 'Appartements et maisons vendus de 2023 à 2025 et retenus pour les prix (une vente = un seul logement)',
+  },
+  vacants: {
+    id: 'vacants',
+    libelle: 'Logements vacants',
+    court: 'Logements vacants',
+    unite: ' %',
+    aide: 'Part des logements vacants (recensement)',
+  },
+  maisons: {
+    id: 'maisons',
+    libelle: 'Part de maisons',
+    court: 'Maisons',
+    unite: ' %',
+    aide: 'Part des résidences principales qui sont des maisons',
+  },
+  ancien: {
+    id: 'ancien',
+    libelle: 'Logements d’avant 1946',
+    court: 'Logements d’avant 1946',
+    unite: ' %',
+    aide: 'Part des résidences principales construites avant 1946',
+  },
+  stables: {
+    id: 'stables',
+    libelle: 'Ménages installés depuis 10 ans ou plus',
+    court: 'Installés depuis 10 ans ou plus',
+    unite: ' %',
+    aide: 'Part des ménages dans leur logement depuis dix ans ou plus : propriétaires peu mobiles',
+  },
+  fioul: {
+    id: 'fioul',
+    libelle: 'Chauffage au fioul',
+    court: 'Chauffage au fioul',
+    unite: ' %',
+    aide: 'Part des résidences principales chauffées principalement au fioul',
+  },
+  passoires: {
+    id: 'passoires',
+    libelle: 'Passoires thermiques (F et G)',
+    court: 'Passoires thermiques',
+    unite: ' %',
+    aide: 'Part des DPE classés F ou G parmi ceux établis depuis juillet 2021',
+  },
+  efg: {
+    id: 'efg',
+    libelle: 'Logements classés E, F ou G',
+    court: 'Classés E, F ou G',
+    unite: ' %',
+    aide: 'Part des DPE classés E, F ou G (concernés par les interdictions de location à venir)',
+  },
+  nbDpe: {
+    id: 'nbDpe',
+    libelle: 'Nombre de DPE établis',
+    court: 'DPE établis',
+    unite: '',
+    aide: 'DPE établis depuis juillet 2021 : plus il est petit, moins la part est fiable',
+  },
+  mandats: {
+    id: 'mandats',
+    libelle: 'Mon activité : biens en mandat',
+    court: 'Mes biens en mandat',
+    unite: '',
+    aide: 'Vos biens en mandat ou sous offre dans le périmètre',
+  },
+  vendus: {
+    id: 'vendus',
+    libelle: 'Mon activité : biens vendus',
+    court: 'Mes biens vendus',
+    unite: '',
+    aide: 'Vos biens vendus dans le périmètre',
+  },
+  jamaisContactes: {
+    id: 'jamaisContactes',
+    libelle: 'Mon activité : biens jamais contactés',
+    court: 'Jamais contactés',
+    unite: '',
+    aide: 'Biens repérés sans aucun échange noté : ce qui reste à prospecter',
+  },
+  couverture: {
+    id: 'couverture',
+    libelle: 'Mon activité : part déjà contactée',
+    court: 'Déjà contactés',
+    unite: ' %',
+    aide: 'Part de vos biens du périmètre qui ont reçu au moins un échange',
+  },
+  surface: {
+    id: 'surface',
+    libelle: 'Surface cadastrale',
+    court: 'Surface cadastrale',
+    unite: ' m²',
+    aide: 'Contenance de la parcelle au cadastre',
+  },
 }
 
 /** Un élément cliquable d'une couche : une commune, un IRIS, plus tard une parcelle. */
@@ -89,6 +235,8 @@ export type DescriptionCouche = {
   indicateurs: readonly IdIndicateur[]
   /** Le fichier de découpage qui la fournit, pour les couches faites de communes ou d'IRIS. */
   decoupage?: Decoupage
+  /** Couche de parcelles cadastrales : le fichier d'une commune à la fois. */
+  parcelles?: boolean
 }
 
 /** Les couches proposées, dans l'ordre d'affichage. */
@@ -98,7 +246,7 @@ export const COUCHES_DONNEES: readonly DescriptionCouche[] = [
     libelle: 'Communes',
     description: 'Contours et statistiques de la commune',
     etat: 'disponible',
-    indicateurs: ['habitants', 'proprietaires', 'densite', 'biens'],
+    indicateurs: INDICATEURS_SOCLE,
     decoupage: 'communes',
   },
   {
@@ -106,15 +254,16 @@ export const COUCHES_DONNEES: readonly DescriptionCouche[] = [
     libelle: 'IRIS',
     description: 'Découpage infracommunal de l’Insee',
     etat: 'disponible',
-    indicateurs: ['habitants', 'proprietaires', 'densite', 'biens'],
+    indicateurs: INDICATEURS_SOCLE,
     decoupage: 'iris',
   },
   {
     id: 'parcelles',
     libelle: 'Parcelles cadastrales',
-    description: 'À venir : la source de données reste à valider',
-    etat: 'bientot',
-    indicateurs: [],
+    description: 'Plan cadastral : une parcelle par élément (Oullins d’abord)',
+    etat: 'disponible',
+    indicateurs: ['surface'],
+    parcelles: true,
   },
 ]
 
@@ -243,6 +392,17 @@ export function etendue(
     if (v > max) max = v
   }
   return Number.isFinite(min) ? { min, max } : null
+}
+
+/** Les tuiles du socle, dans l'ordre ; les indicateurs des jeux actifs suivent. */
+const TUILES_SOCLE: readonly IdIndicateur[] = ['habitants', 'densite', 'biens']
+
+/** Les tuiles à montrer pour un élément : le socle, puis tout indicateur dont il a une valeur. */
+export function tuilesDe(element: ElementDonnees): IdIndicateur[] {
+  const presents = Object.keys(element.valeurs) as IdIndicateur[]
+  const socle = TUILES_SOCLE.filter((id) => presents.includes(id))
+  const autres = presents.filter((id) => id !== 'proprietaires' && !TUILES_SOCLE.includes(id))
+  return [...socle, ...autres]
 }
 
 /** Un indicateur écrit pour le détail : « 41 % », « 12 480 », « – » s'il est inconnu. */
