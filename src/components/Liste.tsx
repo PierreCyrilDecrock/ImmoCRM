@@ -1,14 +1,12 @@
-import { useReorganisation } from './reorganisation'
-import { Children, useRef, type ReactNode } from 'react'
-import { useCascade } from './cascade'
+import { useRef, type ReactNode } from 'react'
+import { useListeAnimee } from './liste-animee'
 
 type Props = { children: ReactNode }
 
 /** Liste de lignes séparées par un filet. À remplir avec des `LigneListe`. */
 export default function Liste({ children }: Props) {
   const liste = useRef<HTMLUListElement>(null)
-  useCascade(liste, 'liste', Children.count(children))
-  useReorganisation(liste)
+  useListeAnimee(liste, 'liste')
   return (
     <ul
       ref={liste}

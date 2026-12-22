@@ -343,3 +343,4 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 - 22/12/2026 : 23 animations d'interface (pages, fiches, onglets, listes, saisie, chiffres, pipeline, chargement), sans nouvelle bibliothèque ; voir la rubrique « Animations » de `design.md`. Aucune migration.
 - 22/12/2026 : à l'ouverture d'une fiche, les initiales et le nom ne glissent plus depuis la ligne : la fiche s'ouvre comme les autres pages.
 - 22/12/2026 : 12 animations d'interface de plus (recherche, filtres, copie, champs à corriger, favoris, température, « Ma journée », nom de fiche au défilement, photos, réseau). Aucune migration.
+- 22/12/2026 : les listes s’animent aussi à chaque filtre, tri et changement d’onglet, quelle que soit leur longueur.

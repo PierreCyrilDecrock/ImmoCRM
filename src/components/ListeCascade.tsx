@@ -1,5 +1,5 @@
-import { Children, useRef, type ReactNode } from 'react'
-import { useCascade } from './cascade'
+import { useRef, type ReactNode } from 'react'
+import { useListeAnimee } from './liste-animee'
 
 type Props = {
   /** Ce qui distingue cette liste des autres de la page. */
@@ -11,7 +11,7 @@ type Props = {
 /** Une liste (`ul`) dont les lignes arrivent en cascade au premier affichage. */
 export default function ListeCascade({ nom, className, children }: Props) {
   const liste = useRef<HTMLUListElement>(null)
-  useCascade(liste, nom, Children.count(children))
+  useListeAnimee(liste, nom)
   return (
     <ul ref={liste} className={className}>
       {children}

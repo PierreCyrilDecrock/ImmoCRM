@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode
 import { Outlet, useLocation } from 'react-router-dom'
 import { animer } from '../lib/mouvement'
 import { BarreBasContexte } from './barre-bas'
+import { noterVisite } from './liste-animee'
 import Navigation, { type PastilleEntree } from './Navigation'
 
 /**
@@ -54,6 +55,7 @@ export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flott
   // Elle arrive en fondu en remontant de 8 px. La navigation, elle, ne bouge pas.
   const premiere = useRef(true)
   useLayoutEffect(() => {
+    noterVisite()
     contenu.current?.scrollTo(0, 0)
     if (premiere.current) {
       premiere.current = false
