@@ -1,7 +1,6 @@
-import { useReorganisation } from './reorganisation'
 import { useRef, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useCascade } from './cascade'
+import { useListeAnimee } from './liste-animee'
 import Icone from './Icone'
 import { classesCellule, repartirColonnes, type ColonneTableau } from './tableau'
 
@@ -45,10 +44,8 @@ export default function Tableau<L extends { id: string }>({
   const naviguer = useNavigate()
   const telephone = useRef<HTMLUListElement>(null)
   const tableau = useRef<HTMLTableElement>(null)
-  useCascade(telephone, `${libelle} (téléphone)`, lignes.length)
-  useReorganisation(telephone)
-  useCascade(tableau, libelle, lignes.length)
-  useReorganisation(tableau)
+  useListeAnimee(telephone, `${libelle} (téléphone)`)
+  useListeAnimee(tableau, libelle)
   if (lignes.length === 0 && vide !== undefined) return <>{vide}</>
   const { titre, detail, fin } = repartirColonnes(colonnes)
 

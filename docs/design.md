@@ -621,7 +621,7 @@ Règles qui s'ajoutent aux douze des phases E et F, dès maintenant, pour tout n
 | Entrée active de la navigation | `useGlissementActif` |
 | Changement de mode ou de thème | `features/apparence/revelation.ts` |
 | Cocher, reporter | `features/taches/departs.ts` |
-| Listes en cascade | `useCascade`, `ListeCascade` |
+| Listes en cascade, puis au filtre, au tri et à l’onglet | `useListeAnimee` dans `Liste`, `Tableau`, `ListeCascade` et `ZoneListe` |
 | Survol des lignes | classes `ligne-survol`, `gestes-survol` |
 | Journée terminée | `AnneauProgression` (une fois par jour et par appareil) |
 | Fenêtres, feuilles, messages | `FenetreModale`, `FournisseurNotifications`, `sorties.ts` |
@@ -642,7 +642,6 @@ Règles qui s'ajoutent aux douze des phases E et F, dès maintenant, pour tout n
 | Animation | Composant ou module |
 | --- | --- |
 | Recherche : arrivée et sélection qui glisse | `RechercheCommande` |
-| Lignes qui se réorganisent au filtre et au tri (30 lignes au plus) | `useReorganisation` dans `Liste` et `Tableau` |
 | Puces de filtres et d'étiquettes | classe `puce-entree`, `retrait-puce.ts` |
 | Copie confirmée sur place | `BoutonCopier` |
 | Champ à corriger | `EnveloppeChamp` |

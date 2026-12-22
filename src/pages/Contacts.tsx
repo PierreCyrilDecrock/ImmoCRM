@@ -1,3 +1,4 @@
+import ZoneListe from '../components/ZoneListe'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Bouton from '../components/Bouton'
@@ -628,30 +629,32 @@ export default function Contacts() {
               </p>
             )}
             {alphabetique ? (
-              <div
-                ref={setListeAffichee}
-                className={`flex flex-col gap-2 ${indexLettres !== null && indexLettres.length > 1 ? 'pr-7 md:pr-3' : ''}`}
-              >
-                {groupesParLettre(liste.contacts).map((groupe, rang, groupes) => {
-                  // L'ancre va au premier groupe d'une lettre (un tri inattendu peut la répéter).
-                  const premier =
-                    groupes.findIndex((autre) => autre.lettre === groupe.lettre) === rang
-                  return (
-                    <section
-                      key={`${groupe.lettre}-${groupe.lignes[0]?.id ?? rang}`}
-                      id={premier ? ancreLettre(groupe.lettre) : undefined}
-                      className="flex flex-col gap-1"
-                    >
-                      {/* La lettre reste collée en haut tant qu'on défile dans son groupe. */}
-                      <h2 className="sticky top-0 z-10 -mx-4 bg-fond/95 px-5 py-1.5 text-sm font-semibold text-encre-douce backdrop-blur-sm md:-mx-8 md:px-9">
-                        <span aria-hidden="true">{groupe.lettre}</span>
-                        <span className="sr-only">Noms en {lettreLue(groupe.lettre)}</span>
-                      </h2>
-                      <Liste>{groupe.lignes.map(ligne)}</Liste>
-                    </section>
-                  )
-                })}
-              </div>
+              <ZoneListe>
+                <div
+                  ref={setListeAffichee}
+                  className={`flex flex-col gap-2 ${indexLettres !== null && indexLettres.length > 1 ? 'pr-7 md:pr-3' : ''}`}
+                >
+                  {groupesParLettre(liste.contacts).map((groupe, rang, groupes) => {
+                    // L'ancre va au premier groupe d'une lettre (un tri inattendu peut la répéter).
+                    const premier =
+                      groupes.findIndex((autre) => autre.lettre === groupe.lettre) === rang
+                    return (
+                      <section
+                        key={`${groupe.lettre}-${groupe.lignes[0]?.id ?? rang}`}
+                        id={premier ? ancreLettre(groupe.lettre) : undefined}
+                        className="flex flex-col gap-1"
+                      >
+                        {/* La lettre reste collée en haut tant qu'on défile dans son groupe. */}
+                        <h2 className="sticky top-0 z-10 -mx-4 bg-fond/95 px-5 py-1.5 text-sm font-semibold text-encre-douce backdrop-blur-sm md:-mx-8 md:px-9">
+                          <span aria-hidden="true">{groupe.lettre}</span>
+                          <span className="sr-only">Noms en {lettreLue(groupe.lettre)}</span>
+                        </h2>
+                        <Liste>{groupe.lignes.map(ligne)}</Liste>
+                      </section>
+                    )
+                  })}
+                </div>
+              </ZoneListe>
             ) : (
               <Liste>{liste.contacts.map(ligne)}</Liste>
             )}

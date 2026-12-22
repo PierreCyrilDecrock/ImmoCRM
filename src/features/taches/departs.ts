@@ -30,6 +30,9 @@ function depart(animations: (Animation | null)[], retirer: () => void = () => {}
   const vraies = animations.filter((animation) => animation !== null)
   const annuler = () => {
     vraies.forEach((animation) => animation.cancel())
+    document.querySelectorAll<HTMLElement>('[data-partie]').forEach((ligne) => {
+      delete ligne.dataset.partie
+    })
     retirer()
   }
   const finie = Promise.all(vraies.map(fini)).then(() => {
@@ -49,7 +52,11 @@ function replier(ligne: HTMLElement, glisse: string, delai: number): Animation |
     ],
     { duration: REPLI_MS, delay: delai, fill: 'forwards' },
   )
-  if (animation) ligne.style.overflow = 'hidden'
+  if (animation) {
+    ligne.style.overflow = 'hidden'
+    // La liste qui la voit partir n'a plus rien à déplacer (`liste-animee.ts`).
+    ligne.dataset.partie = ''
+  }
   return animation
 }
 
