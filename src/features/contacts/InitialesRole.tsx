@@ -1,6 +1,4 @@
-import { useRef } from 'react'
 import Icone from '../../components/Icone'
-import { useArrivee } from '../../components/vol'
 import type { TeinteRole } from './ligne-contact'
 
 const COULEURS: Record<TeinteRole, string> = {
@@ -26,13 +24,8 @@ type Props = {
  * les autres en gris. Purement décoratives : le nom et le rôle sont lus ailleurs dans la ligne.
  */
 export default function InitialesRole({ initiales, teinte, role, taille = 'normale' }: Props) {
-  const pastille = useRef<HTMLSpanElement>(null)
-  // Seule la grande pastille, en tête de fiche, arrive depuis la ligne touchée.
-  const sansRef = useRef<HTMLSpanElement>(null)
-  useArrivee(taille === 'grande' ? pastille : sansRef, 'image')
   return (
     <span
-      ref={pastille}
       aria-hidden="true"
       title={role}
       className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${

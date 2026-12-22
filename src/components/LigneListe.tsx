@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { etatAvecTitre } from '../lib/navigation'
 import Icone, { type NomIcone } from './Icone'
-import { noterDepart } from './vol'
 
 type Props = {
   /** Première ligne ; un texte, ou un nom mis en forme (« Camille **Fictif** »). */
@@ -97,14 +96,9 @@ export default function LigneListe({
   const contenu = (
     <>
       {debut !== undefined ? (
-        <span data-vol="image" className="flex shrink-0">
-          {debut}
-        </span>
+        <span className="flex shrink-0">{debut}</span>
       ) : vignette !== undefined ? (
-        <span
-          data-vol="image"
-          className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-creux text-encre-douce"
-        >
+        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-creux text-encre-douce">
           {vignette !== null ? (
             // Image décorative : le titre de la ligne dit déjà de quoi il s'agit.
             <img src={vignette} alt="" loading="lazy" className="size-full object-cover" />
@@ -117,15 +111,10 @@ export default function LigneListe({
       )}
       <span className="min-w-0 flex-1">
         {finTitre === undefined ? (
-          <span data-vol="nom" className={`block text-base font-medium text-encre ${coupeTitre}`}>
-            {titre}
-          </span>
+          <span className={`block text-base font-medium text-encre ${coupeTitre}`}>{titre}</span>
         ) : (
           <span className="flex items-center gap-2">
-            <span
-              data-vol="nom"
-              className={`min-w-0 flex-1 text-base font-medium text-encre ${coupeTitre}`}
-            >
+            <span className={`min-w-0 flex-1 text-base font-medium text-encre ${coupeTitre}`}>
               {titre}
             </span>
             {finTitre}
@@ -168,7 +157,6 @@ export default function LigneListe({
         <Link
           to={vers}
           state={etatAvecTitre(etat, titreFiche)}
-          onClick={(evenement) => noterDepart(evenement.currentTarget)}
           className={`${CLASSES_LIGNE} ${CLASSES_ACTIVE}`}
         >
           {contenu}

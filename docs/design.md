@@ -603,7 +603,7 @@ Règles qui s'ajoutent aux douze des phases E et F, dès maintenant, pour tout n
 
 ## Animations
 
-23 animations, choisies le 22/12/2026. Aucune bibliothèque : CSS, Web Animations et View Transitions. Sans prise en charge, l'écran change sans animation et tout reste utilisable.
+22 animations, choisies le 22/12/2026 (le glissement d'une ligne vers sa fiche, essayé, a été retiré le même jour). Aucune bibliothèque : CSS, Web Animations et View Transitions. Sans prise en charge, l'écran change sans animation et tout reste utilisable.
 
 ### Règles
 
@@ -616,8 +616,7 @@ Règles qui s'ajoutent aux douze des phases E et F, dès maintenant, pour tout n
 
 | Animation | Composant ou module |
 | --- | --- |
-| Changement de page | `MiseEnPage` |
-| De la ligne à la fiche (initiales, photo, nom) | `vol.ts`, attributs `data-vol` de `LigneListe` et `Tableau` |
+| Changement de page, ouverture d'une fiche comprise | `MiseEnPage` |
 | Onglets qui glissent | `Onglets`, `OngletsPage`, `FondGlissant` |
 | Entrée active de la navigation | `useGlissementActif` |
 | Changement de mode ou de thème | `features/apparence/revelation.ts` |

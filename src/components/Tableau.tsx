@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useCascade } from './cascade'
 import Icone from './Icone'
 import { classesCellule, repartirColonnes, type ColonneTableau } from './tableau'
-import { noterDepart } from './vol'
 
 export type ColonneAffichee<L> = ColonneTableau & {
   /** Le contenu de la cellule pour une ligne. */
@@ -58,7 +57,7 @@ export default function Tableau<L extends { id: string }>({
           const contenu = (
             <>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span data-vol="nom" className="font-semibold break-words text-encre">
+                <span className="font-semibold break-words text-encre">
                   {titre.map((c) => (
                     <span key={c.cle}>{c.rendu(ligne)}</span>
                   ))}
@@ -89,7 +88,6 @@ export default function Tableau<L extends { id: string }>({
                 <Link
                   to={versLigne(ligne)}
                   state={etatLigne?.(ligne)}
-                  onClick={(evenement) => noterDepart(evenement.currentTarget)}
                   className="ligne-survol flex min-h-15 items-center gap-3 px-4 py-3 md:px-5 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
                 >
                   {contenu}
@@ -131,7 +129,6 @@ export default function Tableau<L extends { id: string }>({
                   vers === undefined
                     ? undefined
                     : (evenement) => {
-                        noterDepart(evenement.currentTarget)
                         // Un lien ou un bouton de la ligne garde son propre geste.
                         if ((evenement.target as HTMLElement).closest('a, button') === null) {
                           void naviguer(vers, { state: etat })
@@ -153,7 +150,6 @@ export default function Tableau<L extends { id: string }>({
                         <Link
                           to={vers}
                           state={etat}
-                          data-vol="nom"
                           className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
                         >
                           {contenu}
