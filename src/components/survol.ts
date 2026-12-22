@@ -5,4 +5,4 @@
  * L'élément reste à sa place (seule son opacité change) : la ligne ne saute pas.
  */
 export const VISIBLE_AU_SURVOL =
-  'motion-safe:transition-opacity [@media(hover:hover)]:opacity-0 group-hover/ligne:opacity-100 group-focus-within/ligne:opacity-100'
+  'motion-safe:transition-opacity [@media(hover:hover)]:opacity-0 group-hover/ligne:opacity-100 group-has-focus-visible/ligne:opacity-100'
