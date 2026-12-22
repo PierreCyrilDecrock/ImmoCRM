@@ -84,7 +84,7 @@ export default function RepartitionTemps({ semaines, libellePeriode }: Props) {
                   <div className="h-3 min-w-0 flex-1">
                     {part.minutes > 0 && (
                       <div
-                        className="h-full rounded-r bg-accent"
+                        className="barre-pousse h-full rounded-r bg-accent"
                         style={{ width: `${Math.max(1, part.part * 100)}%` }}
                       />
                     )}

@@ -1,3 +1,4 @@
+import Depliant from '../../components/Depliant'
 import { useEffect, useId, useState } from 'react'
 import BarreEnregistrement from '../../components/BarreEnregistrement'
 import Bouton from '../../components/Bouton'
@@ -124,7 +125,7 @@ function LigneRegle({
         </button>
         <Interrupteur libelle={`Activer ${regle.nom}`} actif={active} onChange={onActiver} />
       </div>
-      {ouverte && (
+      <Depliant ouvert={ouverte}>
         <div id={id} className="flex flex-col gap-3 pt-1 pb-4 pl-7">
           <p className="text-sm text-encre-douce">{regle.action}</p>
           {regle.delais.length > 0 && (
@@ -152,7 +153,7 @@ function LigneRegle({
           )}
           {regle.id === 'checklist_mise_en_vente' && <CarteModelesChecklists />}
         </div>
-      )}
+      </Depliant>
     </li>
   )
 }

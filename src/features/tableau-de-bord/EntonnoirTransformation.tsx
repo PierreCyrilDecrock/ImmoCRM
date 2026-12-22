@@ -42,7 +42,7 @@ export default function EntonnoirTransformation({ etapes, faible, periode }: Pro
               {total > 0 && (
                 <span
                   aria-hidden="true"
-                  className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-creux"
+                  className="barre-pousse flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-creux"
                 >
                   {etape.gagnes > 0 && (
                     <span

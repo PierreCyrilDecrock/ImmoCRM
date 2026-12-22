@@ -124,7 +124,7 @@ export default function OngletSources({ donnees, periode, aujourdhui }: Props) {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-creux" aria-hidden="true">
                     <div
-                      className={`h-full rounded-full ${ligne.mandats > 0 ? 'bg-accent' : 'bg-encre-douce/40'}`}
+                      className={`barre-pousse h-full rounded-full ${ligne.mandats > 0 ? 'bg-accent' : 'bg-encre-douce/40'}`}
                       style={{ width: `${largeur}%` }}
                     />
                   </div>

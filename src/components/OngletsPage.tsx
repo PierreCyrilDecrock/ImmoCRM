@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { animer } from '../lib/mouvement'
 import Onglets from './Onglets'
 import { ongletDeLAdresse, parametresAvecOnglet, PARAMETRE_ONGLET } from './onglets-page'
 
@@ -46,6 +47,23 @@ export default function OngletsPage<V extends string>({
   const [parametres, setParametres] = useSearchParams()
   const valeurs = options.map((option) => option.valeur)
   const onglet = ongletDeLAdresse(parametres.get(parametre), valeurs, defaut)
+  // Le contenu entre du côté de l'onglet choisi.
+  const rang = valeurs.indexOf(onglet)
+  const panneau = useRef<HTMLDivElement>(null)
+  const rangAvant = useRef(rang)
+  useLayoutEffect(() => {
+    if (rangAvant.current === rang) return
+    const sens = rang > rangAvant.current ? 1 : -1
+    rangAvant.current = rang
+    animer(
+      panneau.current,
+      [
+        { opacity: 0, translate: `${18 * sens}px 0` },
+        { opacity: 1, translate: '0 0' },
+      ],
+      { duration: 260 },
+    )
+  }, [rang])
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Onglets
@@ -61,6 +79,7 @@ export default function OngletsPage<V extends string>({
         panneau={id}
       />
       <div
+        ref={panneau}
         id={id}
         role="tabpanel"
         aria-labelledby={`${id}-${onglet}`}

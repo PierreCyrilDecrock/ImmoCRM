@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { estAnnulation, estUnChamp } from '../lib/clavier'
 import Icone from './Icone'
+import { surSortieMessage } from './sorties'
 import {
   ContexteNotifications,
   DUREE_ANNULATION_MS,
   DUREE_CONFIRMATION_MS,
+  noterSucces,
   type ActionNotification,
   type GenreNotification,
 } from './notifications-contexte'
@@ -30,6 +32,7 @@ export default function FournisseurNotifications({ children }: Props) {
 
   const notifier = useCallback(
     (genre: GenreNotification, texte: string, action?: ActionNotification) => {
+      if (genre === 'succes') noterSucces()
       setNotification((precedente) => ({
         numero: (precedente?.numero ?? 0) + 1,
         genre,
@@ -90,6 +93,7 @@ export default function FournisseurNotifications({ children }: Props) {
         {notification !== null && (
           <div
             key={notification.numero}
+            ref={surSortieMessage}
             role={notification.genre === 'erreur' ? 'alert' : undefined}
             onPointerEnter={(evenement) => {
               if (evenement.pointerType === 'mouse') setSuspendue(true)
@@ -97,7 +101,7 @@ export default function FournisseurNotifications({ children }: Props) {
             onPointerLeave={() => setSuspendue(false)}
             onFocus={() => setSuspendue(true)}
             onBlur={() => setSuspendue(false)}
-            className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1 pr-1 pl-3 text-sm font-medium shadow-lg ring-1 ${
+            className={`message-entree relative overflow-hidden pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-xl py-1 pr-1 pl-3 text-sm font-medium shadow-lg ring-1 ${
               notification.genre === 'erreur'
                 ? 'bg-danger-doux text-danger ring-danger/40'
                 : 'bg-succes-doux text-succes ring-succes/40'
@@ -128,6 +132,17 @@ export default function FournisseurNotifications({ children }: Props) {
             >
               <Icone nom="fermer" className="size-5" />
             </button>
+            {notification.action !== undefined && (
+              // Le temps qui reste pour annuler ; au survol, la barre s'arrête, comme le délai.
+              <span
+                aria-hidden="true"
+                className="message-delai absolute inset-x-0 bottom-0 h-[3px] bg-current motion-reduce:hidden"
+                style={{
+                  animationDuration: `${DUREE_ANNULATION_MS}ms`,
+                  ...(suspendue ? { animationName: 'none' } : {}),
+                }}
+              />
+            )}
           </div>
         )}
       </div>

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { animer } from '../lib/mouvement'
 import { BarreBasContexte } from './barre-bas'
 import Navigation, { type PastilleEntree } from './Navigation'
+import { volEnAttente } from './vol'
 
 /**
  * Coquille de l'application une fois connecté (étape H.2) : la navigation (colonne fixe à
@@ -50,8 +52,24 @@ export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flott
   )
 
   // Chaque nouvelle page s'ouvre en haut, pas là où la précédente avait défilé.
-  useEffect(() => {
+  // Elle arrive en fondu en remontant de 8 px ; sans remontée quand un nom vole de la ligne
+  // vers le titre de la fiche. La navigation, elle, ne bouge pas.
+  const premiere = useRef(true)
+  useLayoutEffect(() => {
     contenu.current?.scrollTo(0, 0)
+    if (premiere.current) {
+      premiere.current = false
+      return
+    }
+    animer(
+      contenu.current?.firstElementChild,
+      volEnAttente()
+        ? [{ opacity: 0.4 }, { opacity: 1 }]
+        : [
+            { opacity: 0, translate: '0 8px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+    )
   }, [pathname])
 
   return (

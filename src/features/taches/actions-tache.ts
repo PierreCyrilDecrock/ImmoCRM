@@ -3,6 +3,7 @@ import { useNotifications } from '../../components/notifications-contexte'
 import { formaterJourCourt } from '../../lib/dates'
 import { accorder } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
+import { annoncerRetour, departCochee, departReportee, type Depart } from './departs'
 import { libelleVue, vueDe } from './echeances'
 import { cloturerTache, reporterTache, rouvrirTache, type Tache } from './taches'
 
@@ -24,14 +25,22 @@ export function useActionsTache(onChangement: () => void) {
   /** Identifiant de la tâche en cours de traitement. */
   const [occupee, setOccupee] = useState<string | null>(null)
 
-  async function executer(id: string, action: () => Promise<string | null>): Promise<boolean> {
+  async function executer(
+    id: string,
+    action: () => Promise<string | null>,
+    depart?: Depart,
+  ): Promise<boolean> {
     setOccupee(id)
     const echec = await action()
-    setOccupee(null)
     if (echec !== null) {
+      depart?.annuler()
+      setOccupee(null)
       notifier('erreur', echec)
       return false
     }
+    // Le geste est déjà fait : seule la relecture de la liste attend la fin de l'animation.
+    await depart?.finie
+    setOccupee(null)
     onChangement()
     return true
   }
@@ -42,26 +51,30 @@ export function useActionsTache(onChangement: () => void) {
     etat: 'faite' | 'annulee',
     arreterSerie = false,
   ): Promise<boolean> {
-    return executer(tache.id, async () => {
-      const resultat = await cloturerTache(exigerSupabase(), tache, {
-        etat,
-        aujourdhui,
-        arreterSerie,
-      })
-      if (!resultat.ok) return `L'action a échoué. ${resultat.erreur.message}`
-      const faite = etat === 'faite' ? 'Tâche faite' : 'Tâche annulée'
-      const suivante = resultat.donnees
-      notifier(
-        'succes',
-        suivante === null
-          ? faite
-          : `${faite}. Prochaine fois : ${ouRetrouver(suivante.echeance, aujourdhui)}.`,
-        // « Annuler » (maquette q03) : la tâche revient à faire ; l'occurrence suivante d'une
-        // série, créée à l'instant, est annulée sans en créer d'autre.
-        { libelle: 'Annuler', onAction: () => void defaire(tache, suivante) },
-      )
-      return null
-    })
+    return executer(
+      tache.id,
+      async () => {
+        const resultat = await cloturerTache(exigerSupabase(), tache, {
+          etat,
+          aujourdhui,
+          arreterSerie,
+        })
+        if (!resultat.ok) return `L'action a échoué. ${resultat.erreur.message}`
+        const faite = etat === 'faite' ? 'Tâche faite' : 'Tâche annulée'
+        const suivante = resultat.donnees
+        notifier(
+          'succes',
+          suivante === null
+            ? faite
+            : `${faite}. Prochaine fois : ${ouRetrouver(suivante.echeance, aujourdhui)}.`,
+          // « Annuler » (maquette q03) : la tâche revient à faire ; l'occurrence suivante d'une
+          // série, créée à l'instant, est annulée sans en créer d'autre.
+          { libelle: 'Annuler', onAction: () => void defaire(tache, suivante) },
+        )
+        return null
+      },
+      etat === 'faite' ? departCochee(tache.id) : undefined,
+    )
   }
 
   /** Défait une clôture : rouvre la tâche et annule l'occurrence qu'elle avait créée. */
@@ -78,6 +91,7 @@ export function useActionsTache(onChangement: () => void) {
       }
       const retour = await rouvrirTache(client, tache.id)
       if (!retour.ok) return `L'annulation a échoué. ${retour.erreur.message}`
+      annoncerRetour(tache.id)
       notifier('succes', 'Tâche remise dans les tâches à faire')
       return null
     })
@@ -142,22 +156,30 @@ export function useActionsTache(onChangement: () => void) {
    */
   function reporter(tache: Tache, echeance: string, aujourdhui: string): Promise<boolean> {
     const ancienne = tache.echeance
-    return executer(tache.id, async () => {
-      const resultat = await reporterTache(exigerSupabase(), tache.id, echeance)
-      if (!resultat.ok) return `Le report a échoué. ${resultat.erreur.message}`
-      notifier('succes', `Reportée au ${ouRetrouver(echeance, aujourdhui)}`, {
-        libelle: 'Annuler',
-        onAction: () => {
-          void executer(tache.id, async () => {
-            const retour = await reporterTache(exigerSupabase(), tache.id, ancienne)
-            if (!retour.ok) return `L'annulation a échoué. ${retour.erreur.message}`
-            notifier('succes', `Report annulé : de retour au ${ouRetrouver(ancienne, aujourdhui)}`)
-            return null
-          })
-        },
-      })
-      return null
-    })
+    return executer(
+      tache.id,
+      async () => {
+        const resultat = await reporterTache(exigerSupabase(), tache.id, echeance)
+        if (!resultat.ok) return `Le report a échoué. ${resultat.erreur.message}`
+        notifier('succes', `Reportée au ${ouRetrouver(echeance, aujourdhui)}`, {
+          libelle: 'Annuler',
+          onAction: () => {
+            void executer(tache.id, async () => {
+              const retour = await reporterTache(exigerSupabase(), tache.id, ancienne)
+              if (!retour.ok) return `L'annulation a échoué. ${retour.erreur.message}`
+              annoncerRetour(tache.id)
+              notifier(
+                'succes',
+                `Report annulé : de retour au ${ouRetrouver(ancienne, aujourdhui)}`,
+              )
+              return null
+            })
+          },
+        })
+        return null
+      },
+      departReportee(tache.id, formaterJourCourt(echeance, aujourdhui)),
+    )
   }
 
   return {

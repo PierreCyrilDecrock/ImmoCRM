@@ -188,7 +188,10 @@ function LigneCategorie({
     <li className="flex min-h-11 items-center gap-3 text-sm">
       <span className="w-28 shrink-0 text-encre">{libelle}</span>
       <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-creux">
-        <span className="block h-full rounded-full bg-accent" style={{ width: `${part}%` }} />
+        <span
+          className="barre-pousse block h-full rounded-full bg-accent"
+          style={{ width: `${part}%` }}
+        />
       </span>
       <span className="sr-only">{part} % des frais :</span>
       <span className="w-24 shrink-0 text-right font-semibold text-encre tabular-nums">

@@ -740,7 +740,7 @@ function BarresDeRepartition({
           </span>
           <span aria-hidden className="h-1.5 rounded-full bg-creux">
             <span
-              className="block h-1.5 rounded-full bg-encre-douce"
+              className="barre-pousse block h-1.5 rounded-full bg-encre-douce"
               style={{ width: `${Math.max(2, Math.round(s.part * 100))}%` }}
             />
           </span>

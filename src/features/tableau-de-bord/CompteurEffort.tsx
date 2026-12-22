@@ -1,3 +1,4 @@
+import Chiffre from '../../components/Chiffre'
 import {
   INDICATEURS,
   objectifAtteint,
@@ -32,7 +33,9 @@ export default function CompteurEffort({ semaine, objectifs }: Props) {
           <li key={cle} className="flex flex-col gap-2 rounded-2xl bg-surface p-4 ring-1 ring-bord">
             <p className="text-sm font-medium text-encre-douce">{libelle}</p>
             <p className="flex items-baseline gap-1.5 text-encre">
-              <span className="text-3xl font-semibold tracking-tight">{valeur}</span>
+              <span className="text-3xl font-semibold tracking-tight">
+                <Chiffre texte={String(valeur)} nom={libelle} />
+              </span>
               {objectif !== null && (
                 <span className="text-sm text-encre-douce">sur {objectif}</span>
               )}
@@ -48,7 +51,7 @@ export default function CompteurEffort({ semaine, objectifs }: Props) {
                 className="h-2 overflow-hidden rounded-full bg-creux ring-1 ring-bord ring-inset"
               >
                 <div
-                  className={`h-full rounded-full ${atteint ? 'bg-succes' : 'bg-accent'}`}
+                  className={`barre-pousse h-full rounded-full ${atteint ? 'bg-succes' : 'bg-accent'}`}
                   style={{ width: `${Math.round(part * 100)}%` }}
                 />
               </div>

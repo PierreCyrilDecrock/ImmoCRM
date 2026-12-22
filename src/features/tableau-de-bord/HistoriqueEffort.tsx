@@ -94,7 +94,7 @@ function Colonnes({
                     <div className="mb-0 h-0.5 w-full max-w-6 rounded-full bg-encre-douce/40" />
                   ) : (
                     <div
-                      className={`w-full max-w-6 rounded-t ${courante ? 'bg-accent' : 'bg-accent/45'}`}
+                      className={`colonne-pousse w-full max-w-6 rounded-t ${courante ? 'bg-accent' : 'bg-accent/45'}`}
                       style={{ height: `${Math.max(2, (v / haut) * 100)}%` }}
                     />
                   )}

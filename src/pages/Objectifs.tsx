@@ -1,3 +1,4 @@
+import Chiffre from '../components/Chiffre'
 import { useEffect, useState } from 'react'
 import BarreEnregistrement from '../components/BarreEnregistrement'
 import Bouton from '../components/Bouton'
@@ -105,13 +106,13 @@ function CarteChaine({ chaine, etapes }: { chaine: Chaine | null; etapes: string
                     {pluriel.charAt(0).toUpperCase() + pluriel.slice(1)}
                   </th>
                   <td className="px-1 py-2.5 text-right font-semibold text-encre tabular-nums">
-                    {formaterNombre(chaine[cle].an)}
+                    <Chiffre texte={formaterNombre(chaine[cle].an)} nom={`${cle}-an`} />
                   </td>
                   <td className="px-1 py-2.5 text-right text-encre tabular-nums">
                     {formaterVolume(chaine[cle].mois)}
                   </td>
                   <td className="px-1 py-2.5 text-right font-semibold text-encre tabular-nums">
-                    {formaterVolume(chaine[cle].semaine)}
+                    <Chiffre texte={formaterVolume(chaine[cle].semaine)} nom={`${cle}-semaine`} />
                   </td>
                 </tr>
               ))}

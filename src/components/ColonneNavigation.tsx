@@ -15,6 +15,8 @@ import {
   nomCourt,
   type TailleColonne,
 } from '../lib/navigation-colonne'
+import Compteur from './Compteur'
+import { useGlissementActif } from './glissement-actif'
 import Icone, { type NomIcone } from './Icone'
 import { basculerFavoriColonne, changerTailleColonne, useMemoireColonne } from './memoire-colonne'
 import type { PastilleEntree } from './Navigation'
@@ -84,7 +86,7 @@ function Pastille({ pastille, coin = false }: { pastille: PastilleEntree; coin?:
         coin ? 'absolute -top-0.5 right-0.5 h-3.5 min-w-3.5 px-0.5' : ''
       }`}
     >
-      {pastille.texte}
+      <Compteur valeur={pastille.texte} />
     </span>
   )
 }
@@ -422,6 +424,8 @@ export default function ColonneNavigation({
   const familleActive = familleDeLEntree(active)
   const epinglees = entreesFavorites(favoris)
   const hote = useRef<HTMLDivElement>(null)
+  // Le fond de l'entrée active glisse vers la nouvelle : sur le lien, ou sur sa ligne.
+  useGlissementActif(hote, `${pathname}|${taille}`, 'li.bg-inverse-creux, a.bg-inverse-creux')
 
   // Ce que la colonne ouverte liste : les favoris, ou une famille. Au départ, la famille de la
   // page en cours quand elle n'est pas épinglée, pour qu'on la voie.

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   ENTREES_BARRE_DU_BAS,
@@ -7,6 +7,8 @@ import {
   type EntreeNavigation,
 } from '../lib/navigation'
 import FeuilleMenu from './FeuilleMenu'
+import Compteur from './Compteur'
+import { useGlissementActif } from './glissement-actif'
 import Icone from './Icone'
 
 /**
@@ -47,6 +49,7 @@ function CaseBarre({
   return (
     <>
       <span
+        data-fond-actif={active ? '' : undefined}
         className={`relative flex h-7 w-12 items-center justify-center rounded-full ${
           active ? 'bg-accent-doux text-accent-fort' : ''
         }`}
@@ -59,7 +62,7 @@ function CaseBarre({
             aria-hidden="true"
             className="absolute -top-1.5 -right-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-danger px-1 text-mini leading-none font-semibold text-sur-danger tabular-nums ring-2 ring-surface"
           >
-            {pastille.texte}
+            <Compteur valeur={pastille.texte} />
           </span>
         )}
       </span>
@@ -90,6 +93,8 @@ export default function Navigation({
   const { pathname } = useLocation()
   const active = entreeActive(pathname)
   const activeBarre = entreeActive(pathname, ENTREES_BARRE_DU_BAS)
+  const barre = useRef<HTMLElement>(null)
+  useGlissementActif(barre, pathname, '[data-fond-actif]')
   const [menuOuvert, setMenuOuvert] = useState(false)
   // Une nouvelle page referme la feuille (une entrée vient d'y être touchée).
   const [page, setPage] = useState(pathname)
@@ -102,6 +107,7 @@ export default function Navigation({
     <>
       {colonne}
       <nav
+        ref={barre}
         aria-label="Navigation principale"
         className={`order-last ${cacheeSurTelephone ? 'max-md:hidden' : ''} border-t border-bord bg-surface/90 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop-blur-md lg:hidden`}
       >

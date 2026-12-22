@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
+import Compteur from './Compteur'
+import FondGlissant from './FondGlissant'
 import { LARGEUR_FONDU, masqueFondu, positionPourMontrer, useSuitesCachees } from './defilement'
 
 type Props<V extends string> = {
@@ -52,20 +54,16 @@ function classesOnglet(forme: keyof typeof CLASSES_GROUPE, actif: boolean): stri
     'inline-flex min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte'
   if (forme === 'soulignee') {
     // Le trait du choix actif recouvre le filet du groupe.
-    return `${commun} -mb-px min-h-11 border-b-2 text-base ${
-      actif
-        ? 'border-encre font-semibold text-encre'
-        : 'border-transparent font-medium text-encre-douce hover:text-encre'
+    return `${commun} relative -mb-px min-h-11 border-b-2 border-transparent text-base ${
+      actif ? 'font-semibold text-encre' : 'font-medium text-encre-douce hover:text-encre'
     }`
   }
   if (forme === 'pastilles') {
     // 44 px de haut pour le doigt ; la pastille dessinée est plus petite (30 px, texte de 13 px).
     return `${commun} group/pastille min-h-11 rounded-full text-petit`
   }
-  return `${commun} min-h-11 rounded-lg px-3.5 text-moyen ${
-    actif
-      ? 'bg-surface font-semibold text-encre shadow-sm ring-1 ring-bord'
-      : 'font-medium text-encre-douce hover:text-encre'
+  return `${commun} relative isolate min-h-11 rounded-lg px-3.5 text-moyen ${
+    actif ? 'font-semibold text-encre' : 'font-medium text-encre-douce hover:text-encre'
   }`
 }
 
@@ -90,7 +88,7 @@ function compteur(
     <span
       className={`text-xs font-semibold tabular-nums ${surPastille ? '' : 'rounded-full px-2'} ${couleurs}`}
     >
-      {valeur}
+      <Compteur valeur={valeur} />
     </span>
   )
 }
@@ -111,6 +109,7 @@ export default function Onglets<V extends string>({
   panneau,
   forme = 'segmentee',
 }: Props<V>) {
+  const groupe = useId()
   const ongletActif = useRef<HTMLButtonElement>(null)
   const rangee = useRef<HTMLDivElement>(null)
   const dejaPlace = useRef(false)
@@ -170,6 +169,15 @@ export default function Onglets<V extends string>({
               }
               className={classesOnglet(forme, actif)}
             >
+              {actif && forme === 'soulignee' && (
+                <FondGlissant groupe={groupe} className="inset-x-0 -bottom-0.5 h-0.5 bg-encre" />
+              )}
+              {actif && forme === 'segmentee' && (
+                <FondGlissant
+                  groupe={groupe}
+                  className="inset-0 -z-10 rounded-lg bg-surface shadow-sm ring-1 ring-bord"
+                />
+              )}
               {forme === 'pastilles' ? (
                 <span
                   className={`inline-flex min-h-[1.875rem] items-center gap-1 rounded-full px-2 ${

@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useCascade } from './cascade'
 import Icone from './Icone'
 import { classesCellule, repartirColonnes, type ColonneTableau } from './tableau'
+import { noterDepart } from './vol'
 
 export type ColonneAffichee<L> = ColonneTableau & {
   /** Le contenu de la cellule pour une ligne. */
@@ -41,18 +43,22 @@ export default function Tableau<L extends { id: string }>({
   vide,
 }: Props<L>) {
   const naviguer = useNavigate()
+  const telephone = useRef<HTMLUListElement>(null)
+  const tableau = useRef<HTMLTableElement>(null)
+  useCascade(telephone, `${libelle} (téléphone)`, lignes.length)
+  useCascade(tableau, libelle, lignes.length)
   if (lignes.length === 0 && vide !== undefined) return <>{vide}</>
   const { titre, detail, fin } = repartirColonnes(colonnes)
 
   return (
     <div className="overflow-hidden rounded-2xl bg-surface ring-1 ring-bord">
       {/* Téléphone : une carte par ligne. */}
-      <ul aria-label={libelle} className="divide-y divide-bord md:hidden">
+      <ul ref={telephone} aria-label={libelle} className="divide-y divide-bord md:hidden">
         {lignes.map((ligne) => {
           const contenu = (
             <>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-semibold break-words text-encre">
+                <span data-vol="nom" className="font-semibold break-words text-encre">
                   {titre.map((c) => (
                     <span key={c.cle}>{c.rendu(ligne)}</span>
                   ))}
@@ -83,7 +89,8 @@ export default function Tableau<L extends { id: string }>({
                 <Link
                   to={versLigne(ligne)}
                   state={etatLigne?.(ligne)}
-                  className="flex min-h-15 items-center gap-3 px-4 py-3 md:px-5 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
+                  onClick={(evenement) => noterDepart(evenement.currentTarget)}
+                  className="ligne-survol flex min-h-15 items-center gap-3 px-4 py-3 md:px-5 hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte"
                 >
                   {contenu}
                   <Icone nom="chevron" className="size-5 shrink-0 text-encre-douce" />
@@ -97,7 +104,7 @@ export default function Tableau<L extends { id: string }>({
       </ul>
 
       {/* Tablette et ordinateur : le tableau. */}
-      <table className="w-full table-fixed border-collapse text-left max-md:hidden">
+      <table ref={tableau} className="w-full table-fixed border-collapse text-left max-md:hidden">
         <caption className="sr-only">{libelle}</caption>
         <thead>
           <tr className="border-b border-bord">
@@ -124,13 +131,14 @@ export default function Tableau<L extends { id: string }>({
                   vers === undefined
                     ? undefined
                     : (evenement) => {
+                        noterDepart(evenement.currentTarget)
                         // Un lien ou un bouton de la ligne garde son propre geste.
                         if ((evenement.target as HTMLElement).closest('a, button') === null) {
                           void naviguer(vers, { state: etat })
                         }
                       }
                 }
-                className={vers === undefined ? '' : 'cursor-pointer hover:bg-creux'}
+                className={vers === undefined ? '' : 'ligne-survol cursor-pointer hover:bg-creux'}
               >
                 {colonnes.map((colonne, rang) => {
                   const contenu = colonne.rendu(ligne)
@@ -145,6 +153,7 @@ export default function Tableau<L extends { id: string }>({
                         <Link
                           to={vers}
                           state={etat}
+                          data-vol="nom"
                           className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte"
                         >
                           {contenu}

@@ -19,7 +19,7 @@ export default function BarreAvancement({ libelle, faites, total }: Props) {
       className="h-2 overflow-hidden rounded-full bg-creux ring-1 ring-bord ring-inset"
     >
       <div
-        className={`h-full rounded-full ${faites === total && total > 0 ? 'bg-succes' : 'bg-accent'}`}
+        className={`barre-pousse h-full rounded-full ${faites === total && total > 0 ? 'bg-succes' : 'bg-accent'}`}
         style={{ width: `${pourcentage}%` }}
       />
     </div>

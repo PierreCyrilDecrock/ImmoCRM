@@ -114,6 +114,7 @@ export default function LigneRelance({
 
   return (
     <LigneGlissable
+      idLigne={relance.id}
       className="group/ligne"
       desactivee={occupee}
       actions={[

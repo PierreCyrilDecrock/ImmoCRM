@@ -78,13 +78,13 @@ export default function ProjectionTresorerie({ mois }: Props) {
                     <>
                       {m.potentiel > 0 && (
                         <div
-                          className="w-full max-w-8 rounded-t bg-accent/40"
+                          className="colonne-pousse w-full max-w-8 rounded-t bg-accent/40"
                           style={{ height: hauteur(m.potentiel) }}
                         />
                       )}
                       {m.signe > 0 && (
                         <div
-                          className={`w-full max-w-8 bg-accent ${m.potentiel > 0 ? '' : 'rounded-t'}`}
+                          className={`colonne-pousse w-full max-w-8 bg-accent ${m.potentiel > 0 ? '' : 'rounded-t'}`}
                           style={{ height: hauteur(m.signe) }}
                         />
                       )}

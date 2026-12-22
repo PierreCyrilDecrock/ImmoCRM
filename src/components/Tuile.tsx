@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Chiffre from './Chiffre'
 import { annonceTuile, chiffreTuile, partObjectifTuile, type EtatTuile } from './tuile'
 
 type Props = {
@@ -34,7 +35,7 @@ const COULEURS: Record<EtatTuile, string> = {
 const CLASSES =
   'flex min-h-11 min-w-0 flex-col gap-1 rounded-2xl bg-surface p-4 text-left ring-1 ring-bord'
 const CLASSES_ACTIVE =
-  'hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte'
+  'carte-cliquable hover:bg-creux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte'
 
 /**
  * Une tuile (maquettes b02, p04, t01, étape H.1) : un chiffre en Manrope, son libellé et,
@@ -60,7 +61,7 @@ export default function Tuile({
         aria-hidden="true"
         className={`font-titre text-titre leading-none font-extrabold tabular-nums ${COULEURS[etat]}`}
       >
-        {chiffreTuile(valeur)}
+        <Chiffre texte={String(chiffreTuile(valeur))} nom={libelle} />
         {part !== null && sur !== null && sur !== undefined && (
           <span className="text-base font-semibold text-encre-douce"> / {chiffreTuile(sur)}</span>
         )}
@@ -76,7 +77,7 @@ export default function Tuile({
       {part !== null && (
         <span aria-hidden="true" className="mt-1 block h-1.5 overflow-hidden rounded-full bg-creux">
           <span
-            className={`block h-full rounded-full ${part >= 1 ? 'bg-succes' : 'bg-accent'}`}
+            className={`barre-pousse block h-full rounded-full ${part >= 1 ? 'bg-succes' : 'bg-accent'}`}
             style={{ width: `${Math.round(part * 100)}%` }}
           />
         </span>

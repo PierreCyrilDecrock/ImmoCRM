@@ -601,6 +601,43 @@ Règles qui s'ajoutent aux douze des phases E et F, dès maintenant, pour tout n
 16. **Une couleur, un sens** : rouge pour un retard ou un risque, ambre pour une échéance proche ; jamais pour une température ni une priorité.
 17. **Un symbole a toujours son mot** : un dessin seul s'accompagne d'un texte court ou d'un nom lu.
 
+## Animations
+
+23 animations, choisies le 22/12/2026. Aucune bibliothèque : CSS, Web Animations et View Transitions. Sans prise en charge, l'écran change sans animation et tout reste utilisable.
+
+### Règles
+
+- Durées et courbes communes dans `src/index.css` (`--duree-rapide` 120 ms, `--duree-normal` 220 ms, `--duree-ample` 360 ms, `--courbe-sortie`, `--courbe-entree`, `--courbe-ressort`), reprises dans `src/lib/mouvement.ts` (un test vérifie qu'elles concordent).
+- Les composants communs portent les animations : un écran neuf les reçoit sans rien écrire.
+- `prefers-reduced-motion` : aucun déplacement ni zoom (`animer()` ne fait rien, les règles CSS sont sous `no-preference`).
+- Une animation ne retarde jamais une action ni une saisie, et ne crée ni second défilement ni décalage de la page. On anime surtout `transform`, `translate`, `scale` et `opacity`.
+
+### Où elles sont
+
+| Animation | Composant ou module |
+| --- | --- |
+| Changement de page | `MiseEnPage` |
+| De la ligne à la fiche (initiales, photo, nom) | `vol.ts`, attributs `data-vol` de `LigneListe` et `Tableau` |
+| Onglets qui glissent | `Onglets`, `OngletsPage`, `FondGlissant` |
+| Entrée active de la navigation | `useGlissementActif` |
+| Changement de mode ou de thème | `features/apparence/revelation.ts` |
+| Cocher, reporter | `features/taches/departs.ts` |
+| Listes en cascade | `useCascade`, `ListeCascade` |
+| Survol des lignes | classes `ligne-survol`, `gestes-survol` |
+| Journée terminée | `AnneauProgression` (une fois par jour et par appareil) |
+| Fenêtres, feuilles, messages | `FenetreModale`, `FournisseurNotifications`, `sorties.ts` |
+| Étapes de « Consigner un échange » | `FenetreEchange`, `EtapesFenetre` |
+| Enregistrement | `Bouton` : libellé terminé par « … » et bouton inactif |
+| Menu « Créer » | `MenuCreation`, `SaisieRapide` |
+| Volets | `Depliant` (`Volet`, Automatisations, légende de la carte) |
+| Appui et cartes cliquables | classes `pressable`, `carte-cliquable` |
+| Grands chiffres | `Chiffre` |
+| Barres | classes `barre-pousse`, `colonne-pousse` |
+| Frise des étapes | `BarreEtapes` |
+| Pastilles de retards | `Compteur` |
+| Pipeline | `TableauPipeline` |
+| Chargement | `EtatChargement` (classe `reflet`) |
+
 ## Composants prévus (phase D)
 
 Les composants montrés par les maquettes de la version 3 (canevas « ImmoCRM — nouveau style ») sont tous construits : ceux de D.1 sont décrits dans « Gestes rapides », ceux de D.2 dans « Structure » et « Saisie rapide », ceux de D.3 et D.4 dans « Écran Aujourd'hui », ceux de D.5, D.6 et D.7 dans « Fiches ». L'étape D.7 a repris ces composants pour les fiches Bien et Projet ; elle n'ajoute que ce que ces fiches demandaient en plus : `PhotoPrincipale` (photo et galerie), `ProchaineTacheFiche` et `CarteProchaineTache` (la carte commune avec `ProchaineAction`), `CartesProjet` (ex-`LiensProjet`), les étapes à toucher de `BarreEtapes` (`choix`), et les crochets communs de `src/lib/fiche.ts`.

@@ -1,5 +1,8 @@
-import type { ButtonHTMLAttributes } from 'react'
+import { useEffect, useRef, type ButtonHTMLAttributes } from 'react'
+import { mouvementReduit } from '../lib/mouvement'
 import Icone, { type NomIcone } from './Icone'
+import { succesRecent } from './notifications-contexte'
+import { TRACE_COCHE } from './trace-coche'
 
 export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'sobre' | 'danger' | 'inverse'
 
@@ -33,13 +36,51 @@ export default function Bouton({
   children,
   ...bouton
 }: Props) {
+  // Un envoi en cours se reconnaît à son libellé (« Enregistrement… », « Création… ») sur un
+  // bouton inactif : un rond tourne, puis une coche verte quand l'envoi a réussi.
+  const envoi = bouton.disabled === true && typeof children === 'string' && children.endsWith('…')
+  const element = useRef<HTMLButtonElement>(null)
+  const envoyait = useRef(envoi)
+  useEffect(() => {
+    const reussi = envoyait.current && !envoi && succesRecent() && !mouvementReduit()
+    envoyait.current = envoi
+    const cible = element.current
+    if (!reussi || cible === null) return
+    const coche = document.createElement('span')
+    coche.setAttribute('aria-hidden', 'true')
+    coche.className =
+      'absolute inset-0 flex items-center justify-center rounded-lg bg-succes text-sur-plein'
+    coche.innerHTML = TRACE_COCHE
+    coche.querySelector('path')?.animate(
+      [
+        { strokeDasharray: '1', strokeDashoffset: 1 },
+        { strokeDasharray: '1', strokeDashoffset: 0 },
+      ],
+      { duration: 280, fill: 'both' },
+    )
+    cible.append(coche)
+    const retrait = window.setTimeout(() => coche.remove(), 800)
+    return () => {
+      window.clearTimeout(retrait)
+      coche.remove()
+    }
+  }, [envoi])
   return (
     <button
+      ref={element}
+      data-envoi={envoi ? '' : undefined}
       type={type}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-60 ${COULEURS[variante]} ${pleineLargeur ? 'w-full' : ''}`}
+      className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte disabled:cursor-not-allowed disabled:opacity-60 ${COULEURS[variante]} ${pleineLargeur ? 'w-full' : ''}`}
       {...bouton}
     >
-      {icone !== undefined && <Icone nom={icone} className="size-5" />}
+      {envoi ? (
+        <span
+          aria-hidden="true"
+          className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:hidden"
+        />
+      ) : (
+        icone !== undefined && <Icone nom={icone} className="size-5" />
+      )}
       {children}
     </button>
   )

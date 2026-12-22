@@ -1,4 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { animer } from '../../lib/mouvement'
+import { departCochee } from '../taches/departs'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
 import Bouton from '../../components/Bouton'
 import EtapesFenetre from '../../components/EtapesFenetre'
 import FenetreModale from '../../components/FenetreModale'
@@ -376,8 +386,10 @@ export default function FenetreEchange({
     oublierBrouillon(origine)
     notifier('succes', messageEchange(contact, preparation.envoi.echeance, aujourdhui))
     if (resultat.avertissement !== null) notifier('erreur', resultat.avertissement)
-    onEnregistre()
     onFermer()
+    // La tâche que l'échange clôt se coche sous la fenêtre, puis la liste se relit.
+    if (close === null || activiteCreee) onEnregistre()
+    else void departCochee(close.id).finie.then(onEnregistre)
   }
 
   function soumettre(evenement: FormEvent) {
@@ -420,6 +432,27 @@ export default function FenetreEchange({
     )
     setEtape(depart.tache !== undefined ? 2 : 1)
   }
+
+  // L'étape suivante entre d'un côté, la précédente de l'autre, et la hauteur suit sans sauter.
+  const etapeAvant = useRef(etape)
+  const hauteurAvant = useRef(0)
+  useLayoutEffect(() => {
+    const element = corps.current
+    if (element === null) return
+    if (etapeAvant.current !== etape) {
+      const sens = etape > etapeAvant.current ? 1 : -1
+      etapeAvant.current = etape
+      animer(
+        element,
+        [
+          { opacity: 0, translate: `${40 * sens}px 0`, height: `${hauteurAvant.current}px` },
+          { opacity: 1, translate: '0 0', height: `${element.offsetHeight}px` },
+        ],
+        { duration: 260 },
+      )
+    }
+    hauteurAvant.current = element.offsetHeight
+  })
 
   const garde = aGarder(brouillon)
   const etatBrouillon =

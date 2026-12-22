@@ -1,3 +1,4 @@
+import Chiffre from '../../components/Chiffre'
 import { Link } from 'react-router-dom'
 import Icone from '../../components/Icone'
 import { memoriserSansFiltre } from '../contacts/filtres'
@@ -58,7 +59,11 @@ export default function VoletHygiene({ compteurs, niveau = 2 }: Props) {
                           : 'text-alerte'
                     }`}
                   >
-                    {compteur.nombre ?? '—'}
+                    {compteur.nombre === null ? (
+                      '—'
+                    ) : (
+                      <Chiffre texte={String(compteur.nombre)} nom={compteur.libelle} />
+                    )}
                   </span>
                   {aZero && <Icone nom="succes" className="size-6 text-succes" />}
                 </span>
