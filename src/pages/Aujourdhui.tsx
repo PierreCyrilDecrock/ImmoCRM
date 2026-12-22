@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EtatChargement from '../components/EtatChargement'
 import Onglets from '../components/Onglets'
@@ -12,14 +12,12 @@ import {
   sansAlertes,
 } from '../features/aujourdhui/alertes'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
-import CarteMaintenant from '../features/aujourdhui/CarteMaintenant'
 import { cartesDeLAppareil, qualificationEnRetard } from '../features/aujourdhui/journee'
 import { lireJournee, type Alerte, type Journee } from '../features/aujourdhui/lecture-journee'
 import { masquerAlerte, publierAlertesEnRetard } from '../features/aujourdhui/reports-alertes'
 import { type IssueEcheance } from '../features/aujourdhui/LigneAlerte'
 import LigneNouveaute from '../features/aujourdhui/LigneNouveaute'
 import LigneRelance from '../features/aujourdhui/LigneRelance'
-import LigneRendezVous from '../features/aujourdhui/LigneRendezVous'
 import OngletAlertes from '../features/aujourdhui/OngletAlertes'
 import {
   ONGLET_PAR_DEFAUT,
@@ -27,17 +25,15 @@ import {
   type OngletJournee,
 } from '../features/aujourdhui/onglets-journee'
 import PanneauJournee from '../features/aujourdhui/PanneauJournee'
+import RubanJournee from '../features/aujourdhui/RubanJournee'
 import BiensAProposer from '../features/rapprochement/BiensAProposer'
 import {
   aPreparer,
   choisirMaintenant,
-  etatRendezVous,
   finDeJournee,
   finDuDernierRendezVous,
   nomDuRendezVous,
-  placeDuTrait,
   progression,
-  rendezVousCiDessus,
   rendezVousRestants,
   resumeJournee,
   salutation,
@@ -60,7 +56,6 @@ import {
   videRappels,
   type FiltreRappels,
 } from '../features/aujourdhui/ordre-journee'
-import TraitMaintenant from '../features/aujourdhui/TraitMaintenant'
 import EffortCompact from '../features/tableau-de-bord/EffortCompact'
 import type { Contact } from '../features/contacts/contacts'
 import FenetreAvenant from '../features/mandats/FenetreAvenant'
@@ -158,8 +153,6 @@ export default function Aujourdhui() {
   const [toutesRelances, setToutesRelances] = useState(false)
   // Sur écran tactile, une seule relance dépliée à la fois.
   const [relanceTouchee, setRelanceTouchee] = useState<string | null>(null)
-  // De même, un seul rendez-vous de l'agenda déplié à la fois.
-  const [rendezVousTouche, setRendezVousTouche] = useState<string | null>(null)
   const survol = useSurvolPossible()
   const derniereLecture = useRef(0)
   const [cartes] = useState(() => cartesDeLAppareil(navigator.userAgent))
@@ -288,7 +281,6 @@ export default function Aujourdhui() {
           journee.faitesDuJour.donnees,
         )
       : null
-  const placeTrait = placeDuTrait(lignesAgenda, minutes)
   const rappelsAffiches = filtrerRappels(parUrgence(lignesRelances), filtreRappels)
   const compteRappels = relances?.ok
     ? compteurRappels(
@@ -303,8 +295,6 @@ export default function Aujourdhui() {
     toutesRelances,
   )
   const relanceDepliee = relanceDeplieeAffichee(relanceTouchee, relancesMontrees)
-  const rendezVousDeplie = relanceDeplieeAffichee(rendezVousTouche, lignesAgenda)
-  const ciDessus = rendezVousCiDessus(choix)
   const preparees =
     choix !== null && choix.genre === 'rendez_vous'
       ? aPreparer(choix.affichee, [...lignesTaches, ...lignesRelances])
@@ -574,52 +564,6 @@ export default function Aujourdhui() {
     }
   }
 
-  // L'agenda du jour, en frise : dans la colonne de droite sur ordinateur.
-  const agendaDuJour =
-    journee === null ? null : (
-      <PanneauJournee
-        titre="Agenda du jour"
-        aDroite={
-          <Link to="/taches?mode=semaine" className={CLASSES_LIEN}>
-            Semaine
-            <span aria-hidden="true">›</span>
-            <span className="sr-only"> (Tâches et agenda)</span>
-          </Link>
-        }
-        erreur={erreurDe(agenda)}
-        estVide={lignesAgenda.length === 0}
-        vide={{
-          titre: 'Aucun rendez-vous aujourd’hui.',
-          texte: 'Du temps libre pour prospecter ou rappeler vos contacts.',
-        }}
-        attenue={lecture}
-      >
-        {/* La frise déborde sur la marge de la carte : le titre gagne une trentaine de lettres. */}
-        <ul className="-mx-2 divide-y divide-bord">
-          {lignesAgenda.map((affichee, rang) => (
-            <Fragment key={affichee.id}>
-              {rang === placeTrait && <TraitMaintenant heure={heure} />}
-              <LigneRendezVous
-                affichee={affichee}
-                cartes={cartes}
-                occupee={gestes.occupee === affichee.id}
-                onCocher={() => gestes.cocher(affichee)}
-                onOuvrir={() => gestes.ouvrir(affichee)}
-                survol={survol}
-                depliee={affichee.id === rendezVousDeplie}
-                onBasculer={() =>
-                  setRendezVousTouche(basculerRelance(rendezVousDeplie, affichee.id))
-                }
-                passe={etatRendezVous(affichee.tache, minutes) === 'passe'}
-                ciDessus={affichee.id === ciDessus}
-              />
-            </Fragment>
-          ))}
-          {placeTrait === lignesAgenda.length && <TraitMaintenant heure={heure} />}
-        </ul>
-      </PanneauJournee>
-    )
-
   const titre = salutation(journee?.nomAffiche ?? '')
 
   return (
@@ -665,24 +609,22 @@ export default function Aujourdhui() {
         </p>
       </div>
 
-      {/* Le tout de suite : deux colonnes à partir de 1200 px, une seule en dessous. */}
-      {choix !== null ? (
-        <div className="flex flex-col gap-4 min-[1200px]:grid min-[1200px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] min-[1200px]:items-start min-[1200px]:gap-6">
-          <CarteMaintenant
-            choix={choix}
-            minutes={minutes}
-            aujourdhui={aujourdhui}
-            aPreparer={preparees}
-            cartes={cartes}
-            occupee={gestes.occupee}
-            onCocher={gestes.cocher}
-            onOuvrir={gestes.ouvrir}
-          />
-          <div className="min-w-0">{agendaDuJour}</div>
-        </div>
-      ) : (
-        // Sans carte « Maintenant » : l'agenda prend toute la largeur.
-        agendaDuJour
+      {/* Le tout de suite : la journée en ruban, le détail du rendez-vous dessous. */}
+      {journee !== null && (
+        <RubanJournee
+          key={aujourdhui}
+          agenda={lignesAgenda}
+          choix={choix}
+          minutes={minutes}
+          aujourdhui={aujourdhui}
+          aFaire={[...lignesTaches, ...lignesRelances]}
+          cartes={cartes}
+          occupee={gestes.occupee}
+          onCocher={gestes.cocher}
+          onOuvrir={gestes.ouvrir}
+          erreur={erreurDe(agenda)}
+          attenue={lecture}
+        />
       )}
 
       {/* Les cinq listes, en onglets ; la rangée défile de côté au téléphone. */}

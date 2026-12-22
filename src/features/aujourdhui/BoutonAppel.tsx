@@ -11,6 +11,8 @@ type Props = {
   onAppel?: () => void
   /** Sur le fond encre de la carte « Maintenant » : Appeler en bleu plein. */
   surInverse?: boolean
+  /** Appeler en bleu plein sur fond clair (détail de « Ma journée »). */
+  principal?: boolean
   /** Le dessin seul dans un rond de 44 px, pour une ligne de liste (relance). */
   rond?: boolean
   /**
@@ -44,7 +46,13 @@ export default function BoutonAppel(props: Props) {
   return <FormeAppel {...props} />
 }
 
-function FormeAppel({ contact, onAppel, surInverse = false, rond = false }: Props) {
+function FormeAppel({
+  contact,
+  onAppel,
+  surInverse = false,
+  principal = false,
+  rond = false,
+}: Props) {
   const numero = contact.telephones[0]
   if (numero === undefined) return null
   const nom = nomComplet(contact)
@@ -80,7 +88,7 @@ function FormeAppel({ contact, onAppel, surInverse = false, rond = false }: Prop
   return (
     <LienBouton
       icone="telephone"
-      variante={surInverse ? 'principal' : 'secondaire'}
+      variante={surInverse || principal ? 'principal' : 'secondaire'}
       href={lienAppel(numero)}
       onClick={onAppel}
       dessinSeul={rond}
