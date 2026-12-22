@@ -202,7 +202,7 @@ describe('videAutresTaches', () => {
   it('situe les relances et les rendez-vous qui restent, en gris', () => {
     expect(videAutresTaches({ relances: 8, rendezVous: 3 })).toEqual({
       titre: 'Rien d’autre que vos 8 relances et 3 rendez-vous.',
-      texte: 'Ils sont dans l’agenda, plus haut, et dans l’onglet « À rappeler ».',
+      texte: 'Ils sont dans « Ma journée », plus haut, et dans l’onglet « À rappeler ».',
       ton: 'neutre',
     })
   })
@@ -219,11 +219,11 @@ describe('videAutresTaches', () => {
     })
     expect(videAutresTaches({ relances: 0, rendezVous: 3 })).toMatchObject({
       titre: 'Rien d’autre que vos 3 rendez-vous.',
-      texte: 'Ils sont dans l’agenda, plus haut.',
+      texte: 'Ils sont dans « Ma journée », plus haut.',
     })
     expect(videAutresTaches({ relances: 0, rendezVous: 1 })).toMatchObject({
       titre: 'Rien d’autre que votre rendez-vous.',
-      texte: 'Il est dans l’agenda, plus haut.',
+      texte: 'Il est dans « Ma journée », plus haut.',
     })
     expect(videAutresTaches({ relances: 1, rendezVous: 3 }).titre).toBe(
       'Rien d’autre que votre relance et vos 3 rendez-vous.',
@@ -255,7 +255,7 @@ describe('« Autres tâches » vide parce que tout est « À préparer » (étap
       }),
     ).toEqual({
       titre: 'Rien d’autre aujourd’hui.',
-      texte: 'Une tâche est à préparer pour l’estimation de 11 h, dans la carte « Maintenant ».',
+      texte: 'Une tâche est à préparer pour l’estimation de 11 h, dans « Ma journée ».',
       ton: 'neutre',
     })
     expect(
@@ -264,7 +264,7 @@ describe('« Autres tâches » vide parce que tout est « À préparer » (étap
         rendezVous: 1,
         aPreparer: { nombre: 2, pour: 'la visite de 14 h' },
       }).texte,
-    ).toBe('2 tâches sont à préparer pour la visite de 14 h, dans la carte « Maintenant ».')
+    ).toBe('2 tâches sont à préparer pour la visite de 14 h, dans « Ma journée ».')
   })
 
   it('sans tâche à préparer, garde les phrases habituelles', () => {

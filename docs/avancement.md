@@ -339,3 +339,4 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 - `npm audit` signale 7 alertes de niveau modéré dans des outils de développement (chaîne ESLint). Elles ne concernent pas le site publié ; à revoir lors d'une mise à jour des dépendances.
 - L'installation sur l'écran d'accueil ne met rien en réserve dans l'appareil : sans réseau, l'application installée ne s'ouvre pas (choix du cadrage : pas de mode hors réseau).
 - 22/12/2026 : le bloc « Trois actions qui comptent » est retiré de l'écran Aujourd'hui, avec son code. La table `priorites_du_jour` et ses lignes restent en base (aucune migration).
+- 22/12/2026 : sur l'écran Aujourd'hui, la carte « Maintenant » et l'agenda en frise sont remplacés par « Ma journée » : les rendez-vous en ruban, et dessous le détail de celui qu'on touche. Les anciens composants sont retirés. Aucune migration.
