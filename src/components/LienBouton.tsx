@@ -13,8 +13,7 @@ type Props = {
   nouvelOnglet?: boolean
   /**
    * `secondaire` (par défaut) : contour ; `discret` : texte seul ; `principal` : bleu plein
-   * (le geste attendu, un seul par groupe) ; `inverse` : sur le fond encre de la carte
-   * « Maintenant ».
+   * (le geste attendu, un seul par groupe) ; `inverse` : sur un fond encre.
    */
   variante?: 'secondaire' | 'discret' | 'principal' | 'inverse'
   /**

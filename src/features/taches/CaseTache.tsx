@@ -4,8 +4,6 @@ type Props = {
   titre: string
   occupee: boolean
   onCocher: () => void
-  /** Sur le fond encre de la carte « Maintenant ». */
-  inverse?: boolean
   /**
    * Déjà faite (une ligne de la checklist de mise en vente) : la case est pleine, verte, avec
    * sa coche ; la toucher la remet à faire.
@@ -20,15 +18,12 @@ export default function CaseTache({
   titre,
   occupee,
   onCocher,
-  inverse = false,
   faite = false,
   desactivee = false,
 }: Props) {
   const rond = faite
     ? 'border-succes bg-succes text-surface group-enabled:group-hover:opacity-80'
-    : inverse
-      ? 'border-sur-inverse-doux text-transparent group-hover:border-sur-inverse group-hover:text-sur-inverse'
-      : 'border-bord-fort text-transparent group-enabled:group-hover:border-succes group-enabled:group-hover:text-succes'
+    : 'border-bord-fort text-transparent group-enabled:group-hover:border-succes group-enabled:group-hover:text-succes'
   return (
     <button
       type="button"

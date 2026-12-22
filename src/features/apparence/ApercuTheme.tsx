@@ -11,7 +11,7 @@ type Props = {
 }
 
 /**
- * Un morceau d'écran « Aujourd'hui » (données inventées) : la carte « Maintenant », deux
+ * Un morceau d'écran « Aujourd'hui » (données inventées) : une carte sur fond encre, deux
  * contacts, deux pastilles et le bouton bleu. Il montre d'un coup d'œil l'effet d'un thème :
  * couleurs, police, taille du texte et arrondis.
  */
@@ -30,7 +30,7 @@ export default function ApercuTheme({ variables, compact = false }: Props) {
       <div className="flex flex-col gap-2.5 rounded-2xl bg-inverse p-3.5 text-sur-inverse ring-1 ring-bord-inverse">
         <div className="flex flex-col gap-0.5">
           <p className="text-xs font-semibold tracking-wide text-sur-inverse-doux">
-            MAINTENANT · 10:30
+            EN COURS · 10:30
           </p>
           <p className="text-lg font-semibold tracking-tight">Rappeler Camille Fictif</p>
           <p className="text-sm text-sur-inverse-doux">Avis de valeur · 12 rue des Exemples</p>

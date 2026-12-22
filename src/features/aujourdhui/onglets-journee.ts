@@ -3,7 +3,7 @@ import type { GroupeAlertes } from './lecture-journee'
 
 /**
  * Les onglets de l'écran Aujourd'hui (étape H.5, maquettes q01 et q02) : le tout de suite en
- * haut (carte « Maintenant » et agenda), les cinq listes en onglets. Fonctions
+ * haut (« Ma journée »), les cinq listes en onglets. Fonctions
  * pures, sans accès à la base : tout se calcule sur la journée déjà lue.
  */
 

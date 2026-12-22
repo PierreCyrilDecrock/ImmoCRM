@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { useNotifications } from '../../components/notifications-contexte'
 import { ajouterJours } from '../../lib/dates'
 import { useSurvolPossible } from '../../lib/ecran'
@@ -15,11 +15,10 @@ import type { Alerte, Nouveaute, Relance } from './lecture-journee'
 import LigneAlerte from './LigneAlerte'
 import LigneNouveaute from './LigneNouveaute'
 import LigneRelance from './LigneRelance'
-import LigneRendezVous from './LigneRendezVous'
 import { optionsOnglets, type OngletJournee } from './onglets-journee'
 import { basculerRelance } from './ordre-journee'
 import PanneauJournee from './PanneauJournee'
-import TraitMaintenant from './TraitMaintenant'
+import RubanJournee from './RubanJournee'
 
 /** Des relances inventées : un vendeur en retard, une acquéreuse jamais contactée, un prospect sans accord. */
 function relancesExemple(aujourdhui: string): Relance[] {
@@ -77,7 +76,7 @@ function relancesExemple(aujourdhui: string): Relance[] {
   ]
 }
 
-/** Un agenda inventé : un rendez-vous passé, celui de la carte « Maintenant », un à venir. */
+/** Un agenda inventé : un rendez-vous passé, un autre en cours de journée, un à venir. */
 function agendaExemple(aujourdhui: string): TacheAffichee[] {
   const bien = bienEssai({ id: 'exemple-bien', ville: 'Villefictive' })
   const contact = contactEssai({ id: 'exemple-contact', roles: ['vendeur'] })
@@ -205,8 +204,8 @@ function projetUrgentExemple(aujourdhui: string): Alerte {
 
 /**
  * Vitrine de l'écran Aujourd'hui (page « Composants de l'interface ») : les onglets et leur
- * chiffre (étape H.5), une nouvelle demande, des relances en une ligne, à déplier ou glisser, l'agenda
- * en frise (toucher une ligne montre Itinéraire et la fiche), le bloc Alertes et ses deux
+ * chiffre (étape H.5), une nouvelle demande, des relances en une ligne, à déplier ou glisser, la journée
+ * en ruban (toucher un rendez-vous montre son détail), le bloc Alertes et ses deux
  * niveaux (gestes écrits sur ordinateur, ronds au téléphone), les contacts sans prochaine
  * action et la ligne de l'export. Les gestes ne font qu'un message.
  */
@@ -214,7 +213,6 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
   const { notifier } = useNotifications()
   const survol = useSurvolPossible()
   const [depliee, setDepliee] = useState<string | null>(null)
-  const [rendezVousDeplie, setRendezVousDeplie] = useState<string | null>(null)
   const [onglet, setOnglet] = useState<OngletJournee>('a_rappeler')
   const exemple = (texte: string) => () => notifier('succes', `${texte} (exemple).`)
 
@@ -260,25 +258,17 @@ export default function ExemplesJournee({ aujourdhui }: { aujourdhui: string }) 
           />
         ))}
       </ul>
-      <ul className="-mx-2 divide-y divide-bord">
-        {agendaExemple(aujourdhui).map((affichee, rang) => (
-          <Fragment key={affichee.id}>
-            {rang === 1 && <TraitMaintenant heure="10:20" />}
-            <LigneRendezVous
-              affichee={affichee}
-              cartes="google"
-              occupee={false}
-              onCocher={exemple('Fait')}
-              onOuvrir={exemple('Ouvrir')}
-              survol={survol}
-              depliee={rendezVousDeplie === affichee.id}
-              onBasculer={() => setRendezVousDeplie(basculerRelance(rendezVousDeplie, affichee.id))}
-              passe={rang === 0}
-              ciDessus={rang === 1}
-            />
-          </Fragment>
-        ))}
-      </ul>
+      <RubanJournee
+        agenda={agendaExemple(aujourdhui)}
+        choix={null}
+        minutes={10 * 60 + 20}
+        aujourdhui={aujourdhui}
+        aFaire={[]}
+        cartes="google"
+        occupee={null}
+        onCocher={exemple('Fait')}
+        onOuvrir={exemple('Ouvrir')}
+      />
       <PanneauJournee
         titre="Alertes"
         sousTitre="2 urgentes · 7 à surveiller"

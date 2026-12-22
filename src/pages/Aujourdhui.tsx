@@ -127,9 +127,10 @@ function VoirTout({
  * droite, dès le premier geste), une ligne courte (fin du dernier rendez-vous, « 3 sur 11
  * faits ») et la ligne d'effort compacte de la semaine (étape 3.2, hors maquette).
  *
- * Puis le haut de page, deux colonnes à partir de 1200 px : à gauche la carte « Maintenant »
- * (le rendez-vous en cours ou le prochain ; après le dernier, la première relance), à droite
- * l'agenda du jour en frise. Au téléphone et à la tablette, une colonne dans le même ordre.
+ * Puis « Ma journée » (`RubanJournee`) : les rendez-vous du jour en ruban (une frise des
+ * heures sur ordinateur, des pastilles au téléphone), et dessous le détail de celui qu'on
+ * touche. D'office, le rendez-vous en cours ou le prochain ; après le dernier, la première
+ * relance.
  *
  * Enfin cinq onglets, chacun avec son chiffre (qui remplace les compteurs de l'en-tête) : À
  * rappeler, Nouvelles demandes, Tâches, Alertes (urgentes en rouge, à surveiller en gris),

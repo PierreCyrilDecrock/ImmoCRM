@@ -2,24 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { tacheEssai } from '../taches/tache-essai'
 import type { Tache, TacheAffichee } from '../taches/taches'
 import {
-  adresseCourte,
   aPreparer,
   bornesRendezVous,
   choisirMaintenant,
-  detailRendezVous,
   finDeJournee,
   nomDuRendezVous,
-  rueSeule,
   sansAPreparer,
   DUREE_SANS_FIN,
   etatRendezVous,
   ficheDuRendezVous,
   finDuDernierRendezVous,
   LIMITE_A_PREPARER,
-  placeDuTrait,
   rendezVousRestants,
   progression,
-  rendezVousCiDessus,
   resumeJournee,
   salutation,
   tempsRestant,
@@ -71,7 +66,7 @@ describe('bornes et état d’un rendez-vous', () => {
   })
 })
 
-describe('choix de la carte « Maintenant »', () => {
+describe('choix du rendez-vous détaillé d’office', () => {
   const relances = ['relance-1', 'relance-2']
 
   it('montre le prochain rendez-vous tôt le matin', () => {
@@ -145,18 +140,11 @@ describe('temps restant', () => {
   })
 })
 
-describe('trait « maintenant » dans l’agenda', () => {
-  it('se place devant le premier rendez-vous qui n’a pas commencé', () => {
-    expect(placeDuTrait(AGENDA, h(7))).toBe(0)
-    expect(placeDuTrait(AGENDA, h(9, 30))).toBe(1)
-    expect(placeDuTrait(AGENDA, h(10, 30))).toBe(1)
-    expect(placeDuTrait(AGENDA, h(12))).toBe(2)
-    expect(placeDuTrait(AGENDA, h(14, 30))).toBe(3)
-  })
-
-  it('se place en bas quand tout a commencé', () => {
-    expect(placeDuTrait(AGENDA, h(18, 5))).toBe(4)
-    expect(placeDuTrait([], h(12))).toBe(0)
+describe('fiche d’un rendez-vous', () => {
+  it('ouvre la fiche du bien, sinon celle du contact, sinon rien', () => {
+    expect(ficheDuRendezVous({ contact: { id: 'c1' }, bien: { id: 'b1' } })).toBe('/biens/b1')
+    expect(ficheDuRendezVous({ contact: { id: 'c1' }, bien: null })).toBe('/contacts/c1')
+    expect(ficheDuRendezVous({ contact: null, bien: null })).toBeNull()
   })
 })
 
@@ -320,56 +308,6 @@ describe('progression', () => {
     expect(progression(0, 0)).toBeNull()
     expect(progression(null, 2)).toBeNull()
     expect(progression(3, null)).toBeNull()
-  })
-})
-
-describe('agenda en frise', () => {
-  it('marque « Ci-dessus » le rendez-vous de la carte « Maintenant », et lui seul', () => {
-    const choix = choisirMaintenant(AGENDA, [], h(10, 20))
-    expect(rendezVousCiDessus(choix)).toBe('rdv-11')
-    // Après le dernier rendez-vous, la carte montre une relance : aucune marque.
-    expect(rendezVousCiDessus(choisirMaintenant(AGENDA, ['relance'], h(20)))).toBeNull()
-    expect(rendezVousCiDessus(null)).toBeNull()
-  })
-
-  it('ouvre la fiche du bien, sinon celle du contact, sinon rien', () => {
-    expect(ficheDuRendezVous({ contact: { id: 'c1' }, bien: { id: 'b1' } })).toBe('/biens/b1')
-    expect(ficheDuRendezVous({ contact: { id: 'c1' }, bien: null })).toBe('/contacts/c1')
-    expect(ficheDuRendezVous({ contact: null, bien: null })).toBeNull()
-  })
-
-  it('dit la durée puis le lieu, ou à défaut le contact', () => {
-    expect(detailRendezVous(90, '12 rue des Essais, Lyon', 'Camille Fictif')).toBe(
-      '1 h 30 · 12 rue des Essais, Lyon',
-    )
-    expect(detailRendezVous(45, null, 'Camille Fictif')).toBe('45 min · Camille Fictif')
-    expect(detailRendezVous(null, '12 rue des Essais, Lyon', null)).toBe('12 rue des Essais, Lyon')
-    expect(detailRendezVous(null, null, null)).toBe('')
-  })
-})
-
-describe('adresse courte de l’agenda (étape F.2)', () => {
-  it('garde la rue seule, sans code postal ni commune', () => {
-    expect(rueSeule('12 rue des Essais, 69003 Lyon')).toBe('12 rue des Essais')
-    expect(rueSeule('12 rue des Essais 69003 Lyon')).toBe('12 rue des Essais')
-    expect(rueSeule('  3  place de l’Exemple ')).toBe('3 place de l’Exemple')
-    expect(rueSeule('Étude de Maître Exemple, Villefictive')).toBe('Étude de Maître Exemple')
-  })
-
-  it('rend telle quelle une adresse sans rue reconnaissable', () => {
-    expect(rueSeule('69003 Lyon')).toBe('69003 Lyon')
-    expect(rueSeule('')).toBe('')
-  })
-
-  it('prend le lieu, sinon le bien, sinon le contact', () => {
-    const bien = { adresse: '5 allée des Tests' }
-    const contact = { adresse: '8 rue du Faux' }
-    expect(adresseCourte({ lieu: 'Café de la Gare, 00000 Villefictive' }, bien, contact)).toBe(
-      'Café de la Gare',
-    )
-    expect(adresseCourte({ lieu: ' ' }, bien, contact)).toBe('5 allée des Tests')
-    expect(adresseCourte({ lieu: '' }, { adresse: '' }, contact)).toBe('8 rue du Faux')
-    expect(adresseCourte({ lieu: '' }, null, null)).toBeNull()
   })
 })
 

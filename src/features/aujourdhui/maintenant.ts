@@ -1,10 +1,9 @@
-import { formaterDuree, formaterHeure, heureDeFin, minutesDuJour } from '../../lib/dates'
+import { formaterHeure, heureDeFin, minutesDuJour } from '../../lib/dates'
 import type { Tache, TacheAffichee } from '../taches/taches'
 
 /**
- * Écran « Aujourd'hui » : ce qui vient maintenant. Le choix du rendez-vous de la carte
- * « Maintenant », son temps restant, la place du trait « maintenant » dans l'agenda et ce
- * qu'il reste à préparer. Fonctions pures : l'heure est donnée en minutes depuis minuit, à
+ * Écran « Aujourd'hui » : ce qui vient maintenant. Le choix du rendez-vous détaillé d'office,
+ * son temps restant et ce qu'il reste à préparer. Fonctions pures : l'heure est donnée en minutes depuis minuit, à
  * Paris (`minutesDuJour(heureDuMoment())`).
  */
 
@@ -39,7 +38,7 @@ export function etatRendezVous(
   return minutes < bornes.fin ? 'en_cours' : 'passe'
 }
 
-/** Ce que montre la carte « Maintenant ». */
+/** Ce que « Ma journée » détaille d'office. */
 export type ChoixMaintenant<R> =
   | { genre: 'rendez_vous'; affichee: TacheAffichee; enCours: boolean }
   | { genre: 'relance'; relance: R }
@@ -96,18 +95,6 @@ export function tempsRestant(tache: Pick<Tache, 'heure' | 'duree'>, minutes: num
 }
 
 /**
- * La place du trait « maintenant » dans l'agenda (rangé par heure) : devant le premier
- * rendez-vous qui n'a pas encore commencé. Un rendez-vous en cours reste au-dessus du trait.
- */
-export function placeDuTrait(
-  agenda: readonly { tache: Pick<Tache, 'heure' | 'duree'> }[],
-  minutes: number,
-): number {
-  const place = agenda.findIndex(({ tache }) => etatRendezVous(tache, minutes) === 'a_venir')
-  return place === -1 ? agenda.length : place
-}
-
-/**
  * Les rendez-vous qui restent à vivre : en cours ou à venir (un rendez-vous sans heure
  * compte). Ceux déjà passés n'en font plus partie, même s'ils ne sont pas encore cochés.
  */
@@ -116,19 +103,6 @@ export function rendezVousRestants(
   minutes: number,
 ): number {
   return agenda.filter(({ tache }) => etatRendezVous(tache, minutes) !== 'passe').length
-}
-
-// ---------------------------------------------------------------------------
-// Agenda du jour, en frise
-// ---------------------------------------------------------------------------
-
-/**
- * Le rendez-vous déjà montré par la carte « Maintenant » : dans l'agenda, il est simplement
- * estompé (étape F.2 ; il garde sa case ronde, pour être clos). `null` si la carte montre
- * une relance ou n'est pas affichée.
- */
-export function rendezVousCiDessus<R>(choix: ChoixMaintenant<R> | null): string | null {
-  return choix !== null && choix.genre === 'rendez_vous' ? choix.affichee.id : null
 }
 
 /**
@@ -142,52 +116,6 @@ export function ficheDuRendezVous(affichee: {
   if (affichee.bien !== null) return `/biens/${affichee.bien.id}`
   if (affichee.contact !== null) return `/contacts/${affichee.contact.id}`
   return null
-}
-
-/**
- * La rue seule d'une adresse écrite d'un bloc, sans code postal ni commune : « 12 rue des
- * Essais » pour « 12 rue des Essais, 69003 Lyon » ou « 12 rue des Essais 69003 Lyon ».
- * Une adresse sans rue reconnaissable est rendue telle quelle (espaces nettoyés).
- */
-export function rueSeule(adresse: string): string {
-  const nette = adresse.replace(/\s+/g, ' ').trim()
-  const avantVirgule = nette.split(',')[0]?.trim() ?? ''
-  // Sans virgule : on retire un code postal (cinq chiffres) et ce qui le suit.
-  const sansCommune = avantVirgule.replace(/\s+\d{5}(\s.*)?$/, '').trim()
-  return sansCommune === '' ? nette : sansCommune
-}
-
-/**
- * L'adresse courte d'un rendez-vous, sous son titre dans l'agenda : la rue seule du lieu
- * indiqué, sinon celle du bien, sinon celle du contact. `null` : aucune adresse connue.
- * L'itinéraire, lui, garde l'adresse complète (`adresseRendezVous`).
- */
-export function adresseCourte(
-  tache: Pick<Tache, 'lieu'>,
-  bien: { adresse: string } | null,
-  contact: { adresse: string } | null,
-): string | null {
-  const lieu = tache.lieu.trim()
-  if (lieu !== '') return rueSeule(lieu)
-  if (bien !== null && bien.adresse.trim() !== '') return rueSeule(bien.adresse)
-  if (contact !== null && contact.adresse.trim() !== '') return rueSeule(contact.adresse)
-  return null
-}
-
-/**
- * La seconde ligne d'un rendez-vous de la frise : la durée, puis le lieu (la rue seule,
- * `adresseCourte`), ou à défaut le contact (« 1 h 30 · 12 rue des Essais », « 45 min ·
- * Camille Fictif »). Ce qui manque est omis ; rien du tout : une chaîne vide.
- */
-export function detailRendezVous(
-  duree: number | null,
-  lieu: string | null,
-  contact: string | null,
-): string {
-  const ou = lieu ?? contact
-  return [duree === null || duree <= 0 ? null : formaterDuree(duree), ou]
-    .filter((morceau) => morceau !== null && morceau !== '')
-    .join(' · ')
 }
 
 /**
@@ -214,7 +142,7 @@ export function aPreparer(
 }
 
 /**
- * Les tâches qui ne sont pas déjà montrées sous « À préparer » dans la carte « Maintenant »
+ * Les tâches qui ne sont pas déjà montrées sous « À préparer » dans le détail de « Ma journée »
  * (règle 12 : une tâche n'apparaît qu'une fois par écran). L'ordre est gardé.
  */
 export function sansAPreparer<L extends { id: string }>(

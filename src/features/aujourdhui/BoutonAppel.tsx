@@ -9,8 +9,6 @@ type Props = {
   contact: Contact
   /** Appelé au moment où l'appel part (pour ouvrir aussitôt la saisie du résultat). */
   onAppel?: () => void
-  /** Sur le fond encre de la carte « Maintenant » : Appeler en bleu plein. */
-  surInverse?: boolean
   /** Appeler en bleu plein sur fond clair (détail de « Ma journée »). */
   principal?: boolean
   /** Le dessin seul dans un rond de 44 px, pour une ligne de liste (relance). */
@@ -46,13 +44,7 @@ export default function BoutonAppel(props: Props) {
   return <FormeAppel {...props} />
 }
 
-function FormeAppel({
-  contact,
-  onAppel,
-  surInverse = false,
-  principal = false,
-  rond = false,
-}: Props) {
+function FormeAppel({ contact, onAppel, principal = false, rond = false }: Props) {
   const numero = contact.telephones[0]
   if (numero === undefined) return null
   const nom = nomComplet(contact)
@@ -77,7 +69,7 @@ function FormeAppel({
     return (
       <LienBouton
         icone="telephone"
-        variante={surInverse ? 'inverse' : 'discret'}
+        variante="discret"
         vers={`/contacts/${contact.id}`}
         aria-label={`Appel bloqué : ${nom} n'a pas donné son accord. Ouvrir la fiche`}
       >
@@ -88,7 +80,7 @@ function FormeAppel({
   return (
     <LienBouton
       icone="telephone"
-      variante={surInverse || principal ? 'principal' : 'secondaire'}
+      variante={principal ? 'principal' : 'secondaire'}
       href={lienAppel(numero)}
       onClick={onAppel}
       dessinSeul={rond}

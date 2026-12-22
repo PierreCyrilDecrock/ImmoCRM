@@ -60,8 +60,8 @@ const LIBELLES_COULEURS: Record<CleCouleur, { nom: string; usage: string }> = {
     usage: 'Titres et texte courant ; le texte gris et les choix allumés en découlent',
   },
   inverse: {
-    nom: 'Carte « Maintenant »',
-    usage: 'Le bloc foncé en haut d’Aujourd’hui ; son texte se règle seul',
+    nom: 'Fond encre',
+    usage: 'Le rendez-vous en cours dans « Ma journée » ; son texte se règle seul',
   },
 }
 

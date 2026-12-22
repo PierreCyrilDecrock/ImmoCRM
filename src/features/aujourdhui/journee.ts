@@ -159,7 +159,7 @@ export function lienItineraire(adresse: string, cartes: Cartes): string {
 }
 
 // ---------------------------------------------------------------------------
-// À rappeler : retard (carte « Maintenant ») et texte sur une ligne
+// À rappeler : retard (détail de « Ma journée ») et texte sur une ligne
 // ---------------------------------------------------------------------------
 
 /** « Aujourd'hui », « En retard d'un jour », « En retard de 5 jours ». */

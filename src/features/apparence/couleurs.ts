@@ -13,7 +13,7 @@ export type CouleursBase = {
   surface: string
   /** Texte principal. */
   encre: string
-  /** Fond de la carte « Maintenant ». */
+  /** Fond encre (le rendez-vous en cours dans « Ma journée »). */
   inverse: string
 }
 
