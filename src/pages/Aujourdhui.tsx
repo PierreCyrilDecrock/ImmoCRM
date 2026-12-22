@@ -376,7 +376,7 @@ export default function Aujourdhui() {
               )
             }
           >
-            <ul className="-mx-4 divide-y divide-bord md:-mx-5">
+            <ul className="-mx-4 divide-y divide-bord last:-mb-2 md:-mx-5">
               {relancesMontrees.map((relance) => (
                 <LigneRelance
                   key={relance.id}
@@ -430,7 +430,7 @@ export default function Aujourdhui() {
             }}
             attenue={lecture}
           >
-            <ul className="-mx-4 divide-y divide-bord md:-mx-5">
+            <ul className="-mx-4 divide-y divide-bord last:-mb-2 md:-mx-5">
               {lignesDemandes.map((nouveaute) => (
                 <LigneNouveaute
                   key={nouveaute.projet.id}
@@ -467,7 +467,7 @@ export default function Aujourdhui() {
                   >
                     {groupe.titre} ({groupe.lignes.length})
                   </h3>
-                  <ul className="-mx-4 divide-y divide-bord md:-mx-5">
+                  <ul className="-mx-4 divide-y divide-bord last:-mb-2 md:-mx-5">
                     {groupe.lignes.map((affichee) => (
                       <LigneTache
                         key={affichee.id}

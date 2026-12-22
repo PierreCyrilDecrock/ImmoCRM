@@ -219,7 +219,7 @@ export default function FicheAnnonce() {
     >
       {erreur !== null && <Message genre="erreur">{erreur}</Message>}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
         <NoterAppelPige
           annonce={annonce}
           vendeur={vendeur}
@@ -231,7 +231,7 @@ export default function FicheAnnonce() {
           }}
         />
 
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           <Carte titre="L’annonce">
             <dl className="divide-y divide-bord">
               <Information nom="Prix">

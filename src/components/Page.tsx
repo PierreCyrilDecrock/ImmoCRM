@@ -86,7 +86,7 @@ export default function Page({
 
   return (
     <div
-      className={`mx-auto flex w-full ${largeur} flex-col gap-5 px-4 pt-4 pb-8 md:px-8 md:pt-8 lg:px-10 lg:pt-10 lg:pb-10`}
+      className={`mx-auto flex w-full ${largeur} flex-col gap-4 px-4 pt-4 pb-8 md:px-8 md:pt-8 lg:px-10 lg:pt-10 lg:pb-10`}
     >
       <header>
         {(retour !== undefined || finRetour !== undefined) && (
@@ -115,7 +115,7 @@ export default function Page({
           <div
             className={`flex min-h-11 items-center justify-between gap-x-4 gap-y-2 ${aActions ? 'flex-wrap' : ''}`}
           >
-            <h1 className="min-w-0 text-titre leading-tight font-bold tracking-tight break-words text-encre md:text-4xl">
+            <h1 className="min-w-0 font-titre text-2xl leading-tight font-extrabold tracking-tight break-words text-encre md:text-titre">
               {titre}
             </h1>
             {/* La loupe suit les actions (celles-ci ne s'affichent que sur ordinateur, sans loupe). */}

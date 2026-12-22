@@ -354,7 +354,7 @@ function RuesCampagne({
   )
   const aRevoir = portesARevoir(portes.donnees)
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {rues.length === 0 ? (
         <EtatVide icone="lieu" titre="Aucune rue pour l’instant">
           La campagne n’a pas de zone et aucune porte n’est notée : « Mode terrain » choisit la rue.
@@ -663,7 +663,7 @@ export default function FicheCampagne() {
               </div>
             </Carte>
           ) : (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
                 {tuilesBilan(campagne, bilan).map((t) => (
                   <Tuile key={t.libelle} valeur={t.valeur} libelle={t.libelle} detail={t.detail} />
@@ -674,7 +674,7 @@ export default function FicheCampagne() {
                   Dernière activité le {formaterDateCourte(bilan.derniereActiviteLe, aujourdhui)}.
                 </p>
               )}
-              <div className={`grid gap-5 ${porteAPorte ? 'lg:grid-cols-2' : ''}`}>
+              <div className={`grid gap-4 ${porteAPorte ? 'lg:grid-cols-2' : ''}`}>
                 {porteAPorte && <ResultatPortes bilan={bilan} />}
                 <Carte titre="Contacts de la campagne">
                   <div className="flex flex-col gap-3">

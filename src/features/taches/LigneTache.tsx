@@ -123,7 +123,7 @@ export default function LigneTache({
 
   const contenu = (
     <div
-      className={`flex items-center gap-1 py-1 pr-2 pl-1 ${survol ? 'group-has-focus-visible/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
+      className={`flex items-center gap-1 py-1 pr-4 pl-1.5 md:pr-5 md:pl-2.5 ${survol ? 'group-has-focus-visible/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
     >
       {aFaire ? (
         <CaseTache titre={tache.titre} occupee={occupee} onCocher={onCocher} />

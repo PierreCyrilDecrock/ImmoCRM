@@ -15,7 +15,7 @@ export default function BiensContact({ biens }: { biens: readonly BienDuContact[
         </p>
       ) : (
         // `min-w-0` du parent : une adresse longue est coupée au lieu d'élargir la page.
-        <ul className="-mx-4 -mb-2 divide-y divide-bord">
+        <ul className="-mx-4 -mb-2 divide-y divide-bord md:-mx-5">
           {biens.map(({ lien, bien }) => (
             <LigneListe
               key={lien.id}

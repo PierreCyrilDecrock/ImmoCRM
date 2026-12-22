@@ -105,11 +105,11 @@ export default function BiensProposes({
           Aucun bien proposé. Les biens envoyés à l'acquéreur s'ajoutent ici, avec sa réaction.
         </p>
       ) : (
-        <ul className="-mx-4 divide-y divide-bord">
+        <ul className="-mx-4 divide-y divide-bord md:-mx-5">
           {proposes.map((affiche) => {
             const { propose, bien } = affiche
             return (
-              <li key={affiche.id} className="flex flex-col gap-2 px-4 py-3">
+              <li key={affiche.id} className="flex flex-col gap-2 px-4 py-3 md:px-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     {bien === null ? (

@@ -183,7 +183,7 @@ export default function Taches() {
     <form
       noValidate
       onSubmit={(evenement) => void creerRapidement(evenement)}
-      className="flex flex-col gap-2 rounded-2xl bg-surface p-2 ring-1 ring-bord md:flex-row md:items-start md:py-2 md:pr-2 md:pl-4"
+      className="flex flex-col gap-2 rounded-2xl bg-surface p-2 ring-1 ring-bord md:flex-row md:items-start md:py-2 md:pr-2 md:pl-5"
     >
       <div className="min-w-0 flex-1">
         <ChampSaisie

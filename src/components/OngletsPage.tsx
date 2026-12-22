@@ -47,7 +47,7 @@ export default function OngletsPage<V extends string>({
   const valeurs = options.map((option) => option.valeur)
   const onglet = ongletDeLAdresse(parametres.get(parametre), valeurs, defaut)
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-4">
       <Onglets
         libelle={libelle}
         forme="soulignee"

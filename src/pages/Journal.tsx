@@ -137,7 +137,7 @@ export default function Journal() {
       ) : (
         <div className={journal.rafraichissement ? 'opacity-60' : undefined}>
           <Carte>
-            <div className="-mx-4 -my-2">
+            <div className="-mx-4">
               <FilActivites
                 activites={montrees}
                 aujourdhui={aujourdhui}

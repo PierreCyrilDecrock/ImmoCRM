@@ -84,7 +84,7 @@ export default function SectionProjetsVendeurs(props: Props) {
         </p>
       )}
       {etat.phase === 'pret' && etat.projets.length > 0 && (
-        <ul className="-mx-4 divide-y divide-bord">
+        <ul className="-mx-4 divide-y divide-bord md:-mx-5">
           {etat.projets.map((affiche) => {
             const { id, projet, contact, bien } = affiche
             const dansLePipeline =
@@ -125,7 +125,7 @@ export default function SectionProjetsVendeurs(props: Props) {
                   />
                 </ul>
                 {dansLePipeline && (
-                  <div className="px-4 pb-4">
+                  <div className="px-4 pb-4 md:px-5">
                     <BarreEtapes
                       etapes={etatsEtapes(ETAPES_VENDEUR, projet.etape, projet.etat === 'gagne')}
                       anciennete={
