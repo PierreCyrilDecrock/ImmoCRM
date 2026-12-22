@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   annonceResume,
   depuisEtape,
@@ -7,6 +7,7 @@ import {
   type EtatEtape,
 } from '../lib/etapes'
 import { useSurvolPossible } from '../lib/ecran'
+import { animer } from '../lib/mouvement'
 import Bouton from './Bouton'
 import FenetreModale from './FenetreModale'
 import Icone from './Icone'
@@ -62,6 +63,9 @@ const COULEUR_SEGMENT: Record<EtatEtape, string> = {
   a_venir: 'bg-bord-fort/40',
 }
 
+/** La dernière étape vue de chaque frise : la fiche peut se relire entre deux étapes. */
+const etapesVues = new Map<string, number>()
+
 const ANNONCE: Record<EtatEtape, string> = {
   passee: 'étape passée',
   en_cours: 'étape en cours',
@@ -101,8 +105,29 @@ export default function BarreEtapes({
   const id = useId()
   const [liste, setListe] = useState(false)
   const resume = resumeEtapes(etapes)
+  // Au passage à l'étape suivante, le trait se remplit jusqu'à elle, puis un anneau s'élargit.
+  const frise = useRef<HTMLDivElement>(null)
+  const rang = etapes.findIndex((etape) => etape.etat === 'en_cours')
+  const cle = `${window.location.hash.split('?')[0]}|${etapes.map((etape) => etape.valeur).join()}`
+  useLayoutEffect(() => {
+    const avant = etapesVues.get(cle)
+    etapesVues.set(cle, rang)
+    if (avant === undefined || rang <= avant) return
+    frise.current?.querySelectorAll(`[data-segment="${rang}"]`).forEach((segment) => {
+      animer(segment, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+        duration: 450,
+        easing: 'ease-in-out',
+        fill: 'backwards',
+      })
+      animer(
+        segment,
+        [{ boxShadow: '0 0 0 0 var(--accent)' }, { boxShadow: '0 0 0 10px transparent' }],
+        { duration: 600, delay: 450 },
+      )
+    })
+  }, [cle, rang])
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={frise} className="flex flex-col gap-3">
       {resume !== null && (
         // Sous 820 px : les segments sans libellés et une ligne qui les résume ; un toucher
         // ouvre la liste des étapes (revue n° 2, proposition 7).
@@ -123,10 +148,11 @@ export default function BarreEtapes({
             className="grid w-full gap-1"
             style={{ gridTemplateColumns: `repeat(${etapes.length}, 1fr)` }}
           >
-            {etapes.map((etape) => (
+            {etapes.map((etape, position) => (
               <span
                 key={etape.valeur}
-                className={`h-1.5 rounded-full ${COULEUR_SEGMENT[etape.etat]}`}
+                data-segment={position}
+                className={`origin-left h-1.5 rounded-full ${COULEUR_SEGMENT[etape.etat]}`}
               />
             ))}
           </span>
@@ -163,13 +189,14 @@ export default function BarreEtapes({
         className="grid gap-0.5 max-[820px]:hidden md:gap-1"
         style={{ gridTemplateColumns: `repeat(${etapes.length}, ${COLONNE})` }}
       >
-        {etapes.map((etape) => {
+        {etapes.map((etape, position) => {
           const enCours = etape.etat === 'en_cours'
           const contenu = (
             <>
               <span
                 aria-hidden="true"
-                className={`h-1.5 w-full rounded-full ${COULEUR_SEGMENT[etape.etat]}`}
+                data-segment={position}
+                className={`origin-left h-1.5 w-full rounded-full ${COULEUR_SEGMENT[etape.etat]}`}
               />
               <span
                 // Coupé entre deux mots seulement, jamais au milieu d'un mot (pas de tiret).

@@ -1,3 +1,4 @@
+import Depliant from '../../components/Depliant'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
@@ -612,7 +613,7 @@ export default function OngletProspection({
                   className={`ml-auto size-4 text-encre-douce transition-transform ${legendeOuverte ? '-rotate-90' : 'rotate-90'}`}
                 />
               </button>
-              {legendeOuverte && (
+              <Depliant ouvert={legendeOuverte}>
                 <ul className="flex flex-col px-1 pb-1">
                   {categoriesTouches.map((categorie) => {
                     const masquee =
@@ -640,7 +641,7 @@ export default function OngletProspection({
                     )
                   })}
                 </ul>
-              )}
+              </Depliant>
             </div>
           )}
 

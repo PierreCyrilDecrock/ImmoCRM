@@ -1,3 +1,5 @@
+import { animer } from '../lib/mouvement'
+
 type Props = {
   libelle?: string
   /**
@@ -10,14 +12,16 @@ type Props = {
 
 /** Une barre grise, à la hauteur d'une ligne de texte. */
 function Barre({ largeur, haute = false }: { largeur: string; haute?: boolean }) {
-  return <span className={`block rounded-md bg-bord ${haute ? 'h-5' : 'h-3.5'} ${largeur}`} />
+  return (
+    <span className={`reflet block rounded-md bg-bord ${haute ? 'h-5' : 'h-3.5'} ${largeur}`} />
+  )
 }
 
 /** Silhouettes d'une fiche : la ligne sous le titre, les tuiles, une carte de trois lignes. */
 function SilhouettesFiche({ tuiles }: { tuiles: boolean }) {
   return (
-    // L'animation douce s'arrête si l'appareil demande moins de mouvement.
-    <div aria-hidden="true" className="flex flex-col gap-5 motion-safe:animate-pulse">
+    // Le reflet s'arrête si l'appareil demande moins de mouvement.
+    <div aria-hidden="true" className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Barre largeur="w-3/5 max-w-80" />
         <Barre largeur="w-2/5 max-w-56" />
@@ -50,26 +54,53 @@ function SilhouettesFiche({ tuiles }: { tuiles: boolean }) {
   )
 }
 
+/** Silhouettes d'une liste : trois lignes dans une carte. */
+function SilhouettesListe() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex flex-col divide-y divide-bord rounded-2xl bg-surface ring-1 ring-bord"
+    >
+      {['w-3/5', 'w-2/5', 'w-1/2'].map((largeur) => (
+        <span key={largeur} className="flex min-h-15 items-center gap-3 px-4 py-2 md:px-5">
+          <span className="reflet size-10 shrink-0 rounded-full bg-bord" />
+          <span className="flex min-w-0 flex-1 flex-col gap-2">
+            <Barre largeur={largeur} />
+            <Barre largeur="w-1/4" />
+          </span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** Le contenu qui remplace les silhouettes arrive en fondu, à sa place. */
+function fonduAuRetrait(silhouette: HTMLDivElement | null) {
+  if (silhouette === null) return
+  const parent = silhouette.parentElement
+  return () => {
+    window.requestAnimationFrame(() => {
+      if (silhouette.isConnected || parent === null) return
+      for (const enfant of parent.children) {
+        animer(enfant, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })
+      }
+    })
+  }
+}
+
 /**
  * À afficher pendant qu'une page ou une liste attend ses données. Le texte lu reste
  * « Chargement… », avec ou sans silhouettes.
  */
 export default function EtatChargement({ libelle = 'Chargement…', silhouettes }: Props) {
-  if (silhouettes !== undefined) {
-    return (
-      <div role="status">
-        <span className="sr-only">{libelle}</span>
-        <SilhouettesFiche tuiles={silhouettes === 'fiche-tuiles'} />
-      </div>
-    )
-  }
   return (
-    <div role="status" className="flex flex-col items-center gap-3 px-4 py-10 text-encre-douce">
-      <span
-        aria-hidden="true"
-        className="size-8 animate-spin rounded-full border-4 border-bord border-t-accent motion-reduce:animate-none"
-      />
-      <p className="text-sm">{libelle}</p>
+    <div role="status" ref={fonduAuRetrait}>
+      <span className="sr-only">{libelle}</span>
+      {silhouettes !== undefined ? (
+        <SilhouettesFiche tuiles={silhouettes === 'fiche-tuiles'} />
+      ) : (
+        <SilhouettesListe />
+      )}
     </div>
   )
 }

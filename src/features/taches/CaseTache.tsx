@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from 'react'
 import Icone from '../../components/Icone'
+import { cocherCase } from './departs'
 
 type Props = {
   titre: string
@@ -21,11 +23,23 @@ export default function CaseTache({
   faite = false,
   desactivee = false,
 }: Props) {
+  const bouton = useRef<HTMLButtonElement>(null)
+  // Une ligne qui reste affichée une fois faite (checklist) : sa case rebondit.
+  const etaitFaite = useRef(faite)
+  useLayoutEffect(() => {
+    if (faite && !etaitFaite.current && bouton.current !== null) {
+      cocherCase(bouton.current).forEach((animation) => {
+        if (animation) animation.onfinish = () => animation.cancel()
+      })
+    }
+    etaitFaite.current = faite
+  }, [faite])
   const rond = faite
     ? 'border-succes bg-succes text-surface group-enabled:group-hover:opacity-80'
     : 'border-bord-fort text-transparent group-enabled:group-hover:border-succes group-enabled:group-hover:text-succes'
   return (
     <button
+      ref={bouton}
       type="button"
       disabled={occupee || desactivee}
       onClick={onCocher}
@@ -36,7 +50,10 @@ export default function CaseTache({
         desactivee ? 'cursor-default' : 'disabled:opacity-60'
       }`}
     >
-      <span className={`flex size-6 items-center justify-center rounded-full border-2 ${rond}`}>
+      <span
+        data-case=""
+        className={`flex size-6 items-center justify-center rounded-full border-2 ${rond}`}
+      >
         <Icone nom="succes" className="size-4" />
       </span>
     </button>

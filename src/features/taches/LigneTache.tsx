@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import Bouton from '../../components/Bouton'
 import Etiquette from '../../components/Etiquette'
 import Icone from '../../components/Icone'
@@ -6,6 +6,7 @@ import LigneGlissable from '../../components/LigneGlissable'
 import { formaterDate } from '../../lib/dates'
 import { useSurvolPossible } from '../../lib/ecran'
 import CaseTache from './CaseTache'
+import { deplierSiRevenue } from './departs'
 import { detailLigneTache, marquesTache } from './ligne-tache'
 import MarqueTache from './MarqueTache'
 import ReportsRapides from './ReportsRapides'
@@ -82,6 +83,10 @@ export default function LigneTache({
   const { tache } = affichee
   const aFaire = tache.etat === 'a_faire'
   const idDetail = useId()
+  const corps = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    deplierSiRevenue(affichee.id, corps.current?.closest('li') ?? null)
+  }, [affichee.id])
   const jourADroite = echeanceADroite !== undefined
   // L'éclair et la boucle, avec leur mot, au bout de la ligne de détail (règle 17).
   const marques = marquesTache(tache, aujourdhui)
@@ -123,6 +128,7 @@ export default function LigneTache({
 
   const contenu = (
     <div
+      ref={corps}
       className={`flex items-center gap-1 py-1 pr-4 pl-1.5 md:pr-5 md:pl-2.5 ${survol ? 'group-has-focus-visible/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
     >
       {aFaire ? (
@@ -148,6 +154,7 @@ export default function LigneTache({
           className="min-w-0 text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent-texte"
         >
           <span
+            data-titre=""
             className={`line-clamp-3 min-w-0 text-base font-medium break-words ${aFaire ? 'text-encre' : 'text-encre-douce line-through'}`}
           >
             {tache.titre}
@@ -260,9 +267,16 @@ export default function LigneTache({
     </div>
   )
 
-  if (!seGlisse) return <li className="group/ligne">{contenu}</li>
+  if (!seGlisse) {
+    return (
+      <li data-ligne={affichee.id} className="group/ligne">
+        {contenu}
+      </li>
+    )
+  }
   return (
     <LigneGlissable
+      idLigne={affichee.id}
       className="group/ligne"
       desactivee={occupee}
       actions={[

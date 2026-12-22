@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EtatChargement from '../components/EtatChargement'
 import Onglets from '../components/Onglets'
+import ListeCascade from '../components/ListeCascade'
 import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
 import {
@@ -62,6 +63,7 @@ import FenetreAvenant from '../features/mandats/FenetreAvenant'
 import FenetreClotureMandat from '../features/mandats/FenetreClotureMandat'
 import type { Mandat } from '../features/mandats/regles-mandat'
 import { titreRelance } from '../features/relances/boucle'
+import { departReportee } from '../features/taches/departs'
 import FormulaireTache from '../features/taches/FormulaireTache'
 import ReportTache from '../features/taches/ReportTache'
 import { useNotifications } from '../components/notifications-contexte'
@@ -213,7 +215,13 @@ export default function Aujourdhui() {
     const retour = retourAlerte(jour, aujourdhui)
     const motif = jour === 'traitee' ? 'traitee' : 'reportee'
     setReportEnCours(true)
+    const depart =
+      motif === 'reportee'
+        ? departReportee(alerte.cle, formaterJourCourt(retour, aujourdhui))
+        : undefined
     const resultat = await masquerAlerte(exigerSupabase(), alerte.cle, retour, motif)
+    if (resultat.ok) await depart?.finie
+    else depart?.annuler()
     setReportEnCours(false)
     if (!resultat.ok) {
       notifier('erreur', `Le report de l’alerte a échoué. ${resultat.erreur.message}`)
@@ -376,7 +384,7 @@ export default function Aujourdhui() {
               )
             }
           >
-            <ul className="-mx-4 divide-y divide-bord last:-mb-2 md:-mx-5">
+            <ListeCascade nom="relances" className="-mx-4 divide-y divide-bord last:-mb-2 md:-mx-5">
               {relancesMontrees.map((relance) => (
                 <LigneRelance
                   key={relance.id}
@@ -392,7 +400,7 @@ export default function Aujourdhui() {
                   onOuvrir={() => gestes.ouvrir(relance)}
                 />
               ))}
-            </ul>
+            </ListeCascade>
             {/* Le bouton reste en place une fois la liste dépliée : le clavier ne se perd pas. */}
             {(relancesRepliees > 0 ||
               (toutesRelances && rappelsAffiches.length > RELANCES_D_EMBLEE)) && (

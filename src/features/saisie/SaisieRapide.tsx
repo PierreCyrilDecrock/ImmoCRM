@@ -130,7 +130,11 @@ export default function SaisieRapide({ rafraichir }: Props) {
         title={plus.bulle}
         className={`absolute right-[max(1rem,env(safe-area-inset-right))] bottom-4 z-10 flex size-14 items-center justify-center rounded-2xl bg-accent text-sur-plein shadow-lg shadow-accent/30 ring-4 ring-fond hover:bg-accent-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-texte md:right-8 md:bottom-8 lg:hidden ${barreBas ? 'max-md:hidden' : ''}`}
       >
-        <Icone nom="ajouter" className="size-7" />
+        {/* Le « + » tourne en « × » tant que le menu est ouvert. */}
+        <Icone
+          nom="ajouter"
+          className={`size-7 motion-safe:transition-transform motion-safe:duration-300 ${quoi === 'menu' ? 'rotate-[135deg]' : ''}`}
+        />
       </button>
 
       {quoi === 'menu' && (

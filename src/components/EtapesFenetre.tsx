@@ -25,7 +25,13 @@ export default function EtapesFenetre({ etapes, etape }: Props) {
             aria-current={active ? 'step' : undefined}
             className="flex min-w-0 items-center gap-2"
           >
-            {rang > 0 && <span aria-hidden="true" className="h-px w-6 shrink-0 bg-bord-fort" />}
+            {rang > 0 && (
+              <span aria-hidden="true" className="h-0.5 w-6 shrink-0 bg-bord">
+                <span
+                  className={`block h-full origin-left bg-accent motion-safe:transition-transform motion-safe:duration-[260ms] ${numero <= etape ? '' : 'scale-x-0'}`}
+                />
+              </span>
+            )}
             <span
               aria-hidden="true"
               className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-accent text-sur-plein' : faite ? 'bg-succes-doux text-succes' : 'bg-creux text-encre-douce'}`}

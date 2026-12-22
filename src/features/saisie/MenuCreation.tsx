@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, type CSSProperties } from 'react'
 import Icone, { type NomIcone } from '../../components/Icone'
+import { useSortieFenetre } from '../../components/sorties'
 import { rappelRecherche } from '../../lib/clavier'
 import { CREATIONS, type Creation } from './raccourcis'
 
@@ -32,6 +33,7 @@ const LIBELLES: Record<Creation, { libelle: string; detail?: string; icone: NomI
 export default function MenuCreation({ onChoisir, onFermer }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const idTitre = useId()
+  const sortie = useSortieFenetre(768)
 
   // ↑ ↓ passent d'une création à l'autre, en repartant de l'autre bout.
   function surFleche(touche: string, depuis: HTMLElement) {
@@ -62,9 +64,12 @@ export default function MenuCreation({ onChoisir, onFermer }: Props) {
       onClick={(evenement) => {
         if (evenement.target === evenement.currentTarget) onFermer()
       }}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface text-encre backdrop:bg-black/40 backdrop:backdrop-blur-[2px] md:mr-8 md:mb-8 md:ml-auto md:w-96 md:rounded-3xl lg:mt-36 lg:mr-auto lg:mb-auto lg:ml-68 lg:w-[23.75rem] md:shadow-2xl md:ring-1 md:ring-bord"
+      className="fenetre m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface text-encre backdrop:bg-black/40 backdrop:backdrop-blur-[2px] md:mr-8 md:mb-8 md:ml-auto md:w-96 md:rounded-3xl lg:mt-36 lg:mr-auto lg:mb-auto lg:ml-68 lg:w-[23.75rem] md:shadow-2xl md:ring-1 md:ring-bord"
     >
-      <div className="flex flex-col gap-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4">
+      <div
+        ref={sortie}
+        className="flex flex-col gap-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4"
+      >
         <header className="flex items-center gap-2 pb-1 pl-2">
           <h2 id={idTitre} className="min-w-0 flex-1 font-titre text-lg font-bold">
             Créer
@@ -83,10 +88,10 @@ export default function MenuCreation({ onChoisir, onFermer }: Props) {
         </header>
 
         <ul className="flex flex-col gap-0.5">
-          {CREATIONS.map(({ creation, touche }) => {
+          {CREATIONS.map(({ creation, touche }, rang) => {
             const { libelle, detail, icone } = LIBELLES[creation]
             return (
-              <li key={creation}>
+              <li key={creation} style={{ '--rang': rang } as CSSProperties}>
                 <button
                   type="button"
                   data-creation={creation}

@@ -340,3 +340,4 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 - L'installation sur l'écran d'accueil ne met rien en réserve dans l'appareil : sans réseau, l'application installée ne s'ouvre pas (choix du cadrage : pas de mode hors réseau).
 - 22/12/2026 : le bloc « Trois actions qui comptent » est retiré de l'écran Aujourd'hui, avec son code. La table `priorites_du_jour` et ses lignes restent en base (aucune migration).
 - 22/12/2026 : sur l'écran Aujourd'hui, la carte « Maintenant » et l'agenda en frise sont remplacés par « Ma journée » : les rendez-vous en ruban, et dessous le détail de celui qu'on touche. Les anciens composants sont retirés. Aucune migration.
+- 22/12/2026 : 23 animations d'interface (pages, fiches, onglets, listes, saisie, chiffres, pipeline, chargement), sans nouvelle bibliothèque ; voir la rubrique « Animations » de `design.md`. Aucune migration.

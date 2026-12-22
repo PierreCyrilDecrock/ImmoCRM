@@ -1,3 +1,4 @@
+import { avecRevelation } from '../apparence/revelation'
 import { Link } from 'react-router-dom'
 import Carte from '../../components/Carte'
 import ChoixSegmente from '../../components/ChoixSegmente'
@@ -125,7 +126,11 @@ function ListeThemes() {
                   type="radio"
                   name="theme"
                   checked={apparence.themeChoisi === theme.id}
-                  onChange={() => void choisir(theme.id)}
+                  onChange={(evenement) => {
+                    const bouton =
+                      evenement.currentTarget.closest('label') ?? evenement.currentTarget
+                    avecRevelation(bouton, () => void choisir(theme.id))
+                  }}
                   className="size-5 shrink-0 accent-accent-texte"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -185,7 +190,7 @@ export default function OngletApparence() {
               libelle="Mode"
               options={MODES}
               valeur={preferences.mode}
-              onChange={changerMode}
+              onChange={(mode) => avecRevelation(document.activeElement, () => changerMode(mode))}
             />
             <p className="text-sm text-encre-douce">
               {explicationMode(preferences.mode, appareilSombre)}

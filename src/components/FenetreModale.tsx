@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import Icone from './Icone'
+import { useSortieFenetre } from './sorties'
 import { useZoneVisible } from './zone-visible'
 
 type Props = {
@@ -62,6 +63,7 @@ export default function FenetreModale({
 }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const idTitre = useId()
+  const sortie = useSortieFenetre(feuille === 'toujours' ? 1024 : feuille ? 768 : null)
   // Plein écran au téléphone seulement : une feuille ou une fenêtre centrée garde sa place.
   const zone = useZoneVisible(ouverte && suitClavier && feuille === false)
 
@@ -97,7 +99,7 @@ export default function FenetreModale({
         if (evenement.target === evenement.currentTarget) onFermer()
       }}
       style={zone === null ? undefined : { height: zone.hauteur, top: zone.haut }}
-      className={`w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] ${
+      className={`${feuille === 'toujours' ? '' : 'fenetre'} w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] ${
         feuille === 'toujours'
           ? 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] rounded-t-3xl shadow-2xl ring-1 ring-bord motion-safe:animate-monter md:mx-auto md:max-w-xl lg:m-auto lg:max-w-lg lg:rounded-3xl lg:motion-safe:animate-none'
           : `md:m-auto md:h-fit md:max-h-[85dvh] ${etroite ? 'md:max-w-[25rem]' : large ? 'md:max-w-[47.5rem]' : 'md:max-w-lg'} md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-bord ${
@@ -109,6 +111,7 @@ export default function FenetreModale({
     >
       {ouverte && (
         <div
+          ref={sortie}
           style={zone === null ? undefined : { height: zone.hauteur }}
           className={
             feuille !== false

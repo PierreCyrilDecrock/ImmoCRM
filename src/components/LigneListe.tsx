@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { etatAvecTitre } from '../lib/navigation'
 import Icone, { type NomIcone } from './Icone'
+import { noterDepart } from './vol'
 
 type Props = {
   /** Première ligne ; un texte, ou un nom mis en forme (« Camille **Fictif** »). */
@@ -71,7 +72,7 @@ type Props = {
 
 const CLASSES_LIGNE = 'flex min-h-15 w-full items-center gap-3 px-4 py-2 text-left md:px-5'
 const CLASSES_ACTIVE =
-  'hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte'
+  'ligne-survol hover:bg-creux focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte'
 
 /** Ligne d'une `Liste`. Toute la ligne est touchable si elle a `vers` ou `onAction`. */
 export default function LigneListe({
@@ -96,9 +97,14 @@ export default function LigneListe({
   const contenu = (
     <>
       {debut !== undefined ? (
-        debut
+        <span data-vol="image" className="flex shrink-0">
+          {debut}
+        </span>
       ) : vignette !== undefined ? (
-        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-creux text-encre-douce">
+        <span
+          data-vol="image"
+          className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-creux text-encre-douce"
+        >
           {vignette !== null ? (
             // Image décorative : le titre de la ligne dit déjà de quoi il s'agit.
             <img src={vignette} alt="" loading="lazy" className="size-full object-cover" />
@@ -111,10 +117,15 @@ export default function LigneListe({
       )}
       <span className="min-w-0 flex-1">
         {finTitre === undefined ? (
-          <span className={`block text-base font-medium text-encre ${coupeTitre}`}>{titre}</span>
+          <span data-vol="nom" className={`block text-base font-medium text-encre ${coupeTitre}`}>
+            {titre}
+          </span>
         ) : (
           <span className="flex items-center gap-2">
-            <span className={`min-w-0 flex-1 text-base font-medium text-encre ${coupeTitre}`}>
+            <span
+              data-vol="nom"
+              className={`min-w-0 flex-1 text-base font-medium text-encre ${coupeTitre}`}
+            >
               {titre}
             </span>
             {finTitre}
@@ -157,6 +168,7 @@ export default function LigneListe({
         <Link
           to={vers}
           state={etatAvecTitre(etat, titreFiche)}
+          onClick={(evenement) => noterDepart(evenement.currentTarget)}
           className={`${CLASSES_LIGNE} ${CLASSES_ACTIVE}`}
         >
           {contenu}

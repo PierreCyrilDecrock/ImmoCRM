@@ -30,3 +30,14 @@ export const DUREE_CONFIRMATION_MS = 4000
 
 /** Durée d'une confirmation qui propose d'annuler : le temps de lire et de toucher. */
 export const DUREE_ANNULATION_MS = 7000
+
+let dernierSucces = 0
+
+/** Notée à chaque confirmation : la fenêtre ou le bouton qui enregistrait montre sa coche. */
+export function noterSucces(): void {
+  dernierSucces = Date.now()
+}
+
+export function succesRecent(): boolean {
+  return Date.now() - dernierSucces < 500
+}

@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import Depliant from './Depliant'
 import Icone from './Icone'
 
 type Props = {
@@ -42,11 +43,9 @@ export default function Volet({ titre, resume, ouvert, onBasculer, action, child
         </button>
         {action}
       </div>
-      {ouvert && (
-        <div id={id} className="flex flex-col gap-3 pb-4">
-          {children}
-        </div>
-      )}
+      <Depliant ouvert={ouvert} id={id} className="flex flex-col gap-3 pb-4">
+        {children}
+      </Depliant>
     </div>
   )
 }

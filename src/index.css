@@ -290,6 +290,19 @@
   }
 }
 
+/*
+ * Animations (docs/design.md, « Animations ») : les durées et les courbes communes, recopiées
+ * dans src/lib/mouvement.ts (un test vérifie qu'elles concordent).
+ */
+:root {
+  --duree-rapide: 120ms;
+  --duree-normal: 220ms;
+  --duree-ample: 360ms;
+  --courbe-sortie: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --courbe-entree: cubic-bezier(0.4, 0, 1, 1);
+  --courbe-ressort: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
 /* Les titres en Manrope ; une classe de police posée sur le titre l'emporte. */
 @layer base {
   h1,
@@ -570,4 +583,191 @@ input[type='time']::-webkit-date-and-time-value {
   background: var(--accent);
   border: 3px solid var(--carte-contour);
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+
+/*
+ * ——— Animations ———
+ * Tout est posé sous « pas de préférence » : l'appareil qui demande moins de mouvement ne voit
+ * ni déplacement ni zoom. Les propriétés `scale` et `translate` se cumulent avec les classes
+ * `transform` de Tailwind sans les écraser.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /*
+   * Tout ce qu'on touche s'enfonce. Un bouton qui étend sa zone par un pseudo-élément (titre
+   * d'une tâche, lien d'un texte) est exclu : le réduire réduirait aussi sa zone à toucher.
+   */
+  :where(button:not(:disabled), a.pressable, a.carte-cliquable):not(
+    :where([class*='after:absolute'], [class*='before:absolute'])
+  ) {
+    transition:
+      scale var(--duree-rapide) var(--courbe-sortie),
+      translate var(--duree-rapide) var(--courbe-sortie),
+      box-shadow var(--duree-rapide) var(--courbe-sortie),
+      background-color var(--duree-rapide),
+      color var(--duree-rapide),
+      opacity var(--duree-rapide),
+      transform var(--duree-normal) var(--courbe-sortie);
+  }
+  :where(button:not(:disabled), a.pressable, a.carte-cliquable):not(
+      :where([class*='after:absolute'], [class*='before:absolute'], .leaflet-container *)
+    ):active {
+    scale: 0.97;
+  }
+  @media (hover: hover) {
+    .carte-cliquable:hover {
+      translate: 0 -2px;
+      box-shadow: 0 8px 20px rgb(0 0 0 / 0.1);
+    }
+  }
+
+  /* La fenêtre entre en douceur (la feuille du téléphone garde sa montée). */
+  @media (min-width: 768px) {
+    dialog.fenetre[open] {
+      animation: fenetre-entree 240ms var(--courbe-sortie) backwards;
+    }
+  }
+  dialog[open]::backdrop {
+    animation: fondu var(--duree-normal) ease-out backwards;
+  }
+  /* Le menu Créer : les choix montent l'un après l'autre. */
+  dialog[data-menu-creation] li {
+    animation: monte-un-peu var(--duree-ample) var(--courbe-ressort) backwards;
+    animation-delay: calc(var(--rang, 0) * 40ms);
+  }
+
+  /* Messages passagers : ils montent avec un léger ressort. */
+  .message-entree {
+    animation: message-entree var(--duree-ample) var(--courbe-ressort) backwards;
+  }
+  .message-delai {
+    animation: vider linear forwards;
+    transform-origin: left;
+  }
+
+  /* Barres des graphiques : elles poussent depuis zéro, puis glissent vers leur valeur. */
+  .barre-pousse {
+    animation: pousse-x 500ms var(--courbe-sortie) backwards;
+    animation-delay: calc(var(--rang, 0) * 60ms);
+    transform-origin: left;
+    transition: width 500ms var(--courbe-sortie);
+  }
+  .colonne-pousse {
+    animation: pousse-y 500ms var(--courbe-sortie) backwards;
+    animation-delay: calc(var(--rang, 0) * 60ms);
+    transform-origin: bottom;
+    transition: height 500ms var(--courbe-sortie);
+  }
+
+  /* Les silhouettes de chargement : un reflet les parcourt. */
+  .reflet {
+    position: relative;
+    overflow: hidden;
+  }
+  .reflet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in srgb, var(--surface) 75%, transparent) 50%,
+      transparent 80%
+    );
+    translate: -100% 0;
+    animation: reflet 1.3s linear infinite;
+  }
+
+  /* Le mode ou le thème se révèle en cercle depuis le bouton touché. */
+  html.revelation::view-transition-old(root),
+  html.revelation::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+}
+
+/*
+ * Lignes de liste au survol (souris) et au clavier : une barre bleue au bord gauche, un fond
+ * teinté, et les gestes glissent depuis la droite.
+ */
+.ligne-survol,
+.ligne-survol > :first-child {
+  transition: background-color 160ms;
+}
+@media (hover: hover) {
+  a.ligne-survol:hover,
+  a.ligne-survol:focus-visible,
+  button.ligne-survol:hover,
+  button.ligne-survol:focus-visible,
+  li.group\/ligne:hover,
+  li.group\/ligne:has(:focus-visible),
+  tr.ligne-survol:hover > :first-child,
+  tr.ligne-survol:has(:focus-visible) > :first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  li.group\/ligne,
+  a.ligne-survol,
+  button.ligne-survol {
+    transition:
+      box-shadow 160ms,
+      background-color 160ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .gestes-survol {
+      translate: 12px 0;
+      transition:
+        translate 160ms var(--courbe-sortie),
+        opacity 160ms;
+    }
+    li.group\/ligne:hover .gestes-survol,
+    li.group\/ligne:has(:focus-visible) .gestes-survol,
+    .gestes-survol:has([aria-expanded='true']) {
+      translate: 0;
+    }
+  }
+}
+
+@keyframes fenetre-entree {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.96;
+  }
+}
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes monte-un-peu {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes message-entree {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    scale: 0.95;
+  }
+}
+@keyframes vider {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes pousse-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pousse-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes reflet {
+  to {
+    translate: 100% 0;
+  }
 }

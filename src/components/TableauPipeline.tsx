@@ -1,11 +1,13 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as EvenementPointeur,
   type ReactNode,
 } from 'react'
+import { animer, COURBES } from '../lib/mouvement'
 import { masqueFondu, useSuitesCachees } from './defilement'
 import { basculerCritere, cartesVisibles, libelleAutres, separerEtapes } from './tableau-pipeline'
 
@@ -117,6 +119,29 @@ function EtapesVides<E extends string>({
   )
 }
 
+/** La carte saisie s'incline et prend une ombre. */
+function soulever(carte: HTMLElement | null) {
+  animer(
+    carte,
+    [
+      { rotate: '0deg', scale: 1, boxShadow: '0 0 0 rgb(0 0 0 / 0)' },
+      { rotate: '-3deg', scale: 1.05, boxShadow: '0 14px 28px rgb(0 0 0 / 0.22)' },
+    ],
+    { duration: 160, fill: 'forwards' },
+  )
+}
+
+/** Dans la colonne visée, les cartes s'écartent devant la place de celle qui arrive. */
+function ouvrirPlace(place: HTMLElement | null) {
+  animer(place, [
+    { height: '0px', opacity: 0 },
+    { height: '3.5rem', opacity: 1 },
+  ])
+}
+
+/** Passé ce délai après le dépôt (fenêtre de saisie abandonnée), la carte ne vole plus. */
+const POSE_MS = 15_000
+
 /** Marge (px) près du bord du tableau où il défile tout seul pendant un glisser. */
 const BORD_DEFILEMENT = 48
 
@@ -146,13 +171,39 @@ export default function TableauPipeline<E extends string, P>({
   const { pleines, vides } = separerEtapes(colonnes)
   const [survol, setSurvol] = useState<E | null>(null)
   const tableau = useRef<HTMLDivElement>(null)
+  // La carte lâchée : quand elle arrive dans sa nouvelle colonne, elle se pose avec un ressort.
+  const lachee = useRef<{ id: string; etape: E; x: number; y: number; quand: number } | null>(null)
+  useLayoutEffect(() => {
+    const pose = lachee.current
+    if (pose === null) return
+    const carte = tableau.current?.querySelector<HTMLElement>(
+      `[data-carte="${CSS.escape(pose.id)}"]`,
+    )
+    const colonne = carte?.closest('[data-etape]')?.getAttribute('data-etape')
+    if (!carte || colonne === pose.etape) return
+    lachee.current = null
+    if (Date.now() - pose.quand > POSE_MS) return
+    const rect = carte.getBoundingClientRect()
+    animer(
+      carte,
+      [
+        {
+          translate: `${pose.x - rect.left - rect.width / 2}px ${pose.y - rect.top - rect.height / 2}px`,
+          rotate: '2deg',
+          scale: 1.05,
+        },
+        { translate: '0 0', rotate: '0deg', scale: 1 },
+      ],
+      { duration: 380, easing: COURBES.ressort },
+    )
+  })
   // Le projet saisi, lu au lâcher (hors du rendu).
   const saisi = useRef<P | null>(null)
   // Les fonctions les plus récentes, sans relancer l'écoute du pointeur à chaque rendu.
-  const rappels = useRef({ onDeposer, etapeDe, estEtape })
+  const rappels = useRef({ onDeposer, etapeDe, estEtape, cle })
   useEffect(() => {
-    rappels.current = { onDeposer, etapeDe, estEtape }
-  }, [onDeposer, etapeDe, estEtape])
+    rappels.current = { onDeposer, etapeDe, estEtape, cle }
+  }, [onDeposer, etapeDe, estEtape, cle])
 
   // Le projet glissé, lu au lâcher par les écouteurs du pointeur.
   const projetGlisse = glisse?.projet ?? null
@@ -192,6 +243,13 @@ export default function TableauPipeline<E extends string, P>({
       setGlisse(null)
       setSurvol(null)
       if (projet !== null && cible !== null && cible !== rappels.current.etapeDe(projet)) {
+        lachee.current = {
+          id: rappels.current.cle(projet),
+          etape: rappels.current.etapeDe(projet),
+          x: evenement.clientX,
+          y: evenement.clientY,
+          quand: Date.now(),
+        }
         rappels.current.onDeposer(projet, cible)
       }
     }
@@ -315,8 +373,15 @@ export default function TableauPipeline<E extends string, P>({
                 )}
                 <p className="text-xs text-encre-douce">{critere}</p>
               </header>
+              {cible && (
+                <div
+                  ref={ouvrirPlace}
+                  aria-hidden="true"
+                  className="h-14 shrink-0 overflow-hidden rounded-xl border-2 border-dashed border-accent-texte/50"
+                />
+              )}
               {visibles.map((projet) => (
-                <div key={cle(projet)}>
+                <div key={cle(projet)} data-carte={cle(projet)}>
                   {carte(projet, {
                     estompee: glisseId === cle(projet) || enCours === cle(projet),
                     onSaisir: (evenement) => saisir(projet, evenement),
@@ -340,6 +405,7 @@ export default function TableauPipeline<E extends string, P>({
 
       {glisse !== null && (
         <div
+          ref={soulever}
           aria-hidden="true"
           className="pointer-events-none fixed z-50 max-w-56 -translate-x-1/2 -translate-y-1/2 truncate rounded-xl bg-surface px-3 py-2 font-semibold text-encre shadow-lg ring-2 ring-accent-texte"
           style={{ left: glisse.x, top: glisse.y }}

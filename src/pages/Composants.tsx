@@ -32,6 +32,7 @@ import Volet from '../components/Volet'
 import AnneauProgression from '../features/aujourdhui/AnneauProgression'
 import PanneauJournee from '../features/aujourdhui/PanneauJournee'
 import ExemplesHistorique from '../features/activites/ExemplesHistorique'
+import ExemplesAnimations from '../features/design/ExemplesAnimations'
 import ExemplesNavigation from '../features/design/ExemplesNavigation'
 import ExemplesNouvelleInterface from '../features/design/ExemplesNouvelleInterface'
 import ExemplesEchange from '../features/saisie/ExemplesEchange'
@@ -656,6 +657,8 @@ export default function Composants() {
           Créez votre première fiche pour commencer.
         </EtatVide>
       </Carte>
+
+      <ExemplesAnimations />
 
       <Carte titre="État de chargement">
         <EtatChargement libelle="Chargement des contacts…" />

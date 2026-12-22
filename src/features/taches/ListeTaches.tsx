@@ -1,3 +1,4 @@
+import ListeCascade from '../../components/ListeCascade'
 import ActionsLigneTache from './ActionsLigneTache'
 import type { Vue } from './echeances'
 import { useGestesTache } from './gestes-tache'
@@ -47,7 +48,7 @@ export default function ListeTaches({
 
   return (
     <>
-      <ul className="divide-y divide-bord">
+      <ListeCascade nom={`taches ${vue ?? ''} ${jour ?? ''}`} className="divide-y divide-bord">
         {taches.map((affichee) => (
           <LigneTache
             key={affichee.id}
@@ -74,7 +75,7 @@ export default function ListeTaches({
             }
           />
         ))}
-      </ul>
+      </ListeCascade>
       {gestes.fenetres}
     </>
   )

@@ -18,6 +18,8 @@ type Props = {
   desactivee?: boolean
   /** Classes de la ligne (`li`), par exemple `group/ligne`. */
   className?: string
+  /** Identifiant de la tâche, pour les animations de départ (`data-ligne`). */
+  idLigne?: string
   children: ReactNode
 }
 
@@ -41,6 +43,7 @@ export default function LigneGlissable({
   actions,
   desactivee = false,
   className,
+  idLigne,
   children,
 }: Props) {
   const largeur = actions.length * LARGEUR_ACTION_PX
@@ -135,7 +138,7 @@ export default function LigneGlissable({
   }
 
   return (
-    <li ref={ligne} className={`relative overflow-hidden ${className ?? ''}`}>
+    <li ref={ligne} data-ligne={idLigne} className={`relative overflow-hidden ${className ?? ''}`}>
       {(decalage !== 0 || calque) && !desactivee && (
         <div
           aria-hidden="true"
