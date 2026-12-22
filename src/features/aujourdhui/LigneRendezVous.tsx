@@ -132,7 +132,7 @@ export default function LigneRendezVous({
   return (
     <li className="group/ligne" onKeyDown={surTouche}>
       <div
-        className={`flex items-center ${survol ? 'rounded-lg group-focus-within/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
+        className={`flex items-center ${survol ? 'rounded-lg group-has-focus-visible/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
       >
         <span
           aria-hidden="true"

@@ -123,7 +123,7 @@ export default function LigneRelance({
     >
       <div onKeyDown={surTouche}>
         <div
-          className={`flex items-center gap-2 pr-3 pl-2 ${survol ? 'group-focus-within/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
+          className={`flex items-center gap-2 pr-3 pl-2 ${survol ? 'group-has-focus-visible/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
         >
           <div className="relative flex min-w-0 flex-1">
             {!survol ? (
