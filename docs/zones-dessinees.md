@@ -683,6 +683,6 @@ Aucune migration. Ce qui a été construit, et les points où la réalisation pr
 
 ## Réalisation de l'étape I.7 (nettoyage, recette, version 4.1.0)
 
-Migration `0050_zones_nettoyage` (projet de TEST seulement, le 21/12/2026) : types `rue` et `zone` seulement, `parent_id` et son arbre retirés, `zones_verifier` et `zones_synthese` réécrits (voir [donnees.md](donnees.md), « Nettoyage »). Les secteurs et quartiers archivés par « Ne pas reprendre » sont supprimés s'ils ne sont référencés par rien, sinon gardés en zone archivée « à valider ». Un secteur ou un quartier encore actif arrête la migration.
+Migration `0050_zones_nettoyage` (projet de test le 21/12/2026, projet réel le 22/12/2026) : types `rue` et `zone` seulement, `parent_id` et son arbre retirés, `zones_verifier` et `zones_synthese` réécrits (voir [donnees.md](donnees.md), « Nettoyage »). Les secteurs et quartiers archivés par « Ne pas reprendre » sont supprimés s'ils ne sont référencés par rien, sinon gardés en zone archivée « à valider ». Un secteur ou un quartier encore actif arrête la migration.
 
 Le code de la reprise (étape I.3 : propositions de contour, page « Zones à convertir », conversion, `?reprendre=`) et du filtre « par l'arbre » (`zonesContenues`) est retiré ; la miniature d'une zone garde son dessin dans `vignette.ts`. `/zones/reprise` renvoie à `/zones`. Les écarts et mesures sont dans [recette-zones-dessinees.md](recette-zones-dessinees.md).

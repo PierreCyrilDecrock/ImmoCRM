@@ -106,7 +106,7 @@ Toutes les pages passent par `src/lib/donnees.ts`. Aucune page n'appelle Supabas
 | `modifier(client, table, id, valeurs)` | Modifie une ligne et la renvoie à jour |
 | `archiver` / `restaurer(client, table, id)` | Archive une ligne, ou annule l'archivage |
 | `supprimer(client, table, id)` | Supprime une ligne pour de bon. Réservé aux photos (`biens_photos`) : voir « Photos des biens » |
-| `enregistrerUnique(client, table, valeurs, colonne)` | Crée ou met à jour la ligne unique (réglages ; colonne, ou liste de colonnes : `['user_id', 'jour']` pour les trois actions du jour) |
+| `enregistrerUnique(client, table, valeurs, colonne)` | Crée ou met à jour la ligne unique (réglages ; colonne, ou liste de colonnes : `['user_id', 'jour']` pour une ligne par jour) |
 | `appeler(client, fonction, parametres)` | Appelle une fonction de la base (doublons, fusion, étiquettes, suppression définitive, clôture d'une tâche, remise à zéro du projet de test, boucle de relance, sortie d'un projet du pipeline, planification d'une visite) |
 
 Chaque fonction renvoie soit `{ ok: true, donnees }`, soit `{ ok: false, erreur }`, sans jamais lever d'erreur. `erreur.message` est une phrase en français, affichable telle quelle ; `erreur.genre` permet à un écran de réagir (`reseau`, `session`, `droits`, `doublon`, `lien`, `invalide`, `introuvable`, `inconnue`). La traduction est dans `src/lib/erreurs-donnees.ts`.
@@ -276,7 +276,7 @@ Chaque tâche à faire d'aujourd'hui ou en retard apparaît dans **un seul** des
 
 | Élément | Rôle |
 | --- | --- |
-| Table `priorites_du_jour` | Les trois actions qui comptent : une ligne par jour (`jour`, à Paris), `action_1` à `action_3` (200 caractères au plus, vides si non choisies), `faite_1` à `faite_3` (seule une action écrite peut être faite). Pas d'archivage ; règles d'accès habituelles |
+| Table `priorites_du_jour` | **Plus utilisée** depuis le retrait des « trois actions du jour » (22/12/2026) : la table reste en base et dans l'export, avec ses lignes. Les trois actions qui comptaient : une ligne par jour (`jour`, à Paris), `action_1` à `action_3` (200 caractères au plus, vides si non choisies), `faite_1` à `faite_3` (seule une action écrite peut être faite). Pas d'archivage ; règles d'accès habituelles |
 | Fonction `dernieres_activites(contacts)` | La dernière activité au journal (notes comprises, activités retirées exclues) de chaque contact d'une liste de 200 au plus |
 | Fonction `projets_sans_activite(aujourdhui, jours, limite)` | Les projets à l'état « actif » dont la dernière activité date d'au moins `jours` jours (15 par défaut), avec leur nombre total (`total`). Dernière activité : la plus récente du journal liée au projet ou à son contact principal, **notes exclues**, ou l'entrée dans l'étape en cours si elle est plus récente (un projet qui avance, ou qui vient d'être créé, n'est pas signalé). 50 lignes au plus |
 
