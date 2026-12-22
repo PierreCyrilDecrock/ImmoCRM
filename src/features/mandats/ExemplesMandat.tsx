@@ -65,13 +65,17 @@ export default function ExemplesMandat({ aujourdhui }: Props) {
         etat={{ genre: 'du' }}
         resume={resume}
         vers="/composants"
+        aujourdhui={aujourdhui}
         onReporter={geste('Reporter')}
+        onAutreDate={geste('Autre date')}
       />
       <CarteCompteRenduDu
         etat={{ genre: 'en_retard', jours: 3 }}
         resume={resume}
         vers="/composants"
+        aujourdhui={aujourdhui}
         onReporter={geste('Reporter')}
+        onAutreDate={geste('Autre date')}
       />
       <ul className="-mx-2 divide-y divide-bord">
         {lignes.map((exemple) => (

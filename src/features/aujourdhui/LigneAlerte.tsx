@@ -80,7 +80,6 @@ export default function LigneAlerte({
   /** Le second geste de chaque alerte : la remettre à plus tard (Demain, Dans 3 jours…). */
   const reporter = (titre: string) => (
     <ReportsRapides
-      replie
       avecLibelle="ordinateur"
       aujourdhui={aujourdhui}
       titre={titre}

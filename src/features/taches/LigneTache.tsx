@@ -3,7 +3,6 @@ import Bouton from '../../components/Bouton'
 import Etiquette from '../../components/Etiquette'
 import Icone from '../../components/Icone'
 import LigneGlissable from '../../components/LigneGlissable'
-import { VISIBLE_AU_SURVOL } from '../../components/survol'
 import { formaterDate } from '../../lib/dates'
 import { useSurvolPossible } from '../../lib/ecran'
 import CaseTache from './CaseTache'
@@ -32,8 +31,8 @@ type Props = {
   onOuvrir: () => void
   onRouvrir: () => void
   /**
-   * Reports en un geste (demain, dans 3 jours, lundi) : sur écran tactile, derrière le bouton
-   * horloge replié ; sur ordinateur, en rangée au survol et au clavier. La ligne se glisse
+   * Reports en un geste (demain, dans 3 jours, lundi) : au clic sur le bouton « Reporter »
+   * du bout de la ligne (`ReportsRapides`). La ligne se glisse
    * aussi au doigt (« Reporter », « Fait »). Absent : un bouton « Reporter » qui ouvre la
    * fenêtre.
    */
@@ -223,22 +222,6 @@ export default function LigneTache({
             </Etiquette>
           </span>
         )}
-
-        {/* Ordinateur : les reports en un geste viennent par-dessus la fin du texte. */}
-        {rapide && survol && (
-          <div className={`absolute inset-y-0 right-0 z-20 flex ${VISIBLE_AU_SURVOL}`}>
-            <span aria-hidden="true" className="w-6 bg-linear-to-r from-transparent to-creux" />
-            <div className="flex items-center bg-creux pl-1">
-              <ReportsRapides
-                aujourdhui={aujourdhui}
-                titre={tache.titre}
-                desactive={occupee}
-                onReporter={onReporterA}
-                onAutreDate={onReporter}
-              />
-            </div>
-          </div>
-        )}
       </div>
 
       {jourADroite && echeanceADroite !== '' && (
@@ -256,20 +239,17 @@ export default function LigneTache({
           Rouvrir
         </Bouton>
       ) : rapide ? (
-        !survol && (
-          <ReportsRapides
-            replie
-            aujourdhui={aujourdhui}
-            titre={tache.titre}
-            desactive={occupee}
-            onReporter={onReporterA}
-            onAutreDate={onReporter}
-          />
-        )
+        <ReportsRapides
+          aujourdhui={aujourdhui}
+          titre={tache.titre}
+          desactive={occupee}
+          onReporter={onReporterA}
+          onAutreDate={onReporter}
+        />
       ) : (
         <Bouton
           variante="discret"
-          icone="horloge"
+          icone="reporter"
           disabled={occupee}
           onClick={onReporter}
           aria-label={`Reporter « ${tache.titre} »`}
@@ -286,7 +266,7 @@ export default function LigneTache({
       className="group/ligne"
       desactivee={occupee}
       actions={[
-        { libelle: 'Reporter', icone: 'horloge', genre: 'alerte', onAction: onReporter },
+        { libelle: 'Reporter', icone: 'reporter', genre: 'alerte', onAction: onReporter },
         { libelle: 'Fait', icone: 'succes', genre: 'succes', onAction: onCocher },
       ]}
     >

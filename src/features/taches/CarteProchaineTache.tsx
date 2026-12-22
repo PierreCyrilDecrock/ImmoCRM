@@ -18,8 +18,8 @@ type Props = {
   /**
    * Vue d'ensemble de la fiche Contact (maquette c02, étape H.8), dès la tablette : la carte
    * sur fond bleu clair, le motif de la tâche sous le titre, et les gestes en toutes lettres
-   * à droite (Demain, Dans 3 j, Lundi, Autre date, puis « C'est fait » en bleu). Au téléphone,
-   * la carte reste la forme habituelle (case ronde, Reporter replié).
+   * à droite (« Reporter », puis « C'est fait » en bleu). Au téléphone,
+   * la carte reste la forme habituelle (case ronde, bouton Reporter).
    */
   etendue?: boolean
   /** La tâche est en train d'être enregistrée : les gestes attendent. */
@@ -36,7 +36,7 @@ type Props = {
  * La prochaine tâche d'une fiche (étape E.3) : la case ronde vide à gauche, comme toute tâche
  * à faire (la boucle de relance si un contact est lié, sinon la tâche est close), le libellé,
  * le titre, le jour (en rouge si elle est en retard) et l'horaire ; à droite, un seul bouton
- * Reporter qui ouvre les reports en un geste. « C'est fait » s'ajoute sur ordinateur
+ * Reporter qui ouvre les dates de report. « C'est fait » s'ajoute sur ordinateur
  * seulement. Commun aux quatre fiches ; la fiche donne la tâche et les gestes.
  */
 export default function CarteProchaineTache({
@@ -98,7 +98,7 @@ export default function CarteProchaineTache({
             <ReportsRapides
               aujourdhui={aujourdhui}
               titre={tache.titre}
-              libellesCourts
+              avecLibelle
               desactive={occupee}
               onReporter={onReporter}
               onAutreDate={onAutreDate}
@@ -144,7 +144,6 @@ export default function CarteProchaineTache({
           </div>
         )}
         <ReportsRapides
-          replie
           aujourdhui={aujourdhui}
           titre={tache.titre}
           avecLibelle={!compacte}

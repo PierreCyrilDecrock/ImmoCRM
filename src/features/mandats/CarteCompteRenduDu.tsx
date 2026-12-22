@@ -1,6 +1,6 @@
-import Bouton from '../../components/Bouton'
 import Icone from '../../components/Icone'
 import LienBouton from '../../components/LienBouton'
+import ReportsRapides from '../taches/ReportsRapides'
 import { titreCompteRenduDu, type EtatCompteRendu } from './suivi-vendeur'
 
 type Props = {
@@ -10,7 +10,11 @@ type Props = {
   resume: string | null
   /** La page du compte rendu. */
   vers: string
-  onReporter: () => void
+  aujourdhui: string
+  /** Reporte aussitôt à cette date. */
+  onReporter: (date: string) => void
+  /** « Autre date… » : ouvre la fenêtre de report. */
+  onAutreDate: () => void
   occupee?: boolean
 }
 
@@ -24,7 +28,9 @@ export default function CarteCompteRenduDu({
   etat,
   resume,
   vers,
+  aujourdhui,
   onReporter,
+  onAutreDate,
   occupee = false,
 }: Props) {
   const enRetard = etat.genre === 'en_retard'
@@ -49,9 +55,14 @@ export default function CarteCompteRenduDu({
         <LienBouton icone="sms" variante="principal" vers={vers}>
           Préparer le compte rendu
         </LienBouton>
-        <Bouton variante="secondaire" icone="horloge" disabled={occupee} onClick={onReporter}>
-          Reporter
-        </Bouton>
+        <ReportsRapides
+          avecLibelle="toujours"
+          aujourdhui={aujourdhui}
+          titre="Compte rendu au vendeur"
+          desactive={occupee}
+          onReporter={onReporter}
+          onAutreDate={onAutreDate}
+        />
       </div>
     </section>
   )

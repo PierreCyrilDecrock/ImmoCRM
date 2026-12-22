@@ -163,6 +163,15 @@ const TRACES = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  // Calendrier et horloge : reporter à une autre date.
+  reporter: (
+    <>
+      <path d="M10 20.5H5.5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v3.5" />
+      <path d="M3.5 10h9M8 3v4M16 3v4" />
+      <circle cx="17" cy="17" r="4.5" />
+      <path d="M17 15v2l1.5 1" />
+    </>
+  ),
   repeter: (
     <>
       <path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19m-3-3 3 3-3 3" />

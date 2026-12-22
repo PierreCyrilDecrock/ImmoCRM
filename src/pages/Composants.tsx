@@ -363,23 +363,19 @@ export default function Composants() {
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <p className="text-sm text-encre-douce">
-              Reports en un geste. Échéance de l'exemple :{' '}
+              Bouton « Reporter » : les dates au clic (une feuille sur téléphone, un petit menu
+              ailleurs). Échéance de l'exemple :{' '}
               <span className="font-semibold text-encre">{libelleJour(echeance, aujourdhui)}</span>
             </p>
-            <ReportsRapides
-              aujourdhui={aujourdhui}
-              titre="Rappeler Camille Fictif"
-              avecLibelle
-              onReporter={reporterExemple}
-              onAutreDate={() => notifier('succes', 'Ici s’ouvre la fenêtre « Reporter à… ».')}
-            />
-            <p className="text-sm text-encre-douce">
-              Forme repliée (lignes de tâches, prochaine action) : une feuille sur téléphone, un
-              petit menu ailleurs.
-            </p>
-            <div className="flex">
+            <div className="flex flex-wrap items-center gap-3">
               <ReportsRapides
-                replie
+                aujourdhui={aujourdhui}
+                titre="Rappeler Camille Fictif"
+                avecLibelle="toujours"
+                onReporter={reporterExemple}
+                onAutreDate={() => notifier('succes', 'Ici s’ouvre la fenêtre « Reporter à… ».')}
+              />
+              <ReportsRapides
                 aujourdhui={aujourdhui}
                 titre="Rappeler Camille Fictif"
                 onReporter={reporterExemple}
@@ -414,7 +410,7 @@ export default function Composants() {
                   actions={[
                     {
                       libelle: 'Reporter',
-                      icone: 'horloge',
+                      icone: 'reporter',
                       genre: 'alerte',
                       onAction: () => notifier('succes', `« ${titre} » reportée (exemple).`),
                     },
