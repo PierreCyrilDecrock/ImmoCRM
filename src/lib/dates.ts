@@ -136,12 +136,18 @@ export function formaterJourCourt(date: string, aujourdhui: string = dateDuJour(
 }
 
 /**
+ * Termine une phrase par un seul point : une date abrégée (« 28 déc. ») a déjà le sien.
+ */
+export function terminerPhrase(phrase: string): string {
+  return phrase.endsWith('.') ? phrase : `${phrase}.`
+}
+
+/**
  * « Prochaine action : ven. 27 nov. » en fin de phrase d'une notification, avec un seul point
  * (« nov. » finit déjà par le sien ; « 4 janv. 2027 » non). Recette D.8.
  */
 export function phraseProchaineAction(echeance: string, aujourdhui: string = dateDuJour()): string {
-  const jour = formaterJourCourt(echeance, aujourdhui)
-  return `Prochaine action : ${jour}${jour.endsWith('.') ? '' : '.'}`
+  return terminerPhrase(`Prochaine action : ${formaterJourCourt(echeance, aujourdhui)}`)
 }
 
 const DATE_COURTE = new Intl.DateTimeFormat('fr-FR', {

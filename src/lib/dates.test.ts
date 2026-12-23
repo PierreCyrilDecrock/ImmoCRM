@@ -18,6 +18,7 @@ import {
   formaterMoisAnnee,
   formaterJourCourt,
   phraseProchaineAction,
+  terminerPhrase,
   formaterJourSemaine,
   formaterJourLong,
   heureDeFin,
@@ -281,6 +282,17 @@ describe('jourEnMots', () => {
   it('écrit la date d’un jour passé, et rien pour une date illisible', () => {
     expect(jourEnMots('2026-11-23', MARDI)).toBe('lun. 23 nov.')
     expect(jourEnMots('pas une date', MARDI)).toBe('')
+  })
+})
+
+describe('terminerPhrase', () => {
+  it('ajoute un point, sans le doubler après une date abrégée', () => {
+    expect(terminerPhrase('28 tâches reportées au lun. 28 déc.')).toBe(
+      '28 tâches reportées au lun. 28 déc.',
+    )
+    expect(terminerPhrase('1 tâche reportée au lun. 4 janv. 2027')).toBe(
+      '1 tâche reportée au lun. 4 janv. 2027.',
+    )
   })
 })
 

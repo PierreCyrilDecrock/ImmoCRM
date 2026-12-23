@@ -307,14 +307,15 @@ function Detail({
             <span className="text-sm">Ouvrir</span>
           </Bouton>
         )}
-        <span className="flex items-center text-sm font-semibold text-encre">
+        {/* Un « label » : toucher le mot « Fait » coche, comme le rond. */}
+        <label className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-encre">
           <CaseTache
             titre={tache.titre}
             occupee={occupee === affichee.id}
             onCocher={() => onCocher(affichee)}
           />
           <span aria-hidden="true">Fait</span>
-        </span>
+        </label>
         <BoutonAgenda affichee={affichee} variante="discret" />
       </div>
     </Cadre>

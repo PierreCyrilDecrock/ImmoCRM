@@ -35,7 +35,11 @@ export default function BarreTrace({
         {consigneTactile(consigneTrace(t.trace, t.retouche !== null))}
       </p>
 
-      <div className="absolute inset-x-0 bottom-0 z-[900] flex flex-col gap-2 bg-surface/95 p-2 shadow-[0_-2px_8px_rgb(0_0_0/0.15)] ring-1 ring-bord">
+      {/* « data-masque-plus » : le « + » flottant s'efface tant que cette barre est là. */}
+      <div
+        data-masque-plus
+        className="absolute inset-x-0 bottom-0 z-[900] flex flex-col gap-2 bg-surface/95 p-2 shadow-[0_-2px_8px_rgb(0_0_0/0.15)] ring-1 ring-bord"
+      >
         <button
           type="button"
           onClick={() => onFeuille(true)}

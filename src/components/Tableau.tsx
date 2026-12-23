@@ -23,6 +23,8 @@ type Props<L extends { id: string }> = {
   etatLigne?: (ligne: L) => unknown
   /** Ce qui s'affiche sans aucune ligne (un `EtatVide`). */
   vide?: ReactNode
+  /** À la tablette : marges et texte réduits, pour un tableau aux colonnes chargées. */
+  serreTablette?: boolean
 }
 
 /**
@@ -40,6 +42,7 @@ export default function Tableau<L extends { id: string }>({
   versLigne,
   etatLigne,
   vide,
+  serreTablette = false,
 }: Props<L>) {
   const naviguer = useNavigate()
   const telephone = useRef<HTMLUListElement>(null)
@@ -48,6 +51,8 @@ export default function Tableau<L extends { id: string }>({
   useListeAnimee(tableau, libelle)
   if (lignes.length === 0 && vide !== undefined) return <>{vide}</>
   const { titre, detail, fin } = repartirColonnes(colonnes)
+  const entete = serreTablette ? 'max-lg:px-2 max-lg:tracking-normal' : ''
+  const cellule = serreTablette ? 'max-lg:px-2 max-lg:text-sm' : ''
 
   return (
     <div className="overflow-hidden rounded-2xl bg-surface ring-1 ring-bord">
@@ -111,7 +116,7 @@ export default function Tableau<L extends { id: string }>({
                 key={colonne.cle}
                 scope="col"
                 style={colonne.largeur === undefined ? undefined : { width: colonne.largeur }}
-                className={`px-4 py-3 md:px-5 text-mini font-bold tracking-wider text-encre-douce uppercase ${classesCellule(colonne)}`}
+                className={`px-4 py-3 md:px-5 text-mini font-bold tracking-wider text-encre-douce uppercase ${entete} ${classesCellule(colonne)}`}
               >
                 {colonne.titre}
               </th>
@@ -144,7 +149,7 @@ export default function Tableau<L extends { id: string }>({
                     <Cellule
                       key={colonne.cle}
                       scope={rang === 0 ? 'row' : undefined}
-                      className={`h-15 px-4 py-2 md:px-5 align-middle text-base font-normal break-words text-encre ${classesCellule(colonne)}`}
+                      className={`h-15 px-4 py-2 md:px-5 align-middle text-base font-normal break-words text-encre ${cellule} ${classesCellule(colonne)}`}
                     >
                       {rang === 0 && vers !== undefined ? (
                         <Link

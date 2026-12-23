@@ -28,6 +28,9 @@ Documents de référence :
 - [docs/guide-utilisateur.md](docs/guide-utilisateur.md) — les trois rituels (matin, après chaque échange, vendredi), en une page.
 - [docs/recette-v1.md](docs/recette-v1.md) — la recette de la version 1 : ce qui est fait, les vérifications, le scénario d'une journée type.
 - [docs/recette-interface-v3.md](docs/recette-interface-v3.md) — la recette de l'interface version 3 (étape D.8) : les phases D, E et F vérifiées, les douze règles, les mesures et les écarts corrigés.
+- [docs/recette-v4.md](docs/recette-v4.md) — la recette finale (étape 4.7, version 4.2.0).
+- [docs/couverture-cadrage.md](docs/couverture-cadrage.md) — chaque ligne du cadrage et l'écran qui y répond.
+- [docs/migration-hebergeur.md](docs/migration-hebergeur.md) — passer de GitHub Pages à un hébergeur web, et quand payer Supabase.
 - [docs/recette-v2.md](docs/recette-v2.md) — la recette de la version 2 : mandats, ventes, automatisations, le dossier complet déroulé, la sécurité et le scénario manuel.
 - [docs/recette-design-3.md](docs/recette-design-3.md) — la vérification de la phase G (étape G.7) : les 16 propositions de la revue n° 3 et les règles 13 à 17, les mesures et les écarts corrigés.
 - [docs/recette-nouvelle-interface.md](docs/recette-nouvelle-interface.md) — la recette de la nouvelle interface (étape H.19, version 4.0.0) : les 131 lignes de l'inventaire, les cinq règles, les anciennes adresses, les parcours aux trois tailles et en Forêt, les mesures avec 30 000 contacts et les écarts corrigés.

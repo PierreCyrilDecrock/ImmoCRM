@@ -137,7 +137,7 @@ export default function Campagnes() {
     {
       cle: 'campagne',
       titre: 'Campagne',
-      largeur: '30%',
+      largeur: '21%',
       rendu: ({ campagne, zone }) => (
         <span className="flex min-w-0 flex-col">
           <span className="font-semibold break-words text-encre">{campagne.nom}</span>
@@ -151,6 +151,7 @@ export default function Campagnes() {
     {
       cle: 'zone',
       titre: 'Zone',
+      largeur: '21%',
       telephone: 'masquee',
       rendu: ({ zone }) => {
         if (zone === null) return <span className="text-encre-douce">—</span>
@@ -159,7 +160,12 @@ export default function Campagnes() {
         const synthese = syntheses?.get(zone.id) ?? SYNTHESE_VIDE
         return (
           <span className="flex min-w-0 items-center gap-3">
-            {zone.type === 'zone' && <MiniatureZone id={zone.id} contour={zone.contour} />}
+            {/* Sous 1280 px, la miniature laisse sa place au nom. */}
+            {zone.type === 'zone' && (
+              <span className="hidden xl:contents">
+                <MiniatureZone id={zone.id} contour={zone.contour} />
+              </span>
+            )}
             <span className="flex min-w-0 flex-col">
               <span className="font-semibold break-words text-encre">{zone.nom}</span>
               <span className="text-sm text-encre-douce">
@@ -182,11 +188,13 @@ export default function Campagnes() {
     {
       cle: 'type',
       titre: 'Type',
+      largeur: '13%',
       rendu: ({ campagne }) => libelleTypeCampagne(campagne.type),
     },
     {
       cle: 'effort',
       titre: 'Effort',
+      largeur: '15%',
       rendu: ({ campagne, bilan }) => (
         <span className="tabular-nums">{texteEffort(campagne, bilan)}</span>
       ),
@@ -194,6 +202,7 @@ export default function Campagnes() {
     {
       cle: 'contacts',
       titre: 'Contacts',
+      largeur: '10%',
       droite: true,
       rendu: ({ bilan }) => (
         <span className="tabular-nums">
@@ -205,6 +214,7 @@ export default function Campagnes() {
     {
       cle: 'retour',
       titre: 'Retour',
+      largeur: '8%',
       droite: true,
       masqueeTablette: true,
       telephone: 'fin',
@@ -223,6 +233,7 @@ export default function Campagnes() {
     {
       cle: 'resultats',
       titre: 'Estimations · mandats',
+      largeur: '12%',
       droite: true,
       telephone: 'masquee',
       rendu: ({ bilan }) => {
@@ -282,6 +293,7 @@ export default function Campagnes() {
             <>
               <Tableau
                 libelle={onglet === 'en_cours' ? 'Campagnes en cours' : 'Campagnes terminées'}
+                serreTablette
                 colonnes={colonnes}
                 lignes={parOnglet(onglet)}
                 versLigne={({ id }) => `/campagnes/${id}`}
