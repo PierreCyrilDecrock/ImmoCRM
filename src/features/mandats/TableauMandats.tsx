@@ -77,7 +77,7 @@ const colonnesCommunes: ColonneAffichee<MandatAffiche>[] = [
   {
     cle: 'bien',
     titre: 'Bien et vendeur',
-    largeur: '26%',
+    largeur: '24%',
     rendu: (affiche) => <BienEtVendeur affiche={affiche} />,
   },
   {
@@ -152,7 +152,7 @@ function colonnesActifs(
     {
       cle: 'compte_rendu',
       titre: 'Compte rendu',
-      largeur: '11%',
+      largeur: '13%',
       rendu: (affiche) => {
         const suivi = suivis.get(affiche.id)
         return suivi === undefined ? null : (
@@ -279,6 +279,7 @@ export default function TableauMandats({ tuile, onTuile, termines, onTermines }:
       ) : (
         <Tableau
           libelle="Mandats en cours, la fin la plus proche d’abord"
+          serreTablette
           colonnes={colonnesActifs(aujourdhui, suivis, biensAvecPhoto)}
           lignes={lignes}
           versLigne={(affiche) => `/mandats/${affiche.id}`}

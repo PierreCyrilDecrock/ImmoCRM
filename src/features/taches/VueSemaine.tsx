@@ -44,7 +44,7 @@ function CaseGrille({
       <button
         type="button"
         onClick={onOuvrir}
-        className={`flex w-full min-w-0 flex-col rounded-lg px-2 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-accent-texte ${
+        className={`flex w-full min-w-0 flex-col rounded-lg px-2 py-1.5 text-left text-sm max-lg:px-1 max-lg:text-xs focus-visible:outline-2 focus-visible:outline-accent-texte ${
           rendezVous
             ? 'bg-accent-doux text-encre hover:ring-1 hover:ring-accent-texte'
             : 'hover:bg-creux'
@@ -56,7 +56,7 @@ function CaseGrille({
           </span>
         )}
         <span
-          className={`line-clamp-3 break-words ${faite ? 'text-encre-douce line-through' : 'font-medium text-encre'}`}
+          className={`line-clamp-3 break-words hyphens-auto ${faite ? 'text-encre-douce line-through' : 'font-medium text-encre'}`}
         >
           {faite && <span className="sr-only">Faite : </span>}
           {tache.titre}
@@ -82,7 +82,7 @@ function ColonneJour({
   return (
     <section
       aria-label={formaterJourLong(jour.date)}
-      className={`flex min-w-0 flex-col gap-2 rounded-2xl p-2 ring-1 ${estAujourdhui ? 'bg-surface ring-accent-texte' : 'bg-surface ring-bord'}`}
+      className={`flex min-w-0 flex-col gap-2 rounded-2xl p-2 ring-1 max-lg:p-1 ${estAujourdhui ? 'bg-surface ring-accent-texte' : 'bg-surface ring-bord'}`}
     >
       <h3
         aria-current={estAujourdhui ? 'date' : undefined}

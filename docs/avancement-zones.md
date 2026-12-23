@@ -12,7 +12,7 @@ Ce tableau suit les 8 étapes du [plan de développement des zones dessinées](p
 | Base et carte | I.1 et I.2 | 2 sur 2 | terminée |
 | Reprise | I.3 | 1 sur 1 | terminée |
 | Écrans | I.4 et I.5 | 2 sur 2 | terminée |
-| Découpages officiels | I.6 | 0 sur 1 | à faire |
+| Découpages officiels | I.6 | 1 sur 1 | terminée |
 | Nettoyage et recette | I.7 | 1 sur 1 | terminée |
 
 La phase I se place avant l'étape 4.7 (recette finale et migration d'hébergement). Version cible : 4.1.0. Ordre : I.1 avant I.2 (I.2 enregistre une zone et suppose la migration 0048) ; I.3 après I.1 et I.2 ; I.4 et I.5 après I.3 fusionnée **et** la reprise faite sur le projet réel ; I.6 est indépendante de I.3 à I.5.

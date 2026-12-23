@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNotifications } from '../../components/notifications-contexte'
-import { formaterJourCourt } from '../../lib/dates'
+import { formaterJourCourt, terminerPhrase } from '../../lib/dates'
 import { accorder } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
 import { annoncerRetour, departCochee, departReportee, type Depart } from './departs'
@@ -126,7 +126,9 @@ export function useActionsTache(onChangement: () => void) {
     if (reportees.length > 0) {
       notifier(
         'succes',
-        `${accorder(reportees.length, 'tâche reportée', 'tâches reportées')} au ${formaterJourCourt(echeance, aujourdhui)}.`,
+        terminerPhrase(
+          `${accorder(reportees.length, 'tâche reportée', 'tâches reportées')} au ${formaterJourCourt(echeance, aujourdhui)}`,
+        ),
         {
           libelle: 'Annuler',
           onAction: () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Bouton from '../components/Bouton'
 import ChampRecherche from '../components/ChampRecherche'
@@ -70,8 +70,9 @@ export default function Zones() {
       largeur: '40%',
       rendu: (l) => (
         <span
-          className="flex min-w-0 items-center gap-3"
-          style={{ paddingLeft: `${Math.min(l.profondeur, 3) * RETRAIT_REM}rem` }}
+          className="flex min-w-0 items-center gap-3 pl-[calc(var(--retrait)/2)] md:pl-(--retrait)"
+          // Au téléphone, le retrait est divisé par deux : le nom garde sa place.
+          style={{ '--retrait': `${Math.min(l.profondeur, 3) * RETRAIT_REM}rem` } as CSSProperties}
         >
           <MiniatureZone id={l.zone.id} contour={l.zone.contour} />
           <span className="flex min-w-0 flex-col">
@@ -110,12 +111,17 @@ export default function Zones() {
       cle: 'action',
       titre: 'Dernière action',
       largeur: '22%',
-      telephone: 'fin',
       rendu: (l) => {
         const action = derniereActionCourte(l.synthese, aujourdhui)
-        if (action === null) return <span className="text-encre-douce">Aucune</span>
+        if (action === null) {
+          return (
+            <span className="text-encre-douce">
+              Aucune<span className="md:hidden"> action</span>
+            </span>
+          )
+        }
         return (
-          <span className="flex flex-col">
+          <span className="flex flex-wrap gap-x-1 md:flex-col">
             <span className={action.aReprendre ? 'text-encre-douce' : 'text-encre'}>
               {action.texte}
             </span>
@@ -215,7 +221,8 @@ function Nombre({ valeur, mot }: { valeur: number; mot: string }) {
   return (
     <span className={`tabular-nums ${valeur === 0 ? 'text-encre-douce' : 'text-encre'}`}>
       {formaterNombre(valeur)}
-      <span className="sr-only">
+      {/* Écrit au téléphone, où il n'y a pas d'en-tête de colonne ; lu seulement ailleurs. */}
+      <span className="md:sr-only">
         {' '}
         {mot}
         {valeur > 1 ? 's' : ''}
