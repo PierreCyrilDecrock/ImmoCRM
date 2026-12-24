@@ -1,5 +1,5 @@
--- Test de la migration 0051 (corrections de la relecture) : annulation d'une tâche faite, date
--- de notification du compromis, anonymisation, rapprochement, mandat signé.
+-- Test des migrations 0051 à 0053 (corrections de la relecture) : annulation d'une tâche faite,
+-- date de notification du compromis, anonymisation, suppression, rapprochement, mandat signé.
 --
 -- Mode d'emploi : coller tout ce fichier dans l'éditeur SQL du projet de TEST et lire le
 -- tableau affiché. Toutes les données sont fictives, et tout est annulé à la fin du scénario :
@@ -186,6 +186,16 @@ begin
       and prosrc like '%jour_ouvrable(coalesce(new.notification_le, new.compromis_le) + 10)%';
     verifs := verifs || jsonb_build_object('pas', 'Rétractation : prorogation au jour ouvrable',
       'obtenu', n || ' règle', 'ok', n = 1);
+
+    -- Point 8 : une personne qui a pris part à une vente ne se supprime pas.
+    begin
+      perform public.supprimer_contact_definitivement(v_vendeur);
+      texte := 'supprimée';
+    exception when others then
+      texte := sqlstate;
+    end;
+    verifs := verifs || jsonb_build_object('pas', 'Suppression refusée pendant une vente',
+      'obtenu', texte, 'ok', texte = '22023');
 
     -- Point 7 : l'anonymisation efface aussi ces textes.
     update public.transactions

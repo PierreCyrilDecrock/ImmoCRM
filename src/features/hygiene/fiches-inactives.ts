@@ -240,6 +240,24 @@ export function anonymiserContact(client: SupabaseClient, id: string): Promise<R
   return appeler(client, 'anonymiser_contact', { p_id: id })
 }
 
+/** Les ventes (non annulées) auxquelles une personne a pris part. */
+export async function lireVentesDuContact(
+  client: SupabaseClient,
+  id: string,
+): Promise<Resultat<Pick<FicheInactive, 'ventes' | 'vente_en_cours' | 'derniere_vente_le'>>> {
+  const resultat = await appeler(client, 'contact_ventes', { p_id: id })
+  if (!resultat.ok) return resultat
+  const ligne = resultat.donnees[0]
+  return {
+    ok: true,
+    donnees: {
+      ventes: ligne?.nombre ?? 0,
+      vente_en_cours: ligne?.en_cours ?? false,
+      derniere_vente_le: ligne?.derniere_le ?? null,
+    },
+  }
+}
+
 /** Relancer une fiche inactive : une relance pour aujourd'hui, qui part dans « À rappeler ». */
 export function relancerFiche(
   client: SupabaseClient,

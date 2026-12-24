@@ -1,9 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Bouton from '../../components/Bouton'
 import ChampSaisie from '../../components/ChampSaisie'
+import EtatChargement from '../../components/EtatChargement'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
+import { dateDuJour } from '../../lib/dates'
+import type { Resultat } from '../../lib/donnees'
 import { exigerSupabase } from '../../lib/supabase'
+import {
+  actionsPermises,
+  anonymiserContact,
+  lireVentesDuContact,
+} from '../hygiene/fiches-inactives'
 import { retirerDesRecentes } from '../saisie/recents'
 import { nomComplet, supprimerContactDefinitivement, type Contact } from './contacts'
 
@@ -12,6 +20,8 @@ type Props = {
   onFermer: () => void
   /** Appelé une fois la fiche supprimée de la base. */
   onSupprime: () => void
+  /** Appelé quand, la suppression étant refusée, la fiche a été anonymisée à la place. */
+  onAnonymise: (contact: Contact) => void
 }
 
 /** Le mot à recopier pour la seconde confirmation. */
@@ -19,16 +29,42 @@ const MOT_DE_CONFIRMATION = 'SUPPRIMER'
 
 /**
  * Suppression définitive d'un contact (droit à l'effacement), en deux confirmations :
- * d'abord l'explication de ce qui disparaît, puis un mot à recopier.
+ * d'abord l'explication de ce qui disparaît, puis un mot à recopier. Une personne qui a pris
+ * part à une vente ne se supprime pas (même règle que les fiches inactives) : passé le délai
+ * de conservation, la fenêtre propose de l'anonymiser.
  * La fenêtre n'existe que le temps de la demande : elle repart de zéro à chaque ouverture.
  */
-export default function SuppressionContact({ contact, onFermer, onSupprime }: Props) {
+export default function SuppressionContact({ contact, onFermer, onSupprime, onAnonymise }: Props) {
   const [etape, setEtape] = useState<1 | 2>(1)
   const [saisie, setSaisie] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [echec, setEchec] = useState<string | null>(null)
   const nom = nomComplet(contact)
   const confirme = saisie.trim().toUpperCase() === MOT_DE_CONFIRMATION
+  const [ventes, setVentes] = useState<Awaited<ReturnType<typeof lireVentesDuContact>> | null>(null)
+
+  useEffect(() => {
+    let abandonne = false
+    void lireVentesDuContact(exigerSupabase(), contact.id).then((resultat) => {
+      if (!abandonne) setVentes(resultat)
+    })
+    return () => {
+      abandonne = true
+    }
+  }, [contact.id])
+
+  async function anonymiser() {
+    setEnvoi(true)
+    setEchec(null)
+    const resultat: Resultat<Contact> = await anonymiserContact(exigerSupabase(), contact.id)
+    setEnvoi(false)
+    if (!resultat.ok) {
+      setEchec(`La fiche n’a pas été anonymisée. ${resultat.erreur.message}`)
+      return
+    }
+    retirerDesRecentes({ genre: 'contact', id: contact.id })
+    onAnonymise(resultat.donnees)
+  }
 
   async function supprimer() {
     setEnvoi(true)
@@ -41,6 +77,73 @@ export default function SuppressionContact({ contact, onFermer, onSupprime }: Pr
     }
     retirerDesRecentes({ genre: 'contact', id: contact.id })
     onSupprime()
+  }
+
+  if (ventes === null || !ventes.ok) {
+    return (
+      <FenetreModale
+        ouverte
+        titre="Supprimer définitivement ?"
+        onFermer={onFermer}
+        pied={
+          <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
+            Annuler
+          </Bouton>
+        }
+      >
+        {ventes === null ? (
+          <EtatChargement />
+        ) : (
+          <Message genre="erreur">
+            Les ventes de cette personne n’ont pas pu être vérifiées : rien n’est supprimé.{' '}
+            {ventes.erreur.message}
+          </Message>
+        )}
+      </FenetreModale>
+    )
+  }
+
+  const actions = actionsPermises({ ...ventes.donnees, prochaine_action_le: null }, dateDuJour())
+  if (!actions.supprimer) {
+    return (
+      <FenetreModale
+        ouverte
+        titre="Suppression impossible"
+        onFermer={onFermer}
+        pied={
+          <>
+            {actions.anonymiser && (
+              <Bouton
+                variante="danger"
+                pleineLargeur
+                disabled={envoi}
+                onClick={() => void anonymiser()}
+              >
+                {envoi ? 'Anonymisation…' : 'Anonymiser la fiche'}
+              </Bouton>
+            )}
+            <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
+              Garder la fiche
+            </Bouton>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3 text-base text-encre">
+          <p>
+            <strong>{nom}</strong> a pris part à une vente : la fiche ne se supprime pas.
+          </p>
+          {actions.raison !== null && <p>{actions.raison}</p>}
+          {actions.anonymiser && (
+            <p>
+              Le délai de conservation est passé : vous pouvez l’anonymiser. Nom, coordonnées, notes
+              et comptes rendus sont effacés pour de bon, les statistiques sont gardées. On ne peut
+              pas revenir en arrière.
+            </p>
+          )}
+          {echec !== null && <Message genre="erreur">{echec}</Message>}
+        </div>
+      </FenetreModale>
+    )
   }
 
   return (

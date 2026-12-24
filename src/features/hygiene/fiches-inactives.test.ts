@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { fauxClient } from '../../lib/faux-client'
 import {
   actionsPermises,
   anciennete,
   dateLimite,
   dureeLisible,
   finConservation,
+  lireVentesDuContact,
   prochainTri,
   resumeFicheInactive,
   separer,
@@ -138,5 +140,24 @@ describe('ligne d’une fiche inactive', () => {
         AUJOURDHUI,
       ),
     ).toBe('Prospect · dernier échange le 5 mai 2023')
+  })
+})
+
+describe('ventes d’une fiche', () => {
+  it('lit les ventes d’une personne pour appliquer la règle de conservation', async () => {
+    const { client, appels } = fauxClient({
+      data: [{ nombre: 2, en_cours: false, derniere_le: '2019-05-01' }],
+      error: null,
+    })
+    expect(await lireVentesDuContact(client, 'abc')).toEqual({
+      ok: true,
+      donnees: { ventes: 2, vente_en_cours: false, derniere_vente_le: '2019-05-01' },
+    })
+    expect(appels).toContainEqual(['rpc', 'contact_ventes', { p_id: 'abc' }])
+  })
+
+  it('signale une lecture qui échoue, sans supposer qu’il n’y a aucune vente', async () => {
+    const { client } = fauxClient('panne')
+    expect((await lireVentesDuContact(client, 'abc')).ok).toBe(false)
   })
 })
