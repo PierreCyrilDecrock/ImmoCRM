@@ -577,9 +577,17 @@ describe('issue de la transaction', () => {
       vendeur: null,
       acquereur: null,
     })
-    const refus = preparerModification({ ...brouillon, encaissementPrevuLe: '2027-01-15' })
+    const refus = preparerModification(
+      { ...brouillon, encaissementPrevuLe: '2027-01-15' },
+      transaction(),
+      AUJOURDHUI,
+    )
     expect(refus.ok).toBe(false)
-    const accord = preparerModification({ ...brouillon, encaissementPrevuLe: '2027-02-15' })
+    const accord = preparerModification(
+      { ...brouillon, encaissementPrevuLe: '2027-02-15' },
+      transaction(),
+      AUJOURDHUI,
+    )
     expect(accord.ok && accord.valeurs.honoraires_encaissement_prevu_le).toBe('2027-02-15')
   })
 
@@ -683,7 +691,7 @@ describe('preparerModification', () => {
       { vendeur: 'Maître Fictif', acquereur: null },
     )
     expect(brouillon.notaireVendeur).toEqual({ id: 'n1', nom: 'Maître Fictif' })
-    expect(preparerModification(brouillon)).toEqual({
+    expect(preparerModification(brouillon, transaction(), AUJOURDHUI)).toEqual({
       ok: true,
       valeurs: {
         prix_vente: 240000,
@@ -705,14 +713,64 @@ describe('preparerModification', () => {
       vendeur: 'Maître Fictif',
       acquereur: null,
     })
-    const refus = preparerModification({
-      ...brouillon,
-      prix: '',
-      part: '20000',
-      notaireAcquereur: { id: 'n1', nom: 'Maître Fictif' },
-    })
+    const refus = preparerModification(
+      {
+        ...brouillon,
+        prix: '',
+        part: '20000',
+        notaireAcquereur: { id: 'n1', nom: 'Maître Fictif' },
+      },
+      transaction(),
+      AUJOURDHUI,
+    )
     expect(refus.ok).toBe(false)
     if (!refus.ok)
       expect(Object.keys(refus.erreurs).sort()).toEqual(['notaireAcquereur', 'part', 'prix'])
+  })
+})
+
+describe('preparerModification, dates du compromis signé', () => {
+  const signee = transaction({
+    etape: 'compromis',
+    offre_acceptee_le: '2026-11-02',
+    compromis_le: '2026-12-01',
+    notification_le: null,
+  })
+  const brouillon = () => brouillonTransaction(signee, { vendeur: null, acquereur: null })
+
+  it('reprend la date de signature et enregistre une notification reçue après coup', () => {
+    expect(brouillon().compromisLe).toBe('2026-12-01')
+    expect(brouillon().notificationLe).toBe('')
+    const lu = preparerModification(
+      { ...brouillon(), notificationLe: '2026-12-04' },
+      signee,
+      AUJOURDHUI,
+    )
+    expect(lu.ok && lu.valeurs.compromis_le).toBe('2026-12-01')
+    expect(lu.ok && lu.valeurs.notification_le).toBe('2026-12-04')
+  })
+
+  it('refuse une signature absente, future ou antérieure à l’offre, et une notification avant elle', () => {
+    for (const compromisLe of ['', '2026-12-11', '2026-11-01']) {
+      const refus = preparerModification({ ...brouillon(), compromisLe }, signee, AUJOURDHUI)
+      expect(!refus.ok && refus.erreurs.compromisLe).toBeTruthy()
+    }
+    const avant = preparerModification(
+      { ...brouillon(), notificationLe: '2026-11-30' },
+      signee,
+      AUJOURDHUI,
+    )
+    expect(!avant.ok && avant.erreurs.notificationLe).toBe('La notification suit le compromis.')
+  })
+
+  it('ne touche pas à ces dates tant que le compromis n’est pas signé', () => {
+    const offre = transaction()
+    const lu = preparerModification(
+      brouillonTransaction(offre, { vendeur: null, acquereur: null }),
+      offre,
+      AUJOURDHUI,
+    )
+    expect(lu.ok && 'compromis_le' in lu.valeurs).toBe(false)
+    expect(lu.ok && 'notification_le' in lu.valeurs).toBe(false)
   })
 })

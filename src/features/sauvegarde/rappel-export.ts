@@ -4,6 +4,21 @@ import { joursDepuis } from '../aujourdhui/journee'
 /** Au-delà de ce nombre de jours sans export, l'écran Aujourd'hui le rappelle. */
 export const JOURS_ENTRE_EXPORTS = 7
 
+/** La sauvegarde automatique est hebdomadaire : au 8e jour, celle de la semaine a manqué. */
+export const JOURS_SAUVEGARDE_EN_RETARD = 8
+
+/**
+ * Âge en jours de la dernière sauvegarde automatique quand elle ne se fait plus, sinon
+ * `null`. Une sauvegarde jamais mise en place n'est pas un retard : Réglages le dit déjà.
+ */
+export function joursDeRetardSauvegarde(
+  derniere: string | null,
+  aujourdhui: string,
+): number | null {
+  const jours = joursDepuisExport(derniere, aujourdhui)
+  return jours !== null && jours >= JOURS_SAUVEGARDE_EN_RETARD ? jours : null
+}
+
 /**
  * Nombre de jours depuis le dernier export (compté en jours de Paris), ou `null` si aucun
  * export n'a jamais été fait ou si la date est illisible.

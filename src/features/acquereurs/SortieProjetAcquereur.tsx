@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import Bouton from '../../components/Bouton'
 import ChampSaisie from '../../components/ChampSaisie'
-import ChampTexteLong from '../../components/ChampTexteLong'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import Pastille from '../../components/Pastille'
 import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour, formaterJourCourt } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
-import { dateRecontacter, RACCOURCIS_RECONTACTER } from '../projets/pipeline-vendeur'
+import ChampsRecontacter from '../projets/ChampsRecontacter'
 import {
   brouillonSortieAcquereur,
   LONGUEURS_MAX_PROJET_ACQUEREUR,
@@ -92,43 +91,14 @@ export default function SortieProjetAcquereur({ projetId, genre, onFermer, onFai
       >
         {echec !== null && <Message genre="erreur">{echec}</Message>}
         {genre === 'a_recontacter' ? (
-          <>
-            <p className="text-base text-encre">
-              Le projet quitte le pipeline et une relance est ajoutée à vos tâches. Il pourra être
-              repris à tout moment, à l'étape où il est.
-            </p>
-            <div className="flex flex-col gap-2">
-              <ChampSaisie
-                libelle="Recontacter le"
-                type="date"
-                min={aujourdhui}
-                value={saisie.recontacterLe}
-                onChange={(evenement) => changer('recontacterLe', evenement.target.value)}
-                erreur={erreurs.recontacterLe}
-              />
-              <div role="group" aria-label="Raccourcis" className="flex flex-wrap gap-2">
-                {RACCOURCIS_RECONTACTER.map((raccourci) => {
-                  const date = dateRecontacter(aujourdhui, raccourci.mois)
-                  return (
-                    <Pastille
-                      key={raccourci.mois}
-                      choisie={saisie.recontacterLe === date}
-                      onClick={() => changer('recontacterLe', date)}
-                    >
-                      {raccourci.libelle}
-                    </Pastille>
-                  )
-                })}
-              </div>
-            </div>
-            <ChampTexteLong
-              libelle="À dire ou vérifier à la relance (facultatif)"
-              rows={3}
-              maxLength={2000}
-              value={saisie.pourquoi}
-              onChange={(evenement) => changer('pourquoi', evenement.target.value)}
-            />
-          </>
+          <ChampsRecontacter
+            aujourdhui={aujourdhui}
+            recontacterLe={saisie.recontacterLe}
+            erreurDate={erreurs.recontacterLe}
+            pourquoi={saisie.pourquoi}
+            onRecontacterLe={(date) => changer('recontacterLe', date)}
+            onPourquoi={(texte) => changer('pourquoi', texte)}
+          />
         ) : (
           <>
             <fieldset className="flex flex-col gap-2">

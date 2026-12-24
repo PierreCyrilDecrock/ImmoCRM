@@ -412,29 +412,19 @@ export function modifierProjetVendeur(
 /**
  * Change l'étape d'un projet, avec les informations que demandait le passage. La source du
  * contact est enregistrée d'abord s'il le faut. Arriver à « Mandat signé » fait passer le
- * bien « En mandat », s'il n'était pas déjà plus loin.
+ * bien « En mandat » : c'est la base qui le fait, dans la même opération que le projet
+ * (migration 0051), pour que les deux ne puissent pas diverger.
  */
 export async function changerEtapeProjet(
   client: SupabaseClient,
   projet: ProjetVendeur,
   passage: Passage,
-  bien: Bien | null,
 ): Promise<Resultat<ProjetVendeur>> {
   if (passage.source !== null) {
     const source = await modifier(client, 'contacts', projet.contact_id, passage.source)
     if (!source.ok) return source
   }
-  const resultat = await modifier(client, 'projets_vendeurs', projet.id, passage.projet)
-  if (!resultat.ok) return resultat
-  if (
-    passage.projet.etape === 'mandat_signe' &&
-    bien !== null &&
-    ['repere', 'en_veille', 'en_estimation'].includes(bien.statut)
-  ) {
-    // Sans conséquence si cela échoue : le statut du bien se corrige sur sa fiche.
-    await modifier(client, 'biens', bien.id, { statut: 'en_mandat' })
-  }
-  return resultat
+  return modifier(client, 'projets_vendeurs', projet.id, passage.projet)
 }
 
 /** Sort le projet du pipeline (à recontacter, perdu), avec sa relance s'il y a lieu. */

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { frequenceCompteRendu } from '../automatisations/moteur'
 import { appeler, compter, listerPage, type Ligne, type Resultat } from '../../lib/donnees'
 import type { Contact } from '../contacts/contacts'
 import { lireReglagesEtSauvegardes } from '../reglages/reglages'
@@ -147,6 +148,8 @@ export type DonneesCompteRendu = {
   demandes: number
   /** Le nom affiché (Réglages), pour signer ; vide s'il n'est pas connu. */
   signature: string
+  /** Jours entre deux comptes rendus (Réglages → Automatisations). */
+  frequence: number
   tache: Tache | null
 }
 
@@ -180,6 +183,9 @@ export async function lireDonneesCompteRendu(
       dernier,
       ...bilan.donnees,
       signature: reglages.ok ? reglages.donnees.reglages.nom_affiche : '',
+      frequence: frequenceCompteRendu(
+        reglages.ok ? reglages.donnees.reglages.automatisations : null,
+      ),
       tache: tache.donnees,
     },
   }
@@ -248,7 +254,7 @@ export async function lireBilanPeriode(
 
 /**
  * Consigne l'envoi d'un compte rendu, fait par le mandataire depuis son application : le
- * journal, la liste des comptes rendus du mandat, la tâche faite et la suivante à 15 jours.
+ * journal, la liste des comptes rendus du mandat, la tâche faite et la suivante.
  */
 export async function consignerCompteRendu(
   client: SupabaseClient,

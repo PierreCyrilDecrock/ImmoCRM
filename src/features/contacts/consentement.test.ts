@@ -3,6 +3,7 @@ import { fauxClient } from '../../lib/faux-client'
 import {
   avertissementAppel,
   droitAppel,
+  mentionOpposition,
   enregistrerAppelSansAccord,
   libelleMotifAppel,
   listerAppelsSansAccord,
@@ -10,6 +11,16 @@ import {
   resumeAccord,
 } from './consentement'
 import { contactEssai } from './contact-essai'
+
+describe('mentionOpposition', () => {
+  it('signale l’opposition au démarchage, et rien sinon', () => {
+    expect(mentionOpposition(contactEssai({ opposition_demarchage: true }))).toBe(
+      'S’oppose au démarchage',
+    )
+    expect(mentionOpposition(contactEssai({ opposition_demarchage: false }))).toBeUndefined()
+    expect(mentionOpposition(null)).toBeUndefined()
+  })
+})
 
 describe('droitAppel', () => {
   it('bloque l’appel tant que l’accord est inconnu', () => {

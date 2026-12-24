@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import Bouton from './Bouton'
 import Icone from './Icone'
+import { champDeSaisie, saisiePerdable } from './saisie-fenetre'
 import { useSortieFenetre } from './sorties'
 import { useZoneVisible } from './zone-visible'
 
@@ -37,6 +39,11 @@ type Props = {
    * pied (et son bouton) reste au-dessus de lui au lieu d'être caché (étape H.4).
    */
   suitClavier?: boolean
+  /**
+   * La fenêtre garde elle-même un brouillon de ce qu'on tape (« Consigner un échange ») : elle
+   * se ferme sans poser de question.
+   */
+  brouillonGarde?: boolean
 }
 
 /** Ce qui peut recevoir le curseur, dans un bloc marqué « data-autofocus ». */
@@ -47,6 +54,8 @@ const FOCALISABLE =
  * Fenêtre modale : plein écran sur téléphone (ou feuille qui monte du bas, avec `feuille`),
  * centrée sur tablette et ordinateur.
  * Tant qu'elle est ouverte, le reste de la page est inaccessible (clavier compris).
+ * Si l'on y a tapé quelque chose, la croix, Échap et le clic à côté demandent confirmation
+ * avant de fermer ; les boutons du pied (« Annuler »…) ferment directement.
  */
 export default function FenetreModale({
   ouverte,
@@ -60,12 +69,36 @@ export default function FenetreModale({
   large = false,
   sousEnTete,
   suitClavier = false,
+  brouillonGarde = false,
 }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const idTitre = useId()
   const sortie = useSortieFenetre(feuille === 'toujours' ? 1024 : feuille ? 768 : null)
   // Plein écran au téléphone seulement : une feuille ou une fenêtre centrée garde sa place.
   const zone = useZoneVisible(ouverte && suitClavier && feuille === false)
+  // Les champs où l'on a tapé depuis l'ouverture.
+  const champs = useRef(new Set<HTMLInputElement | HTMLTextAreaElement>())
+  // Un clic ne ferme que s'il a commencé sur le fond : relâcher la souris hors de la fenêtre,
+  // après avoir sélectionné du texte, ne la ferme pas.
+  const appuiSurFond = useRef(false)
+  const [aConfirmer, setAConfirmer] = useState(false)
+  const [ouverteAvant, setOuverteAvant] = useState(ouverte)
+  if (ouverte !== ouverteAvant) {
+    setOuverteAvant(ouverte)
+    setAConfirmer(false)
+  }
+
+  useEffect(() => {
+    if (!ouverte) champs.current.clear()
+  }, [ouverte])
+
+  /** Fermeture demandée par la croix, Échap ou un clic à côté. */
+  function demanderFermeture() {
+    // La question est déjà posée : redemander à fermer revient à y répondre non.
+    if (aConfirmer) setAConfirmer(false)
+    else if (!brouillonGarde && saisiePerdable(champs.current)) setAConfirmer(true)
+    else onFermer()
+  }
 
   useEffect(() => {
     const element = dialogue.current
@@ -91,12 +124,30 @@ export default function FenetreModale({
       aria-labelledby={idTitre}
       // « Échap » : on laisse le parent décider, pour que l'état reste la seule référence.
       onCancel={(evenement) => {
+        // Une fenêtre ouverte dans celle-ci gère sa propre fermeture.
+        if (evenement.target !== evenement.currentTarget) return
         evenement.preventDefault()
-        onFermer()
+        demanderFermeture()
+      }}
+      // Certains navigateurs ferment au second « Échap » sans demander : on rouvre.
+      onClose={(evenement) => {
+        if (evenement.target !== evenement.currentTarget) return
+        if (ouverte && !evenement.currentTarget.open) evenement.currentTarget.showModal()
+      }}
+      onInput={(evenement) => {
+        const champ = evenement.target as HTMLInputElement
+        if (champ.closest('dialog') === evenement.currentTarget && champDeSaisie(champ)) {
+          champs.current.add(champ)
+        }
+      }}
+      onPointerDown={(evenement) => {
+        appuiSurFond.current = evenement.target === evenement.currentTarget
       }}
       // Un clic sur le fond assombri (hors du contenu) ferme la fenêtre.
       onClick={(evenement) => {
-        if (evenement.target === evenement.currentTarget) onFermer()
+        if (evenement.target === evenement.currentTarget && appuiSurFond.current) {
+          demanderFermeture()
+        }
       }}
       style={zone === null ? undefined : { height: zone.hauteur, top: zone.haut }}
       className={`${feuille === 'toujours' ? '' : 'fenetre'} w-full max-w-none bg-surface text-encre backdrop:bg-black/45 backdrop:backdrop-blur-[2px] ${
@@ -133,7 +184,7 @@ export default function FenetreModale({
               {actionEnTete}
               <button
                 type="button"
-                onClick={onFermer}
+                onClick={demanderFermeture}
                 aria-label="Fermer"
                 className="flex size-11 items-center justify-center rounded-lg text-encre-douce hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
               >
@@ -151,12 +202,33 @@ export default function FenetreModale({
           >
             {children}
           </div>
-          {pied !== undefined && (
+          {pied !== undefined && !aConfirmer && (
             <footer
               className={`flex flex-col gap-2 border-t border-bord p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:flex-row-reverse ${etroite ? 'md:justify-start md:*:w-auto' : ''}`}
             >
               {pied}
             </footer>
+          )}
+          {aConfirmer && (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 border-t border-bord bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            >
+              <p className="text-base font-semibold text-encre">
+                Fermer sans enregistrer ? Ce que vous avez saisi sera perdu.
+              </p>
+              <Bouton
+                variante="secondaire"
+                pleineLargeur
+                autoFocus
+                onClick={() => setAConfirmer(false)}
+              >
+                Continuer la saisie
+              </Bouton>
+              <Bouton variante="danger" pleineLargeur onClick={onFermer}>
+                Fermer sans enregistrer
+              </Bouton>
+            </div>
           )}
         </div>
       )}

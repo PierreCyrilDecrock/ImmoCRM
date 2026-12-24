@@ -113,6 +113,19 @@ const sansAction = (id: string): Alerte => ({
   jamaisContacte: true,
 })
 
+describe('sauvegarde automatique en retard', () => {
+  const alerte: Alerte = { genre: 'sauvegarde_en_retard', cle: 'sauvegarde', jours: 9 }
+
+  it('compte le dépassement depuis le huitième jour et reste un rappel calme', () => {
+    expect(joursAvantEcheance(alerte, AUJOURDHUI)).toBe(-1)
+    expect(niveauAlerte(alerte, AUJOURDHUI)).toBe('a_surveiller')
+  })
+
+  it('rejoint le groupe de la sauvegarde des données', () => {
+    expect(groupeDe(alerte)).toBe('export_a_faire')
+  })
+})
+
 describe('joursAvantEcheance et urgence', () => {
   it('compte les jours avant l’échéance de chaque genre d’alerte', () => {
     expect(joursAvantEcheance(vente('a', 'acte', -2), AUJOURDHUI)).toBe(-2)

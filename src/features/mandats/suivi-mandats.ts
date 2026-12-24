@@ -10,8 +10,8 @@ import { etatCompteRendu, type SuiviMandat } from './suivi-vendeur'
  * toute la liste, quel que soit le nombre de mandats.
  */
 
-/** Au plus autant de lignes lues par table (la limite de Supabase). */
-const MAX_LIGNES = 1000
+/** Garde-fou : au plus autant de lignes lues par table (en plusieurs demandes s'il le faut). */
+const MAX_LIGNES = 20000
 
 export type SuiviLu = Omit<SuiviMandat, 'mandat'>
 

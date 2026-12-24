@@ -11,6 +11,7 @@ import { libelleRole, nomAvecCivilite, nomComplet, type Contact } from './contac
 import InitialesRole from './InitialesRole'
 import { teinteRole } from './ligne-contact'
 import { useMenuContact } from './menu-contact'
+import { mentionOpposition } from './consentement'
 import { estPortable, lienAppel, lienSms } from './telephone'
 import TemperatureContact from './TemperatureContact'
 
@@ -180,6 +181,9 @@ export default function EnTeteContact({
                 forme="puce"
               />
               {contact.archived_at !== null && <Etiquette genre="alerte">Archivé</Etiquette>}
+              {mentionOpposition(contact) !== undefined && (
+                <Etiquette genre="alerte">{mentionOpposition(contact)}</Etiquette>
+              )}
             </div>
             {dernierEchange !== undefined && <p>{dernierEchange}</p>}
           </div>

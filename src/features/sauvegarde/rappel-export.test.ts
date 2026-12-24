@@ -4,6 +4,7 @@ import {
   exportARappeler,
   formaterMoment,
   joursDepuisExport,
+  joursDeRetardSauvegarde,
   JOURS_ENTRE_EXPORTS,
 } from './rappel-export'
 
@@ -57,5 +58,20 @@ describe('formaterMoment', () => {
 
   it('ne dit rien d’une date illisible', () => {
     expect(formaterMoment('???')).toBe('')
+  })
+})
+
+describe('joursDeRetardSauvegarde', () => {
+  it('ne dit rien tant que la sauvegarde hebdomadaire est à l’heure', () => {
+    expect(joursDeRetardSauvegarde('2026-11-11T03:00:00Z', '2026-11-18')).toBeNull()
+  })
+
+  it('donne l’âge de la dernière sauvegarde dès 8 jours', () => {
+    expect(joursDeRetardSauvegarde('2026-11-10T03:00:00Z', '2026-11-18')).toBe(8)
+    expect(joursDeRetardSauvegarde('2026-09-01T03:00:00Z', '2026-11-18')).toBe(78)
+  })
+
+  it('ne dit rien quand aucune sauvegarde automatique n’a jamais été enregistrée', () => {
+    expect(joursDeRetardSauvegarde(null, '2026-11-18')).toBeNull()
   })
 })

@@ -434,6 +434,11 @@ export default function FichesInactives() {
             setDemande(null)
             notifier('succes', 'Fiche supprimée définitivement.')
           }}
+          onAnonymise={() => {
+            retirer(demande.fiche.id)
+            setDemande(null)
+            notifier('succes', 'Fiche anonymisée.')
+          }}
         />
       )}
     </Page>

@@ -308,6 +308,11 @@ export function relanceProposee(reglages: ReglagesAutomatisations): boolean {
   return reglages.relance_suivante.active
 }
 
+/** Jours entre deux comptes rendus au vendeur, tels que réglés (15 par défaut). */
+export function frequenceCompteRendu(reglages: ReglagesAutomatisations | null): number {
+  return reglages?.compte_rendu_vendeur.delais.frequence ?? 15
+}
+
 /** Vrai si les contacts sans prochaine action sont signalés sur l'écran Aujourd'hui. */
 export function revueSansActionActive(reglages: ReglagesAutomatisations): boolean {
   return reglages.revue_sans_action.active

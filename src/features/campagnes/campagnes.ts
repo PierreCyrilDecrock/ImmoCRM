@@ -1,6 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { GenreEtiquette } from '../../components/Etiquette'
-import { ecartJours, estDateValide, formaterDateCourte } from '../../lib/dates'
+import {
+  ecartJours,
+  estDateValide,
+  formaterDateCourte,
+  dateDuJour,
+  heureDuMoment,
+} from '../../lib/dates'
 import {
   appeler,
   archiver,
@@ -10,6 +16,7 @@ import {
   modifier,
   type Ligne,
   type Resultat,
+  appelerTout,
 } from '../../lib/donnees'
 import { accorder, formaterDecimal, lireNombre } from '../../lib/nombres'
 
@@ -784,7 +791,7 @@ export function lireCampagnes(client: SupabaseClient): Promise<Resultat<Campagne
 export async function lireBilans(
   client: SupabaseClient,
 ): Promise<Resultat<Map<string, BilanCampagne>>> {
-  const resultat = await appeler(client, 'campagnes_bilan')
+  const resultat = await appelerTout(client, 'campagnes_bilan', undefined, ['campagne_id'])
   if (!resultat.ok) return resultat
   return { ok: true, donnees: rangerBilans(resultat.donnees) }
 }
@@ -863,9 +870,13 @@ export function noterPorte(
     resultat: ResultatPorte
     adresse: string
     contactId?: string
+    /** Le moment du geste : sans lui, la base date la porte de son arrivée. */
+    le?: number
   },
 ): Promise<Resultat<Ligne<'activites'>>> {
+  const moment = porte.le === undefined ? null : new Date(porte.le)
   return creer(client, 'activites', {
+    ...(moment === null ? {} : { date_activite: dateDuJour(moment), heure: heureDuMoment(moment) }),
     type: 'porte_a_porte',
     campagne_id: porte.campagneId,
     zone_id: porte.zoneId,

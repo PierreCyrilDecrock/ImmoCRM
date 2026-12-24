@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import BarreActionsFiche from '../components/BarreActionsFiche'
 import Bouton from '../components/Bouton'
+import ConfirmationDepart from '../components/ConfirmationDepart'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import Message from '../components/Message'
@@ -70,6 +71,8 @@ export default function ModifierContact() {
   const [erreurs, setErreurs] = useState<ErreursContact>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  // Une fois la fiche enregistrée, on repart sans la question « Quitter sans enregistrer ? ».
+  const [enregistre, setEnregistre] = useState(false)
   // Les fiches qui ressemblent à la saisie, et les valeurs pour lesquelles on les a cherchées.
   const [doublons, setDoublons] = useState<{ fiches: Contact[]; valeurs: ValeursContact } | null>(
     null,
@@ -155,8 +158,13 @@ export default function ModifierContact() {
       return
     }
     notifier('succes', 'Contact enregistré')
-    void naviguer(retour)
+    setEnregistre(true)
   }
+
+  // Après le rendu où la retenue est levée.
+  useEffect(() => {
+    if (enregistre) void naviguer(retour)
+  }, [enregistre, naviguer, retour])
 
   if (etat.phase !== 'pret' || brouillon === null) {
     return (
@@ -218,6 +226,10 @@ export default function ModifierContact() {
         />
       }
     >
+      <ConfirmationDepart
+        actif={modifie && !enregistre}
+        explication="Les modifications de cette fiche ne sont pas enregistrées : elles seront perdues."
+      />
       {taille === 'tablette' && (
         <nav aria-label="Sections du formulaire" className="flex flex-wrap gap-2">
           {SECTIONS_CONTACT.map((section) => (

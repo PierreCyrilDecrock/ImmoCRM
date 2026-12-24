@@ -44,12 +44,7 @@ export function useChangementEtape(onChangement: () => void): {
       return
     }
     setEnCours(affiche.id)
-    const resultat = await changerEtapeProjet(
-      exigerSupabase(),
-      affiche.projet,
-      preparation.passage,
-      affiche.bien,
-    )
+    const resultat = await changerEtapeProjet(exigerSupabase(), affiche.projet, preparation.passage)
     setEnCours(null)
     if (!resultat.ok) {
       notifier('erreur', `Le changement d'étape a échoué. ${resultat.erreur.message}`)

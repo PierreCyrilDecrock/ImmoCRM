@@ -146,6 +146,11 @@ export function useMenuContact({ contact, onChange }: Props): {
             notifier('succes', 'Contact supprimé définitivement')
             void naviguer('/contacts', { replace: true })
           }}
+          onAnonymise={(anonyme) => {
+            setOuverte(null)
+            onChange(anonyme)
+            notifier('succes', 'Fiche anonymisée')
+          }}
         />
       )}
 

@@ -93,6 +93,27 @@ describe('lireJournee', () => {
     expect(journee.dernierExport).toEqual({ jours: 2 })
   })
 
+  it('signale une sauvegarde automatique qui ne se fait plus', async () => {
+    const { client } = fauxClient({
+      data: [
+        {
+          ...DATES,
+          dernier_export_le: '2026-11-15T09:00:00Z',
+          derniere_sauvegarde_le: '2026-11-02T03:00:00Z',
+        },
+      ],
+      error: null,
+      count: 0,
+    })
+    const journee = await lireJournee(client, '2026-11-17')
+    const groupe = journee.alertes.ok
+      ? journee.alertes.donnees.find((g) => g.cle === 'export_a_faire')
+      : undefined
+    expect(groupe?.alertes).toEqual([
+      { genre: 'sauvegarde_en_retard', cle: 'sauvegarde', jours: 15 },
+    ])
+  })
+
   it('rappelle d’exporter quand le dernier export a 7 jours', async () => {
     const { client } = fauxClient({
       data: [{ ...DATES, dernier_export_le: '2026-11-10T09:00:00Z' }],

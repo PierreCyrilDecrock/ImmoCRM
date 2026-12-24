@@ -19,6 +19,7 @@ import {
   type Avancement,
 } from '../sauvegarde/export-complet'
 import {
+  joursDeRetardSauvegarde,
   ancienneteExport,
   exportARappeler,
   formaterMoment,
@@ -161,9 +162,9 @@ function CarteSauvegarde() {
         <p className="text-sm text-encre-douce">
           L'offre gratuite de Supabase ne fait aucune sauvegarde. Exportez vos données chaque
           semaine : un seul fichier, au format JSON (lisible par la plupart des logiciels), avec
-          toutes vos fiches, archives comprises. Les photos n'y sont pas. Rangez-le hors de cet
-          appareil (clé USB, espace de stockage personnel) : il contient des données personnelles de
-          vos clients.
+          toutes vos fiches, archives comprises. Les photos et les justificatifs n'y sont pas.
+          Rangez-le hors de cet appareil (clé USB, espace de stockage personnel) : il contient des
+          données personnelles de vos clients.
         </p>
         {erreurLecture !== null ? (
           <Message genre="erreur">
@@ -185,6 +186,14 @@ function CarteSauvegarde() {
             />
           </div>
         )}
+        {dates !== null &&
+          joursDeRetardSauvegarde(dates.derniere_sauvegarde_le, dateDuJour()) !== null && (
+            <Message genre="erreur">
+              La sauvegarde automatique a plus d’une semaine de retard. Sur GitHub, onglet Actions,
+              « Sauvegarde » : réactivez le workflow ou lisez l’erreur (voir le guide des
+              sauvegardes).
+            </Message>
+          )}
         {enRetard && !enCours && (
           <Message genre="info">
             {dates?.dernier_export_le === null

@@ -334,6 +334,14 @@ function morceauxRetour(visite: VisiteFaite): { avis: string[]; details: string[
   return { avis, details }
 }
 
+/**
+ * Le même retour, tel qu'il peut partir au vendeur : sans le compte rendu de la visite, qui
+ * sont vos notes internes.
+ */
+export function retourVisitePourVendeur(visite: VisiteFaite): string {
+  return retourVisite({ ...visite, compte_rendu: '' })
+}
+
 /** Le retour d'un visiteur en une ligne : « 12 décembre : intérêt fort, contre-visite. Lumineux… ». */
 export function retourVisite(visite: VisiteFaite): string {
   const { avis, details } = morceauxRetour(visite)
@@ -365,6 +373,8 @@ export type Bilan = {
   demandes: number
   /** Jours depuis le début du mandat. */
   joursEnVente: number
+  /** Jours entre deux comptes rendus, tels que réglés (15 par défaut). */
+  frequence?: number
 }
 
 const MOTS_PRIX = /\b(prix|cher|chère|trop élevé|surévalué)/i
@@ -374,7 +384,7 @@ const MOTS_PRIX = /\b(prix|cher|chère|trop élevé|surévalué)/i
  * rien ne bouge, ou on continue au même prix.
  */
 export function evolutionProposee(bilan: Bilan): string {
-  const { visites, demandes, joursEnVente } = bilan
+  const { visites, demandes, joursEnVente, frequence = JOURS_ENTRE_COMPTES_RENDUS } = bilan
   if (visites.some((v) => v.visite_suite === 'offre')) {
     return 'Un visiteur envisage de faire une offre : je vous tiens informé dès qu’elle se concrétise.'
   }
@@ -390,7 +400,7 @@ export function evolutionProposee(bilan: Bilan): string {
       ? 'Sans visite ni demande depuis le dernier point, je vous propose de revoir ensemble le prix ou la présentation de l’annonce.'
       : 'Le bien vient d’être mis en vente : je relance les acquéreurs de mon fichier et je vous tiens informé.'
   }
-  return 'Nous poursuivons la commercialisation au prix actuel ; je vous refais un point dans 15 jours.'
+  return `Nous poursuivons la commercialisation au prix actuel ; je vous refais un point dans ${frequence} jours.`
 }
 
 export type Preparation = {
@@ -442,7 +452,7 @@ export function bilanVisites(
   } else {
     lignes.push(`Visites : ${p.visites.length}.`)
     lignes.push('Retours des visiteurs :')
-    for (const visite of p.visites) lignes.push(`- ${retourVisite(visite)}`)
+    for (const visite of p.visites) lignes.push(`- ${retourVisitePourVendeur(visite)}`)
   }
   if (p.visitesPrevues > 0)
     lignes.push(`À venir : ${accorder(p.visitesPrevues, 'visite prévue', 'visites prévues')}.`)

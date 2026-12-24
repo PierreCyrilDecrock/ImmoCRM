@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ilYaMinutes, rueEtCote } from './terrain'
+import { ilYaMinutes, rueEtCote, dejaEnregistree, garderEnAttente, lireEnAttente } from './terrain'
 
 describe('terrain', () => {
   it('écrit la rue et le côté', () => {
@@ -12,5 +12,48 @@ describe('terrain', () => {
     expect(ilYaMinutes(t, t + 3 * 60_000)).toBe('il y a 3 min')
     expect(ilYaMinutes(t, t + 61 * 60_000)).toBe('il y a 1 h')
     expect(ilYaMinutes(t + 5000, t)).toBe('à l’instant')
+  })
+})
+
+describe('portes pas encore enregistrées', () => {
+  // 10 décembre 2026, 14 h 30 à Paris.
+  const le = Date.parse('2026-12-10T13:30:20Z')
+  const porte = { cle: 2, rueId: 'r1', numero: '12', resultat: 'absent' as const, le }
+
+  it('ne garde sur le téléphone que ce qui n’est pas enregistré, sans nom de personne', () => {
+    const texte = garderEnAttente([
+      { ...porte, etat: 'erreur', nomContact: 'Camille Fictif', message: 'Réseau.' },
+      { ...porte, cle: 1, numero: '10', etat: 'ok' },
+      { ...porte, cle: 3, numero: '14', etat: 'envoi', contactId: 'c1' },
+    ])
+    expect(texte).not.toContain('Camille')
+    expect(lireEnAttente(texte)).toEqual([
+      porte,
+      { ...porte, cle: 3, numero: '14', contactId: 'c1' },
+    ])
+    expect(garderEnAttente([{ ...porte, etat: 'ok' }])).toBeNull()
+  })
+
+  it('ignore un contenu illisible', () => {
+    for (const brut of [null, '', 'pas du JSON', '{}', '[1]', '[{"numero":"12"}]']) {
+      expect(lireEnAttente(brut)).toEqual([])
+    }
+  })
+
+  it('reconnaît une porte que la base avait tout de même reçue', () => {
+    const recue = {
+      id: 'a1',
+      zone_id: 'r1',
+      porte_numero: '12',
+      porte_resultat: 'absent',
+      contact_id: null,
+      date_activite: '2026-12-10',
+      heure: '14:30:00',
+      created_at: '2026-12-10T13:30:21Z',
+    }
+    expect(dejaEnregistree(porte, [recue])).toBe(true)
+    expect(dejaEnregistree(porte, [{ ...recue, heure: '09:00:00' }])).toBe(false)
+    expect(dejaEnregistree(porte, [{ ...recue, porte_numero: '14' }])).toBe(false)
+    expect(dejaEnregistree(porte, [{ ...recue, zone_id: 'r2' }])).toBe(false)
   })
 })

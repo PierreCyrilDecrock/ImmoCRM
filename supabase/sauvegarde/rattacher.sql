@@ -18,6 +18,21 @@ begin
     raise exception 'Le projet cible doit avoir exactement un compte (il en a %).', nb_comptes;
   end if;
   select id into compte from auth.users;
+  -- Les photos et les justificatifs sont rangés par compte : leur emplacement suit, dans la
+  -- même écriture que le compte (la base exige qu'ils concordent).
+  update public.biens_photos
+    set user_id = compte,
+        chemin = compte::text || substr(chemin, strpos(chemin, '/')),
+        chemin_vignette = compte::text || substr(chemin_vignette, strpos(chemin_vignette, '/'))
+    where user_id is distinct from compte;
+  update public.depenses
+    set user_id = compte,
+        justificatif = compte::text || substr(justificatif, strpos(justificatif, '/'))
+    where user_id is distinct from compte;
+  update public.formations
+    set user_id = compte,
+        justificatif = compte::text || substr(justificatif, strpos(justificatif, '/'))
+    where user_id is distinct from compte;
   for t in
     select c.table_name
       from information_schema.columns c

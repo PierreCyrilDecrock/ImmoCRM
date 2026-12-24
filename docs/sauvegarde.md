@@ -18,7 +18,7 @@ L'offre gratuite de Supabase, qui héberge vos données, a trois limites (vérif
 | **Sauvegarde automatique chiffrée** | Chaque lundi vers 4 h | Copie toute la base du projet réel, la chiffre avec votre phrase secrète et la garde 90 jours dans GitHub | GitHub → onglet Actions → « Sauvegarde » ; et dans Réglages, « Dernière sauvegarde automatique » |
 | **Maintien en activité** | Chaque jour vers 6 h | Interroge les projets pour qu'ils ne soient pas mis en pause | GitHub → onglet Actions → « Sauvegarde » |
 
-Aucune ne copie les **photos des biens** : seules leurs références sont sauvegardées. Gardez les originaux sur votre téléphone ou votre ordinateur.
+La sauvegarde automatique copie aussi les **photos des biens et les justificatifs** (dépenses, formations) dès que vous avez ajouté les clés du stockage (voir « Les photos et les justificatifs » plus bas). Sans ces clés, seules leurs références sont sauvegardées, et GitHub l'indique par un avertissement. L'export manuel, lui, ne les contient jamais.
 
 ## L'export manuel
 
@@ -84,6 +84,21 @@ Ces deux variables doivent être celles du **projet réel** : l'adresse `VITE_SU
 
 Les workflows vérifient chaque secret avant de s'en servir, sans jamais l'afficher. Ce qui entoure souvent une adresse copiée est retiré tout seul : espaces, retour à la ligne, guillemets, `DATABASE_URL=` devant, commande `psql` autour. Une adresse qui contient encore `[YOUR-PASSWORD]`, qui n'est pas au format URI, qui n'est pas celle du « Session pooler », ou qui pointe vers l'autre projet est refusée avec un message en français qui dit quoi corriger.
 
+## Les photos et les justificatifs : les clés du stockage
+
+Les photos des biens et les justificatifs ne sont pas dans la base : ce sont des fichiers, rangés dans le « stockage » de Supabase. Pour que la sauvegarde les copie, il faut une paire de clés par projet.
+
+1. Sur [supabase.com](https://supabase.com/dashboard), ouvrez le projet **Immo CRM** (le réel).
+2. Dans le menu de gauche : **Storage**, puis **S3 Configuration** (ou **Configuration → S3**).
+3. Activez la connexion par le protocole S3 si elle ne l'est pas.
+4. Dans **Access keys**, créez une nouvelle clé (**New access key**). Deux valeurs s'affichent : **Access key ID** et **Secret access key**. La seconde n'est montrée qu'une fois.
+5. Sur GitHub, ajoutez-les comme secrets : `SUPABASE_STOCKAGE_ID_REELLE` (Access key ID) et `SUPABASE_STOCKAGE_CLE_REELLE` (Secret access key).
+6. Pour le projet **Immo CRM - test** (facultatif, pour vous entraîner) : la même chose, avec les noms `SUPABASE_STOCKAGE_ID_TEST` et `SUPABASE_STOCKAGE_CLE_TEST`.
+
+> **Ces clés ouvrent tous les fichiers du projet.** Comme les adresses de base : ne les collez jamais dans une conversation, un fichier du dépôt, un message ou une capture d'écran. Si l'une d'elles a fui, supprimez-la dans Supabase et créez-en une autre.
+
+Lancez ensuite une sauvegarde à la main (ci-dessous) : la coche doit être verte, sans avertissement sur les photos.
+
 ## Premier essai : lancer la sauvegarde à la main
 
 1. Sur GitHub, onglet **Actions** du dépôt.
@@ -97,7 +112,7 @@ Si la coche est rouge ✗ : cliquez sur la ligne, puis sur l'étape en rouge. Le
 
 ## Vérifier qu'une sauvegarde existe
 
-- **Dans l'application** : Réglages → « Dernière sauvegarde automatique ». Elle doit dater de moins de 8 jours.
+- **Dans l'application** : Réglages → « Dernière sauvegarde automatique ». Elle doit dater de moins de 8 jours. Passé ce délai, l'écran Aujourd'hui et Réglages le signalent.
 - **Sur GitHub** : onglet **Actions** → **Sauvegarde**. Chaque lundi, une exécution « Sauvegarde chiffrée » réussie (coche verte) ; les autres jours, seulement « Maintien en activité ». Ouvrez une exécution du lundi : le fichier `.7z` est dans **Artifacts**.
 - **Par courriel** : GitHub vous écrit quand une exécution programmée échoue (réglage par défaut, modifiable sur github.com → votre photo → **Settings → Notifications → Actions**).
 
@@ -112,11 +127,12 @@ Utile pour vérifier qu'elle est lisible, ou pour la confier à un développeur.
 1. Téléchargez le fichier `.7z` depuis la rubrique **Artifacts** d'une exécution réussie.
 2. Ouvrez-le avec un logiciel qui lit les archives 7-Zip chiffrées en AES-256 : par exemple **7-Zip** sur Windows (gratuit, [7-zip.org](https://www.7-zip.org) ; clic droit sur le fichier → **7-Zip → Extraire ici**), ou **Keka** sur Mac ([keka.io](https://www.keka.io)). L'outil intégré de Windows et l'Utilitaire d'archive du Mac ne savent pas ouvrir une archive 7-Zip chiffrée.
 3. Tapez la **phrase secrète**. Sans elle, ou avec une phrase fausse, l'archive refuse de s'ouvrir et ne montre même pas la liste de ses fichiers.
-4. Vous obtenez quatre fichiers :
+4. Vous obtenez quatre fichiers, et un dossier `fichiers/` (photos et justificatifs) si les clés du stockage sont en place :
    - `LISEZMOI.txt` : le projet, la date et l'heure de la sauvegarde (en temps universel : une heure de moins qu'à Paris en hiver) ;
    - `donnees.sql` : toutes les lignes des tables, en texte ;
    - `structure.sql` : la structure de la base à ce moment-là ;
-   - `inventaire.txt` : le nombre de lignes de chaque table (par exemple `contacts=12`).
+   - `inventaire.txt` : le nombre de lignes de chaque table (par exemple `contacts=12`) ;
+   - `fichiers/` : les photos des biens (`photos-biens/`) et les justificatifs (`justificatifs/`).
 
 Pourquoi pas un simple zip ? Le chiffrement que comprennent les outils intégrés de Windows et du Mac (« ZipCrypto ») se casse en quelques minutes avec des outils gratuits. Les fichiers étant téléchargeables par tout compte GitHub, seul un chiffrement solide (AES-256) est utilisé.
 
@@ -171,7 +187,7 @@ C'est le cas le plus rare et le plus long. Faites-vous accompagner par Claude Co
 5. **Restaurer** : Actions → **Restauration**, la dernière sauvegarde, **Projet : reel**, confirmation `ECRASER LE PROJET REEL`.
 6. Republiez le site (Actions → **Déploiement** → **Run workflow**) et reconnectez-vous.
 
-Les photos des biens ne reviennent pas : elles ne sont dans aucune sauvegarde.
+Les photos et les justificatifs reviennent avec la restauration si la sauvegarde les contient et si les secrets `SUPABASE_STOCKAGE_ID_REELLE` et `SUPABASE_STOCKAGE_CLE_REELLE` sont ceux **du nouveau projet** (créez une nouvelle paire et mettez-les à jour avant l'étape 5).
 
 ## Si le projet est mis en pause
 
@@ -208,5 +224,6 @@ Le workflow « Sauvegarde » échoue (coche rouge, courriel de GitHub) tant que 
 - Les workflows sont `.github/workflows/sauvegarde.yml` (sauvegarde hebdomadaire et maintien quotidien) et `.github/workflows/restauration.yml` ; les scripts qu'ils lancent sont dans `supabase/sauvegarde/`.
 - La sauvegarde utilise l'outil officiel de Supabase (`supabase db dump`, version 3.2.0) : les données des tables de l'application (`donnees.sql`, instructions `COPY`), la structure (`structure.sql`) et l'inventaire. Elle est chiffrée par 7-Zip en AES-256, liste des fichiers comprise, puis vérifiée : elle doit s'ouvrir avec la phrase, et refuser une phrase fausse. Seul le fichier chiffré quitte le serveur de GitHub, qui est effacé à la fin de chaque exécution.
 - Rien n'est affiché dans les journaux, qui sont publics : ni données, ni nombres de lignes, ni messages d'erreur de la base pour le projet réel.
-- La restauration vide les tables de l'application, recharge les lignes en suspendant les déclencheurs (les dates et historiques reviennent tels quels) et les rattache à l'unique compte du projet cible, le tout dans une seule transaction. Elle ne touche ni aux comptes, ni au stockage des photos.
+- La restauration vide les tables de l'application, recharge les lignes en suspendant les déclencheurs (les dates et historiques reviennent tels quels) et les rattache à l'unique compte du projet cible, le tout dans une seule transaction. Elle ne touche pas aux comptes. Les fichiers sont renvoyés ensuite, hors de cette transaction : si leur envoi échoue, les fiches restent restaurées et il suffit de relancer. Un fichier présent dans le stockage mais absent de la sauvegarde n'est pas effacé.
+- Les fichiers sont copiés par le protocole S3 du stockage (outil `aws`, présent sur les serveurs de GitHub), sans que leurs noms apparaissent dans les journaux. L'offre gratuite limite les échanges à 5 Go par mois : une sauvegarde hebdomadaire reste loin de cette limite tant que l’ensemble des fichiers reste nettement sous 1 Go.
 - La sauvegarde automatique écrit une seule chose dans la base : la date de la sauvegarde, dans les réglages du compte (`reglages.derniere_sauvegarde_le`), pour l'afficher dans l'application.

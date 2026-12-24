@@ -168,6 +168,31 @@ export default function LigneAlerte({
     )
   }
 
+  if (alerte.genre === 'sauvegarde_en_retard') {
+    return (
+      <li data-ligne={alerte.cle} className="flex items-start gap-3 py-3">
+        <Icone nom="document" className="mt-1 size-6 text-encre-douce" />
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold break-words text-encre">
+            La sauvegarde automatique ne se fait plus
+          </p>
+          <p className="text-sm font-semibold text-alerte">
+            Dernière sauvegarde {ancienneteExport(alerte.jours)}.
+          </p>
+          <p className="text-sm text-encre-douce">
+            Sur GitHub, onglet Actions, « Sauvegarde » : réactivez le workflow ou lisez l’erreur.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <LienBouton icone="document" variante="secondaire" vers="/reglages">
+              Voir
+            </LienBouton>
+            {reporter('Sauvegarde automatique')}
+          </div>
+        </div>
+      </li>
+    )
+  }
+
   if (alerte.genre === 'tri_inactives') {
     return (
       <li data-ligne={alerte.cle} className="flex items-start gap-3 py-3">
