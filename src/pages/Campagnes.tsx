@@ -119,7 +119,13 @@ export default function Campagnes() {
       ),
     [toutesLesZones, listeZones],
   )
-  const rues = useNombresDeRues(zonesDessinees.map((z) => z.id))
+  // Les rues ne sont comptées que pour les zones d'une campagne : une demande par zone.
+  const zonesDeCampagne = new Set(
+    lecture.phase === 'pret' ? lecture.campagnes.map((c) => c.zone_id) : [],
+  )
+  const rues = useNombresDeRues(
+    zonesDessinees.filter((z) => zonesDeCampagne.has(z.id)).map((z) => z.id),
+  )
 
   const lignes: LigneCampagne[] =
     lecture.phase === 'pret'
