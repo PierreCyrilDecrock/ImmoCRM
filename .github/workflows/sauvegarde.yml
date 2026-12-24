@@ -56,11 +56,6 @@ jobs:
       BASE_REELLE: ${{ secrets.SUPABASE_BASE_REELLE }}
       BASE_TEST: ${{ secrets.SUPABASE_BASE_TEST }}
       PHRASE: ${{ secrets.SAUVEGARDE_PHRASE_SECRETE }}
-      # Clés S3 du stockage (photos et justificatifs). Facultatives : voir docs/sauvegarde.md.
-      STOCKAGE_ID_REELLE: ${{ secrets.SUPABASE_STOCKAGE_ID_REELLE }}
-      STOCKAGE_CLE_REELLE: ${{ secrets.SUPABASE_STOCKAGE_CLE_REELLE }}
-      STOCKAGE_ID_TEST: ${{ secrets.SUPABASE_STOCKAGE_ID_TEST }}
-      STOCKAGE_CLE_TEST: ${{ secrets.SUPABASE_STOCKAGE_CLE_TEST }}
     steps:
       - uses: actions/checkout@v7
       # Outil officiel de Supabase pour lire une base (il utilise Docker, présent sur le serveur).
