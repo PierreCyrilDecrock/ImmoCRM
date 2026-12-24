@@ -29,6 +29,13 @@ export function libelleMotifAppel(motif: string): string {
   return libelle === undefined ? motif : (libelle.split(/ : | \(/)[0] ?? libelle)
 }
 
+/** La mise en garde à côté des gestes SMS et Courriel ; rien sans opposition. */
+export function mentionOpposition(
+  contact: Pick<Contact, 'opposition_demarchage'> | null,
+): string | undefined {
+  return contact?.opposition_demarchage === true ? 'S’oppose au démarchage' : undefined
+}
+
 /** Pourquoi l'appel direct est bloqué. `opposition` l'emporte sur tout le reste. */
 export type RaisonBlocage = 'opposition' | 'refus' | 'inconnu'
 

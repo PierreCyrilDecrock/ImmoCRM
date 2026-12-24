@@ -15,6 +15,7 @@ import { lireCompteursContact, type CompteursContact } from '../features/contact
 import {
   droitAppel,
   listerAppelsSansAccord,
+  mentionOpposition,
   type AppelSansAccord,
 } from '../features/contacts/consentement'
 import {
@@ -378,7 +379,10 @@ export default function FicheContact() {
         {contenuOnglet(onglet)}
       </div>
       {telephone && (
-        <BarreActionsFiche libelle={`Actions sur ${nomComplet(contact)}`}>
+        <BarreActionsFiche
+          libelle={`Actions sur ${nomComplet(contact)}`}
+          avertissement={mentionOpposition(contact)}
+        >
           <div className="flex flex-[2]">
             {numero !== undefined && !appelPermis ? (
               <LienAction

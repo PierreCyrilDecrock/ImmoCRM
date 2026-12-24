@@ -7,6 +7,8 @@ type Props = {
   libelle: string
   /** Les touches : `LienAction`, la principale (Appeler) d'abord, plus large. */
   children: ReactNode
+  /** Une mise en garde à lire avant d'agir (« S'oppose au démarchage »), au-dessus des touches. */
+  avertissement?: string | undefined
 }
 
 /**
@@ -15,7 +17,7 @@ type Props = {
  * posée sous la page, pas par-dessus : la fin de la page reste visible. Rien ne s'affiche
  * sur tablette et ordinateur.
  */
-export default function BarreActionsFiche({ libelle, children }: Props) {
+export default function BarreActionsFiche({ libelle, children, avertissement }: Props) {
   const { cible, occuper } = useContext(BarreBasContexte)
 
   useEffect(() => {
@@ -28,9 +30,12 @@ export default function BarreActionsFiche({ libelle, children }: Props) {
     <div
       role="group"
       aria-label={libelle}
-      className="flex gap-2 border-t border-bord bg-surface/90 pt-2 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-md"
+      className="flex flex-col gap-1 border-t border-bord bg-surface/90 pt-2 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-md"
     >
-      {children}
+      {avertissement !== undefined && (
+        <p className="text-center text-sm font-semibold text-alerte">{avertissement}</p>
+      )}
+      <div className="flex gap-2">{children}</div>
     </div>,
     cible,
   )

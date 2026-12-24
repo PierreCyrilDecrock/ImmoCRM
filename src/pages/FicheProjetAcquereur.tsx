@@ -64,6 +64,7 @@ import {
   type Transaction,
 } from '../features/transactions/regles-transaction'
 import { listerOffres, listerTransactionsLiees } from '../features/transactions/transactions'
+import { mentionOpposition } from '../features/contacts/consentement'
 import { estPortable, lienSms } from '../features/contacts/telephone'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursFiche, type CompteursFiche } from '../features/liens/compteurs-fiche'
@@ -926,7 +927,10 @@ export default function FicheProjetAcquereur() {
         {contenuOnglet(onglet)}
       </div>
       {telephone && (
-        <BarreActionsFiche libelle={`Actions sur ${titre}`}>
+        <BarreActionsFiche
+          libelle={`Actions sur ${titre}`}
+          avertissement={mentionOpposition(contact)}
+        >
           <div className="flex flex-[2]">
             {/* Un seul bouton bleu : « Passer à … » ou « Offre acceptée… » l'est quand il est là. */}
             <LienAction

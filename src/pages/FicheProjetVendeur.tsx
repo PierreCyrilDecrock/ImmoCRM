@@ -21,6 +21,7 @@ import { cartesDeLAppareil } from '../features/aujourdhui/journee'
 import { libelleType } from '../features/biens/biens'
 import DerniersEchanges from '../features/contacts/DerniersEchanges'
 import { nomComplet } from '../features/contacts/contacts'
+import { mentionOpposition } from '../features/contacts/consentement'
 import { estPortable, lienSms } from '../features/contacts/telephone'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursFiche, type CompteursFiche } from '../features/liens/compteurs-fiche'
@@ -731,7 +732,10 @@ export default function FicheProjetVendeur() {
         {contenuOnglet(onglet)}
       </div>
       {telephone && (
-        <BarreActionsFiche libelle={`Actions sur ${titre}`}>
+        <BarreActionsFiche
+          libelle={`Actions sur ${titre}`}
+          avertissement={mentionOpposition(contact)}
+        >
           <div className="flex flex-[2]">
             {/* Un seul bouton bleu : « Passer à … » l'est quand il est là. */}
             <LienAction
