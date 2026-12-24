@@ -1,7 +1,7 @@
 import BandeauHorsLigne from './components/BandeauHorsLigne'
 import FournisseurNotifications from './components/FournisseurNotifications'
 import MiseEnPage from './components/MiseEnPage'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   createHashRouter,
   createRoutesFromElements,
@@ -24,48 +24,14 @@ import { useTachesEnRetard } from './features/taches/suivi-retards'
 import { adresseRedirigee } from './lib/redirections'
 import { erreurConfigSupabase, supabase } from './lib/supabase'
 import { libelleVersion, VERSION } from './lib/version'
+import { aLaDemande, PAGES, prechargerPages } from './pages-a-la-demande'
+import PageIndisponible from './pages/PageIndisponible'
 import Aujourdhui from './pages/Aujourdhui'
-import Biens from './pages/Biens'
 import Chargement from './pages/Chargement'
-import Composants from './pages/Composants'
 import ConfigurationManquante from './pages/ConfigurationManquante'
 import Connexion from './pages/Connexion'
-import Contacts from './pages/Contacts'
-import FicheBien from './pages/FicheBien'
-import FicheContact from './pages/FicheContact'
-import CompteRenduVendeur from './pages/CompteRenduVendeur'
-import FicheMandat from './pages/FicheMandat'
-import FicheTransaction from './pages/FicheTransaction'
-import FicheProjetVendeur from './pages/FicheProjetVendeur'
-import FicheProjetAcquereur from './pages/FicheProjetAcquereur'
-import Journal from './pages/Journal'
-import FusionContacts from './pages/FusionContacts'
-import ModifierBien from './pages/ModifierBien'
-import ModifierContact from './pages/ModifierContact'
-import ModifierTheme from './pages/ModifierTheme'
 import MotDePasseOublie from './pages/MotDePasseOublie'
-import Objectifs from './pages/Objectifs'
-import Finances from './pages/Finances'
-import FormationEcheances from './pages/FormationEcheances'
-import FichesInactives from './pages/FichesInactives'
 import NouveauMotDePasse from './pages/NouveauMotDePasse'
-import Projets from './pages/Projets'
-import Ventes from './pages/Ventes'
-import Zones from './pages/Zones'
-import FicheZone from './pages/FicheZone'
-import Campagnes from './pages/Campagnes'
-import CarteProspection from './pages/CarteProspection'
-import FicheCampagne from './pages/FicheCampagne'
-import Terrain from './pages/Terrain'
-import Pige from './pages/Pige'
-import FicheAnnonce from './pages/FicheAnnonce'
-import Reglages from './pages/Reglages'
-import DossiersIndicateur from './pages/DossiersIndicateur'
-import Revue from './pages/Revue'
-import RevuesPassees from './pages/RevuesPassees'
-import VendeursSansCompteRendu from './pages/VendeursSansCompteRendu'
-import TableauDeBord from './pages/TableauDeBord'
-import Taches from './pages/Taches'
 
 /**
  * La coquille une fois connecté : la recherche des contacts (`FournisseurRecherche`), la
@@ -74,6 +40,9 @@ import Taches from './pages/Taches'
  * tâches en retard), la page en cours et la saisie rapide.
  */
 function Coquille() {
+  // Une fois l'écran ouvert, les autres pages se chargent en coulisse : elles restent
+  // disponibles si le réseau faiblit (mode terrain) ou si une nouvelle version est publiée.
+  useEffect(() => prechargerPages(), [])
   const retards = pastilleRetards(useTachesEnRetard())
   // Seconde pastille (étape 2.10) : les alertes en retard, sur l'entrée Aujourd'hui.
   const alertes = pastilleAlertes(useAlertesEnRetard())
@@ -120,51 +89,53 @@ function AncienneAdresse() {
 /** Les adresses de l'application, une fois connecté. */
 const ROUTES_CONNECTE = createRoutesFromElements(
   <>
-    <Route element={<Coquille />}>
-      <Route path="/" element={<Aujourdhui />} />
-      <Route path="/contacts" element={<Contacts />} />
-      <Route path="/contacts/:id" element={<FicheContact />} />
-      <Route path="/contacts/:id/modifier" element={<ModifierContact />} />
-      <Route path="/contacts/:id/fusionner/:autreId" element={<FusionContacts />} />
-      <Route path="/biens" element={<Biens />} />
-      <Route path="/biens/:id" element={<FicheBien />} />
-      <Route path="/biens/:id/modifier" element={<ModifierBien />} />
-      <Route path="/projets" element={<Projets />} />
-      <Route path="/projets/vendeurs/:id" element={<FicheProjetVendeur />} />
-      <Route path="/projets/acquereurs/:id" element={<FicheProjetAcquereur />} />
-      <Route path="/ventes" element={<Ventes />} />
-      <Route path="/ventes/:id" element={<FicheTransaction />} />
-      <Route path="/taches" element={<Taches />} />
-      <Route path="/carte" element={<CarteProspection />} />
-      <Route path="/zones" element={<Zones />} />
-      <Route path="/zones/reprise" element={<Navigate to="/zones" replace />} />
-      <Route path="/zones/:id" element={<FicheZone />} />
-      <Route path="/campagnes" element={<Campagnes />} />
-      <Route path="/campagnes/:id" element={<FicheCampagne />} />
-      <Route path="/campagnes/:id/terrain" element={<Terrain />} />
-      <Route path="/pige" element={<Pige />} />
-      <Route path="/pige/:id" element={<FicheAnnonce />} />
-      <Route path="/tableau-de-bord" element={<TableauDeBord />} />
-      <Route
-        path="/tableau-de-bord/vendeurs-sans-compte-rendu"
-        element={<VendeursSansCompteRendu />}
-      />
-      <Route path="/tableau-de-bord/:cle" element={<DossiersIndicateur />} />
-      <Route path="/revue" element={<Revue />} />
-      <Route path="/revue/passees" element={<RevuesPassees />} />
-      <Route path="/objectifs" element={<Objectifs />} />
-      <Route path="/journal" element={<Journal />} />
-      <Route path="/finances" element={<Finances />} />
-      <Route path="/formation" element={<FormationEcheances />} />
-      <Route path="/fiches-inactives" element={<FichesInactives />} />
-      <Route path="/mandats/:id" element={<FicheMandat />} />
-      <Route path="/mandats/:id/compte-rendu" element={<CompteRenduVendeur />} />
-      <Route path="/reglages" element={<Reglages />} />
-      <Route path="/reglages/:onglet" element={<Reglages />} />
-      <Route path="/reglages/apparence/themes/nouveau" element={<ModifierTheme />} />
-      <Route path="/reglages/apparence/themes/:id" element={<ModifierTheme />} />
-      {/* Hors navigation, trouvée à son adresse (et par la recherche, étape H.3). */}
-      <Route path="/composants" element={<Composants />} />
+    <Route element={<Coquille />} HydrateFallback={Chargement}>
+      <Route errorElement={<PageIndisponible />}>
+        <Route path="/" element={<Aujourdhui />} />
+        <Route path="/contacts" lazy={aLaDemande(PAGES.Contacts)} />
+        <Route path="/contacts/:id" lazy={aLaDemande(PAGES.FicheContact)} />
+        <Route path="/contacts/:id/modifier" lazy={aLaDemande(PAGES.ModifierContact)} />
+        <Route path="/contacts/:id/fusionner/:autreId" lazy={aLaDemande(PAGES.FusionContacts)} />
+        <Route path="/biens" lazy={aLaDemande(PAGES.Biens)} />
+        <Route path="/biens/:id" lazy={aLaDemande(PAGES.FicheBien)} />
+        <Route path="/biens/:id/modifier" lazy={aLaDemande(PAGES.ModifierBien)} />
+        <Route path="/projets" lazy={aLaDemande(PAGES.Projets)} />
+        <Route path="/projets/vendeurs/:id" lazy={aLaDemande(PAGES.FicheProjetVendeur)} />
+        <Route path="/projets/acquereurs/:id" lazy={aLaDemande(PAGES.FicheProjetAcquereur)} />
+        <Route path="/ventes" lazy={aLaDemande(PAGES.Ventes)} />
+        <Route path="/ventes/:id" lazy={aLaDemande(PAGES.FicheTransaction)} />
+        <Route path="/taches" lazy={aLaDemande(PAGES.Taches)} />
+        <Route path="/carte" lazy={aLaDemande(PAGES.CarteProspection)} />
+        <Route path="/zones" lazy={aLaDemande(PAGES.Zones)} />
+        <Route path="/zones/reprise" element={<Navigate to="/zones" replace />} />
+        <Route path="/zones/:id" lazy={aLaDemande(PAGES.FicheZone)} />
+        <Route path="/campagnes" lazy={aLaDemande(PAGES.Campagnes)} />
+        <Route path="/campagnes/:id" lazy={aLaDemande(PAGES.FicheCampagne)} />
+        <Route path="/campagnes/:id/terrain" lazy={aLaDemande(PAGES.Terrain)} />
+        <Route path="/pige" lazy={aLaDemande(PAGES.Pige)} />
+        <Route path="/pige/:id" lazy={aLaDemande(PAGES.FicheAnnonce)} />
+        <Route path="/tableau-de-bord" lazy={aLaDemande(PAGES.TableauDeBord)} />
+        <Route
+          path="/tableau-de-bord/vendeurs-sans-compte-rendu"
+          lazy={aLaDemande(PAGES.VendeursSansCompteRendu)}
+        />
+        <Route path="/tableau-de-bord/:cle" lazy={aLaDemande(PAGES.DossiersIndicateur)} />
+        <Route path="/revue" lazy={aLaDemande(PAGES.Revue)} />
+        <Route path="/revue/passees" lazy={aLaDemande(PAGES.RevuesPassees)} />
+        <Route path="/objectifs" lazy={aLaDemande(PAGES.Objectifs)} />
+        <Route path="/journal" lazy={aLaDemande(PAGES.Journal)} />
+        <Route path="/finances" lazy={aLaDemande(PAGES.Finances)} />
+        <Route path="/formation" lazy={aLaDemande(PAGES.FormationEcheances)} />
+        <Route path="/fiches-inactives" lazy={aLaDemande(PAGES.FichesInactives)} />
+        <Route path="/mandats/:id" lazy={aLaDemande(PAGES.FicheMandat)} />
+        <Route path="/mandats/:id/compte-rendu" lazy={aLaDemande(PAGES.CompteRenduVendeur)} />
+        <Route path="/reglages" lazy={aLaDemande(PAGES.Reglages)} />
+        <Route path="/reglages/:onglet" lazy={aLaDemande(PAGES.Reglages)} />
+        <Route path="/reglages/apparence/themes/nouveau" lazy={aLaDemande(PAGES.ModifierTheme)} />
+        <Route path="/reglages/apparence/themes/:id" lazy={aLaDemande(PAGES.ModifierTheme)} />
+        {/* Hors navigation, trouvée à son adresse (et par la recherche, étape H.3). */}
+        <Route path="/composants" lazy={aLaDemande(PAGES.Composants)} />
+      </Route>
     </Route>
     {/* Anciennes adresses (`/plus/…`, `/pipelines/…`, `/mandats`) et adresses inconnues. */}
     <Route path="*" element={<AncienneAdresse />} />
