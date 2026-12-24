@@ -33,7 +33,13 @@ import {
   libelleTypeMandat,
 } from '../projets/pipeline-vendeur'
 import { listerProjetsVendeursLies, type ProjetVendeurAffiche } from '../projets/projets-vendeurs'
-import { formaterPrix } from '../../lib/nombres'
+import { accorder, formaterDecimal, formaterPrix } from '../../lib/nombres'
+import { libelleReponsePige, type AnnoncePige } from '../campagnes/campagnes'
+import type { LigneChecklist } from '../checklists/regles-checklist'
+import type { CompteRendu } from '../mandats/suivi-vendeur'
+import { lireSuiviVentes } from '../transactions/dossier'
+import type { EcheanceVente, PieceVente } from '../transactions/echeancier'
+import type { Trajet } from '../finances/trajets'
 import {
   horaireActivite,
   lignesCompteRenduVisite,
@@ -109,13 +115,49 @@ export type DonneesContact = {
    * biens qui lui ont été proposés.
    */
   projetsAcquereurs: { affiche: ProjetAcquereurAffiche; proposes: BienProposeAffiche[] }[]
-  /** Les mandats de ses projets de vente, archivés compris, chacun avec ses avenants. */
-  mandats: { mandat: Mandat; avenants: Avenant[] }[]
+  /**
+   * Les mandats de ses projets de vente, archivés compris, chacun avec ses avenants, les
+   * notes de mise en vente et les comptes rendus envoyés au vendeur.
+   */
+  mandats: {
+    mandat: Mandat
+    avenants: Avenant[]
+    miseEnVente: Pick<LigneChecklist, 'libelle' | 'note'>[]
+    comptesRendus: Pick<CompteRendu, 'envoye_le' | 'texte'>[]
+  }[]
   /** Les offres de ses projets d'achat, archivées comprises, avec leur bien. */
   offres: { offre: Offre; bien: Bien | null }[]
   /** Les ventes où la personne figure : comme vendeur, acquéreur ou notaire, avec le bien. */
-  ventes: { transaction: Transaction; bien: Bien | null; roles: string[] }[]
+  ventes: {
+    transaction: Transaction
+    bien: Bien | null
+    roles: string[]
+    /** Échéances et pièces annotées : seulement si la personne est partie à la vente. */
+    echeances: Pick<EcheanceVente, 'libelle' | 'echeance_le' | 'note'>[]
+    pieces: Pick<PieceVente, 'libelle' | 'note'>[]
+  }[]
+  /** Les annonces de pige rattachées à la personne, archivées comprises. */
+  annonces: Pick<
+    AnnoncePige,
+    | 'adresse'
+    | 'ville'
+    | 'type_bien'
+    | 'prix'
+    | 'lien'
+    | 'reponse'
+    | 'appels'
+    | 'created_at'
+    | 'dernier_appel_le'
+    | 'notes'
+    | 'archived_at'
+  >[]
+  /** Les trajets liés à ses rendez-vous. */
+  trajets: Pick<Trajet, 'trajet_le' | 'motif' | 'distance'>[]
 }
+
+/** La personne est-elle vendeur ou acquéreur de la vente (et pas seulement notaire) ? */
+const estPartie = (roles: readonly string[]) =>
+  roles.includes('vendeur') || roles.includes('acquéreur')
 
 const ouiNon = (valeur: boolean) => (valeur ? 'Oui' : 'Non')
 
@@ -401,7 +443,7 @@ function resumeProjetAcquereurExport(
 /** Le contenu du fichier d'export, en clair. `date` : le jour de l'export (`2026-11-16`). */
 export function texteExportContact(donnees: DonneesContact, date: string = dateDuJour()): string {
   const { contact, fichesFusionnees, appels, biens, taches, activites, projetsVendeurs } = donnees
-  const { projetsAcquereurs, mandats, offres, ventes } = donnees
+  const { projetsAcquereurs, mandats, offres, ventes, annonces, trajets } = donnees
   const idsFiches = new Set([contact.id, ...fichesFusionnees.map((fiche) => fiche.id)])
   const lignes = [
     `DONNÉES PERSONNELLES — ${nomComplet(contact)}`,
@@ -437,7 +479,7 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
     lignes.push(`- ${resumeProjetExport(projet, bien)}`)
   lignes.push(...titre('Mandats'))
   if (mandats.length === 0) lignes.push('Aucun.')
-  for (const { mandat, avenants } of mandats) {
+  for (const { mandat, avenants, miseEnVente, comptesRendus } of mandats) {
     const morceaux = [
       titreMandat(mandat),
       `signé le ${formaterDate(mandat.date_signature)}`,
@@ -447,8 +489,15 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
       resumeHonoraires(mandat, formaterPrix),
       mandat.etat === 'actif' ? 'en cours' : phraseFinMandat(mandat, date).toLowerCase(),
       mandat.archived_at === null ? null : `archivé le ${formaterDate(mandat.archived_at)}`,
+      mandat.notes === '' ? null : `notes : ${mandat.notes}`,
     ]
     lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
+    for (const { libelle, note } of miseEnVente) {
+      if (note !== '') lignes.push(`  · mise en vente, ${libelle} : ${note}`)
+    }
+    for (const { envoye_le, texte } of comptesRendus) {
+      lignes.push(`  · compte rendu envoyé le ${formaterDate(envoye_le)} : ${texte}`)
+    }
     for (const avenant of avenants) {
       lignes.push(
         `  · avenant du ${formaterDate(avenant.date_avenant)} : ${resumeAvenant(avenant, formaterPrix)}`,
@@ -488,7 +537,7 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
   }
   lignes.push(...titre('Ventes'))
   if (ventes.length === 0) lignes.push('Aucune.')
-  for (const { transaction, bien, roles } of ventes) {
+  for (const { transaction, bien, roles, echeances, pieces } of ventes) {
     const morceaux = [
       bien === null ? 'bien introuvable' : adresseBien(bien),
       roles.join(' et '),
@@ -502,8 +551,45 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
         ? `en cours, étape « ${libelleEtapeTransaction(transaction.etape)} »`
         : phraseIssue(transaction).toLowerCase(),
       transaction.motif_annulation_detail === '' ? null : transaction.motif_annulation_detail,
+      // La vigilance contre le blanchiment n'est pas reprise : la loi réserve son accès à la
+      // CNIL (article L. 561-45 du code monétaire et financier).
+      !estPartie(roles) || transaction.notes === '' ? null : `notes : ${transaction.notes}`,
     ]
     lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
+    for (const { libelle, echeance_le, note } of echeances) {
+      if (note !== '') {
+        lignes.push(`  · échéance « ${libelle} » du ${formaterDate(echeance_le)} : ${note}`)
+      }
+    }
+    for (const { libelle, note } of pieces) {
+      if (note !== '') lignes.push(`  · pièce « ${libelle} » : ${note}`)
+    }
+  }
+  lignes.push(...titre('Annonces de pige'))
+  if (annonces.length === 0) lignes.push('Aucune.')
+  for (const annonce of annonces) {
+    const morceaux = [
+      [annonce.adresse, annonce.ville].filter((partie) => partie !== '').join(', ') || null,
+      `relevée le ${formaterDate(annonce.created_at)}`,
+      annonce.prix === null ? null : `prix : ${formaterPrix(annonce.prix)}`,
+      annonce.lien === '' ? null : `lien : ${annonce.lien}`,
+      annonce.appels === 0 ? null : accorder(annonce.appels, 'appel'),
+      annonce.dernier_appel_le === null
+        ? null
+        : `dernier appel le ${formaterDate(annonce.dernier_appel_le)}`,
+      annonce.reponse === ''
+        ? null
+        : `réponse : ${libelleReponsePige(annonce.reponse).toLowerCase()}`,
+      annonce.notes === '' ? null : `notes : ${annonce.notes}`,
+      annonce.type_bien === '' ? null : `type : ${annonce.type_bien}`,
+      annonce.archived_at === null ? null : `archivée le ${formaterDate(annonce.archived_at)}`,
+    ]
+    lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
+  }
+  lignes.push(...titre('Trajets liés à ses rendez-vous'))
+  if (trajets.length === 0) lignes.push('Aucun.')
+  for (const { trajet_le, motif, distance } of trajets) {
+    lignes.push(`- ${formaterDate(trajet_le)} — ${motif} — ${formaterDecimal(distance)} km`)
   }
   lignes.push(...titre('Tâches et rendez-vous'))
   if (taches.length === 0) lignes.push('Aucun.')
@@ -603,6 +689,7 @@ export async function rassemblerDonneesContact(
   const activites: ActiviteAffichee[] = []
   const projetsVendeurs: ProjetVendeurAffiche[] = []
   const projetsAcquereurs: DonneesContact['projetsAcquereurs'] = []
+  const annonces: DonneesContact['annonces'] = []
   for (const idFiche of [id, ...fichesFusionnees.map((f) => f.id)]) {
     const resultat = await listerAppelsSansAccord(client, idFiche)
     if (!resultat.ok) return resultat
@@ -628,6 +715,15 @@ export async function rassemblerDonneesContact(
       if (!proposes.ok) return proposes
       projetsAcquereurs.push({ affiche, proposes: proposes.donnees })
     }
+    const pige = await listerPage(client, 'annonces_pige', {
+      archives: 'avec',
+      filtres: [{ colonne: 'contact_id', genre: 'egal', valeur: idFiche }],
+      tri: [{ colonne: 'created_at' }, { colonne: 'id' }],
+      debut: 0,
+      taille: 500,
+    })
+    if (!pige.ok) return pige
+    annonces.push(...pige.donnees.lignes)
   }
   const mandats: DonneesContact['mandats'] = []
   const lus = await listerMandatsLies(
@@ -639,7 +735,28 @@ export async function rassemblerDonneesContact(
   for (const mandat of lus.donnees) {
     const avenants = await listerAvenants(client, mandat.id)
     if (!avenants.ok) return avenants
-    mandats.push({ mandat, avenants: avenants.donnees })
+    const miseEnVente = await listerPage(client, 'mandats_checklist', {
+      archives: 'avec',
+      filtres: [{ colonne: 'mandat_id', genre: 'egal', valeur: mandat.id }],
+      tri: [{ colonne: 'rang' }, { colonne: 'id' }],
+      debut: 0,
+      taille: 200,
+    })
+    if (!miseEnVente.ok) return miseEnVente
+    const comptesRendus = await listerPage(client, 'mandats_comptes_rendus', {
+      archives: 'avec',
+      filtres: [{ colonne: 'mandat_id', genre: 'egal', valeur: mandat.id }],
+      tri: [{ colonne: 'envoye_le' }, { colonne: 'id' }],
+      debut: 0,
+      taille: 500,
+    })
+    if (!comptesRendus.ok) return comptesRendus
+    mandats.push({
+      mandat,
+      avenants: avenants.donnees,
+      miseEnVente: miseEnVente.donnees.lignes,
+      comptesRendus: comptesRendus.donnees.lignes,
+    })
   }
   const lesOffres = await listerOffres(
     client,
@@ -683,13 +800,33 @@ export async function rassemblerDonneesContact(
     ...new Set([...parVente.values()].map(({ transaction }) => transaction.bien_id)),
   ])
   if (!biensVentes.ok) return biensVentes
+  const dossiers = await lireSuiviVentes(
+    client,
+    [...parVente.values()].filter(({ roles }) => estPartie(roles)).map((v) => v.transaction.id),
+  )
+  if (!dossiers.ok) return dossiers
   const ventes = [...parVente.values()]
     .map(({ transaction, roles }) => ({
       transaction,
       roles,
       bien: biensVentes.donnees.find((bien) => bien.id === transaction.bien_id) ?? null,
+      echeances: dossiers.donnees.get(transaction.id)?.echeances ?? [],
+      pieces: dossiers.donnees.get(transaction.id)?.pieces ?? [],
     }))
     .sort((a, b) => b.transaction.offre_acceptee_le.localeCompare(a.transaction.offre_acceptee_le))
+
+  const trajets: DonneesContact['trajets'] = []
+  if (taches.length > 0) {
+    const lies = await listerPage(client, 'trajets', {
+      archives: 'avec',
+      filtres: [{ colonne: 'tache_id', genre: 'parmi', valeur: taches.map((t) => t.tache.id) }],
+      tri: [{ colonne: 'trajet_le' }, { colonne: 'id' }],
+      debut: 0,
+      taille: 1000,
+    })
+    if (!lies.ok) return lies
+    trajets.push(...lies.donnees.lignes)
+  }
 
   appels.sort((a, b) => b.created_at.localeCompare(a.created_at))
   // Le plus récent d'abord, toutes fiches confondues.
@@ -713,6 +850,8 @@ export async function rassemblerDonneesContact(
       mandats,
       offres,
       ventes,
+      annonces,
+      trajets,
     },
   }
 }

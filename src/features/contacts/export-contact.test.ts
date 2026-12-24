@@ -7,9 +7,11 @@ import { avenantEssai, mandatEssai } from '../mandats/mandat-essai'
 import { tacheEssai } from '../taches/tache-essai'
 import { offreEssai, transactionEssai } from '../transactions/transaction-essai'
 import { contactEssai } from './contact-essai'
+import { fauxClientSuite } from '../../lib/faux-client'
 import {
   COLONNES_NON_EXPORTEES,
   nomFichierExport,
+  rassemblerDonneesContact,
   RUBRIQUES_EXPORT,
   texteExportContact,
 } from './export-contact'
@@ -58,6 +60,8 @@ describe('texteExportContact', () => {
         mandats: [],
         offres: [],
         ventes: [],
+        annonces: [],
+        trajets: [],
       },
       '2026-11-16',
     )
@@ -91,6 +95,8 @@ describe('texteExportContact', () => {
       mandats: [],
       offres: [],
       ventes: [],
+      annonces: [],
+      trajets: [],
     })
     expect(texte).toContain('Adresse : non renseigné')
     expect(texte).toContain('Recommandé par : non renseigné')
@@ -109,6 +115,8 @@ describe('texteExportContact', () => {
       mandats: [],
       offres: [],
       ventes: [],
+      annonces: [],
+      trajets: [],
     })
     expect(texte).toContain('Recommandé par : un autre contact du fichier')
     expect(texte).not.toContain('00000000-0000-4000-8000-000000000009')
@@ -227,6 +235,8 @@ describe('texteExportContact', () => {
       mandats: [],
       offres: [],
       ventes: [],
+      annonces: [],
+      trajets: [],
     })
     expect(texte).toContain('PROJETS DE VENTE\n')
     expect(texte).toContain(
@@ -280,6 +290,8 @@ describe('projets d’achat dans l’export', () => {
     mandats: [],
     offres: [],
     ventes: [],
+    annonces: [],
+    trajets: [],
   }
   const coAcquereur = contactEssai({ id: 'c2', prenom: 'Dominique', nom: 'Exemple' })
 
@@ -391,8 +403,16 @@ describe('projets d’achat dans l’export', () => {
       projetsAcquereurs: [],
       mandats: [
         {
-          mandat: mandatEssai({ hors_etablissement: true, honoraires_montant: 14000 }),
+          mandat: mandatEssai({
+            hors_etablissement: true,
+            honoraires_montant: 14000,
+            notes: 'Note fictive du mandat',
+          }),
           avenants: [avenantEssai()],
+          miseEnVente: [{ libelle: 'Photos', note: 'Clés chez la voisine fictive' }],
+          comptesRendus: [
+            { envoye_le: '2026-11-21', texte: 'Deux visites fictives cette semaine.' },
+          ],
         },
       ],
     })
@@ -400,6 +420,11 @@ describe('projets d’achat dans l’export', () => {
     expect(texte).toMatch(/Exclusif n° FICTIF-001 — signé le 16 novembre 2026 — hors établissement/)
     expect(texte).toContain('en cours')
     expect(texte).toMatch(/· avenant du 20 novembre 2026 : 285\s000\s€ → 275\s000\s€/)
+    expect(texte).toContain('notes : Note fictive du mandat')
+    expect(texte).toContain('· mise en vente, Photos : Clés chez la voisine fictive')
+    expect(texte).toContain(
+      '· compte rendu envoyé le 21 novembre 2026 : Deux visites fictives cette semaine.',
+    )
   })
 
   it('écrit les offres de ses projets d’achat et les ventes où il figure', () => {
@@ -419,12 +444,23 @@ describe('projets d’achat dans l’export', () => {
             etat: 'annulee',
             annulee_le: '2026-12-01',
             motif_annulation: 'refus_pret',
+            notes: 'Note fictive de la vente',
+            vigilance_fonds_note: 'Vigilance fictive',
           }),
           bien,
           roles: ['acquéreur'],
+          echeances: [
+            { libelle: 'Dépôt du prêt', echeance_le: '2026-11-30', note: 'Banque fictive' },
+          ],
+          pieces: [{ libelle: 'Pièce d’identité', note: 'Reçue par la poste' }],
         },
       ],
     })
+    expect(texte).toContain('notes : Note fictive de la vente')
+    expect(texte).toContain('· échéance « Dépôt du prêt » du 30 novembre 2026 : Banque fictive')
+    expect(texte).toContain('· pièce « Pièce d’identité » : Reçue par la poste')
+    // La vigilance contre le blanchiment ne se communique pas à la personne concernée.
+    expect(texte).not.toContain('Vigilance fictive')
     expect(texte).toContain("OFFRES D'ACHAT\n")
     expect(texte).toMatch(
       /2 impasse Fictive.*225\s000\s€ le 18 novembre 2026 · refusée le 19 novembre 2026 — refusée/,
@@ -433,5 +469,68 @@ describe('projets d’achat dans l’export', () => {
     expect(texte).toMatch(
       /acquéreur — prix : 240\s000\s€ — .*annulée le 1 décembre 2026 · refus de prêt/i,
     )
+  })
+})
+
+describe('annonces de pige et trajets dans l’export', () => {
+  const vide = {
+    contact,
+    fichesFusionnees: [],
+    appels: [],
+    biens: [],
+    taches: [],
+    activites: [],
+    projetsVendeurs: [],
+    projetsAcquereurs: [],
+    mandats: [],
+    offres: [],
+    ventes: [],
+    annonces: [],
+    trajets: [],
+  }
+
+  it('écrit les annonces de pige avec leurs notes et leur lien', () => {
+    const texte = texteExportContact({
+      ...vide,
+      annonces: [
+        {
+          adresse: '4 rue Fictive',
+          ville: 'Villefictive',
+          type_bien: 'maison',
+          prix: 210000,
+          lien: 'https://exemple.invalid/annonce',
+          reponse: 'a_rappeler',
+          appels: 2,
+          created_at: '2026-10-02T09:00:00Z',
+          dernier_appel_le: '2026-10-09',
+          notes: 'Vend avant mutation (fictif)',
+          archived_at: null,
+        },
+      ],
+    })
+    expect(texte).toContain('ANNONCES DE PIGE\n')
+    expect(texte).toMatch(
+      /- 4 rue Fictive, Villefictive — relevée le 2 octobre 2026 — prix : 210\s000\s€ — lien : https:\/\/exemple\.invalid\/annonce — 2 appels — dernier appel le 9 octobre 2026 — réponse : à rappeler — notes : Vend avant mutation \(fictif\)/,
+    )
+  })
+
+  it('écrit les trajets liés à ses rendez-vous', () => {
+    const texte = texteExportContact({
+      ...vide,
+      trajets: [
+        { trajet_le: '2026-11-20', motif: 'Visite chez la personne fictive', distance: 12 },
+      ],
+    })
+    expect(texte).toContain('- 20 novembre 2026 — Visite chez la personne fictive — 12 km')
+  })
+
+  it('lit aussi les annonces de pige liées à la personne', async () => {
+    const { client, appels } = fauxClientSuite([
+      { data: contact, error: null },
+      { data: [], error: null, count: 0 },
+    ])
+    const resultat = await rassemblerDonneesContact(client, contact.id)
+    expect(resultat.ok).toBe(true)
+    expect(appels).toContainEqual(['from', 'annonces_pige'])
   })
 })
