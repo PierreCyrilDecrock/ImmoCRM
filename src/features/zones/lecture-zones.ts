@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState } from 'react'
 import { listerPage } from '../../lib/donnees'
 import { exigerSupabase } from '../../lib/supabase'
@@ -20,6 +21,14 @@ export type LectureZones =
   | { phase: 'erreur'; message: string }
   | { phase: 'pret'; zones: Zone[]; syntheses: Map<string, SyntheseZone> }
 
+/** Les zones actives et leur synthèse, lues ensemble : l'échec de l'une est celui des deux. */
+export async function lireEtatZones(client: SupabaseClient): Promise<LectureZones> {
+  const [zones, syntheses] = await Promise.all([lireZones(client), lireSyntheses(client)])
+  if (!zones.ok) return { phase: 'erreur', message: zones.erreur.message }
+  if (!syntheses.ok) return { phase: 'erreur', message: syntheses.erreur.message }
+  return { phase: 'pret', zones: zones.donnees, syntheses: syntheses.donnees }
+}
+
 /**
  * Les zones actives et leur synthèse, lues ensemble ; `relire` les relit après un
  * changement (zone créée, rues regroupées). Pendant une relecture, l'écran garde ce qu'il
@@ -31,12 +40,8 @@ export function useZones(): { lecture: LectureZones; relire: () => void } {
 
   useEffect(() => {
     let actif = true
-    const client = exigerSupabase()
-    void Promise.all([lireZones(client), lireSyntheses(client)]).then(([zones, syntheses]) => {
-      if (!actif) return
-      if (!zones.ok) setLecture({ phase: 'erreur', message: zones.erreur.message })
-      else if (!syntheses.ok) setLecture({ phase: 'erreur', message: syntheses.erreur.message })
-      else setLecture({ phase: 'pret', zones: zones.donnees, syntheses: syntheses.donnees })
+    void lireEtatZones(exigerSupabase()).then((resultat) => {
+      if (actif) setLecture(resultat)
     })
     return () => {
       actif = false
@@ -155,6 +160,23 @@ export function useRuesTraversees(zoneId: string | null): LectureRuesTraversees 
 export type LectureBiensConnus =
   { phase: 'chargement' } | { phase: 'erreur'; message: string } | { phase: 'pret'; biens: Bien[] }
 
+/** Les fiches des biens demandés, dans l'ordre demandé ; une fiche disparue est oubliée. */
+export async function lireEtatBiensConnus(
+  client: SupabaseClient,
+  ids: readonly string[],
+): Promise<LectureBiensConnus> {
+  const resultat = await listerPage(client, 'biens', {
+    filtres: [{ colonne: 'id', genre: 'parmi', valeur: [...ids] }],
+    tri: [{ colonne: 'id' }],
+    debut: 0,
+    taille: 20,
+  })
+  if (!resultat.ok) return { phase: 'erreur', message: resultat.erreur.message }
+  const parId = new Map(resultat.donnees.lignes.map((b) => [b.id, b]))
+  const biens = ids.map((id) => parId.get(id)).filter((b): b is Bien => b !== undefined)
+  return { phase: 'pret', biens }
+}
+
 /** Les fiches des biens dont on donne les identifiants, dans le même ordre (peu à la fois). */
 export function useBiensConnus(ids: readonly string[]): LectureBiensConnus {
   const cle = ids.join(',')
@@ -162,23 +184,8 @@ export function useBiensConnus(ids: readonly string[]): LectureBiensConnus {
   useEffect(() => {
     if (cle === '') return
     let actif = true
-    void listerPage(exigerSupabase(), 'biens', {
-      filtres: [{ colonne: 'id', genre: 'parmi', valeur: cle.split(',') }],
-      tri: [{ colonne: 'id' }],
-      debut: 0,
-      taille: 20,
-    }).then((resultat) => {
-      if (!actif) return
-      if (!resultat.ok) {
-        setLu({ cle, lecture: { phase: 'erreur', message: resultat.erreur.message } })
-        return
-      }
-      const parId = new Map(resultat.donnees.lignes.map((b) => [b.id, b]))
-      const biens = cle
-        .split(',')
-        .map((id) => parId.get(id))
-        .filter((b): b is Bien => b !== undefined)
-      setLu({ cle, lecture: { phase: 'pret', biens } })
+    void lireEtatBiensConnus(exigerSupabase(), cle.split(',')).then((lecture) => {
+      if (actif) setLu({ cle, lecture })
     })
     return () => {
       actif = false
@@ -189,6 +196,12 @@ export function useBiensConnus(ids: readonly string[]): LectureBiensConnus {
   return lu.lecture
 }
 
+/** Toutes les zones, archivées comprises ; liste vide si la lecture échoue. */
+export async function lireZonesAvecArchivees(client: SupabaseClient): Promise<Zone[]> {
+  const resultat = await lireToutesZones(client)
+  return resultat.ok ? resultat.donnees : []
+}
+
 /**
  * Toutes les zones, archivées comprises (`null` tant qu'elles ne sont pas lues ; vide si la lecture
  * échoue) : une campagne garde le nom de sa zone même retirée (étape I.5).
@@ -197,14 +210,28 @@ export function useZonesAvecArchivees(): Zone[] | null {
   const [zones, setZones] = useState<Zone[] | null>(null)
   useEffect(() => {
     let actif = true
-    void lireToutesZones(exigerSupabase()).then((resultat) => {
-      if (actif) setZones(resultat.ok ? resultat.donnees : [])
+    void lireZonesAvecArchivees(exigerSupabase()).then((lues) => {
+      if (actif) setZones(lues)
     })
     return () => {
       actif = false
     }
   }, [])
   return zones
+}
+
+/** Le nombre de rues de chaque zone ; aucune entrée pour une zone dont la lecture échoue. */
+export async function lireNombresDeRues(
+  client: SupabaseClient,
+  zoneIds: readonly string[],
+): Promise<Map<string, number>> {
+  const resultats = await Promise.all(zoneIds.map((id) => lireRuesTraversees(client, id)))
+  const nombres = new Map<string, number>()
+  resultats.forEach((r, i) => {
+    const id = zoneIds[i]
+    if (r.ok && id !== undefined) nombres.set(id, r.donnees.length)
+  })
+  return nombres
 }
 
 /**
@@ -217,18 +244,9 @@ export function useNombresDeRues(zoneIds: readonly string[]): ReadonlyMap<string
   useEffect(() => {
     if (cle === '') return
     let actif = true
-    const ids = cle.split(',')
-    void Promise.all(ids.map((id) => lireRuesTraversees(exigerSupabase(), id))).then(
-      (resultats) => {
-        if (!actif) return
-        const nombres = new Map<string, number>()
-        resultats.forEach((r, i) => {
-          const id = ids[i]
-          if (r.ok && id !== undefined) nombres.set(id, r.donnees.length)
-        })
-        setLu({ cle, nombres })
-      },
-    )
+    void lireNombresDeRues(exigerSupabase(), cle.split(',')).then((nombres) => {
+      if (actif) setLu({ cle, nombres })
+    })
     return () => {
       actif = false
     }
