@@ -56,13 +56,14 @@ import {
 import {
   compteRenduAFaire,
   etatCompteRendu,
-  JOURS_ENTRE_COMPTES_RENDUS,
   quandProchainCompteRendu,
   resumeCompteRendu,
   resumePeriode,
   type CompteRendu,
   type EtatCompteRendu,
 } from '../features/mandats/suivi-vendeur'
+import { frequenceCompteRendu } from '../features/automatisations/moteur'
+import { lireReglages } from '../features/reglages/reglages'
 import {
   ETAPES_VENDEUR,
   ancienneteFrise,
@@ -96,6 +97,8 @@ type Etat =
       ventes: Transaction[] | null
       /** L'avancement de la checklist (« 3/6 » de l'onglet) ; `null` : non lu. */
       avancement: { faites: number; total: number } | null
+      /** Jours entre deux comptes rendus au vendeur. */
+      frequence: number
       /** Le suivi du vendeur ; `null` : il n'a pas pu être lu. */
       suivi: {
         visites: number
@@ -175,14 +178,16 @@ export default function FicheMandat() {
       if (!lu.ok) return { phase: 'erreur', message: lu.erreur.message }
       // Les avenants, la checklist et le suivi du vendeur : leur absence n'empêche pas
       // d'afficher la fiche.
-      const [avenants, visites, comptesRendus, prochain, ventes, checklist] = await Promise.all([
-        listerAvenants(client, id),
-        compterVisitesDuMandat(client, lu.donnees.mandat),
-        listerComptesRendus(client, id),
-        tacheCompteRendu(client, id),
-        listerTransactionsLiees(client, { mandatId: id }),
-        lireChecklistMandat(client, id),
-      ])
+      const [avenants, visites, comptesRendus, prochain, ventes, checklist, reglages] =
+        await Promise.all([
+          listerAvenants(client, id),
+          compterVisitesDuMandat(client, lu.donnees.mandat),
+          listerComptesRendus(client, id),
+          tacheCompteRendu(client, id),
+          listerTransactionsLiees(client, { mandatId: id }),
+          lireChecklistMandat(client, id),
+          lireReglages(client),
+        ])
       // Compte rendu dû ou en retard : la carte ambre dit ce que le texte reprendra.
       const aFaire =
         comptesRendus.ok &&
@@ -203,6 +208,7 @@ export default function FicheMandat() {
         avenants: avenants.ok ? avenants.donnees : null,
         ventes: ventes.ok ? ventes.donnees : null,
         avancement: checklist.ok ? avancementChecklist(checklist.donnees) : null,
+        frequence: frequenceCompteRendu(reglages.ok ? reglages.donnees.automatisations : null),
         suivi:
           visites.ok && comptesRendus.ok && prochain.ok
             ? {
@@ -237,7 +243,7 @@ export default function FicheMandat() {
     )
   }
 
-  const { affiche, avenants, suivi, ventes, avancement } = etat
+  const { affiche, avenants, suivi, ventes, avancement, frequence } = etat
   const { mandat, bien, projet, contact } = affiche
   const enCours = mandat.etat === 'actif' && mandat.archived_at === null
   const pastille = etatAffiche(mandat, aujourdhui)
@@ -384,18 +390,18 @@ export default function FicheMandat() {
     </EnTetePage>
   )
 
-  // « Prochain compte rendu au vendeur : 28 déc., dans 14 jours (tous les 15 jours) ».
+  // « Prochain compte rendu au vendeur : 28 déc., dans 14 jours (tous les 15 jours, ou la fréquence réglée) ».
   const prochainCompteRendu = enCours && suivi !== null && (
     <p className="text-sm text-encre-douce">
       {suivi.prochain === null ? (
-        `Un compte rendu au vendeur tous les ${JOURS_ENTRE_COMPTES_RENDUS} jours.`
+        `Un compte rendu au vendeur tous les ${frequence} jours.`
       ) : (
         <>
           Prochain compte rendu au vendeur :{' '}
           <span className={TON_PROCHAIN[etatCr.genre]}>
             {quandProchainCompteRendu(etatCr, suivi.prochain.echeance, aujourdhui)}
           </span>{' '}
-          (tous les {JOURS_ENTRE_COMPTES_RENDUS} jours)
+          (tous les {frequence} jours)
         </>
       )}
     </p>

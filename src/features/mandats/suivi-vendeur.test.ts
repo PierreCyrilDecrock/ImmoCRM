@@ -167,6 +167,12 @@ describe('evolutionProposee', () => {
     ).toMatch(/ajuster le prix/)
   })
 
+  it('annonce le prochain point à la fréquence réglée', () => {
+    expect(
+      evolutionProposee({ visites: [visite()], demandes: 1, joursEnVente: 40, frequence: 30 }),
+    ).toContain('dans 30 jours')
+  })
+
   it('propose de revoir le prix ou l’annonce sans visite ni demande après un mois', () => {
     expect(evolutionProposee({ visites: [], demandes: 0, joursEnVente: 45 })).toMatch(
       /revoir ensemble le prix/,
@@ -188,6 +194,21 @@ describe('evolutionProposee', () => {
 })
 
 describe('texteCompteRendu', () => {
+  it('ne fait jamais partir vos notes internes au vendeur', () => {
+    const texte = texteCompteRendu({
+      prenom: 'Lucie',
+      adresse: '12 rue de l’Exemple',
+      depuis: '2026-11-25',
+      visites: [visite({ compte_rendu: 'Budget trop juste, couple indécis (note interne).' })],
+      visitesPrevues: 0,
+      demandes: 0,
+      evolution: 'Suite.',
+      signature: '',
+    })
+    expect(texte).not.toContain('note interne')
+    expect(texte).toContain('- 5 décembre 2026')
+  })
+
   it('reprend les visites, leurs retours, les demandes et la suite', () => {
     const texte = texteCompteRendu({
       prenom: 'Lucie',

@@ -31,11 +31,10 @@ import {
   CANAUX_COMPTE_RENDU,
   canalPropose,
   evolutionProposee,
-  JOURS_ENTRE_COMPTES_RENDUS,
   lienCourrielAvecTexte,
   lienSmsAvecTexte,
   LONGUEUR_MAX_COMPTE_RENDU,
-  retourVisite,
+  retourVisitePourVendeur,
   texteCompteRendu,
   type CanalCompteRendu,
 } from '../features/mandats/suivi-vendeur'
@@ -78,6 +77,7 @@ function preparer(
       visites: donnees.visites,
       demandes: donnees.demandes,
       joursEnVente: ecartJours(mandat.date_debut ?? mandat.date_signature, aujourdhui),
+      frequence: donnees.frequence,
     }),
     signature: donnees.signature,
   }
@@ -116,8 +116,8 @@ function modeleCompteRendu(modeles: readonly ModeleMessage[]): ModeleMessage | n
  * depuis le dernier compte rendu (ou le début du mandat), retours des visiteurs tirés de
  * leurs comptes rendus, visites prévues, demandes reçues, évolution proposée. On le relit,
  * on le corrige, puis on l'envoie depuis l'application de SMS ou de messagerie du téléphone ;
- * l'envoi se consigne ensuite d'un geste (journal, liste des comptes rendus, tâche suivante à
- * 15 jours). Le CRM n'envoie jamais rien lui-même.
+ * l'envoi se consigne ensuite d'un geste (journal, liste des comptes rendus, tâche
+ * suivante). Le CRM n'envoie jamais rien lui-même.
  */
 export default function CompteRenduVendeur() {
   const { id = '' } = useParams()
@@ -235,7 +235,7 @@ export default function CompteRenduVendeur() {
     notifier(
       'succes',
       `Compte rendu consigné. Le prochain est prévu le ${formaterDate(
-        ajouterJours(aujourdhui, JOURS_ENTRE_COMPTES_RENDUS),
+        ajouterJours(aujourdhui, donnees.frequence),
       )}`,
     )
     navigate(`/mandats/${mandat.id}`)
@@ -273,7 +273,7 @@ export default function CompteRenduVendeur() {
             <ul className="flex flex-col gap-1 text-sm break-words">
               {donnees.visites.map((visite, rang) => (
                 <li key={`${visite.date_activite}-${visite.heure}-${rang}`}>
-                  {retourVisite(visite)}
+                  {retourVisitePourVendeur(visite)}
                 </li>
               ))}
             </ul>
@@ -444,7 +444,7 @@ export default function CompteRenduVendeur() {
                 </div>
                 <p role="status" className="text-right text-sm text-encre-douce">
                   {ouvert
-                    ? 'Le message est parti ? Consignez-le : il entre au journal et le prochain compte rendu est prévu dans 15 jours.'
+                    ? `Le message est parti ? Consignez-le : il entre au journal et le prochain compte rendu est prévu dans ${donnees.frequence} jours.`
                     : 'Envoyez le message depuis votre téléphone ou votre messagerie, puis consignez-le ici.'}
                 </p>
               </div>
