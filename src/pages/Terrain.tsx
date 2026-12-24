@@ -4,6 +4,7 @@ import BarreActionsFiche from '../components/BarreActionsFiche'
 import Bouton from '../components/Bouton'
 import ChampChoix from '../components/ChampChoix'
 import ChoixSegmente from '../components/ChoixSegmente'
+import ConfirmationDepart from '../components/ConfirmationDepart'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import FenetreModale from '../components/FenetreModale'
@@ -34,8 +35,11 @@ import {
 } from '../features/campagnes/campagnes'
 import {
   COTES_TERRAIN,
+  dejaEnregistree,
+  garderEnAttente,
   horodatagePorte,
   ilYaMinutes,
+  lireEnAttente,
   rueEtCote,
 } from '../features/campagnes/terrain'
 import { nomComplet } from '../features/contacts/contacts'
@@ -156,6 +160,22 @@ export default function Terrain() {
 /** Les dernières portes montrées d'emblée ; la suite de la séance se déplie. */
 const DERNIERES_PORTES = 8
 
+/** Où les portes pas encore enregistrées attendent, sur ce téléphone, campagne par campagne. */
+const cleEnAttente = (campagneId: string) => `immocrm:portes-en-attente:${campagneId}`
+
+/** Les portes restées d'une séance précédente, à renvoyer. */
+function saisiesGardees(campagneId: string): Saisie[] {
+  try {
+    return lireEnAttente(window.localStorage.getItem(cleEnAttente(campagneId))).map((porte) => ({
+      ...porte,
+      etat: 'erreur',
+      message: 'La page a été quittée avant l’envoi.',
+    }))
+  } catch {
+    return []
+  }
+}
+
 function Seance({
   campagne,
   zones,
@@ -185,14 +205,42 @@ function Seance({
   const [rueId, setRueId] = useState(ruesCampagne[0]?.id ?? '')
   const [cote, setCote] = useState<Cote>('impairs')
   const [numero, setNumero] = useState('1')
-  const [saisies, setSaisies] = useState<Saisie[]>([])
+  const [saisies, setSaisies] = useState<Saisie[]>(() => saisiesGardees(campagne.id))
   const [dejaFrappees, setDejaFrappees] = useState<Porte[]>([])
   const [lectureRue, setLectureRue] = useState<string | null>(null)
   const [contactPour, setContactPour] = useState<string | null>(null)
   const [nouvelleRue, setNouvelleRue] = useState(false)
   const [choixRue, setChoixRue] = useState(false)
   const [toutesMontrees, setToutesMontrees] = useState(false)
-  const compteur = useRef(0)
+  const compteur = useRef(Math.max(0, ...saisies.map((s) => s.cle)))
+
+  // Tant qu'une porte n'est pas enregistrée, elle reste écrite sur le téléphone.
+  useEffect(() => {
+    try {
+      const texte = garderEnAttente(saisies)
+      if (texte === null) window.localStorage.removeItem(cleEnAttente(campagne.id))
+      else window.localStorage.setItem(cleEnAttente(campagne.id), texte)
+    } catch {
+      // Stockage refusé (navigation privée, plein) : la porte reste affichée dans la page.
+    }
+  }, [campagne.id, saisies])
+
+  // À l'ouverture : les portes gardées que la base avait tout de même reçues sont retirées.
+  useEffect(() => {
+    const gardees = saisiesGardees(campagne.id)
+    if (gardees.length === 0) return
+    let actif = true
+    void lirePortes(exigerSupabase(), campagne.id).then((resultat) => {
+      if (!actif || !resultat.ok) return
+      const recues = new Set(
+        gardees.filter((s) => dejaEnregistree(s, resultat.donnees)).map((s) => s.cle),
+      )
+      setSaisies((liste) => liste.filter((s) => !(s.etat === 'erreur' && recues.has(s.cle))))
+    })
+    return () => {
+      actif = false
+    }
+  }, [campagne.id])
 
   const rue = zones.find((z) => z.id === rueId)
 
@@ -234,6 +282,7 @@ function Seance({
       resultat: saisie.resultat,
       adresse: adressePorte(saisie.numero, rueSaisie.nom),
       contactId: saisie.contactId,
+      le: saisie.le,
     })
     setSaisies((liste) =>
       liste.map((s) =>
@@ -275,6 +324,9 @@ function Seance({
     )
     void enregistrer(saisie)
   }
+
+  const enEchec = saisies.filter((s) => s.etat === 'erreur')
+  const toutReessayer = () => enEchec.forEach(reessayer)
 
   async function annulerDerniere() {
     const derniere = saisies.find((s) => s.etat === 'ok' && s.porte !== undefined)
@@ -390,6 +442,30 @@ function Seance({
         />
       }
     >
+      <ConfirmationDepart
+        actif={saisies.some((s) => s.etat !== 'ok')}
+        explication="Des portes ne sont pas encore enregistrées. Elles restent sur ce téléphone et vous les retrouverez en revenant dans le mode terrain de cette campagne."
+      />
+      {/* Au-dessus de tout, quelle que soit la rue affichée. */}
+      {enEchec.length > 0 && (
+        <div className="mx-auto mb-4 flex w-full max-w-xl flex-col gap-2">
+          <Message genre="erreur">
+            {accorder(enEchec.length, 'porte pas enregistrée', 'portes pas enregistrées')} (
+            {enEchec
+              .map((s) =>
+                adressePorte(s.numero, zones.find((z) => z.id === s.rueId)?.nom ?? 'rue inconnue'),
+              )
+              .join(', ')}
+            ). {enEchec[0]?.message} Elles restent sur ce téléphone : réessayez dès que le réseau
+            revient.
+          </Message>
+          <div>
+            <Bouton variante="secondaire" onClick={toutReessayer}>
+              Tout réessayer
+            </Bouton>
+          </div>
+        </div>
+      )}
       {rue === undefined ? (
         <section className="rounded-2xl bg-surface p-4 ring-1 ring-bord md:max-w-lg">
           {choixDeLaRue}
@@ -511,13 +587,6 @@ function Seance({
                   Afficher les {saisiesRue.length - DERNIERES_PORTES} autres
                 </Bouton>
               </div>
-            )}
-            {saisiesRue.some((s) => s.etat === 'erreur') && (
-              <Message genre="erreur">
-                Une porte n’a pas pu être enregistrée (
-                {saisiesRue.find((s) => s.etat === 'erreur')?.message}). Touchez « Réessayer » dès
-                que le réseau revient.
-              </Message>
             )}
           </section>
         </div>
