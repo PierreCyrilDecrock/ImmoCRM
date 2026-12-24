@@ -16,6 +16,7 @@ import {
   modifier,
   type Ligne,
   type Resultat,
+  appelerTout,
 } from '../../lib/donnees'
 import { accorder, formaterDecimal, lireNombre } from '../../lib/nombres'
 
@@ -790,7 +791,7 @@ export function lireCampagnes(client: SupabaseClient): Promise<Resultat<Campagne
 export async function lireBilans(
   client: SupabaseClient,
 ): Promise<Resultat<Map<string, BilanCampagne>>> {
-  const resultat = await appeler(client, 'campagnes_bilan')
+  const resultat = await appelerTout(client, 'campagnes_bilan', undefined, ['campagne_id'])
   if (!resultat.ok) return resultat
   return { ok: true, donnees: rangerBilans(resultat.donnees) }
 }

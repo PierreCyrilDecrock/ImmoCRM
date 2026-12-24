@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   appeler,
+  appelerTout,
   archiver,
   compter,
   creer,
@@ -16,7 +17,7 @@ import {
   supprimer,
   TABLES,
 } from './donnees'
-import { fauxClient } from './faux-client'
+import { fauxClient, fauxClientSuite } from './faux-client'
 
 const LIGNE = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -383,5 +384,64 @@ describe('écritures en cours', () => {
     const { client } = fauxClient({ data: LIGNE, error: null })
     await archiver(client, 'contacts', LIGNE.id)
     expect(prevenu).toBe(0)
+  })
+})
+
+describe('lecture au-delà de 1 000 lignes', () => {
+  const tranche = (nombre: number, count?: number) => ({
+    data: Array.from({ length: nombre }, () => LIGNE),
+    error: null,
+    count,
+  })
+  const plages = (appels: unknown[][]) => appels.filter(([nom]) => nom === 'range')
+
+  it('listerPage lit en plusieurs fois jusqu’à la dernière tranche', async () => {
+    const { client, appels } = fauxClientSuite([tranche(1000, 2300), tranche(1000), tranche(300)])
+    const resultat = await listerPage(client, 'reglages', {
+      tri: [{ colonne: 'id' }],
+      debut: 0,
+      taille: 5000,
+      compter: true,
+    })
+    expect(resultat.ok && resultat.donnees.lignes).toHaveLength(2300)
+    expect(resultat.ok && resultat.donnees.total).toBe(2300)
+    expect(plages(appels)).toEqual([
+      ['range', 0, 999],
+      ['range', 1000, 1999],
+      ['range', 2000, 2999],
+    ])
+  })
+
+  it('s’arrête à la taille demandée', async () => {
+    const { client, appels } = fauxClientSuite([tranche(1000), tranche(500)])
+    await listerPage(client, 'reglages', { tri: [{ colonne: 'id' }], debut: 100, taille: 1500 })
+    expect(plages(appels)).toEqual([
+      ['range', 100, 1099],
+      ['range', 1100, 1599],
+    ])
+  })
+
+  it('rend l’échec d’une tranche, sans liste incomplète', async () => {
+    const { client } = fauxClientSuite([tranche(1000), 'panne'])
+    const resultat = await lister(client, 'reglages', { limite: 2000 })
+    expect(resultat).toMatchObject({ ok: false, erreur: { genre: 'reseau' } })
+  })
+
+  it('lister départage les lignes par identifiant pour ne rien sauter entre deux tranches', async () => {
+    const { client, appels } = fauxClientSuite([tranche(1000), tranche(1)])
+    const resultat = await lister(client, 'reglages', { limite: 2000 })
+    expect(resultat.ok && resultat.donnees).toHaveLength(1001)
+    expect(appels).toContainEqual(['order', 'id', { ascending: true }])
+  })
+
+  it('appelerTout lit toutes les lignes d’une fonction, dans un ordre fixé', async () => {
+    const { client, appels } = fauxClientSuite([tranche(1000), tranche(2)])
+    const resultat = await appelerTout(client, 'zones_synthese', undefined, ['zone_id'])
+    expect(resultat.ok && resultat.donnees).toHaveLength(1002)
+    expect(appels.slice(0, 3)).toEqual([
+      ['rpc', 'zones_synthese', {}],
+      ['order', 'zone_id'],
+      ['range', 0, 999],
+    ])
   })
 })

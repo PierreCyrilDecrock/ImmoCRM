@@ -105,8 +105,8 @@ export function enregistrerVigilance(
   return modifier(client, 'transactions', transactionId, valeurs)
 }
 
-/** Au plus autant d'échéances et de pièces lues pour la page Ventes (une lecture chacune). */
-export const MAX_LIGNES_SUIVI_VENTES = 1000
+/** Garde-fou : au plus autant d'échéances et de pièces lues pour la page Ventes. */
+export const MAX_LIGNES_SUIVI_VENTES = 20000
 
 /**
  * Les échéanciers et les checklists de plusieurs ventes à la fois (page Ventes, étape H.13) :

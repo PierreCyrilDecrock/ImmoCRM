@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ajouterJours, ajouterMois, jourDeSemaine } from '../../lib/dates'
-import { appeler, type Resultat } from '../../lib/donnees'
+import { type Resultat, appelerTout } from '../../lib/donnees'
 
 /**
  * Les dossiers des volets Transformation et Revenu du tableau de bord (étape 3.3), tels que
@@ -124,9 +124,12 @@ export async function lireDossiers(
   aujourdhui: string,
 ): Promise<Resultat<Dossier[]>> {
   // Les visites des treize derniers mois suffisent aux périodes proposées.
-  const resultat = await appeler(client, 'pilotage_dossiers', {
-    p_visites_depuis: ajouterMois(aujourdhui, -13),
-  })
+  const resultat = await appelerTout(
+    client,
+    'pilotage_dossiers',
+    { p_visites_depuis: ajouterMois(aujourdhui, -13) },
+    ['genre', 'id', 'le'],
+  )
   if (!resultat.ok) return resultat
   // Les types générés disent chaque colonne remplie ; la base les laisse vides selon le genre.
   const lignes: LigneBrute[] = resultat.donnees

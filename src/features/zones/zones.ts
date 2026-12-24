@@ -10,6 +10,7 @@ import {
   modifier,
   type Ligne,
   type Resultat,
+  appelerTout,
 } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
 import type { Json } from '../../lib/types-base'
@@ -494,7 +495,7 @@ export function lireToutesZones(client: SupabaseClient): Promise<Resultat<Zone[]
 export async function lireSyntheses(
   client: SupabaseClient,
 ): Promise<Resultat<Map<string, SyntheseZone>>> {
-  const resultat = await appeler(client, 'zones_synthese')
+  const resultat = await appelerTout(client, 'zones_synthese', undefined, ['zone_id'])
   if (!resultat.ok) return resultat
   return { ok: true, donnees: rangerSyntheses(resultat.donnees) }
 }
@@ -503,7 +504,7 @@ export async function lireBiensRue(
   client: SupabaseClient,
   zoneId: string,
 ): Promise<Resultat<BienRue[]>> {
-  const resultat = await appeler(client, 'zone_rue_biens', { p_zone: zoneId })
+  const resultat = await appelerTout(client, 'zone_rue_biens', { p_zone: zoneId }, ['bien_id'])
   if (!resultat.ok) return resultat
   return { ok: true, donnees: ordonnerBiensRue(resultat.donnees) }
 }
@@ -516,7 +517,7 @@ export async function lireRuesDeZone(
   client: SupabaseClient,
   zoneId: string,
 ): Promise<Resultat<string[]>> {
-  const resultat = await appeler(client, 'zone_rues', { p_zone: zoneId })
+  const resultat = await appelerTout(client, 'zone_rues', { p_zone: zoneId }, ['rue_id'])
   if (!resultat.ok) return resultat
   return { ok: true, donnees: resultat.donnees.map((ligne) => ligne.rue_id) }
 }
@@ -536,7 +537,7 @@ export async function lireRuesTraversees(
   client: SupabaseClient,
   zoneId: string,
 ): Promise<Resultat<RueTraversee[]>> {
-  const resultat = await appeler(client, 'zone_rues', { p_zone: zoneId })
+  const resultat = await appelerTout(client, 'zone_rues', { p_zone: zoneId }, ['rue_id'])
   if (!resultat.ok) return resultat
   return {
     ok: true,

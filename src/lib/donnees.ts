@@ -295,6 +295,31 @@ async function executer<D>(requete: PromiseLike<Reponse>, ligneAttendue: boolean
   return { ok: true, donnees: reponse.data as D } satisfies Resultat<D>
 }
 
+/** Supabase ne renvoie jamais plus de lignes que cela par demande, quoi qu'on lui demande. */
+export const LIGNES_PAR_LECTURE = 1000
+
+/**
+ * Lit les lignes `debut` à `debut + taille - 1` en autant de demandes qu'il le faut. Sans cela,
+ * une liste de plus de 1 000 lignes serait coupée sans rien dire.
+ */
+async function lireParTranches<L>(
+  debut: number,
+  taille: number,
+  lireTranche: (de: number, a: number) => Promise<Resultat<L[]>>,
+): Promise<Resultat<L[]>> {
+  const lignes: L[] = []
+  while (lignes.length < taille) {
+    const demande = Math.min(LIGNES_PAR_LECTURE, taille - lignes.length)
+    const de = debut + lignes.length
+    const tranche = await lireTranche(de, de + demande - 1)
+    if (!tranche.ok) return tranche
+    const lues: L[] = tranche.donnees ?? []
+    lignes.push(...lues)
+    if (lues.length < demande) break
+  }
+  return { ok: true, donnees: lignes }
+}
+
 /** Lit les lignes d'une table. Les lignes archivées sont écartées, sauf demande contraire. */
 export function lister<T extends NomTable>(
   client: SupabaseClient,
@@ -302,14 +327,20 @@ export function lister<T extends NomTable>(
   options: OptionsListe<T> = {},
 ): Promise<Resultat<Ligne<T>[]>> {
   const { archives = 'sans', tri, limite } = options
-  let requete = client.from(table).select('*')
-  if (TABLES[table].archivable) {
-    if (archives === 'sans') requete = requete.is('archived_at', null)
-    if (archives === 'seulement') requete = requete.not('archived_at', 'is', null)
+  const preparer = () => {
+    let requete = client.from(table).select('*')
+    if (TABLES[table].archivable) {
+      if (archives === 'sans') requete = requete.is('archived_at', null)
+      if (archives === 'seulement') requete = requete.not('archived_at', 'is', null)
+    }
+    return requete.order(tri?.colonne ?? 'created_at', { ascending: tri?.croissant ?? false })
   }
-  requete = requete.order(tri?.colonne ?? 'created_at', { ascending: tri?.croissant ?? false })
-  if (limite !== undefined) requete = requete.limit(limite)
-  return executer<Ligne<T>[]>(requete, false)
+  if (limite === undefined) return executer<Ligne<T>[]>(preparer(), false)
+  if (limite <= LIGNES_PAR_LECTURE) return executer<Ligne<T>[]>(preparer().limit(limite), false)
+  // L'identifiant départage les ex aequo : aucune ligne n'est sautée d'une tranche à l'autre.
+  return lireParTranches(0, limite, (de, a) =>
+    executer<Ligne<T>[]>(preparer().order('id', { ascending: true }).range(de, a), false),
+  )
 }
 
 /**
@@ -364,20 +395,21 @@ export async function listerPage<T extends NomTable>(
   options: OptionsPage<T>,
 ): Promise<Resultat<PageLignes<Ligne<T>>>> {
   const { archives = 'sans', filtres = [], tri, debut, taille, compter = false } = options
-  let requete = requeteFiltree(client, table, archives, filtres, compter ? 'avec' : 'non')
-  for (const { colonne, croissant = true } of tri) {
-    requete = requete.order(colonne, { ascending: croissant })
-  }
-  const requetePage: PromiseLike<Reponse> = requete.range(debut, debut + taille - 1)
-
   let total: number | null = null
-  const resultat = await executer<Ligne<T>[]>(
-    requetePage.then((reponse) => {
-      total = reponse.count ?? null
-      return reponse
-    }),
-    false,
-  )
+  const resultat = await lireParTranches(debut, taille, (de, a) => {
+    let requete = requeteFiltree(client, table, archives, filtres, compter ? 'avec' : 'non')
+    for (const { colonne, croissant = true } of tri) {
+      requete = requete.order(colonne, { ascending: croissant })
+    }
+    const requetePage: PromiseLike<Reponse> = requete.range(de, a)
+    return executer<Ligne<T>[]>(
+      requetePage.then((reponse) => {
+        total ??= reponse.count ?? null
+        return reponse
+      }),
+      false,
+    )
+  })
   if (!resultat.ok) return resultat
   return { ok: true, donnees: { lignes: resultat.donnees, total } }
 }
@@ -442,6 +474,29 @@ export function appeler<F extends NomFonction>(
   const appel = () =>
     executer<FonctionsBase[F]['Returns']>(client.rpc(fonction, parametres ?? {}), false)
   return FONCTIONS[fonction].ecrit ? pendantEcriture(appel) : appel()
+}
+
+/** Les fonctions de la base qui renvoient des lignes. */
+type FonctionLignes = {
+  [F in NomFonction]: FonctionsBase[F]['Returns'] extends readonly unknown[] ? F : never
+}[NomFonction]
+
+/**
+ * Comme `appeler`, pour une fonction de lecture qui peut renvoyer plus de 1 000 lignes.
+ * `ordre` : des colonnes du résultat qui fixent l'ordre d'une demande à l'autre.
+ */
+export function appelerTout<F extends FonctionLignes>(
+  client: SupabaseClient,
+  fonction: F,
+  parametres: FonctionsBase[F]['Args'] | undefined,
+  ordre: readonly string[],
+): Promise<Resultat<FonctionsBase[F]['Returns']>> {
+  type Ligne = Extract<FonctionsBase[F]['Returns'], readonly unknown[]>[number]
+  return lireParTranches<Ligne>(0, Number.MAX_SAFE_INTEGER, (de, a) => {
+    let requete = client.rpc(fonction, parametres ?? {})
+    for (const colonne of ordre) requete = requete.order(colonne)
+    return executer<Ligne[]>(requete.range(de, a), false)
+  }) as Promise<Resultat<FonctionsBase[F]['Returns']>>
 }
 
 /**
