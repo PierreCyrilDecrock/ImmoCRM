@@ -1,6 +1,5 @@
-# Sauvegarde chiffrée de la base du projet réel, chaque semaine, et maintien en activité des
-# projets Supabase, chaque jour (l'offre gratuite met en pause un projet sans activité
-# pendant 7 jours et ne fait aucune sauvegarde).
+# Sauvegarde chiffrée de la base du projet réel, chaque semaine (l'offre gratuite de Supabase
+# n'en fait aucune). Le maintien en activité, quotidien, est dans « Maintien en activité ».
 #
 # Le dépôt est public : la sauvegarde est chiffrée (7-Zip, AES-256) avec une phrase secrète
 # AVANT d'être conservée, et rien n'est jamais affiché ni déposé en clair.
@@ -11,8 +10,6 @@ on:
   schedule:
     # Chaque lundi à 3 h 17 (temps universel ; 4 h 17 à Paris en hiver) : sauvegarde.
     - cron: '17 3 * * 1'
-    # Chaque jour à 5 h 41 (temps universel) : simple visite des projets.
-    - cron: '41 5 * * *'
   # Lancement à la main depuis l'onglet Actions : sauvegarde du projet choisi.
   workflow_dispatch:
     inputs:
@@ -31,24 +28,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  maintenir-actif:
-    name: Maintien en activité
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Visite des projets Supabase
-        env:
-          URL_REELLE: ${{ vars.VITE_SUPABASE_URL }}
-          CLE_PUBLIQUE: ${{ vars.VITE_SUPABASE_CLE_PUBLIQUE }}
-          BASE_REELLE: ${{ secrets.SUPABASE_BASE_REELLE }}
-          BASE_TEST: ${{ secrets.SUPABASE_BASE_TEST }}
-        run: bash supabase/sauvegarde/maintenir-actif.sh
-
   sauvegarder:
     name: Sauvegarde chiffrée
-    # Le lundi, ou à la demande ; pas lors des visites quotidiennes.
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * 1'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

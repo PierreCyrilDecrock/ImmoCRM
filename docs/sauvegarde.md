@@ -16,7 +16,7 @@ L'offre gratuite de Supabase, qui héberge vos données, a trois limites (vérif
 | --- | --- | --- | --- |
 | **Export manuel** | Quand vous le décidez ; rappel au bout de 7 jours | Télécharge sur votre appareil un fichier complet de vos données (format JSON) | Réglages → « Sauvegarde de vos données » |
 | **Sauvegarde automatique chiffrée** | Chaque lundi vers 4 h | Copie toute la base du projet réel, la chiffre avec votre phrase secrète et la garde 90 jours dans GitHub | GitHub → onglet Actions → « Sauvegarde » ; et dans Réglages, « Dernière sauvegarde automatique » |
-| **Maintien en activité** | Chaque jour vers 6 h | Interroge les projets pour qu'ils ne soient pas mis en pause | GitHub → onglet Actions → « Sauvegarde » |
+| **Maintien en activité** | Chaque jour vers 6 h | Interroge les projets pour qu'ils ne soient pas mis en pause | GitHub → onglet Actions → « Maintien en activité » |
 
 Aucune ne copie les **photos des biens ni les justificatifs** (dépenses, formations) : seules leurs références sont sauvegardées. Gardez les originaux sur votre téléphone ou votre ordinateur.
 
@@ -98,7 +98,7 @@ Si la coche est rouge ✗ : cliquez sur la ligne, puis sur l'étape en rouge. Le
 ## Vérifier qu'une sauvegarde existe
 
 - **Dans l'application** : Réglages → « Dernière sauvegarde automatique ». Elle doit dater de moins de 8 jours. Passé ce délai, l'écran Aujourd'hui et Réglages le signalent.
-- **Sur GitHub** : onglet **Actions** → **Sauvegarde**. Chaque lundi, une exécution « Sauvegarde chiffrée » réussie (coche verte) ; les autres jours, seulement « Maintien en activité ». Ouvrez une exécution du lundi : le fichier `.7z` est dans **Artifacts**.
+- **Sur GitHub** : onglet **Actions** → **Sauvegarde**. Chaque lundi, une exécution réussie (coche verte). Ouvrez-la : le fichier `.7z` est en bas de la page, dans **Artifacts**. Les exécutions d'avant le 24/12/2026 où « Sauvegarde chiffrée » est grisée (« skipped ») sont les visites quotidiennes, sans fichier : elles ont désormais leur propre page, « Maintien en activité ».
 - **Par courriel** : GitHub vous écrit quand une exécution programmée échoue (réglage par défaut, modifiable sur github.com → votre photo → **Settings → Notifications → Actions**).
 
 Chaque sauvegarde est gardée **90 jours** (le maximum pour un dépôt public) : vous disposez donc en permanence d'environ 13 sauvegardes hebdomadaires. **Une fois par mois**, téléchargez la plus récente (cliquez sur son nom dans Artifacts) et rangez-la avec vos exports, hors de l'ordinateur : c'est votre copie hors de GitHub. Elle reste chiffrée : sans la phrase secrète, elle ne révèle rien.
@@ -205,7 +205,7 @@ Le workflow « Sauvegarde » échoue (coche rouge, courriel de GitHub) tant que 
 
 ## Pour aller plus loin (repères techniques)
 
-- Les workflows sont `.github/workflows/sauvegarde.yml` (sauvegarde hebdomadaire et maintien quotidien) et `.github/workflows/restauration.yml` ; les scripts qu'ils lancent sont dans `supabase/sauvegarde/`.
+- Les workflows sont `.github/workflows/sauvegarde.yml` (sauvegarde hebdomadaire), `.github/workflows/maintien.yml` (maintien en activité quotidien) et `.github/workflows/restauration.yml` ; les scripts qu'ils lancent sont dans `supabase/sauvegarde/`.
 - La sauvegarde utilise l'outil officiel de Supabase (`supabase db dump`, version 3.2.0) : les données des tables de l'application (`donnees.sql`, instructions `COPY`), la structure (`structure.sql`) et l'inventaire. Elle est chiffrée par 7-Zip en AES-256, liste des fichiers comprise, puis vérifiée : elle doit s'ouvrir avec la phrase, et refuser une phrase fausse. Seul le fichier chiffré quitte le serveur de GitHub, qui est effacé à la fin de chaque exécution.
 - Rien n'est affiché dans les journaux, qui sont publics : ni données, ni nombres de lignes, ni messages d'erreur de la base pour le projet réel.
 - La restauration vide les tables de l'application, recharge les lignes en suspendant les déclencheurs (les dates et historiques reviennent tels quels) et les rattache à l'unique compte du projet cible, le tout dans une seule transaction. Elle ne touche ni aux comptes, ni au stockage des photos.
