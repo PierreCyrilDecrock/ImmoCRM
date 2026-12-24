@@ -475,6 +475,7 @@ export default function FenetreEchange({
       large
       suitClavier
       titre="Consigner un échange"
+      brouillonGarde
       onFermer={onFermer}
       actionEnTete={
         etatBrouillon === null && onAutreChose === undefined ? undefined : (
