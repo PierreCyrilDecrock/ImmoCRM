@@ -800,9 +800,9 @@ Ces règles traduisent la section Conformité du cadrage. Elles sont **à faire 
 
 **Date du dernier contact.** La plus récente parmi : la date de collecte, la date de l'accord ou du refus, la date d'opposition, les appels sans accord et les activités du journal liées au contact (sauf les notes, et sauf les activités retirées). L'application ne l'envoie jamais. Toute autre table qui enregistrerait un échange avec un contact doit être ajoutée au calcul, dans la fonction `contacts_maj_dernier_contact`, et déclencher le recalcul comme le font `appels_sans_accord` et `activites`.
 
-**Export (droit d'accès).** `src/features/contacts/export-contact.ts` fabrique un fichier texte avec toutes les colonnes de la fiche, les appels sans accord, les biens, les projets de vente, les projets d'achat (avec les biens proposés), les tâches, le journal d'activité (comptes rendus de visite compris) et les anciennes fiches fusionnées. Un test échoue si une colonne de `contacts` n'y figure pas. Toute nouvelle table liée aux contacts doit être ajoutée à `rassemblerDonneesContact` et au fichier.
+**Export (droit d'accès).** `src/features/contacts/export-contact.ts` fabrique un fichier texte avec toutes les colonnes de la fiche, les appels sans accord, les biens, les projets de vente, les projets d'achat (avec les biens proposés), les tâches, le journal d'activité (comptes rendus de visite compris), les annonces de pige, les notes de mandat, de mise en vente et de vente (la note de vigilance exceptée, art. L. 561-45 du code monétaire et financier), les trajets liés à ses tâches et les anciennes fiches fusionnées. Un test échoue si une colonne de `contacts` n'y figure pas. Toute nouvelle table liée aux contacts doit être ajoutée à `rassemblerDonneesContact` et au fichier.
 
-**Suppression définitive (droit à l'effacement).** Elle ne laisse aucune ligne dans la base ; le lien « recommandé par » des autres contacts est vidé. Deux limites à connaître : les sauvegardes automatiques de Supabase gardent les données supprimées jusqu'à leur expiration, et un nom cité dans les notes d'une autre fiche n'est pas retrouvé.
+**Suppression définitive (droit à l'effacement).** Elle est refusée pour une personne qui a pris part à une vente non annulée (migration `0053_suppression_avec_vente`) : la fiche se conserve, puis s'anonymise. Sinon elle ne laisse aucune ligne dans la base ; le lien « recommandé par » des autres contacts est vidé. Deux limites à connaître : les sauvegardes automatiques de Supabase gardent les données supprimées jusqu'à leur expiration, et un nom cité dans les notes d'une autre fiche n'est pas retrouvé.
 
 Chaque domaine range ses propres fonctions dans `src/features/<domaine>` (exemple : `src/features/reglages/reglages.ts`), bâties sur cette couche. Pour les tests, `src/lib/faux-client.ts` simule Supabase sans réseau.
 
@@ -818,7 +818,7 @@ L'offre gratuite de Supabase ne sauvegarde rien. Deux mécanismes s'en chargent 
 | `.github/workflows/sauvegarde.yml`, `supabase/sauvegarde/` | Sauvegarde hebdomadaire chiffrée du projet réel (`supabase db dump` des données du schéma `public`, structure, inventaire ; 7-Zip AES-256) et maintien en activité quotidien |
 | `.github/workflows/restauration.yml` | Restauration à la main : vide les tables du schéma `public`, recharge les lignes déclencheurs suspendus, puis remplace `user_id` par l'unique compte du projet cible, en une transaction |
 
-Conséquences pour toute nouvelle table : elle doit avoir une colonne `id` (tri de l'export) et `user_id` (rattachement lors d'une restauration), comme le veulent déjà les conventions ci-dessus. Les fichiers du stockage (photos) ne sont dans aucune sauvegarde.
+Conséquences pour toute nouvelle table : elle doit avoir une colonne `id` (tri de l'export) et `user_id` (rattachement lors d'une restauration), comme le veulent déjà les conventions ci-dessus. Les fichiers du stockage (photos des biens, justificatifs) entrent dans la sauvegarde automatique si les deux secrets du stockage du projet sont renseignés (voir [sauvegarde.md](sauvegarde.md)) ; l'export de Réglages ne les contient jamais.
 
 ### Apparence
 
