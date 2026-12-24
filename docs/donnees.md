@@ -818,7 +818,7 @@ L'offre gratuite de Supabase ne sauvegarde rien. Deux mécanismes s'en chargent 
 | `.github/workflows/sauvegarde.yml`, `supabase/sauvegarde/` | Sauvegarde hebdomadaire chiffrée du projet réel (`supabase db dump` des données du schéma `public`, structure, inventaire ; 7-Zip AES-256) et maintien en activité quotidien |
 | `.github/workflows/restauration.yml` | Restauration à la main : vide les tables du schéma `public`, recharge les lignes déclencheurs suspendus, puis remplace `user_id` par l'unique compte du projet cible, en une transaction |
 
-Conséquences pour toute nouvelle table : elle doit avoir une colonne `id` (tri de l'export) et `user_id` (rattachement lors d'une restauration), comme le veulent déjà les conventions ci-dessus. Les fichiers du stockage (photos des biens, justificatifs) entrent dans la sauvegarde automatique si les deux secrets du stockage du projet sont renseignés (voir [sauvegarde.md](sauvegarde.md)) ; l'export de Réglages ne les contient jamais.
+Conséquences pour toute nouvelle table : elle doit avoir une colonne `id` (tri de l'export) et `user_id` (rattachement lors d'une restauration), comme le veulent déjà les conventions ci-dessus. Les fichiers du stockage (photos des biens, justificatifs) ne sont dans aucune sauvegarde.
 
 ### Apparence
 

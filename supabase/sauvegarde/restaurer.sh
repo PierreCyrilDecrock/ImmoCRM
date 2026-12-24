@@ -3,14 +3,12 @@
 # workflow GitHub « Restauration ». Guide : docs/sauvegarde.md.
 #
 # Usage : restaurer.sh <archive .7z> <reel|test>
-# Variables d'environnement (secrets GitHub) : BASE_REELLE ou BASE_TEST, PHRASE ; les clés S3
-# du projet cible (STOCKAGE_ID_…, STOCKAGE_CLE_…) pour renvoyer les fichiers sauvegardés.
+# Variables d'environnement (secrets GitHub) : BASE_REELLE ou BASE_TEST, PHRASE.
 #
 # Ce que fait la restauration, en une seule transaction (tout ou rien) :
 #   1. vide toutes les tables de l'application du projet cible ;
 #   2. recharge les lignes de la sauvegarde ;
 #   3. les rattache à l'unique compte du projet cible.
-# Puis les photos et les justificatifs de la sauvegarde sont renvoyés dans le stockage.
 # Le projet cible doit avoir les mêmes tables (toutes les migrations appliquées) et un compte.
 # Si quoi que ce soit échoue, rien n'est modifié.
 set -euo pipefail
@@ -79,20 +77,3 @@ done <"$travail/inventaire.txt"
 [ "$ecarts" -eq 0 ] || echec "$ecarts table(s) ne correspondent pas à la sauvegarde : vérifiez le projet « $cible »."
 
 echo "Restauration terminée : chaque table a retrouvé le nombre de lignes de la sauvegarde."
-
-if [ -d "$travail/fichiers" ]; then
-  if cles_stockage_presentes "$cible"; then
-    echo "Envoi des photos et des justificatifs…"
-    compte="$(psql "$adresse" -X -q -A -t -v ON_ERROR_STOP=1 -c 'select id from auth.users')"
-    reclasser_fichiers "$travail/fichiers" "$compte"
-    for espace in $ESPACES_FICHIERS; do
-      [ -d "$travail/fichiers/$espace" ] || continue
-      stockage "$cible" s3 cp --recursive --only-show-errors "$travail/fichiers/$espace" \
-        "s3://$espace" >/dev/null 2>&1 ||
-        echec "Les fiches sont restaurées, mais l'envoi des fichiers (« $espace ») a échoué. Vérifiez les clés S3 du projet « $cible » puis relancez la restauration."
-    done
-    echo "Fichiers renvoyés dans le stockage."
-  else
-    echo "::warning::La sauvegarde contient des photos et des justificatifs, mais les clés S3 du projet « $cible » manquent : ils n'ont pas été renvoyés. Ajoutez-les puis relancez la restauration."
-  fi
-fi
