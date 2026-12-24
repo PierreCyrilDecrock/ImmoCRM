@@ -313,7 +313,7 @@ async function lireParTranches<L>(
     const de = debut + lignes.length
     const tranche = await lireTranche(de, de + demande - 1)
     if (!tranche.ok) return tranche
-    const lues: L[] = tranche.donnees ?? []
+    const lues: L[] = Array.isArray(tranche.donnees) ? tranche.donnees : []
     lignes.push(...lues)
     if (lues.length < demande) break
   }
