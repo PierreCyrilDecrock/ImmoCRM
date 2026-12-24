@@ -112,7 +112,7 @@ Si la coche est rouge ✗ : cliquez sur la ligne, puis sur l'étape en rouge. Le
 
 ## Vérifier qu'une sauvegarde existe
 
-- **Dans l'application** : Réglages → « Dernière sauvegarde automatique ». Elle doit dater de moins de 8 jours.
+- **Dans l'application** : Réglages → « Dernière sauvegarde automatique ». Elle doit dater de moins de 8 jours. Passé ce délai, l'écran Aujourd'hui et Réglages le signalent.
 - **Sur GitHub** : onglet **Actions** → **Sauvegarde**. Chaque lundi, une exécution « Sauvegarde chiffrée » réussie (coche verte) ; les autres jours, seulement « Maintien en activité ». Ouvrez une exécution du lundi : le fichier `.7z` est dans **Artifacts**.
 - **Par courriel** : GitHub vous écrit quand une exécution programmée échoue (réglage par défaut, modifiable sur github.com → votre photo → **Settings → Notifications → Actions**).
 

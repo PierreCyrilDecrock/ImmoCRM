@@ -2,7 +2,7 @@ import { ajouterJours, ecartJours } from '../../lib/dates'
 import { ancienneteExport } from '../sauvegarde/rappel-export'
 import { SANS_ACTION_A_L_ACCUEIL } from '../contacts/jamais-contactes'
 import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
-import { JOURS_ENTRE_EXPORTS } from '../sauvegarde/rappel-export'
+import { JOURS_ENTRE_EXPORTS, JOURS_SAUVEGARDE_EN_RETARD } from '../sauvegarde/rappel-export'
 import { prochainTri } from '../hygiene/fiches-inactives'
 import { MAX_PASTILLE } from '../taches/retards'
 import { JOURS_SANS_ACTIVITE } from './journee'
@@ -70,6 +70,8 @@ export const MARGES: Record<Alerte['genre'], number> = {
   retractation_mandat: 7,
   vendeur_sans_nouvelles: 7,
   export_a_faire: 7,
+  // La sauvegarde automatique s'est arrêtée : avant le rappel d'export du même groupe.
+  sauvegarde_en_retard: 0,
   // Le tri du trimestre (RGPD) : un rendez-vous d'organisation, sans date couperet.
   tri_inactives: 14,
   // Les heures de formation qui manquent avant le 31 décembre : on s'organise.
@@ -89,6 +91,8 @@ export function groupeDe(alerte: Alerte): CleGroupe {
   switch (alerte.genre) {
     case 'retractation_mandat':
       return 'retractation'
+    case 'sauvegarde_en_retard':
+      return 'export_a_faire'
     case 'echeance_vente':
       return alerte.echeance.nature === 'retractation' ? 'retractation' : 'echeance_vente'
     default:
@@ -115,6 +119,8 @@ export function joursAvantEcheance(alerte: Alerte, aujourdhui: string): number |
     case 'export_a_faire':
       // Jamais exporté : c'est à faire aujourd'hui.
       return alerte.jours === null ? 0 : JOURS_ENTRE_EXPORTS - alerte.jours
+    case 'sauvegarde_en_retard':
+      return JOURS_SAUVEGARDE_EN_RETARD - alerte.jours
     case 'tri_inactives':
       // Jamais fait : c'est à faire aujourd'hui.
       return alerte.triLe === null
@@ -151,7 +157,8 @@ export function alerteEnRetard(alerte: Alerte, aujourdhui: string): boolean {
 export type NiveauAlerte = 'urgente' | 'a_surveiller'
 
 export function niveauAlerte(alerte: Alerte, aujourdhui: string): NiveauAlerte {
-  if (alerte.genre === 'export_a_faire' || alerte.genre === 'tri_inactives') return 'a_surveiller'
+  const calmes: Alerte['genre'][] = ['export_a_faire', 'sauvegarde_en_retard', 'tri_inactives']
+  if (calmes.includes(alerte.genre)) return 'a_surveiller'
   return alerteEnRetard(alerte, aujourdhui) ? 'urgente' : 'a_surveiller'
 }
 
@@ -198,8 +205,15 @@ export function hierarchiser(
     }
     // Les alertes non lues (au-delà de la limite de lecture) comptent dans le groupe du genre.
     const nonLues = total - visibles.length
-    if (nonLues > 0)
-      groupe(genre === 'retractation_mandat' ? 'retractation' : genre).total += nonLues
+    if (nonLues > 0) {
+      const cle =
+        genre === 'retractation_mandat'
+          ? 'retractation'
+          : genre === 'sauvegarde_en_retard'
+            ? 'export_a_faire'
+            : genre
+      groupe(cle).total += nonLues
+    }
   }
 
   const resultat: (GroupeAlertes & { plusUrgente: number })[] = []

@@ -19,6 +19,7 @@ import {
   type Avancement,
 } from '../sauvegarde/export-complet'
 import {
+  joursDeRetardSauvegarde,
   ancienneteExport,
   exportARappeler,
   formaterMoment,
@@ -185,6 +186,14 @@ function CarteSauvegarde() {
             />
           </div>
         )}
+        {dates !== null &&
+          joursDeRetardSauvegarde(dates.derniere_sauvegarde_le, dateDuJour()) !== null && (
+            <Message genre="erreur">
+              La sauvegarde automatique a plus d’une semaine de retard. Sur GitHub, onglet Actions,
+              « Sauvegarde » : réactivez le workflow ou lisez l’erreur (voir le guide des
+              sauvegardes).
+            </Message>
+          )}
         {enRetard && !enCours && (
           <Message genre="info">
             {dates?.dernier_export_le === null

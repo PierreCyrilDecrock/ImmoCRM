@@ -17,7 +17,7 @@ import { finRetractation, type Mandat } from '../mandats/regles-mandat'
 import { JOURS_SANS_NOUVELLES } from '../mandats/suivi-vendeur'
 import { revueSansActionActive } from '../automatisations/moteur'
 import { lireReglagesEtSauvegardes } from '../reglages/reglages'
-import { joursDepuisExport } from '../sauvegarde/rappel-export'
+import { joursDeRetardSauvegarde, joursDepuisExport } from '../sauvegarde/rappel-export'
 import { listerFichesInactives, triAFaire } from '../hygiene/fiches-inactives'
 import { fichesDe, lireFiches, type AvecLiens, type FichesLues } from '../liens/fiches-liees'
 import {
@@ -118,6 +118,13 @@ export type EcheanceVenteProche = {
 
 /** Une alerte. Chaque genre a son affichage. */
 export type Alerte =
+  | {
+      /** La sauvegarde automatique hebdomadaire ne se fait plus. */
+      genre: 'sauvegarde_en_retard'
+      cle: string
+      /** Jours depuis la dernière sauvegarde réussie. */
+      jours: number
+    }
   | {
       genre: 'export_a_faire'
       cle: string
@@ -601,6 +608,9 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       lues,
       // Si les réglages n'ont pas pu être lus, le rappel est simplement omis.
       rappelExport ? { jours: dernierExport.jours } : null,
+      sauvegardes === null
+        ? null
+        : joursDeRetardSauvegarde(sauvegardes.derniere_sauvegarde_le, aujourdhui),
       echeancesPro.ok
         ? { ok: true, donnees: lotEcheancesPro(echeancesPro.donnees, aujourdhui) }
         : echeancesPro,
@@ -817,6 +827,8 @@ function construireAlertes(
   fiches: FichesLues,
   /** Le rappel d'export, s'il doit paraître (`exportDansAlertes`) ; `null` sinon. */
   rappelExport: { jours: number | null } | null,
+  /** Âge de la dernière sauvegarde automatique si elle ne se fait plus ; `null` sinon. */
+  retardSauvegarde: number | null,
   echeancesPro: Resultat<Lot>,
   formation: Lot,
   triInactives: Lot,
@@ -838,6 +850,13 @@ function construireAlertes(
       alertes:
         rappelExport !== null
           ? [{ genre: 'export_a_faire', cle: 'export', jours: rappelExport.jours }]
+          : [],
+    },
+    {
+      total: retardSauvegarde !== null ? 1 : 0,
+      alertes:
+        retardSauvegarde !== null
+          ? [{ genre: 'sauvegarde_en_retard', cle: 'sauvegarde', jours: retardSauvegarde }]
           : [],
     },
     ventes.donnees,
