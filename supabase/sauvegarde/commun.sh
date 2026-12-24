@@ -120,3 +120,69 @@ adresse_du_projet() {
 verifier_projet() {
   verifier_adresse "$1" "$(adresse_du_projet "$1")" "$(secret_du_projet "$1")"
 }
+
+# ---------------------------------------------------------------------------
+# Fichiers : photos des biens et justificatifs de dépenses (stockage de Supabase).
+# Ils se lisent et s'écrivent par le protocole S3, avec des clés créées dans Supabase
+# (Storage → S3) et gardées en secrets GitHub. Voir docs/sauvegarde.md.
+# ---------------------------------------------------------------------------
+ESPACES_FICHIERS='photos-biens justificatifs'
+
+# Région d'un projet, lue dans le nom du serveur de son adresse « Session pooler ».
+# Usage : region_de_l_adresse <adresse>
+region_de_l_adresse() {
+  printf '%s\n' "$1" | sed -n 's/.*@aws-[0-9]*-\([a-z0-9-]*\)\.pooler\.supabase\.com:.*/\1/p'
+}
+
+# Point d'accès S3 d'un projet. Usage : point_acces_stockage <reel|test>
+point_acces_stockage() {
+  local ref="$REF_PROJET_TEST"
+  [ "$1" = reel ] && ref="$REF_PROJET_REEL"
+  printf 'https://%s.storage.supabase.co/storage/v1/s3\n' "$ref"
+}
+
+# Les deux clés S3 d'un projet sont-elles fournies ? Usage : cles_stockage_presentes <reel|test>
+cles_stockage_presentes() {
+  if [ "$1" = reel ]; then
+    [ -n "${STOCKAGE_ID_REELLE:-}" ] && [ -n "${STOCKAGE_CLE_REELLE:-}" ]
+  else
+    [ -n "${STOCKAGE_ID_TEST:-}" ] && [ -n "${STOCKAGE_CLE_TEST:-}" ]
+  fi
+}
+
+# Lance « aws s3 … » sur le stockage d'un projet. Usage : stockage <reel|test> <arguments…>
+stockage() {
+  local projet="$1" id cle region
+  shift
+  if [ "$projet" = reel ]; then
+    id="${STOCKAGE_ID_REELLE:-}" cle="${STOCKAGE_CLE_REELLE:-}"
+  else
+    id="${STOCKAGE_ID_TEST:-}" cle="${STOCKAGE_CLE_TEST:-}"
+  fi
+  region="$(region_de_l_adresse "$(adresse_du_projet "$projet")")"
+  [ -n "$region" ] || echec "La région du projet « $projet » est introuvable dans son adresse de base."
+  # Le stockage de Supabase ne connaît pas les sommes de contrôle ajoutées par défaut par
+  # les versions récentes de l'outil « aws » : elles ne sont envoyées que si exigées.
+  AWS_ACCESS_KEY_ID="$id" AWS_SECRET_ACCESS_KEY="$cle" AWS_DEFAULT_REGION="$region" \
+    AWS_REQUEST_CHECKSUM_CALCULATION=when_required \
+    AWS_RESPONSE_CHECKSUM_VALIDATION=when_required \
+    aws --endpoint-url "$(point_acces_stockage "$projet")" "$@"
+}
+
+# Les fichiers sont rangés par compte (<compte>/<bien ou dépense>/<nom>) : avant de les
+# renvoyer, leurs dossiers prennent l'identifiant du compte du projet cible.
+# Usage : reclasser_fichiers <dossier des fichiers> <identifiant du compte>
+reclasser_fichiers() {
+  local espace dossier
+  for espace in "$1"/*/; do
+    [ -d "$espace" ] || continue
+    for dossier in "$espace"*/; do
+      [ -d "$dossier" ] || continue
+      dossier="${dossier%/}"
+      [ "$(basename "$dossier")" = "$2" ] && continue
+      mkdir -p "$espace$2"
+      cp -R "$dossier/." "$espace$2/"
+      rm -rf "$dossier"
+    done
+  done
+}

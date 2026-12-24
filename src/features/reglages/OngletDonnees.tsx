@@ -161,9 +161,9 @@ function CarteSauvegarde() {
         <p className="text-sm text-encre-douce">
           L'offre gratuite de Supabase ne fait aucune sauvegarde. Exportez vos données chaque
           semaine : un seul fichier, au format JSON (lisible par la plupart des logiciels), avec
-          toutes vos fiches, archives comprises. Les photos n'y sont pas. Rangez-le hors de cet
-          appareil (clé USB, espace de stockage personnel) : il contient des données personnelles de
-          vos clients.
+          toutes vos fiches, archives comprises. Les photos et les justificatifs n'y sont pas.
+          Rangez-le hors de cet appareil (clé USB, espace de stockage personnel) : il contient des
+          données personnelles de vos clients.
         </p>
         {erreurLecture !== null ? (
           <Message genre="erreur">
