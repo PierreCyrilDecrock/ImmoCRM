@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Maintien en activité des projets Supabase. L'offre gratuite met en pause un projet qui n'a
-# pas reçu assez de requêtes pendant 7 jours ; le workflow « Sauvegarde » lance ce script
-# chaque jour. Il lit sans rien afficher ni modifier. Guide : docs/sauvegarde.md.
+# pas reçu assez de requêtes pendant 7 jours ; le workflow « Maintien en activité »
+# lance ce script chaque jour. Il lit sans rien afficher ni modifier. Guide : docs/sauvegarde.md.
 #
 # Variables d'environnement (toutes facultatives, chacune ajoute une visite) :
 #   URL_REELLE, CLE_PUBLIQUE : adresse et clé publique du site (variables du dépôt) ;

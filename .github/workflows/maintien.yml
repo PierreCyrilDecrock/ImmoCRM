@@ -1,0 +1,29 @@
+# Maintien en activité des projets Supabase, chaque jour : l'offre gratuite met en pause un
+# projet sans activité pendant 7 jours. Ce workflow ne produit aucun fichier ; la sauvegarde,
+# hebdomadaire, est dans « Sauvegarde ». Guide : docs/sauvegarde.md.
+name: Maintien en activité
+
+on:
+  schedule:
+    # Chaque jour à 5 h 41 (temps universel).
+    - cron: '41 5 * * *'
+  # Lancement à la main depuis l'onglet Actions.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maintenir-actif:
+    name: Visite des projets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Visite des projets Supabase
+        env:
+          URL_REELLE: ${{ vars.VITE_SUPABASE_URL }}
+          CLE_PUBLIQUE: ${{ vars.VITE_SUPABASE_CLE_PUBLIQUE }}
+          BASE_REELLE: ${{ secrets.SUPABASE_BASE_REELLE }}
+          BASE_TEST: ${{ secrets.SUPABASE_BASE_TEST }}
+        run: bash supabase/sauvegarde/maintenir-actif.sh

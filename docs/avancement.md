@@ -346,3 +346,4 @@ Pour comparaison (estimation à partir des écrans existants, non chronométrée
 - 22/12/2026 : les listes s’animent aussi à chaque filtre, tri et changement d’onglet, quelle que soit leur longueur.
 - 24/12/2026 : corrections issues d’une relecture de tout le code (tâches annulées, délai de rétractation, mode terrain, grandes listes, anonymisation, export et suppression d’un contact, fenêtres de saisie, pages chargées à la demande, tests ajoutés). Migrations `0051` à `0053` appliquées au projet de test, puis au projet réel (24/12/2026).
 - 24/12/2026 : la copie des photos et des justificatifs dans la sauvegarde automatique est retirée, à la demande (pas de nouveaux secrets dans GitHub). La base reste sauvegardée chaque lundi.
+- 24/12/2026 : le maintien quotidien de Supabase a son propre workflow, « Maintien en activité » ; la page « Sauvegarde » de GitHub ne montre plus que les vraies sauvegardes.
