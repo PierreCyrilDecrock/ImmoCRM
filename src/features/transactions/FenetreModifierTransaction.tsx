@@ -5,6 +5,7 @@ import ChampTexteLong from '../../components/ChampTexteLong'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
+import { dateDuJour } from '../../lib/dates'
 import { exigerSupabase } from '../../lib/supabase'
 import ChoixNotaire from './ChoixNotaire'
 import {
@@ -32,6 +33,7 @@ export default function FenetreModifierTransaction({
   onFait,
 }: Props) {
   const { notifier } = useNotifications()
+  const aujourdhui = dateDuJour()
   const [saisie, setSaisie] = useState<BrouillonTransaction>(() =>
     brouillonTransaction(transaction, notaires),
   )
@@ -43,7 +45,7 @@ export default function FenetreModifierTransaction({
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
-    const preparation = preparerModification(saisie)
+    const preparation = preparerModification(saisie, transaction, aujourdhui)
     setErreurs(preparation.ok ? {} : preparation.erreurs)
     if (!preparation.ok) return
     setEnvoi(true)
@@ -130,6 +132,27 @@ export default function FenetreModifierTransaction({
             onChange={(evenement) => changer('compromisPrevuLe', evenement.target.value)}
             erreur={erreurs.compromisPrevuLe}
           />
+        )}
+        {transaction.compromis_le !== null && (
+          <>
+            <ChampSaisie
+              libelle="Compromis signé le"
+              type="date"
+              max={aujourdhui}
+              value={saisie.compromisLe}
+              onChange={(evenement) => changer('compromisLe', evenement.target.value)}
+              erreur={erreurs.compromisLe}
+            />
+            <ChampSaisie
+              libelle="Notifié à l’acquéreur le (facultatif)"
+              type="date"
+              max={aujourdhui}
+              value={saisie.notificationLe}
+              onChange={(evenement) => changer('notificationLe', evenement.target.value)}
+              erreur={erreurs.notificationLe}
+              aide="Les 10 jours de rétractation partent du lendemain de la notification. Vide : du lendemain du compromis (remise en main propre)."
+            />
+          </>
         )}
         {!transaction.sans_pret && transaction.accord_pret_le === null && (
           <ChampSaisie

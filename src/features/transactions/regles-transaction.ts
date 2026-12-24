@@ -934,6 +934,8 @@ export type BrouillonTransaction = {
   notaireVendeur: { id: string; nom: string } | null
   notaireAcquereur: { id: string; nom: string } | null
   compromisPrevuLe: string
+  compromisLe: string
+  notificationLe: string
   pretLimiteLe: string
   actePrevuLe: string
   encaissementPrevuLe: string
@@ -949,6 +951,9 @@ export type ValeursModification = {
   notaire_vendeur_id: string | null
   notaire_acquereur_id: string | null
   compromis_prevu_le: string | null
+  /** Seulement quand le compromis est signé : ces deux dates se corrigent alors. */
+  compromis_le?: string
+  notification_le?: string | null
   pret_limite_le: string | null
   acte_prevu_le: string | null
   honoraires_encaissement_prevu_le: string | null
@@ -977,6 +982,8 @@ export function brouillonTransaction(
             nom: notaires.acquereur ?? 'Contact introuvable',
           },
     compromisPrevuLe: transaction.compromis_prevu_le ?? '',
+    compromisLe: transaction.compromis_le ?? '',
+    notificationLe: transaction.notification_le ?? '',
     pretLimiteLe: transaction.pret_limite_le ?? '',
     actePrevuLe: transaction.acte_prevu_le ?? '',
     encaissementPrevuLe: transaction.honoraires_encaissement_prevu_le ?? '',
@@ -984,9 +991,17 @@ export function brouillonTransaction(
   }
 }
 
-/** Vérifie le formulaire « Modifier » : le prix, les honoraires et la part, les notaires, les dates prévues. */
+/**
+ * Vérifie le formulaire « Modifier » : le prix, les honoraires et la part, les notaires, les
+ * dates prévues et, une fois le compromis signé, sa date et celle de sa notification.
+ */
 export function preparerModification(
   saisie: BrouillonTransaction,
+  transaction: Pick<
+    Transaction,
+    'offre_acceptee_le' | 'compromis_le' | 'accord_pret_le' | 'acte_le'
+  >,
+  aujourdhui: string,
 ): { ok: true; valeurs: ValeursModification } | { ok: false; erreurs: ErreursTransaction } {
   const erreurs: ErreursTransaction = {}
   const prix = lireMontant(saisie.prix)
@@ -1011,7 +1026,12 @@ export function preparerModification(
   }
   const date = (
     texte: string,
-    cle: 'compromisPrevuLe' | 'pretLimiteLe' | 'actePrevuLe' | 'encaissementPrevuLe',
+    cle:
+      | 'compromisPrevuLe'
+      | 'notificationLe'
+      | 'pretLimiteLe'
+      | 'actePrevuLe'
+      | 'encaissementPrevuLe',
   ) => {
     const valeur = texte.trim()
     if (valeur === '') return null
@@ -1028,6 +1048,28 @@ export function preparerModification(
   if (encaissementPrevuLe !== null && actePrevuLe !== null && encaissementPrevuLe < actePrevuLe) {
     erreurs.encaissementPrevuLe = 'Les honoraires s’encaissent après l’acte.'
   }
+  const signature: { compromis_le?: string; notification_le?: string | null } = {}
+  if (transaction.compromis_le !== null) {
+    const compromisLe = saisie.compromisLe.trim()
+    const suite = [transaction.accord_pret_le, transaction.acte_le].filter((jour) => jour !== null)
+    if (!estDateValide(compromisLe)) {
+      erreurs.compromisLe = 'Indiquez la date de signature du compromis.'
+    } else if (compromisLe > aujourdhui) {
+      erreurs.compromisLe = 'Cette date ne peut pas être dans le futur.'
+    } else if (compromisLe < transaction.offre_acceptee_le) {
+      erreurs.compromisLe = 'Le compromis suit l’acceptation de l’offre.'
+    } else if (suite.some((jour) => compromisLe > jour)) {
+      erreurs.compromisLe = 'Le compromis précède l’accord de prêt et l’acte.'
+    }
+    const notificationLe = date(saisie.notificationLe, 'notificationLe')
+    if (notificationLe !== null && notificationLe > aujourdhui) {
+      erreurs.notificationLe = 'Cette date ne peut pas être dans le futur.'
+    } else if (notificationLe !== null && notificationLe < compromisLe) {
+      erreurs.notificationLe = 'La notification suit le compromis.'
+    }
+    signature.compromis_le = compromisLe
+    signature.notification_le = notificationLe
+  }
   const notes = saisie.notes.trim()
   if (notes.length > LONGUEURS_MAX_TRANSACTION.notes) {
     erreurs.notes = `${LONGUEURS_MAX_TRANSACTION.notes} caractères au plus.`
@@ -1042,6 +1084,7 @@ export function preparerModification(
       notaire_vendeur_id: saisie.notaireVendeur?.id ?? null,
       notaire_acquereur_id: saisie.notaireAcquereur?.id ?? null,
       compromis_prevu_le: compromisPrevuLe,
+      ...signature,
       pret_limite_le: pretLimiteLe,
       acte_prevu_le: actePrevuLe,
       honoraires_encaissement_prevu_le: encaissementPrevuLe,

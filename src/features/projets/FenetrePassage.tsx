@@ -99,12 +99,7 @@ export default function FenetrePassage({
     setEchec(null)
     const resultat =
       preparationMandat === null
-        ? await changerEtapeProjet(
-            exigerSupabase(),
-            affiche.projet,
-            preparation.passage,
-            affiche.bien,
-          )
+        ? await changerEtapeProjet(exigerSupabase(), affiche.projet, preparation.passage)
         : await signerMandatDuProjet(
             exigerSupabase(),
             affiche.projet,

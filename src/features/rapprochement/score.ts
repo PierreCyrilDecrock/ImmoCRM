@@ -113,15 +113,33 @@ function etatType(bien: BienRapproche, recherche: RechercheRapprochee): EtatCrit
   return categorie === 'inconnu' ? 'inconnu' : 'rempli'
 }
 
+/** Les mots qui commencent un nom de voie (textes normalisés). */
+const TYPES_VOIE = 'rue|route|avenue|chemin|boulevard|cours|chaussee|allee|impasse|voie|passage'
+
+/**
+ * « Route de Lyon » mène à Lyon, elle n'y est pas : ce qui suit « route de », « rue d’ »… est
+ * marqué pour ne plus passer pour la commune du bien.
+ */
+function masquerDirections(adresse: string): string {
+  return ` ${adresse}`.replace(new RegExp(` (${TYPES_VOIE}) (de|d) `, 'g'), ' $1 $2 #').trim()
+}
+
 function etatSecteur(bien: BienRapproche, recherche: RechercheRapprochee): EtatCritere {
   if (recherche.secteurs.length === 0) return 'indifferent'
   const lieu = normaliserRecherche([bien.ville, bien.code_postal, bien.adresse].join(' '))
+  const lieuSansDirections = normaliserRecherche(
+    [bien.ville, bien.code_postal, masquerDirections(normaliserRecherche(bien.adresse))].join(' '),
+  )
+  // Un secteur qui nomme lui-même une voie (« route de Lyon ») se cherche dans l'adresse entière.
+  const nommeUneVoie = new RegExp(`^(${TYPES_VOIE})( |$)`)
   const ville = normaliserRecherche(bien.ville)
   let etat: EtatCritere = 'non_rempli'
   for (const brut of recherche.secteurs) {
     const secteur = normaliserRecherche(brut)
     if (secteur === '') continue
-    if (citeEnDebutDeMot(lieu, secteur)) return 'rempli'
+    if (citeEnDebutDeMot(nommeUneVoie.test(secteur) ? lieu : lieuSansDirections, secteur)) {
+      return 'rempli'
+    }
     // La commune du bien citée dans le secteur (« Oullins centre ») : proche.
     if (ville !== '' && citeEnDebutDeMot(secteur, ville)) etat = 'proche'
   }

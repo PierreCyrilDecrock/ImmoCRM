@@ -141,6 +141,25 @@ describe('rapprocher : secteur', () => {
     )
   })
 
+  it('ne reconnaît pas une commune dans un nom de rue', () => {
+    for (const adresse of ['12 route de Lyon', '3 rue de Lyon', '8 ancienne route d’Heyrieux']) {
+      const ailleurs = bien({ ville: 'Villeurbanne', code_postal: '69100', adresse })
+      const secteurs = [adresse.includes('Lyon') ? 'Lyon' : 'Heyrieux']
+      expect(etat(rapprocher(ailleurs, recherche({ secteurs })), 'secteur')).toBe('non_rempli')
+    }
+  })
+
+  it('reconnaît toujours une rue ou un quartier cités dans l’adresse', () => {
+    const rue = bien({ ville: 'Villeurbanne', adresse: '12 route de Lyon' })
+    expect(etat(rapprocher(rue, recherche({ secteurs: ['route de Lyon'] })), 'secteur')).toBe(
+      'rempli',
+    )
+    const quartier = bien({ ville: 'Lyon', adresse: '5 boulevard de la Croix-Rousse' })
+    expect(etat(rapprocher(quartier, recherche({ secteurs: ['Croix-Rousse'] })), 'secteur')).toBe(
+      'rempli',
+    )
+  })
+
   it('la commune du bien citée dans le secteur : proche', () => {
     const r = rapprocher(bien(), recherche({ secteurs: ['Oullins centre'] }))
     expect(etat(r, 'secteur')).toBe('proche')
