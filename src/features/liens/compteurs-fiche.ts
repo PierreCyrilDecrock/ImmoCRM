@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { compter, type Resultat } from '../../lib/donnees'
+import { compter, listerValeurs, type Resultat } from '../../lib/donnees'
 import { filtreLien, type LienFiche } from './fiches-liees'
 
 /**
@@ -15,8 +15,8 @@ export type CompteursFiche = {
 }
 
 export type CompteursBien = CompteursFiche & {
-  /** Projets de vente du bien, propositions à des acquéreurs et demandes reçues sur lui. */
-  projets: number | null
+  /** Acquéreurs à qui le bien a été proposé ou qui l'ont demandé, chacun compté une fois. */
+  acquereurs: number | null
 }
 
 function nombre(resultat: Resultat<number>): number | null {
@@ -48,20 +48,22 @@ export async function lireCompteursBien(
   client: SupabaseClient,
   bienId: string,
 ): Promise<CompteursBien> {
-  const [communs, vendeurs, proposes, demandes] = await Promise.all([
+  const [communs, proposes, demandes] = await Promise.all([
     lireCompteursFiche(client, { bienId }),
-    compter(client, 'projets_vendeurs', {
+    listerValeurs(client, 'biens_proposes', 'projet_acquereur_id', {
       filtres: [{ colonne: 'bien_id', genre: 'egal', valeur: bienId }],
+      tri: [{ colonne: 'id' }],
+      limite: 1000,
     }),
-    compter(client, 'biens_proposes', {
-      filtres: [{ colonne: 'bien_id', genre: 'egal', valeur: bienId }],
-    }),
-    compter(client, 'projets_acquereurs', {
+    listerValeurs(client, 'projets_acquereurs', 'id', {
       filtres: [{ colonne: 'bien_origine_id', genre: 'egal', valeur: bienId }],
+      tri: [{ colonne: 'id' }],
+      limite: 1000,
     }),
   ])
   return {
     ...communs,
-    projets: sommeOuNull([nombre(vendeurs), nombre(proposes), nombre(demandes)]),
+    acquereurs:
+      proposes.ok && demandes.ok ? new Set([...proposes.donnees, ...demandes.donnees]).size : null,
   }
 }

@@ -13,6 +13,7 @@ import SelecteurContact from '../contacts/SelecteurContact'
 import {
   ajouterProprietaire,
   formaterQuotePart,
+  erreurQuotePart,
   lireQuotePart,
   modifierQuotePart,
   remarqueQuotesParts,
@@ -85,7 +86,7 @@ export default function ProprietairesBien({
     if (saisie === null || saisie.etape !== 'part') return
     const part = lireQuotePart(saisie.quotePart)
     if (part === 'invalide') {
-      setErreurPart('Indiquez un pourcentage entre 0 et 100. Exemple : 50.')
+      setErreurPart(erreurQuotePart(saisie.quotePart) ?? undefined)
       return
     }
     setErreurPart(undefined)

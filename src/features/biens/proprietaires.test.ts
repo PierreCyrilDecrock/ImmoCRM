@@ -8,6 +8,7 @@ import {
   listerProprietaires,
   remarqueQuotesParts,
   retirerProprietaire,
+  erreurQuotePart,
 } from './proprietaires'
 
 describe('lireQuotePart', () => {
@@ -81,5 +82,16 @@ describe('accès aux données', () => {
     await retirerProprietaire(client, 'l1')
     expect(appels.map((appel) => appel[0])).not.toContain('delete')
     expect(appels[1]).toEqual(['update', { archived_at: expect.any(String) }])
+  })
+})
+
+describe('erreurQuotePart', () => {
+  it('dit ce qui ne va pas dans la saisie', () => {
+    expect(erreurQuotePart('33,333')).toBe(
+      'Deux chiffres après la virgule au plus. Exemple : 33,33.',
+    )
+    expect(erreurQuotePart('120')).toBe('Indiquez un pourcentage entre 0 et 100. Exemple : 50.')
+    expect(erreurQuotePart('33,33')).toBeNull()
+    expect(erreurQuotePart('')).toBeNull()
   })
 })

@@ -39,6 +39,7 @@ import { lireMandatAffiche, listerAvenants, type MandatAffiche } from '../featur
 import {
   datesMandat,
   dureeMandat,
+  finRepoussee,
   etatAffiche,
   finRetractation,
   libelleNatureAvenant,
@@ -351,7 +352,7 @@ export default function FicheMandat() {
         ? {}
         : {
             compteur: `${avancement.faites}/${avancement.total}`,
-            annonce: `${avancement.faites} faites sur ${avancement.total}`,
+            annonce: `${accorder(avancement.faites, 'faite')} sur ${avancement.total}`,
           },
     contrat: {},
     visites: { compteur: suivi?.visites ?? null },
@@ -508,7 +509,9 @@ export default function FicheMandat() {
           ) : (
             <>
               {formaterDate(mandat.date_fin)}
-              {mandat.duree_mois !== null && ` (${mandat.duree_mois} mois)`}
+              {mandat.duree_mois !== null &&
+                !finRepoussee(mandat) &&
+                ` (${mandat.duree_mois} mois)`}
               {enCours && (
                 <span
                   className={`block text-sm ${

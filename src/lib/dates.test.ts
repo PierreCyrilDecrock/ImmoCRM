@@ -187,6 +187,19 @@ describe('instantDeParis', () => {
     expect(instantDeParis('2026-07-01', '09:05')).toBe('2026-07-01T07:05:00.000Z')
   })
 
+  it('reste juste autour du passage à l’heure d’été et d’hiver', () => {
+    for (const [jour, heure] of [
+      ['2026-03-29', '00:30'],
+      ['2026-03-29', '01:30'],
+      ['2026-03-29', '03:30'],
+      ['2026-10-25', '00:30'],
+      ['2026-10-25', '01:30'],
+    ] as const) {
+      const instant = new Date(instantDeParis(jour, heure))
+      expect([dateDuJour(instant), heureDuMoment(instant)]).toEqual([jour, heure])
+    }
+  })
+
   it('se relit à l’identique', () => {
     const instant = new Date(instantDeParis('2026-03-29', '10:00'))
     expect(dateDuJour(instant)).toBe('2026-03-29')

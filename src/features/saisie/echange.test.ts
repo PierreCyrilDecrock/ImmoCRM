@@ -47,6 +47,7 @@ import {
   verifierEtape1,
   type BrouillonEchange,
   type OptionLien,
+  mentionRendezVousAVenir,
 } from './echange'
 
 const AUJOURDHUI = '2026-11-23'
@@ -759,6 +760,20 @@ describe('brouillon gardé sur l’appareil', () => {
       visite: { pointsPositifs: '', pointsNegatifs: '', interet: '', suite: 'offre' },
       le: '2026-11-22T10:00:00.000Z',
     })
+  })
+})
+
+describe('rendez-vous noté comme fait avant son heure', () => {
+  const maintenant = { date: '2026-12-10', heure: '14:00' }
+
+  it('dit que l’échange est daté de maintenant', () => {
+    expect(mentionRendezVousAVenir({ echeance: '2026-12-10', heure: '15:30:00' }, maintenant)).toBe(
+      'Ce rendez-vous est prévu aujourd’hui à 15 h 30 : l’échange sera daté de maintenant.',
+    )
+    expect(mentionRendezVousAVenir({ echeance: '2026-12-10', heure: '09:00:00' }, maintenant)).toBe(
+      null,
+    )
+    expect(mentionRendezVousAVenir({ echeance: '2026-12-12', heure: null }, maintenant)).toBeNull()
   })
 })
 

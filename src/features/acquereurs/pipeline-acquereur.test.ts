@@ -468,3 +468,11 @@ describe('carte d’un projet d’achat', () => {
     )
   })
 })
+
+describe('recherche d’un projet gagné', () => {
+  it('se modifie sans exiger les critères des étapes', () => {
+    const vide = brouillonRechercheDepuis(projetAcquereurEssai({ etape: 'visites', etat: 'gagne' }))
+    expect(preparerRecherche(vide, { etape: 'visites', etat: 'gagne' }).ok).toBe(true)
+    expect(preparerRecherche(vide, { etape: 'visites', etat: 'actif' }).ok).toBe(false)
+  })
+})

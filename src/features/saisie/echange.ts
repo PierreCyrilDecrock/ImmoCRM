@@ -1207,3 +1207,21 @@ export function purgerBrouillons(maintenant: Date = new Date(), memoire?: Memoir
 export function brouillonEnAttente(origine: string): boolean {
   return brouillonMemorise(origine) !== null
 }
+
+/**
+ * Un rendez-vous noté comme fait avant son heure : l'échange ne peut pas être daté dans le
+ * futur, il le sera de maintenant. La mention à afficher, `null` sinon.
+ */
+export function mentionRendezVousAVenir(
+  tache: { echeance: string; heure: string | null },
+  maintenant: { date: string; heure: string },
+): string | null {
+  if (tache.heure === null) return null
+  const heure = tache.heure.slice(0, 5)
+  if (`${tache.echeance} ${heure}` <= `${maintenant.date} ${maintenant.heure}`) return null
+  const jour =
+    tache.echeance === maintenant.date
+      ? 'aujourd’hui'
+      : `le ${formaterJourMois(tache.echeance, maintenant.date)}`
+  return `Ce rendez-vous est prévu ${jour} à ${formaterHeure(tache.heure)} : l’échange sera daté de maintenant.`
+}

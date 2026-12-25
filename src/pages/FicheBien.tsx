@@ -38,6 +38,8 @@ import { listerProprietaires } from '../features/biens/proprietaires'
 import VueEnsembleBien from '../features/biens/VueEnsembleBien'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { lireCompteursBien, type CompteursBien } from '../features/liens/compteurs-fiche'
+import { avertissementArchivage } from '../features/biens/dossier-en-cours'
+import { useVenteEnCours } from '../features/transactions/use-vente-en-cours'
 import { lienDeFiche } from '../features/liens/fiche-origine'
 import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
 import { useMandatsLies } from '../features/mandats/mandats-lies'
@@ -117,6 +119,7 @@ export default function FicheBien() {
   // Le mandat du bien : statut de l'en-tête, bandeau « Diffusion bloquée », carte « Mise en
   // vente » (mandat en cours) et carte « Mandat » de l'onglet Détails (avec l'historique).
   const mandats = useMandatsLies({ bienId: id }, version)
+  const venteEnCours = useVenteEnCours(id, version)
   // Les acquéreurs à qui une offre peut venir : « Nouvelle offre » du menu « … ».
   const cibleOffre = useCibleOffreBien(id, version)
   const aujourdhui = dateDuJour()
@@ -203,6 +206,9 @@ export default function FicheBien() {
   const appel = appelFiche(lesProprietaires, 'aucun propriétaire lié')
   const itineraire = lienItineraire(adresse, cartes)
   const mandatActif = mandats.phase === 'pret' ? mandats.actif : null
+  const miseEnGarde = archive
+    ? null
+    : avertissementArchivage({ mandatActif: mandatActif !== null, venteEnCours })
 
   function consigner() {
     echange.ouvrir({ fiche: { bien }, contacts: lesProprietaires })
@@ -366,7 +372,7 @@ export default function FicheBien() {
   const compteurDe: Record<OngletBien, number | null | undefined> = {
     vue: undefined,
     activite: compteurs?.activites,
-    acquereurs: compteurs?.projets,
+    acquereurs: compteurs?.acquereurs,
     taches: compteurs?.taches,
     details: undefined,
   }
@@ -452,6 +458,7 @@ export default function FicheBien() {
           {adresse} quittera la liste des biens. Rien n'est supprimé : la fiche reste dans l'onglet
           « Archivés » et peut être restaurée à tout moment.
         </p>
+        {miseEnGarde !== null && <p className="mt-3 text-base text-alerte">{miseEnGarde}</p>}
       </FenetreModale>
       {fenetre === 'projet' && (
         <NouveauProjetVendeur bien={bien} onFermer={() => setFenetre(null)} />

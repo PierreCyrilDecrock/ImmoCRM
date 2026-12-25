@@ -144,13 +144,15 @@ export default function FenetrePassageTransaction({
               erreur={erreurs.notificationLe}
               aide="Les 10 jours de rétractation partent du lendemain de la notification. Vide : du lendemain du compromis (remise en main propre)."
             />
-            <ChampSaisie
-              libelle="Date limite d’obtention du prêt (facultatif)"
-              type="date"
-              value={saisie.pretLimiteLe}
-              onChange={(evenement) => changer('pretLimiteLe', evenement.target.value)}
-              erreur={erreurs.pretLimiteLe}
-            />
+            {!transaction.sans_pret && (
+              <ChampSaisie
+                libelle="Date limite d’obtention du prêt (facultatif)"
+                type="date"
+                value={saisie.pretLimiteLe}
+                onChange={(evenement) => changer('pretLimiteLe', evenement.target.value)}
+                erreur={erreurs.pretLimiteLe}
+              />
+            )}
             {apercu.length > 0 && (
               <div className="rounded-lg bg-creux p-3 text-sm text-encre">
                 <p className="font-semibold">Échéancier créé, avec une tâche par échéance :</p>
