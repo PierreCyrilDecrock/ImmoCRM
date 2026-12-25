@@ -2,24 +2,25 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { ecartJours } from '../../lib/dates'
 import { appeler, type Resultat } from '../../lib/donnees'
 import type { Contact } from './contacts'
-import { aVerifierJamaisContacte, rolesDuContact } from './ligne-contact'
+import { rolesDuContact } from './ligne-contact'
 
 /** Au plus autant de fiches par lecture (limite de la fonction `dernieres_activites`). */
 export const MAX_PAR_LECTURE = 200
 
 /**
- * Pour chaque fiche demandée, `true` si elle n'a aucune activité au journal. Une seule
- * lecture, bornée (la dernière activité de chaque fiche, une ligne au plus par fiche).
+ * Pour chaque fiche demandée, la date de son dernier échange au journal (les notes n'en sont
+ * pas), ou `null` sans aucun échange. Une seule lecture, bornée (la dernière activité de
+ * chaque fiche, une ligne au plus par fiche).
  */
-export async function lireJamaisContactes(
+export async function lireDerniersEchanges(
   client: SupabaseClient,
   ids: readonly string[],
-): Promise<Resultat<Map<string, boolean>>> {
+): Promise<Resultat<Map<string, string | null>>> {
   const demandes = ids.slice(0, MAX_PAR_LECTURE)
   const resultat = await appeler(client, 'dernieres_activites', { p_contacts: demandes })
   if (!resultat.ok) return resultat
-  const avecActivite = new Set(resultat.donnees.map((activite) => activite.contact_id))
-  return { ok: true, donnees: new Map(demandes.map((id) => [id, !avecActivite.has(id)])) }
+  const dates = new Map(resultat.donnees.map((a) => [a.contact_id, a.date_activite]))
+  return { ok: true, donnees: new Map(demandes.map((id) => [id, dates.get(id) ?? null])) }
 }
 
 // ---------------------------------------------------------------------------
@@ -64,17 +65,16 @@ export function ilYaCourt(jours: number): string {
 
 /**
  * Sous le nom d'un contact sans prochaine action : le rôle, puis « jamais contacté » ou
- * l'ancienneté du dernier échange (« Vendeur · il y a 3 sem. »). `jamaisContacte` vient du
+ * l'ancienneté du dernier échange (« Vendeur · il y a 3 sem. »). `dernierEchange` vient du
  * journal (`undefined` si la lecture a échoué : on n'en dit rien plutôt que de dire faux).
  */
 export function detailSansActionAccueil(
-  contact: Pick<Contact, 'roles' | 'dernier_contact_le' | 'collecte_date'>,
+  contact: Pick<Contact, 'roles'>,
   aujourdhui: string,
-  jamaisContacte: boolean | undefined,
+  dernierEchange: string | null | undefined,
 ): string {
   const role = rolesDuContact(contact)
-  const verifier = aVerifierJamaisContacte(contact)
-  if (verifier && jamaisContacte === undefined) return role
-  if (verifier && jamaisContacte === true) return `${role} · jamais contacté`
-  return `${role} · ${ilYaCourt(ecartJours(contact.dernier_contact_le, aujourdhui))}`
+  if (dernierEchange === undefined) return role
+  if (dernierEchange === null) return `${role} · jamais contacté`
+  return `${role} · ${ilYaCourt(ecartJours(dernierEchange, aujourdhui))}`
 }

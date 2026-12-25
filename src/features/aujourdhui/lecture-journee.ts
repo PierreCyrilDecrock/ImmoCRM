@@ -138,7 +138,8 @@ export type Alerte =
       cle: string
       contact: Contact
       /** Aucune activité au journal ; `undefined` : la lecture a échoué, on n'en dit rien. */
-      jamaisContacte: boolean | undefined
+      /** Date du dernier échange, `null` sans échange, `undefined` si non lue. */
+      dernierEchangeLe: string | null | undefined
     }
   | { genre: 'projet_sans_activite'; cle: string; projet: ProjetCalme }
   | { genre: 'mandat_echeance'; cle: string; echeance: MandatAEcheance }
@@ -629,7 +630,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       reglages.ok && !revueSansActionActive(reglages.donnees.reglages.automatisations)
         ? { ok: true, donnees: { lignes: [], total: 0 } }
         : sansAction,
-      dernieres.ok ? (id) => !derniereDe.has(id) : () => undefined,
+      dernieres.ok ? (id) => derniereDe.get(id)?.date_activite ?? null : () => undefined,
       calmes.ok ? { ok: true, donnees: lignesCalmes } : calmes,
       suiviMandats(echeances, mandatsAEcheance, sansNouvelles, lues),
       echeancesVentes.ok
@@ -869,7 +870,7 @@ function suiviMandats(
  */
 function construireAlertes(
   sansAction: Resultat<PageLignes<Contact>>,
-  jamaisContacte: (id: string) => boolean | undefined,
+  dernierEchangeDe: (id: string) => string | null | undefined,
   calmes: Resultat<LigneProjetCalme[]>,
   mandats: Resultat<Lot[]>,
   ventes: Resultat<Lot>,
@@ -936,7 +937,7 @@ function construireAlertes(
         genre: 'contact_sans_action',
         cle: `contact-${contact.id}`,
         contact,
-        jamaisContacte: jamaisContacte(contact.id),
+        dernierEchangeLe: dernierEchangeDe(contact.id),
       })),
     },
   ]

@@ -5,6 +5,7 @@ import {
   creer,
   listerPage,
   modifier,
+  modifierPlusieurs,
   type Creation,
   type Filtre,
   type Ligne,
@@ -173,6 +174,22 @@ export function brouillonTacheDepuis({ tache, contact, bien }: TacheAffichee): B
     bien,
     projet: lienProjetDe(tache),
   }
+}
+
+/**
+ * La fenêtre d'une tâche contient-elle autre chose que la tâche enregistrée ? Cocher,
+ * annuler, rouvrir ou écrire un message enregistre alors la saisie d'abord : rien de ce qui a
+ * été tapé ne se perd.
+ */
+export function saisieTacheModifiee(saisie: BrouillonTache, affichee: TacheAffichee): boolean {
+  const resume = ({ contact, bien, projet, ...champs }: BrouillonTache) =>
+    JSON.stringify([
+      ...Object.entries(champs).sort(([a], [b]) => a.localeCompare(b)),
+      contact?.id ?? null,
+      bien?.id ?? null,
+      projet === null ? null : [projet.genre, projet.id],
+    ])
+  return resume(saisie) !== resume(brouillonTacheDepuis(affichee))
 }
 
 /** Valeurs envoyées à la base pour créer ou modifier une tâche. */
@@ -471,6 +488,27 @@ export function reporterTache(
   echeance: string,
 ): Promise<Resultat<Tache>> {
   return modifier(client, 'taches', id, { echeance })
+}
+
+/** Au plus autant de tâches reportées par demande (`modifierPlusieurs`). */
+const TACHES_PAR_REPORT = 100
+
+/**
+ * Reporte plusieurs tâches à la même date, par paquets : quelques demandes au lieu d'une par
+ * tâche. Rend les identifiants de celles qui l'ont été.
+ */
+export async function reporterTaches(
+  client: SupabaseClient,
+  ids: readonly string[],
+  echeance: string,
+): Promise<Set<string>> {
+  const reportees = new Set<string>()
+  for (let debut = 0; debut < ids.length; debut += TACHES_PAR_REPORT) {
+    const paquet = ids.slice(debut, debut + TACHES_PAR_REPORT)
+    const resultat = await modifierPlusieurs(client, 'taches', paquet, { echeance })
+    if (resultat.ok) resultat.donnees.forEach((tache) => reportees.add(tache.id))
+  }
+  return reportees
 }
 
 /** Remet une tâche faite ou annulée dans les tâches à faire. */

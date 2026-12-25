@@ -30,6 +30,7 @@ import {
   libelleEtatTache,
   modifierTache,
   preparerTache,
+  saisieTacheModifiee,
   PRIORITES,
   type BrouillonTache,
   type CategorieTache,
@@ -58,9 +59,9 @@ type Props = {
    * « Marquer comme faite » sur une tâche liée à un contact : ouvre la boucle de relance au
    * lieu de clore la tâche en un geste.
    */
-  onBoucler?: () => void
+  onBoucler?: (aJour: TacheAffichee) => void
   /** « Écrire un message » sur une tâche liée à un contact : la fenêtre de message (étape 2.8). */
-  onEcrire?: () => void
+  onEcrire?: (aJour: TacheAffichee) => void
   /** Ouverte directement par le « + » : « Créer autre chose » ouvre le menu complet. */
   onAutreChose?: () => void
 }
@@ -140,7 +141,64 @@ export default function FormulaireTache({
     if (await action()) onFermer()
   }
 
-  if (existante !== null && annulation) {
+  /**
+   * Avant un geste sur la tâche (cocher, annuler, rouvrir, écrire) : ce qui a été changé dans
+   * la fenêtre est enregistré. Rend la tâche à jour, ou `null` si la saisie est à corriger ou
+   * n'a pas pu être enregistrée (la fenêtre reste ouverte et le dit).
+   */
+  async function enregistrerSaisie(actuelle: TacheAffichee): Promise<TacheAffichee | null> {
+    if (!saisieTacheModifiee(brouillon, actuelle)) return actuelle
+    const preparation = preparerTache(brouillon, actuelle.tache)
+    setErreurs(preparation.ok ? {} : preparation.erreurs)
+    if (!preparation.ok) return null
+    setEnvoi(true)
+    setEchec(null)
+    const resultat = await modifierTache(exigerSupabase(), actuelle.id, preparation.valeurs)
+    setEnvoi(false)
+    if (!resultat.ok) {
+      setEchec(`L'enregistrement a échoué. ${resultat.erreur.message}`)
+      return null
+    }
+    onChangement()
+    return {
+      ...actuelle,
+      tache: resultat.donnees,
+      contact: brouillon.contact,
+      bien: brouillon.bien,
+    }
+  }
+
+  async function marquerFaite(actuelle: TacheAffichee) {
+    const aJour = await enregistrerSaisie(actuelle)
+    if (aJour === null) return
+    if (aJour.tache.contact_id !== null && onBoucler !== undefined) onBoucler(aJour)
+    else await agir(() => actions.cocher(aJour.tache, aujourdhui))
+  }
+
+  async function annulerTache(actuelle: TacheAffichee, arreterSerie: boolean) {
+    const aJour = await enregistrerSaisie(actuelle)
+    // Saisie à corriger : retour à la fenêtre, où les erreurs se lisent.
+    if (aJour === null) setAnnulation(false)
+    else await agir(() => actions.annuler(aJour.tache, aujourdhui, arreterSerie))
+  }
+
+  /** Rouvrir d'abord : la réouverture défait la clôture de la tâche telle qu'elle était. */
+  async function rouvrir(actuelle: TacheAffichee) {
+    if (saisieTacheModifiee(brouillon, actuelle)) {
+      const preparation = preparerTache(brouillon, actuelle.tache)
+      setErreurs(preparation.ok ? {} : preparation.erreurs)
+      if (!preparation.ok) return
+    }
+    if (!(await actions.rouvrir(actuelle.tache))) return
+    if ((await enregistrerSaisie(actuelle)) !== null) onFermer()
+  }
+
+  async function ecrire(actuelle: TacheAffichee) {
+    const aJour = await enregistrerSaisie(actuelle)
+    if (aJour !== null) onEcrire?.(aJour)
+  }
+
+  if (affichee !== undefined && existante !== null && annulation) {
     const recurrente = existante.recurrence !== null
     return (
       <FenetreModale
@@ -152,7 +210,7 @@ export default function FormulaireTache({
             <Bouton
               pleineLargeur
               disabled={occupe}
-              onClick={() => void agir(() => actions.annuler(existante, aujourdhui, false))}
+              onClick={() => void annulerTache(affichee, false)}
             >
               {recurrente ? 'Annuler cette fois seulement' : 'Annuler la tâche'}
             </Bouton>
@@ -161,7 +219,7 @@ export default function FormulaireTache({
                 variante="secondaire"
                 pleineLargeur
                 disabled={occupe}
-                onClick={() => void agir(() => actions.annuler(existante, aujourdhui, true))}
+                onClick={() => void annulerTache(affichee, true)}
               >
                 Arrêter la série
               </Bouton>
@@ -236,7 +294,11 @@ export default function FormulaireTache({
         )}
         {echec !== null && <Message genre="erreur">{echec}</Message>}
         {existante !== null && aFaire && affichee?.contact != null && onEcrire !== undefined && (
-          <EcrireDepuisTache tache={existante} contact={affichee.contact} onEcrire={onEcrire} />
+          <EcrireDepuisTache
+            tache={existante}
+            contact={affichee.contact}
+            onEcrire={() => void ecrire(affichee)}
+          />
         )}
         {existante !== null && aFaire && affichee !== undefined && existante.heure !== null && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-creux p-3">
@@ -411,7 +473,7 @@ export default function FormulaireTache({
         />
       </form>
 
-      {existante !== null && (
+      {affichee !== undefined && (
         <div className="mt-6 flex flex-col gap-2 border-t border-bord pt-4 md:flex-row">
           {aFaire ? (
             <>
@@ -419,11 +481,7 @@ export default function FormulaireTache({
                 variante="secondaire"
                 icone="succes"
                 disabled={occupe}
-                onClick={() =>
-                  existante.contact_id !== null && onBoucler !== undefined
-                    ? onBoucler()
-                    : void agir(() => actions.cocher(existante, aujourdhui))
-                }
+                onClick={() => void marquerFaite(affichee)}
               >
                 Marquer comme faite
               </Bouton>
@@ -432,11 +490,7 @@ export default function FormulaireTache({
               </Bouton>
             </>
           ) : (
-            <Bouton
-              variante="secondaire"
-              disabled={occupe}
-              onClick={() => void agir(() => actions.rouvrir(existante))}
-            >
+            <Bouton variante="secondaire" disabled={occupe} onClick={() => void rouvrir(affichee)}>
               Rouvrir la tâche
             </Bouton>
           )}

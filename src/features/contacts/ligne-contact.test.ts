@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contactEssai } from './contact-essai'
 import {
-  aVerifierJamaisContacte,
   celluleDernierEchange,
   celluleProchaineAction,
   depuisQuandCourt,
@@ -44,43 +43,29 @@ describe('dernier échange', () => {
     expect(depuisQuandCourt(400)).toBe("il y a plus d'un an")
   })
 
-  it('ne vérifie le journal que si la date ne dépasse pas celle de la collecte', () => {
-    const neuve = contactEssai({ collecte_date: '2026-11-20', dernier_contact_le: '2026-11-20' })
-    expect(aVerifierJamaisContacte(neuve)).toBe(true)
-    const jointe = contactEssai({ collecte_date: '2026-11-01', dernier_contact_le: '2026-11-17' })
-    expect(aVerifierJamaisContacte(jointe)).toBe(false)
-  })
-
-  it('écrit le rôle puis le dernier échange', () => {
-    const fiche = contactEssai({
-      roles: ['vendeur'],
-      collecte_date: '2026-10-01',
-      dernier_contact_le: '2026-11-17',
-    })
-    expect(detailLigneContact(fiche, AUJOURDHUI, undefined)).toBe(
+  it('écrit le rôle puis la date du dernier échange au journal', () => {
+    const fiche = contactEssai({ roles: ['vendeur'], dernier_contact_le: '2026-11-23' })
+    // La date de la fiche (accord, opposition, collecte…) n'est pas un échange.
+    expect(detailLigneContact(fiche, AUJOURDHUI, '2026-11-17')).toBe(
       'Vendeur · dernier échange il y a 7 j',
     )
   })
 
-  it('dit « Jamais contacté » seulement quand le journal le confirme', () => {
-    const fiche = contactEssai({ collecte_date: '2026-11-20', dernier_contact_le: '2026-11-20' })
-    expect(detailLigneContact(fiche, AUJOURDHUI, true)).toBe('Prospect · Jamais contacté')
-    // Joint le jour même de sa création : la date de la fiche est la bonne.
-    expect(detailLigneContact(fiche, AUJOURDHUI, false)).toBe(
-      'Prospect · dernier échange il y a 4 j',
-    )
+  it('dit « Jamais contacté » sans échange au journal, quelle que soit la date de la fiche', () => {
+    const accordNote = contactEssai({
+      collecte_date: '2026-10-01',
+      accord_appel_date: AUJOURDHUI,
+      dernier_contact_le: AUJOURDHUI,
+    })
+    expect(detailLigneContact(accordNote, AUJOURDHUI, null)).toBe('Prospect · Jamais contacté')
     // Pas encore de réponse (ou lecture en échec) : on ne dit rien plutôt que de dire faux.
-    expect(detailLigneContact(fiche, AUJOURDHUI, undefined)).toBe('Prospect')
+    expect(detailLigneContact(accordNote, AUJOURDHUI, undefined)).toBe('Prospect')
   })
 })
 
 describe('vue « Sans prochaine action »', () => {
   it('rappelle la confirmation, sinon le dernier échange', () => {
-    const base = {
-      roles: ['acquereur'],
-      collecte_date: '2026-10-01',
-      dernier_contact_le: '2026-11-23',
-    }
+    const base = { roles: ['acquereur'] }
     expect(
       detailSansAction(
         contactEssai({ ...base, sans_prochaine_action_le: '2026-11-12' }),
@@ -88,7 +73,7 @@ describe('vue « Sans prochaine action »', () => {
         undefined,
       ),
     ).toBe('Acquéreur · Confirmé le jeu. 12 nov.')
-    expect(detailSansAction(contactEssai(base), AUJOURDHUI, undefined)).toBe(
+    expect(detailSansAction(contactEssai(base), AUJOURDHUI, '2026-11-23')).toBe(
       'Acquéreur · dernier échange hier',
     )
   })
@@ -137,7 +122,7 @@ describe('retard dans la ligne grise', () => {
       dernier_contact_le: '2026-11-17',
       prochaine_action_le: AUJOURDHUI,
     })
-    expect(ligneGriseContact(fiche, AUJOURDHUI, undefined)).toEqual({
+    expect(ligneGriseContact(fiche, AUJOURDHUI, '2026-11-17')).toEqual({
       debut: 'Vendeur · dernier échange il y a 7 j',
       retard: null,
     })
@@ -211,14 +196,9 @@ describe('colonnes du tableau (étape H.7)', () => {
   })
 
   it('dit le dernier échange, « Jamais contacté », ou rien tant qu’on ne sait pas', () => {
-    const joint = contactEssai({ collecte_date: '2026-10-01', dernier_contact_le: '2026-11-16' })
-    expect(celluleDernierEchange(joint, AUJOURDHUI, undefined)).toBe('Il y a 8 j')
-    expect(
-      celluleDernierEchange({ ...joint, dernier_contact_le: AUJOURDHUI }, AUJOURDHUI, undefined),
-    ).toBe("Aujourd'hui")
-    const neuf = contactEssai({ collecte_date: '2026-11-01', dernier_contact_le: '2026-11-01' })
-    expect(celluleDernierEchange(neuf, AUJOURDHUI, undefined)).toBeNull()
-    expect(celluleDernierEchange(neuf, AUJOURDHUI, true)).toBe('Jamais contacté')
-    expect(celluleDernierEchange(neuf, AUJOURDHUI, false)).toBe('Il y a 23 j')
+    expect(celluleDernierEchange('2026-11-16', AUJOURDHUI)).toBe('Il y a 8 j')
+    expect(celluleDernierEchange(AUJOURDHUI, AUJOURDHUI)).toBe("Aujourd'hui")
+    expect(celluleDernierEchange(null, AUJOURDHUI)).toBe('Jamais contacté')
+    expect(celluleDernierEchange(undefined, AUJOURDHUI)).toBeNull()
   })
 })

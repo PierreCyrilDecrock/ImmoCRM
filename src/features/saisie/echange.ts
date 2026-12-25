@@ -1148,6 +1148,61 @@ export function oublierBrouillon(origine: string): void {
   }
 }
 
+/** Ce qu'il faut de la mémoire de l'appareil pour y faire le ménage. */
+type Memoire = Pick<Storage, 'length' | 'key' | 'getItem' | 'removeItem'>
+
+/** Efface les brouillons que `aEffacer` désigne. Sans mémoire disponible, rien à faire. */
+function effacerBrouillons(
+  aEffacer: (cle: string, contenu: string | null) => boolean,
+  memoire: Memoire | undefined,
+): void {
+  try {
+    const appareil = memoire ?? window.localStorage
+    const cles = Array.from({ length: appareil.length }, (_, rang) => appareil.key(rang))
+    for (const cle of cles) {
+      if (cle?.startsWith(PREFIXE_CLE) && aEffacer(cle, appareil.getItem(cle))) {
+        appareil.removeItem(cle)
+      }
+    }
+  } catch {
+    // Mémoire de l'appareil indisponible (navigation privée) : rien n'y est gardé.
+  }
+}
+
+/** La fiche désignée dans un brouillon gardé, même périmé. */
+function contactDuBrouillon(contenu: string | null): string {
+  try {
+    const lu: unknown = JSON.parse(contenu ?? '')
+    return typeof lu === 'object' && lu !== null
+      ? texte((lu as Record<string, unknown>).contactId)
+      : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Une personne effacée (suppression définitive, anonymisation) ne doit rien laisser sur
+ * l'appareil : le brouillon de sa fiche, et tout brouillon qui la désigne (tâche, bien, projet).
+ */
+export function effacerBrouillonsDuContact(contactId: string, memoire?: Memoire): void {
+  effacerBrouillons(
+    (cle, contenu) =>
+      cle === cleBrouillonEchange(contactId) || contactDuBrouillon(contenu) === contactId,
+    memoire,
+  )
+}
+
+/** À la déconnexion : aucune saisie ne reste sur l'appareil. */
+export function effacerTousLesBrouillons(memoire?: Memoire): void {
+  effacerBrouillons(() => true, memoire)
+}
+
+/** À l'ouverture : les brouillons qui ne seront plus proposés (périmés, illisibles) partent. */
+export function purgerBrouillons(maintenant: Date = new Date(), memoire?: Memoire): void {
+  effacerBrouillons((_, contenu) => lireBrouillonGarde(contenu, maintenant) === null, memoire)
+}
+
 /** Vrai quand une saisie non enregistrée attend pour cette origine (`ficheEchange`). */
 export function brouillonEnAttente(origine: string): boolean {
   return brouillonMemorise(origine) !== null

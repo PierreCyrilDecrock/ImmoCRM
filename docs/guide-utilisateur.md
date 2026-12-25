@@ -39,7 +39,9 @@ Pour une **visite**, l'étape 2 demande l'intérêt, les points positifs et nég
 
 **« Enregistrer l'échange »** (ou **⌘ Entrée**, **Ctrl Entrée** sur PC) : l'échange apparaît en haut de l'**Historique**, la relance est close, la prochaine action et « Dernier échange » de la fiche se mettent à jour.
 
-Une saisie commencée n'est pas perdue : fermer la fenêtre la garde sur l'appareil deux semaines (**« Brouillon gardé sur cet appareil »**) ; en rouvrant au même endroit, elle revient à l'étape où on l'avait laissée, avec un bouton « Effacer ».
+Une saisie commencée n'est pas perdue : fermer la fenêtre la garde sur l'appareil deux semaines (**« Brouillon gardé sur cet appareil »**) ; en rouvrant au même endroit, elle revient à l'étape où on l'avait laissée, avec un bouton « Effacer ». Ces brouillons s'effacent à la déconnexion, et avec la fiche quand vous la supprimez ou l'anonymisez.
+
+**Archiver un contact** annule ses tâches à faire (elles restent dans « Terminées »). Le restaurer ne les rouvre pas.
 
 Dans l'onglet Activité, sous le champ : **« À venir »** (les tâches du contact, la plus proche d'abord, en rouge si en retard ; la case ouvre la fenêtre à l'étape 2 ; sur la fiche d'un contact, la prochaine action n'y est pas répétée), puis **« Historique »**, jour par jour (« Jeudi 13 novembre · il y a 8 jours »), chaque échange en carte avec son heure, son résultat en pastille (« Pas de réponse », « Intéressé ») et son texte. Toucher une carte pour la corriger. Quand la fiche n'a qu'un bien (ou un seul propriétaire), son adresse (ou son nom) n'est plus répétée sur chaque carte : une ligne grise sous « Historique » le dit une fois (« Liés à 80 avenue du Test, sauf mention. ») ; seul un échange sur un autre bien le montre. Le Journal (Pilotage) garde tout.
 

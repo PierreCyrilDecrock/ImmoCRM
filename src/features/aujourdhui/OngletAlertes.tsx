@@ -6,6 +6,7 @@ import type { Mandat } from '../mandats/regles-mandat'
 import {
   ALERTES_D_EMBLEE,
   alertesMontrees,
+  lienVersContacts,
   type NiveauAlerte,
   type NiveauxAlertes,
 } from './alertes'
@@ -105,7 +106,7 @@ export default function OngletAlertes({
               onClick={() => memoriserSansFiltre()}
               className={`${CLASSES_LIEN} ml-auto`}
             >
-              Voir les {groupe.total} dans Contacts
+              {lienVersContacts(groupe.total)}
               <span aria-hidden="true">›</span>
               <span className="sr-only"> (contacts sans prochaine action)</span>
             </Link>

@@ -99,12 +99,12 @@ export function useGestesTache(options: {
           verrouiller={verrouiller}
           onFermer={() => setOuverte(null)}
           onChangement={onChangement}
-          onBoucler={() => {
-            setABoucler(ouverte)
+          onBoucler={(aJour) => {
+            setABoucler(aJour)
             setOuverte(null)
           }}
-          onEcrire={() => {
-            setAEcrire(ouverte)
+          onEcrire={(aJour) => {
+            setAEcrire(aJour)
             setOuverte(null)
           }}
         />

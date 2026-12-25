@@ -16,14 +16,14 @@ import PuceTemperature from './PuceTemperature'
 export default function LigneContact({
   contact,
   aujourdhui,
-  jamaisContacte,
+  dernierEchange,
   sansAction = false,
   etat,
 }: {
   contact: Contact
   aujourdhui: string
-  /** Réponse du journal pour une fiche jamais jointe en apparence (`useJamaisContactes`). */
-  jamaisContacte: boolean | undefined
+  /** Date du dernier échange au journal, `null` sans échange (`useDerniersEchanges`). */
+  dernierEchange: string | null | undefined
   /** Vue « Sans prochaine action » : la confirmation, si elle a été donnée. */
   sansAction?: boolean
   /** Gardé dans l'historique avec la fiche (le parcours de la liste). */
@@ -31,7 +31,7 @@ export default function LigneContact({
 }) {
   const nom = nomDeListe(contact)
   const repere = repereContact(contact)
-  const grise = ligneGriseContact(contact, aujourdhui, jamaisContacte, sansAction)
+  const grise = ligneGriseContact(contact, aujourdhui, dernierEchange, sansAction)
   return (
     <LigneListe
       debut={

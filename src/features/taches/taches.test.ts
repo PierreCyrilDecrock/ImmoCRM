@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fauxClient } from '../../lib/faux-client'
+import { fauxClient, fauxClientSuite } from '../../lib/faux-client'
 import { bienEssai } from '../biens/bien-essai'
 import { contactEssai } from '../contacts/contact-essai'
 import { tacheEssai } from './tache-essai'
@@ -11,6 +11,8 @@ import {
   horaireTache,
   listerTachesLiees,
   preparerTache,
+  reporterTaches,
+  saisieTacheModifiee,
   type BrouillonTache,
 } from './taches'
 
@@ -242,5 +244,62 @@ describe('lien vers un projet vendeur', () => {
     const { client, appels } = fauxClient({ data: [], error: null })
     await listerTachesLiees(client, { projetAcquereurId: 'a3' })
     expect(appels).toContainEqual(['eq', 'projet_acquereur_id', 'a3'])
+  })
+})
+
+describe('saisie modifiée dans la fenêtre d’une tâche', () => {
+  const contact = contactEssai({ id: 'c1' })
+  const affichee = {
+    id: 't1',
+    tache: tacheEssai({ contact_id: 'c1', heure: '14:00:00', duree: 60 }),
+    contact,
+    bien: null,
+  }
+  const saisie = brouillonTacheDepuis(affichee)
+
+  it('ne voit rien à enregistrer quand rien n’a été touché', () => {
+    expect(saisieTacheModifiee(saisie, affichee)).toBe(false)
+    // La même fiche relue n'est pas un changement.
+    expect(saisieTacheModifiee({ ...saisie, contact: { ...contact } }, affichee)).toBe(false)
+  })
+
+  it('voit un texte, une date, un choix ou un lien changé', () => {
+    expect(saisieTacheModifiee({ ...saisie, titre: 'Autre chose' }, affichee)).toBe(true)
+    expect(saisieTacheModifiee({ ...saisie, motif: 'Précision' }, affichee)).toBe(true)
+    expect(saisieTacheModifiee({ ...saisie, echeance: '2027-01-05' }, affichee)).toBe(true)
+    expect(saisieTacheModifiee({ ...saisie, recurrence: 'mois' }, affichee)).toBe(true)
+    expect(saisieTacheModifiee({ ...saisie, contact: null }, affichee)).toBe(true)
+    expect(saisieTacheModifiee({ ...saisie, bien: bienEssai() }, affichee)).toBe(true)
+    expect(
+      saisieTacheModifiee({ ...saisie, projet: { genre: 'vendeur', id: 'p1' } }, affichee),
+    ).toBe(true)
+  })
+})
+
+describe('report de plusieurs tâches d’un coup', () => {
+  const ids = Array.from({ length: 250 }, (_, rang) => `t${rang}`)
+  const lignes = (debut: number, fin: number) => ({
+    data: ids.slice(debut, fin).map((id) => ({ id })),
+    error: null,
+  })
+
+  it('envoie une demande pour cent tâches, pas une par tâche', async () => {
+    const { client, appels } = fauxClientSuite([lignes(0, 100), lignes(100, 200), lignes(200, 250)])
+    const reportees = await reporterTaches(client, ids, '2027-01-04')
+    expect(reportees.size).toBe(250)
+    expect(appels.filter((appel) => appel[0] === 'update')).toEqual(
+      Array.from({ length: 3 }, () => ['update', { echeance: '2027-01-04' }]),
+    )
+    expect(
+      appels.filter((appel) => appel[0] === 'in').map((a) => (a[2] as string[]).length),
+    ).toEqual([100, 100, 50])
+  })
+
+  it('dit lesquelles n’ont pas été reportées quand une demande échoue', async () => {
+    const { client } = fauxClientSuite([lignes(0, 100), 'panne', lignes(200, 250)])
+    const reportees = await reporterTaches(client, ids, '2027-01-04')
+    expect(reportees.size).toBe(150)
+    expect(reportees.has('t0')).toBe(true)
+    expect(reportees.has('t150')).toBe(false)
   })
 })
