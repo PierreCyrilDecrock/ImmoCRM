@@ -69,7 +69,9 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
     setSaisie((actuelle) => ({ ...actuelle, [cle]: valeur }))
 
   // Le justificatif déjà enregistré : une adresse temporaire, demandée à l'ouverture.
-  const justificatif = depense?.justificatif ?? null
+  // Retiré depuis la fenêtre, il n'y est plus, sans attendre qu'on la rouvre.
+  const [photoRetiree, setPhotoRetiree] = useState(false)
+  const justificatif = photoRetiree ? null : (depense?.justificatif ?? null)
   useEffect(() => {
     if (justificatif === null) return
     let actif = true
@@ -145,9 +147,11 @@ export default function FenetreDepense({ depense, onFermer, onFait, onAutreChose
       setEchec(`La photo n'a pas pu être retirée. ${resultat.erreur.message}`)
       return
     }
+    // La fenêtre reste ouverte : la saisie en cours n'est pas perdue.
+    setPhotoRetiree(true)
+    setApercu(null)
     notifier('succes', 'Photo retirée')
     onFait?.()
-    onFermer()
   }
 
   async function retirer() {

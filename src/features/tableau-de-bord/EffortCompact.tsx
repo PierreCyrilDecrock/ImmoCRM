@@ -5,6 +5,7 @@ import { lireObjectifs } from '../objectifs/objectifs'
 import { exigerSupabase } from '../../lib/supabase'
 import {
   INDICATEURS,
+  motIndicateur,
   lireEffort,
   objectifAtteint,
   objectifDeLAnnee,
@@ -49,7 +50,8 @@ export default function EffortCompact({ aujourdhui, version }: Props) {
   if (lu === null) return null
 
   const annonce = INDICATEURS.map(
-    ({ cle, pluriel }) => `${valeurSurObjectif(lu.semaine[cle], lu.objectifs[cle])} ${pluriel}`,
+    (i) =>
+      `${valeurSurObjectif(lu.semaine[i.cle], lu.objectifs[i.cle])} ${motIndicateur(i, lu.semaine[i.cle], lu.objectifs[i.cle])}`,
   ).join(', ')
 
   return (
@@ -61,7 +63,8 @@ export default function EffortCompact({ aujourdhui, version }: Props) {
       <Icone nom="tableauDeBord" className="size-4" />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
         <span className="font-medium text-encre">Semaine</span>
-        {INDICATEURS.map(({ cle, pluriel }) => {
+        {INDICATEURS.map((indicateur) => {
+          const { cle } = indicateur
           const valeur = lu.semaine[cle]
           const objectif = lu.objectifs[cle]
           return (
@@ -71,7 +74,8 @@ export default function EffortCompact({ aujourdhui, version }: Props) {
               >
                 {valeur}
               </span>
-              {objectif !== null && <span className="tabular-nums">/{objectif}</span>} {pluriel}
+              {objectif !== null && <span className="tabular-nums">/{objectif}</span>}{' '}
+              {motIndicateur(indicateur, valeur, objectif)}
             </span>
           )
         })}

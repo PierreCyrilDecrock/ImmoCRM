@@ -6,12 +6,13 @@ import type { CleIndicateur as CleEffort } from './effort'
 import {
   bornesPeriode,
   lienDossier,
+  montantEncaisse,
   montantVente,
   titreDossier,
   type ClePeriode,
   type Dossier,
 } from './pilotage'
-import { calculerRevenu, HORIZONS, type Encaissement, type Revenu } from './revenu'
+import { acteSigne, calculerRevenu, HORIZONS, type Encaissement, type Revenu } from './revenu'
 import {
   calculerTransformation,
   chiffresTransformation,
@@ -201,9 +202,7 @@ function listeEncaissements(encaissements: Encaissement[], aujourdhui: string): 
           avecPersonne(
             e.dossier,
             `${e.dateEstimee ? 'vers le' : 'le'} ${formaterDateCourte(e.le, aujourdhui)}${
-              e.le === aujourdhui && e.dossier.genre === 'vente' && e.dossier.etat === 'vendue'
-                ? ' (acte signé, à encaisser)'
-                : ''
+              e.le === aujourdhui && acteSigne(e.dossier) ? ' (acte signé, à encaisser)' : ''
             }`,
           ),
           formaterPrix(e.montant),
@@ -394,7 +393,7 @@ export function listeIndicateur(
               ligne(
                 v,
                 avecPersonne(v, `encaissé le ${jour(v.encaisseLe ?? v.le)}`),
-                montant(montantVente(v)),
+                montant(montantEncaisse(v)),
               ),
             ),
           },
@@ -409,8 +408,11 @@ export function listeIndicateur(
         resume: `${accorder(pf.dossiers.length, 'mandat actif', 'mandats actifs')} sans vente : ${formaterPrix(pf.brut)}${
           pf.pondere === null ? '' : `, soit ${formaterPrix(pf.pondere)} une fois pondérés`
         }.`,
-        explication:
-          'Les mandats en cours qui n’ont pas encore d’offre acceptée, avec les honoraires prévus au mandat.',
+        explication: `Les mandats en cours qui n’ont pas encore d’offre acceptée, avec les honoraires prévus au mandat.${
+          pf.partMoyenne === null || pf.partMoyenne >= 1
+            ? ''
+            : ` Chaque ligne montre les honoraires entiers ; le total « sans vente » n’en compte que votre part moyenne, ${Math.round(pf.partMoyenne * 100)} %, mesurée sur vos ventes.`
+        }`,
         selonPeriode: false,
         groupes: [
           {

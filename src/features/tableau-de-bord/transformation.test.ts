@@ -10,6 +10,7 @@ import {
   phraseManque,
 } from './pilotage'
 import {
+  issueDansEtape,
   calculerEtape,
   calculerTransformation,
   compterMotifs,
@@ -129,6 +130,15 @@ describe('étapes du parcours (jeu fictif connu, 12 mois)', () => {
     expect(t.etapes[0]?.dossiers.map((d) => d.dossier.id)).toEqual(['P6', 'P7', 'P8'])
     expect(t.etapes[2]?.dossiers.map((d) => d.dossier.id)).toEqual(['M4', 'M5'])
     expect(t.faible).toBeNull()
+  })
+})
+
+describe('ventes → actes : acte signé avant l’encaissement', () => {
+  it('compte comme gagnée dès que l’acte est daté', () => {
+    // La vente reste « en_cours » dans la base jusqu'à l'encaissement des honoraires.
+    const signee = dossier('vente', { id: 'V9', etat: 'en_cours', finLe: '2026-12-10' })
+    expect(issueDansEtape('ventes_actes', signee)).toBe('gagne')
+    expect(issueDansEtape('ventes_actes', { ...signee, finLe: null })).toBe('en_cours')
   })
 })
 

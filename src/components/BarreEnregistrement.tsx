@@ -41,7 +41,11 @@ export default function BarreEnregistrement(props: Props) {
           <Contenu {...props} />
         </div>
       </BarreActionsFiche>
-      <div className="sticky bottom-4 z-10 hidden items-center gap-3 rounded-2xl bg-surface/95 py-2 pr-2 pl-4 shadow-lg ring-1 ring-bord backdrop-blur-md md:mr-20 md:flex lg:mr-0">
+      {/* L'attribut fait remonter les messages passagers au-dessus de la barre. */}
+      <div
+        data-barre-enregistrement
+        className="sticky bottom-4 z-10 hidden items-center gap-3 rounded-2xl bg-surface/95 py-2 pr-2 pl-4 shadow-lg ring-1 ring-bord backdrop-blur-md md:mr-20 md:flex lg:mr-0"
+      >
         <Contenu {...props} />
       </div>
     </>
