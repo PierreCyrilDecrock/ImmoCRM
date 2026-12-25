@@ -606,6 +606,28 @@ export function modifier<T extends NomTable>(
 }
 
 /**
+ * Donne les mêmes valeurs à plusieurs lignes en une demande, et les renvoie à jour. Les
+ * identifiants voyagent dans l'adresse de la demande : une centaine au plus par appel.
+ */
+export function modifierPlusieurs<T extends NomTable>(
+  client: SupabaseClient,
+  table: T,
+  ids: readonly string[],
+  valeurs: Modification<T>,
+): Promise<Resultat<Ligne<T>[]>> {
+  return pendantEcriture(() =>
+    executer<Ligne<T>[]>(
+      client
+        .from(table)
+        .update(valeurs)
+        .in('id', [...ids])
+        .select(),
+      false,
+    ),
+  )
+}
+
+/**
  * Crée la ligne, ou la modifie si elle existe déjà pour la ou les colonnes uniques indiquées.
  * Sert aux tables qui n'ont qu'une ligne par utilisateur (`reglages`, colonne `user_id`) ou
  * par utilisateur et par jour (`priorites_du_jour`, colonnes `user_id` et `jour`).

@@ -432,7 +432,7 @@ export default function LigneAlerte({
           <span className="line-clamp-2 text-base font-semibold break-words text-encre">{nom}</span>
           <span className="sr-only">, </span>
           <span className="block truncate text-sm text-encre-douce">
-            {detailSansActionAccueil(contact, aujourdhui, alerte.jamaisContacte)}
+            {detailSansActionAccueil(contact, aujourdhui, alerte.dernierEchangeLe)}
           </span>
         </span>
       </Link>

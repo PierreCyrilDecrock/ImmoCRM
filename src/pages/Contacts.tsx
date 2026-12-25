@@ -61,7 +61,7 @@ import InitialesRole from '../features/contacts/InitialesRole'
 import LigneContact from '../features/contacts/LigneContact'
 import {
   useIndexLettres,
-  useJamaisContactes,
+  useDerniersEchanges,
   useListeContacts,
 } from '../features/contacts/lecture-contacts'
 import {
@@ -182,7 +182,7 @@ const LIBELLES_VUES: Record<VueContacts, string> = {
 /** Les colonnes du tableau (ordinateur), pour une page donnée. */
 function colonnesContacts(
   aujourdhui: string,
-  jamaisContactes: ReadonlyMap<string, boolean>,
+  derniersEchanges: ReadonlyMap<string, string | null>,
   sansAction: boolean,
 ): ColonneAffichee<Contact>[] {
   return [
@@ -248,8 +248,7 @@ function colonnesContacts(
       cle: 'dernier',
       titre: 'Dernier échange',
       largeur: '18%',
-      rendu: (contact) =>
-        celluleDernierEchange(contact, aujourdhui, jamaisContactes.get(contact.id)) ?? '',
+      rendu: (contact) => celluleDernierEchange(derniersEchanges.get(contact.id), aujourdhui) ?? '',
     },
   ]
 }
@@ -278,7 +277,7 @@ export default function Contacts() {
   const [nbSansAction, setNbSansAction] = useState<number | null>(null)
   const liste = useListeContacts(filtres, vue, tri)
   // Une lecture au plus par page : savoir qui n'a jamais été joint (le reste est sur la fiche).
-  const jamaisContactes = useJamaisContactes(liste.contacts)
+  const derniersEchanges = useDerniersEchanges(liste.contacts)
   const aujourdhui = dateDuJour()
   const restreinte = listeRestreinte(filtres)
   const nbFiltres = nombreFiltres(filtres)
@@ -444,7 +443,7 @@ export default function Contacts() {
       key={contact.id}
       contact={contact}
       aujourdhui={aujourdhui}
-      jamaisContacte={jamaisContactes.get(contact.id)}
+      dernierEchange={derniersEchanges.get(contact.id)}
       sansAction={sansAction}
       etat={etatLien}
     />
@@ -606,7 +605,7 @@ export default function Contacts() {
                       ? 'Contacts sans prochaine action'
                       : 'Contacts'
                 }
-                colonnes={colonnesContacts(aujourdhui, jamaisContactes, sansAction)}
+                colonnes={colonnesContacts(aujourdhui, derniersEchanges, sansAction)}
                 lignes={pagination.lignes}
                 versLigne={(contact) => `/contacts/${contact.id}`}
                 etatLigne={(contact) => etatAvecTitre(etatLien, nomAvecCivilite(contact))}

@@ -170,8 +170,9 @@ export function useMenuContact({ contact, onChange }: Props): {
         }
       >
         <p className="text-base text-encre">
-          {nomComplet(contact)} quittera la liste des contacts. Rien n'est supprimé : la fiche reste
-          dans « Contacts archivés » et peut être restaurée à tout moment.
+          {nomComplet(contact)} quittera la liste des contacts et ses tâches à faire seront annulées
+          : elles resteront dans « Terminées ». Rien n'est supprimé : la fiche reste dans « Contacts
+          archivés » et peut être restaurée à tout moment.
         </p>
       </FenetreModale>
     </>

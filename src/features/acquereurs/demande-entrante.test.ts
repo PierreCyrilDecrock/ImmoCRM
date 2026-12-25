@@ -18,7 +18,7 @@ describe('preparerDemande', () => {
   }
 
   it('crée un acquéreur venu d’une demande entrante, le projet et l’appel du jour', () => {
-    const preparation = preparerDemande(saisie, AUJOURDHUI)
+    const preparation = preparerDemande(saisie, MAINTENANT)
     expect(preparation.ok).toBe(true)
     if (!preparation.ok) return
     const { nouveauContact, projet, appel } = preparation.demande
@@ -46,7 +46,7 @@ describe('preparerDemande', () => {
   })
 
   it('note l’accord pour être appelé quand la personne demande à être rappelée', () => {
-    const preparation = preparerDemande({ ...saisie, demandeRappel: true }, AUJOURDHUI)
+    const preparation = preparerDemande({ ...saisie, demandeRappel: true }, MAINTENANT)
     expect(preparation.ok && preparation.demande.nouveauContact).toMatchObject({
       accord_appel: 'oui',
       accord_appel_date: AUJOURDHUI,
@@ -57,7 +57,7 @@ describe('preparerDemande', () => {
   it('demande un nom et un moyen de répondre', () => {
     const preparation = preparerDemande(
       { ...brouillonDemande(MAINTENANT), prenom: 'Alex' },
-      AUJOURDHUI,
+      MAINTENANT,
     )
     expect(preparation.ok === false && Object.keys(preparation.erreurs).sort()).toEqual([
       'nom',
@@ -66,7 +66,7 @@ describe('preparerDemande', () => {
   })
 
   it('refuse un téléphone illisible', () => {
-    const preparation = preparerDemande({ ...saisie, telephone: '12' }, AUJOURDHUI)
+    const preparation = preparerDemande({ ...saisie, telephone: '12' }, MAINTENANT)
     expect(preparation.ok === false && preparation.erreurs.telephone).toBeDefined()
   })
 
@@ -74,7 +74,7 @@ describe('preparerDemande', () => {
     const contact = contactEssai({ prenom: 'Camille', nom: 'Fictif' })
     const preparation = preparerDemande(
       { ...brouillonDemande(MAINTENANT, { contact }), origine: 'appel', message: 'Cherche T3' },
-      AUJOURDHUI,
+      MAINTENANT,
     )
     expect(preparation.ok && preparation.demande.nouveauContact).toBeNull()
     expect(preparation.ok && preparation.demande.projet.notes).toBe(
@@ -86,9 +86,20 @@ describe('preparerDemande', () => {
   })
 
   it('peut ne pas prévoir d’appel, et refuse une réception future', () => {
-    const sansAppel = preparerDemande({ ...saisie, planifierAppel: false }, AUJOURDHUI)
+    const sansAppel = preparerDemande({ ...saisie, planifierAppel: false }, MAINTENANT)
     expect(sansAppel.ok && sansAppel.demande.appel).toBeNull()
-    const future = preparerDemande({ ...saisie, recueDate: '2026-11-18' }, AUJOURDHUI)
+    const future = preparerDemande({ ...saisie, recueDate: '2026-11-18' }, MAINTENANT)
     expect(future.ok === false && future.erreurs.recue).toBeDefined()
+  })
+
+  it('refuse une heure de réception qui n’est pas encore passée aujourd’hui', () => {
+    const plusTard = preparerDemande({ ...saisie, recueHeure: '15:00' }, MAINTENANT)
+    expect(plusTard.ok === false && plusTard.erreurs.recue).toBe(
+      'La demande a déjà été reçue : l’heure est passée.',
+    )
+    expect(preparerDemande({ ...saisie, recueHeure: '14:30' }, MAINTENANT).ok).toBe(true)
+    // La veille au soir : toutes les heures sont passées.
+    const hier = { ...saisie, recueDate: '2026-11-16', recueHeure: '23:00' }
+    expect(preparerDemande(hier, MAINTENANT).ok).toBe(true)
   })
 })

@@ -443,3 +443,8 @@ export function pastilleAlertes(
     vers: ADRESSE_ALERTES,
   }
 }
+
+/** Le lien sous les contacts sans prochaine action : « Voir les 12 dans Contacts ». */
+export function lienVersContacts(total: number): string {
+  return total === 1 ? 'Voir le contact dans Contacts' : `Voir les ${total} dans Contacts`
+}

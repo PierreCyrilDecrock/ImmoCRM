@@ -98,14 +98,17 @@ export type DemandePreparee = {
  */
 export function preparerDemande(
   brouillon: BrouillonDemande,
-  aujourdhui: string,
+  maintenant: { date: string; heure: string },
 ): { ok: true; demande: DemandePreparee } | { ok: false; erreurs: ErreursDemande } {
+  const aujourdhui = maintenant.date
   const erreurs: ErreursDemande = {}
   const recueValide =
     /^\d{4}-\d{2}-\d{2}$/.test(brouillon.recueDate) && /^\d{2}:\d{2}$/.test(brouillon.recueHeure)
   if (!recueValide) erreurs.recue = 'Indiquez le jour et l’heure de réception.'
   else if (brouillon.recueDate > aujourdhui)
     erreurs.recue = 'La demande a déjà été reçue : la date est passée.'
+  else if (brouillon.recueDate === aujourdhui && brouillon.recueHeure > maintenant.heure)
+    erreurs.recue = 'La demande a déjà été reçue : l’heure est passée.'
   const portail = brouillon.portail.trim()
   if (portail.length > LONGUEURS_MAX_PROJET_ACQUEREUR.portail) {
     erreurs.portail = `${LONGUEURS_MAX_PROJET_ACQUEREUR.portail} caractères au plus.`

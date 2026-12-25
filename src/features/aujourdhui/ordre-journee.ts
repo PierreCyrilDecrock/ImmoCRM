@@ -152,8 +152,8 @@ function typeEnMinuscules(activite: Pick<Activite, 'type' | 'resultat'>): string
 
 /**
  * Le dernier échange avec le contact, en une ligne : « Dernier échange il y a 8 jours ·
- * rendez-vous ». Sans aucune activité au journal : « Jamais contacté » (à n'appeler qu'avec
- * une lecture réussie : une lecture en échec ne dit rien).
+ * rendez-vous ». Sans échange au journal (les notes n'en sont pas) : « Jamais contacté » (à
+ * n'appeler qu'avec une lecture réussie : une lecture en échec ne dit rien).
  */
 export function dernierEchange(
   activite: Pick<Activite, 'type' | 'resultat' | 'date_activite'> | null,

@@ -13,6 +13,7 @@ import {
   niveauAlerte,
   niveauxAlertes,
   hierarchiser,
+  lienVersContacts,
   joursAvantEcheance,
   pastilleAlertes,
   phraseMiseEnVenteEnRetard,
@@ -110,7 +111,7 @@ const sansAction = (id: string): Alerte => ({
   genre: 'contact_sans_action',
   cle: `contact-${id}`,
   contact: contactEssai({ id }),
-  jamaisContacte: true,
+  dernierEchangeLe: null,
 })
 
 describe('sauvegarde automatique en retard', () => {
@@ -476,5 +477,12 @@ describe('tri des fiches inactives (étape 4.6)', () => {
   it('jamais fait : à faire aujourd’hui', () => {
     const alerte: Alerte = { genre: 'tri_inactives', cle: 'tri', nombre: 2, triLe: null }
     expect(joursAvantEcheance(alerte, aujourdhui)).toBe(0)
+  })
+})
+
+describe('lien vers les contacts sans prochaine action', () => {
+  it('s’accorde avec leur nombre', () => {
+    expect(lienVersContacts(1)).toBe('Voir le contact dans Contacts')
+    expect(lienVersContacts(12)).toBe('Voir les 12 dans Contacts')
   })
 })

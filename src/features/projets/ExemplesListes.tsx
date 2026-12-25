@@ -207,7 +207,7 @@ export default function ExemplesListes({ aujourdhui }: { aujourdhui: string }) {
               contact={contact}
               aujourdhui={aujourdhui}
               // Paul Inventé n'a rien au journal : « Jamais contacté ».
-              jamaisContacte={contact.id === 'exemple-l4'}
+              dernierEchange={contact.id === 'exemple-l4' ? null : contact.dernier_contact_le}
             />
           ))}
         </Liste>

@@ -4,9 +4,10 @@ import { libelleRole, TEMPERATURES, type Contact, type Temperature } from './con
 /**
  * Ce que dit une ligne de contact, d'un coup d'œil : qui (les initiales colorées selon le
  * rôle, le nom), où en est la relation (le rôle, le dernier échange, ou le retard de la
- * prochaine action en rouge) et la température, toujours à droite du nom. Tout vient de la fiche elle-même
- * (`dernier_contact_le`, `prochaine_action_le`, `temperature`) : la liste ne lit rien de plus,
- * sauf pour savoir si un contact a déjà été joint (`aVerifierJamaisContacte`).
+ * prochaine action en rouge) et la température, toujours à droite du nom. Tout vient de la fiche
+ * (`prochaine_action_le`, `temperature`), sauf le dernier échange, lu au journal : la date
+ * `dernier_contact_le` de la fiche compte aussi la collecte des données, l'accord et
+ * l'opposition, qui ne sont pas des échanges.
  */
 
 /**
@@ -43,33 +44,20 @@ export function depuisQuandCourt(jours: number): string {
 }
 
 /**
- * La date du dernier échange ne dit pas à elle seule si le contact a déjà été joint : la base
- * la fait partir de la date de collecte (le jour de création de la fiche). Tant qu'elle n'est
- * pas plus récente que cette date, il faut regarder le journal pour savoir.
- */
-export function aVerifierJamaisContacte(
-  contact: Pick<Contact, 'dernier_contact_le' | 'collecte_date'>,
-): boolean {
-  return contact.dernier_contact_le <= contact.collecte_date
-}
-
-/**
  * Seconde ligne d'un contact : « Vendeur · dernier échange il y a 7 j », ou « Prospect ·
- * Jamais contacté ». `jamaisContacte` : la réponse du journal pour une fiche à vérifier
- * (`undefined` tant qu'on ne sait pas, ou si la lecture a échoué : on ne dit rien du dernier
- * échange plutôt que de dire faux).
+ * Jamais contacté ». `dernierEchange` : la date du dernier échange au journal (les notes n'en
+ * sont pas), `null` s'il n'y en a aucun, `undefined` tant qu'on ne sait pas ou si la lecture
+ * a échoué : on ne dit alors rien du dernier échange plutôt que de dire faux.
  */
 export function detailLigneContact(
-  contact: Pick<Contact, 'roles' | 'dernier_contact_le' | 'collecte_date'>,
+  contact: Pick<Contact, 'roles'>,
   aujourdhui: string,
-  jamaisContacte: boolean | undefined,
+  dernierEchange: string | null | undefined,
 ): string {
   const role = rolesDuContact(contact)
-  const verifier = aVerifierJamaisContacte(contact)
-  if (verifier && jamaisContacte === undefined) return role
-  if (verifier && jamaisContacte) return `${role} · Jamais contacté`
-  const jours = ecartJours(contact.dernier_contact_le, aujourdhui)
-  return `${role} · dernier échange ${depuisQuandCourt(jours)}`
+  if (dernierEchange === undefined) return role
+  if (dernierEchange === null) return `${role} · Jamais contacté`
+  return `${role} · dernier échange ${depuisQuandCourt(ecartJours(dernierEchange, aujourdhui))}`
 }
 
 /**
@@ -86,15 +74,12 @@ export function confirmeLe(moment: string, aujourdhui: string): string {
  * le dit (« Vendeur · Confirmé le jeu. 12 nov. ») ; les autres, comme partout.
  */
 export function detailSansAction(
-  contact: Pick<
-    Contact,
-    'roles' | 'dernier_contact_le' | 'collecte_date' | 'sans_prochaine_action_le'
-  >,
+  contact: Pick<Contact, 'roles' | 'sans_prochaine_action_le'>,
   aujourdhui: string,
-  jamaisContacte: boolean | undefined,
+  dernierEchange: string | null | undefined,
 ): string {
   if (contact.sans_prochaine_action_le === null) {
-    return detailLigneContact(contact, aujourdhui, jamaisContacte)
+    return detailLigneContact(contact, aujourdhui, dernierEchange)
   }
   return `${rolesDuContact(contact)} · ${confirmeLe(contact.sans_prochaine_action_le, aujourdhui)}`
 }
@@ -143,23 +128,16 @@ export function retardRelance(
  * action » (`retard` vaut alors `null`).
  */
 export function ligneGriseContact(
-  contact: Pick<
-    Contact,
-    | 'roles'
-    | 'dernier_contact_le'
-    | 'collecte_date'
-    | 'sans_prochaine_action_le'
-    | 'prochaine_action_le'
-  >,
+  contact: Pick<Contact, 'roles' | 'sans_prochaine_action_le' | 'prochaine_action_le'>,
   aujourdhui: string,
-  jamaisContacte: boolean | undefined,
+  dernierEchange: string | null | undefined,
   sansAction = false,
 ): { debut: string; retard: { texte: string; annonce: string } | null } {
   const retard = retardRelance(contact.prochaine_action_le, aujourdhui)
   if (retard !== null) return { debut: rolesDuContact(contact), retard }
   const debut = sansAction
-    ? detailSansAction(contact, aujourdhui, jamaisContacte)
-    : detailLigneContact(contact, aujourdhui, jamaisContacte)
+    ? detailSansAction(contact, aujourdhui, dernierEchange)
+    : detailLigneContact(contact, aujourdhui, dernierEchange)
   return { debut, retard: null }
 }
 
@@ -222,16 +200,14 @@ export function celluleProchaineAction(
 
 /**
  * La colonne « Dernier échange » (maquette c01) : « Aujourd'hui », « Hier », « Il y a 8 j »,
- * « Il y a 3 mois » ou « Jamais contacté ». `null` tant que le journal n'a pas répondu pour une
- * fiche à vérifier (`aVerifierJamaisContacte`), ou si sa lecture a échoué : rien plutôt que faux.
+ * « Il y a 3 mois » ou « Jamais contacté ». `null` tant que le journal n'a pas répondu, ou si
+ * sa lecture a échoué : rien plutôt que faux. `dernierEchange` : voir `detailLigneContact`.
  */
 export function celluleDernierEchange(
-  contact: Pick<Contact, 'dernier_contact_le' | 'collecte_date'>,
+  dernierEchange: string | null | undefined,
   aujourdhui: string,
-  jamaisContacte: boolean | undefined,
 ): string | null {
-  const verifier = aVerifierJamaisContacte(contact)
-  if (verifier && jamaisContacte === undefined) return null
-  if (verifier && jamaisContacte) return 'Jamais contacté'
-  return capitale(depuisQuandCourt(ecartJours(contact.dernier_contact_le, aujourdhui)))
+  if (dernierEchange === undefined) return null
+  if (dernierEchange === null) return 'Jamais contacté'
+  return capitale(depuisQuandCourt(ecartJours(dernierEchange, aujourdhui)))
 }

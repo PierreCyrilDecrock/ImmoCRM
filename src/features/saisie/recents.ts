@@ -78,6 +78,17 @@ export function oublierFiche(
   return liste.filter((ancienne) => ancienne.genre !== fiche.genre || ancienne.id !== fiche.id)
 }
 
+/** Retire une personne effacée : sa fiche, et les projets dont le titre porte son nom. */
+export function oublierPersonne(
+  liste: readonly FicheRecente[],
+  personne: { id: string; nom: string },
+): FicheRecente[] {
+  return oublierFiche(liste, { genre: 'contact', id: personne.id }).filter(
+    (fiche) =>
+      (fiche.genre !== 'vendeur' && fiche.genre !== 'acquereur') || fiche.titre !== personne.nom,
+  )
+}
+
 function estFiche(valeur: unknown): valeur is FicheRecente {
   if (typeof valeur !== 'object' || valeur === null) return false
   const fiche = valeur as Record<string, unknown>
@@ -162,6 +173,11 @@ export function useConsultation(fiche: Omit<FicheRecente, 'vue'> | null) {
 /** Retire une fiche de la liste (après une suppression ou une fusion). */
 export function retirerDesRecentes(fiche: Pick<FicheRecente, 'genre' | 'id'>) {
   ecrireMemoire(oublierFiche(lireMemoire(), fiche))
+}
+
+/** Retire une personne supprimée ou anonymisée (voir `oublierPersonne`). */
+export function retirerPersonneDesRecentes(personne: { id: string; nom: string }) {
+  ecrireMemoire(oublierPersonne(lireMemoire(), personne))
 }
 
 /** Efface toute la liste : à la déconnexion, rien ne doit rester sur l'appareil. */

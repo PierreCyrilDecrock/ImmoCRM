@@ -149,8 +149,9 @@ describe('reporter', () => {
 
   it('en report groupé, compte les échecs et « Annuler » ne touche que les tâches reportées', async () => {
     const autre = tacheEssai({ id: 't9', echeance: '2026-11-10' })
+    // La base ne rend qu'une des deux lignes : l'autre n'a pas été reportée.
     const { gestes, annonces, demandes, onChangement } = preparer({
-      taches: [reussite(serie), panne, reussite(serie)],
+      taches: [reussite([serie]), reussite([serie])],
     })
     expect(await gestes.reporterToutes([serie, autre], '2026-11-23', AUJOURDHUI)).toBe(true)
     expect(annonces.map((a) => a.genre)).toEqual(['erreur', 'succes'])
@@ -160,11 +161,8 @@ describe('reporter', () => {
 
     annonces[1]?.action?.onAction()
     await vi.waitFor(() => expect(annonces).toHaveLength(3))
-    expect(ecritures(demandes)).toEqual([
-      { echeance: '2026-11-23' },
-      { echeance: '2026-11-23' },
-      { echeance: AUJOURDHUI },
-    ])
+    // Une demande pour le report, une pour l'annulation : pas une par tâche.
+    expect(ecritures(demandes)).toEqual([{ echeance: '2026-11-23' }, { echeance: AUJOURDHUI }])
   })
 
   it('ne fait rien sans tâche à reporter', async () => {
