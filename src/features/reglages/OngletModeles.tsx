@@ -3,6 +3,7 @@ import Bouton from '../../components/Bouton'
 import ChampSaisie from '../../components/ChampSaisie'
 import ChampTexteLong from '../../components/ChampTexteLong'
 import ChoixSegmente from '../../components/ChoixSegmente'
+import ConfirmationDepart from '../../components/ConfirmationDepart'
 import EtatChargement from '../../components/EtatChargement'
 import Etiquette from '../../components/Etiquette'
 import FenetreModale from '../../components/FenetreModale'
@@ -20,6 +21,7 @@ import {
 } from '../messages/messages'
 import {
   brouillonModele,
+  brouillonModeleModifie,
   CANAUX_MESSAGE,
   contexteExemple,
   GROUPES_VARIABLES,
@@ -57,6 +59,7 @@ function EditeurModele({
   signature,
   onFermer,
   onEnregistre,
+  onModifie,
 }: {
   /** Dans une fenêtre (téléphone, tablette) ou à droite de la liste (ordinateur). */
   enFenetre: boolean
@@ -68,12 +71,20 @@ function EditeurModele({
    * reste ouverte (texte conseillé rétabli, à relire).
    */
   onEnregistre: (modele: ModeleMessage, message: string, rester?: boolean) => void
+  /** La saisie attend d'être enregistrée, ou ne l'attend plus. */
+  onModifie: (modifiee: boolean) => void
 }) {
   const [brouillon, setBrouillon] = useState<BrouillonModele>(() => brouillonModele(modele))
   const [erreurs, setErreurs] = useState<ErreursModele>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const [retrait, setRetrait] = useState(false)
+  const [retablissement, setRetablissement] = useState(false)
+  const modifiee = brouillonModeleModifie(brouillon, modele)
+  useEffect(() => {
+    onModifie(modifiee)
+    return () => onModifie(false)
+  }, [modifiee, onModifie])
   const zoneTexte = useRef<HTMLDivElement>(null)
   const aujourdhui = dateDuJour()
   const valeurs = valeursVariables(contexteExemple(signature, aujourdhui), aujourdhui)
@@ -117,7 +128,11 @@ function EditeurModele({
           ? await creerModeleMessage(client, brouillon)
           : await modifierModeleMessage(client, modele.id, brouillon)
       if (!resultat.ok) setEchec(`L'enregistrement a échoué. ${resultat.erreur.message}`)
-      else onEnregistre(resultat.donnees, modele === null ? 'Modèle ajouté' : 'Modèle enregistré')
+      else {
+        // Ce que la base a gardé (espaces retirés) : plus rien n'est en attente.
+        setBrouillon(brouillonModele(resultat.donnees))
+        onEnregistre(resultat.donnees, modele === null ? 'Modèle ajouté' : 'Modèle enregistré')
+      }
     })
   }
 
@@ -129,6 +144,7 @@ function EditeurModele({
         setEchec(`Le retour au texte conseillé a échoué. ${resultat.erreur.message}`)
       else {
         setBrouillon(brouillonModele(resultat.donnees))
+        setRetablissement(false)
         onEnregistre(resultat.donnees, 'Texte conseillé rétabli', true)
       }
     })
@@ -262,11 +278,26 @@ function EditeurModele({
 
       {modele !== null && (
         <div className="mt-6 flex flex-col gap-2 border-t border-bord pt-4 md:flex-row">
-          {modele.usage !== null && (
-            <Bouton variante="secondaire" icone="retablir" disabled={envoi} onClick={retablir}>
-              Rétablir le texte conseillé
-            </Bouton>
-          )}
+          {modele.usage !== null &&
+            (retablissement ? (
+              <>
+                <Bouton variante="danger" disabled={envoi} onClick={retablir}>
+                  Remplacer mon texte
+                </Bouton>
+                <Bouton variante="secondaire" onClick={() => setRetablissement(false)}>
+                  Garder mon texte
+                </Bouton>
+              </>
+            ) : (
+              <Bouton
+                variante="secondaire"
+                icone="retablir"
+                disabled={envoi}
+                onClick={() => setRetablissement(true)}
+              >
+                Rétablir le texte conseillé
+              </Bouton>
+            ))}
           {retrait ? (
             <>
               <Bouton variante="danger" disabled={envoi} onClick={retirer}>
@@ -313,6 +344,15 @@ export default function OngletModeles() {
   const ordinateur = useTailleEcran() === 'ordinateur'
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' })
   const [ouvert, setOuvert] = useState<Ouvert | null>(null)
+  const [modifie, setModifie] = useState(false)
+  // Le modèle demandé pendant qu'une saisie attend : on pose d'abord la question.
+  const [demande, setDemande] = useState<Ouvert | null>(null)
+
+  /** Ouvre un autre modèle, sauf à perdre sans le dire la saisie en cours. */
+  function ouvrir(suivant: Ouvert) {
+    if (modifie && suivant.modele?.id !== ouvert?.modele?.id) setDemande(suivant)
+    else setOuvert(suivant)
+  }
 
   useEffect(() => {
     let actif = true
@@ -354,6 +394,7 @@ export default function OngletModeles() {
       signature={etat.signature}
       onFermer={() => setOuvert(null)}
       onEnregistre={remplacer}
+      onModifie={setModifie}
     />
   )
 
@@ -375,7 +416,7 @@ export default function OngletModeles() {
               <Bouton
                 icone="ajouter"
                 variante="secondaire"
-                onClick={() => setOuvert({ modele: null })}
+                onClick={() => ouvrir({ modele: null })}
               >
                 Nouveau modèle
               </Bouton>
@@ -397,7 +438,7 @@ export default function OngletModeles() {
                         <Etiquette genre="alerte">Prospection</Etiquette>
                       ) : undefined
                     }
-                    onAction={() => setOuvert({ modele })}
+                    onAction={() => ouvrir({ modele })}
                   />
                 ))}
               </Liste>
@@ -412,6 +453,37 @@ export default function OngletModeles() {
         </div>
       )}
       {!ordinateur && editeur}
+      <ConfirmationDepart
+        actif={modifie}
+        explication="Le modèle en cours de saisie n’est pas enregistré : il sera perdu."
+      />
+      <FenetreModale
+        ouverte={demande !== null}
+        titre="Quitter sans enregistrer ?"
+        feuille
+        onFermer={() => setDemande(null)}
+        pied={
+          <>
+            <Bouton variante="secondaire" pleineLargeur onClick={() => setDemande(null)}>
+              Continuer la saisie
+            </Bouton>
+            <Bouton
+              variante="danger"
+              pleineLargeur
+              onClick={() => {
+                setOuvert(demande)
+                setDemande(null)
+              }}
+            >
+              Quitter sans enregistrer
+            </Bouton>
+          </>
+        }
+      >
+        <p className="text-base text-encre">
+          Le modèle en cours de saisie n’est pas enregistré : il sera perdu.
+        </p>
+      </FenetreModale>
     </>
   )
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  brouillonModele,
+  brouillonModeleModifie,
   contexteExemple,
   demandeLeSuivi,
   jourRendezVous,
@@ -330,5 +332,14 @@ describe('journal', () => {
       'Objet : Avis de valeur\n\nBonjour',
     )
     expect(texteJournal('sms', 'Ignoré', 'Bonjour')).toBe('Bonjour')
+  })
+})
+
+describe('saisie d’un modèle non enregistrée', () => {
+  it('un nouveau modèle vide n’a rien à perdre ; un caractère suffit ensuite', () => {
+    const vide = brouillonModele(null)
+    expect(brouillonModeleModifie(vide, null)).toBe(false)
+    expect(brouillonModeleModifie({ ...vide, texte: 'B' }, null)).toBe(true)
+    expect(brouillonModeleModifie({ ...vide, prospection: true }, null)).toBe(true)
   })
 })

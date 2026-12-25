@@ -21,7 +21,8 @@ export type BilanAccesAnonyme = {
 
 async function controlerTable(client: SupabaseClient, table: string): Promise<VerdictAcces> {
   try {
-    const { data, error, status } = await client.from(table).select('id').limit(1)
+    // Toutes les colonnes : quelques tables de liaison n'ont pas de colonne `id`.
+    const { data, error, status } = await client.from(table).select('*').limit(1)
     if (error !== null) {
       const { genre } = traduireErreurDonnees({ ...error, status })
       // Un refus pur et simple est la meilleure réponse possible.

@@ -150,6 +150,15 @@ export function valeurSurObjectif(valeur: number, objectif: number | null): stri
   return objectif === null ? String(valeur) : `${valeur} sur ${objectif}`
 }
 
+/** Le nom d'un compteur : au singulier pour 0 ou 1 quand aucun objectif ne le suit. */
+export function motIndicateur(
+  indicateur: { singulier: string; pluriel: string },
+  valeur: number,
+  objectif: number | null,
+): string {
+  return objectif === null && valeur <= 1 ? indicateur.singulier : indicateur.pluriel
+}
+
 /**
  * Ce qu'il reste à faire, en mots : « encore 28 », « objectif atteint », « 5 de plus que
  * l'objectif » ; `null` sans objectif.

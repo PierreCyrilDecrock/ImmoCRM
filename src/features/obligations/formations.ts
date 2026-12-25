@@ -201,6 +201,17 @@ export async function listerFormations(
   return page.ok ? { ok: true, donnees: page.donnees.lignes } : page
 }
 
+/** Le jour de la plus ancienne formation (non archivée) ; `null` s'il n'y en a pas. */
+export async function premiereFormation(client: SupabaseClient): Promise<Resultat<string | null>> {
+  const page = await listerPage(client, 'formations', {
+    tri: [{ colonne: 'suivie_le' }, { colonne: 'id' }],
+    debut: 0,
+    taille: 1,
+  })
+  if (!page.ok) return page
+  return { ok: true, donnees: page.donnees.lignes[0]?.suivie_le ?? null }
+}
+
 export function creerFormation(
   client: SupabaseClient,
   valeurs: ValeursFormation,

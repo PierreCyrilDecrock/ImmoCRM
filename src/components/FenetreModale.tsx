@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Bouton from './Bouton'
+import GardeRetour from './GardeRetour'
 import Icone from './Icone'
 import { champDeSaisie, saisiePerdable } from './saisie-fenetre'
 import { useSortieFenetre } from './sorties'
@@ -54,8 +55,9 @@ const FOCALISABLE =
  * Fenêtre modale : plein écran sur téléphone (ou feuille qui monte du bas, avec `feuille`),
  * centrée sur tablette et ordinateur.
  * Tant qu'elle est ouverte, le reste de la page est inaccessible (clavier compris).
- * Si l'on y a tapé quelque chose, la croix, Échap et le clic à côté demandent confirmation
- * avant de fermer ; les boutons du pied (« Annuler »…) ferment directement.
+ * Si l'on y a tapé quelque chose, la croix, Échap, le clic à côté et le bouton « Retour »
+ * demandent confirmation avant de fermer ; les boutons du pied (« Annuler »…) ferment
+ * directement.
  */
 export default function FenetreModale({
   ouverte,
@@ -82,10 +84,13 @@ export default function FenetreModale({
   // après avoir sélectionné du texte, ne la ferme pas.
   const appuiSurFond = useRef(false)
   const [aConfirmer, setAConfirmer] = useState(false)
+  // Une saisie a commencé : le bouton « Retour » est alors surveillé.
+  const [modifiee, setModifiee] = useState(false)
   const [ouverteAvant, setOuverteAvant] = useState(ouverte)
   if (ouverte !== ouverteAvant) {
     setOuverteAvant(ouverte)
     setAConfirmer(false)
+    setModifiee(false)
   }
 
   useEffect(() => {
@@ -99,6 +104,9 @@ export default function FenetreModale({
     else if (!brouillonGarde && saisiePerdable(champs.current)) setAConfirmer(true)
     else onFermer()
   }
+
+  const perdable = useCallback(() => saisiePerdable(champs.current), [])
+  const demanderRetour = useCallback(() => setAConfirmer(true), [])
 
   useEffect(() => {
     const element = dialogue.current
@@ -138,6 +146,7 @@ export default function FenetreModale({
         const champ = evenement.target as HTMLInputElement
         if (champ.closest('dialog') === evenement.currentTarget && champDeSaisie(champ)) {
           champs.current.add(champ)
+          setModifiee(true)
         }
       }}
       onPointerDown={(evenement) => {
@@ -160,6 +169,9 @@ export default function FenetreModale({
             }`
       }`}
     >
+      {ouverte && modifiee && !brouillonGarde && (
+        <GardeRetour perdable={perdable} onRetour={demanderRetour} />
+      )}
       {ouverte && (
         <div
           ref={sortie}

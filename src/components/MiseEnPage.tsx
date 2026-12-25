@@ -1,5 +1,14 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { oublierLectureImpossible, uneLectureAEchoue } from '../lib/donnees'
 import { animer } from '../lib/mouvement'
 import { BarreBasContexte } from './barre-bas'
 import { noterVisite } from './liste-animee'
@@ -55,6 +64,7 @@ export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flott
   // Elle arrive en fondu en remontant de 8 px. La navigation, elle, ne bouge pas.
   const premiere = useRef(true)
   useLayoutEffect(() => {
+    oublierLectureImpossible()
     noterVisite()
     contenu.current?.scrollTo(0, 0)
     if (premiere.current) {
@@ -66,6 +76,20 @@ export default function MiseEnPage({ enTete, colonne, piedMenu, pastilles, flott
       { opacity: 1, translate: '0 0' },
     ])
   }, [pathname])
+
+  // Au retour du réseau, une page restée sur une erreur de lecture est relue, sauf si une
+  // fenêtre est ouverte ou un champ en cours de saisie : rien de tapé ne doit se perdre.
+  useEffect(() => {
+    const relire = () => {
+      if (!uneLectureAEchoue()) return
+      if (document.querySelector('dialog[open]') !== null) return
+      if (document.activeElement?.matches('input, textarea, select')) return
+      oublierLectureImpossible()
+      setVersion((actuelle) => actuelle + 1)
+    }
+    window.addEventListener('online', relire)
+    return () => window.removeEventListener('online', relire)
+  }, [])
 
   return (
     <BarreBasContexte.Provider value={barreBas}>

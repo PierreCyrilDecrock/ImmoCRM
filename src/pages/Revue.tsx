@@ -229,11 +229,12 @@ export default function Revue() {
             </div>
           }
         >
+          {/* « 25 déc. » finit déjà par un point : la phrase n'en prend pas un second. */}
           {`Enregistrée le ${formaterDateCourte(aujourdhui, aujourdhui)}${
             bloques > 0
               ? `, avec ${bloques} créneau${bloques > 1 ? 'x' : ''} de prospection dans l’agenda`
               : ''
-          }.`}
+          }`.replace(/\.?$/, '.')}
           {terminee.prochaine !== null &&
             ` Prochaine revue : ${formaterJourCourt(terminee.prochaine, aujourdhui).replace(/\.?$/, '.')}`}
         </EtatVide>
