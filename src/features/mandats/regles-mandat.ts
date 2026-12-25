@@ -9,7 +9,7 @@ import {
   jourDeSemaine,
 } from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
-import { formaterDecimal, lireNombre } from '../../lib/nombres'
+import { formaterDecimal, formaterPrix, lireNombre } from '../../lib/nombres'
 import { communeBien, type Bien } from '../biens/biens'
 import { lireMontant } from '../projets/pipeline-vendeur'
 
@@ -188,15 +188,28 @@ export function datesMandat(
   return `${signe} · ${mandat.date_fin < aujourdhui ? 'fini le' : 'fin le'} ${fin}`
 }
 
+/** La fin a été repoussée au-delà de la durée signée (prolongation). */
+export function finRepoussee(
+  mandat: Partial<Pick<Mandat, 'duree_mois' | 'date_signature' | 'date_debut' | 'date_fin'>>,
+): boolean {
+  const debut = mandat.date_debut ?? mandat.date_signature
+  if (debut === undefined || mandat.duree_mois == null || mandat.date_fin == null) return false
+  return mandat.date_fin > dateFinMandat(debut, mandat.duree_mois)
+}
+
 /**
- * La durée du contrat, en bref : « 3 mois, reconductible », « 6 mois » ; « Non renseignée »
- * sans durée.
+ * La durée du contrat, en bref : « 3 mois, reconductible », « 6 mois », « 3 mois au départ »
+ * pour un mandat prolongé ; « Non renseignée » sans durée.
  */
-export function dureeMandat(mandat: Pick<Mandat, 'duree_mois' | 'reconduction'>): string {
+export function dureeMandat(
+  mandat: Pick<Mandat, 'duree_mois' | 'reconduction'> &
+    Partial<Pick<Mandat, 'date_signature' | 'date_debut' | 'date_fin'>>,
+): string {
   if (mandat.duree_mois === null) {
     return mandat.reconduction ? 'Non renseignée, reconductible' : 'Non renseignée'
   }
-  return `${mandat.duree_mois} mois${mandat.reconduction ? ', reconductible' : ''}`
+  const depart = finRepoussee(mandat) ? ' au départ' : ''
+  return `${mandat.duree_mois} mois${depart}${mandat.reconduction ? ', reconductible' : ''}`
 }
 
 /** Une tuile chiffrée de la fiche : un libellé court, jamais coupé, et sa valeur. */
@@ -464,6 +477,11 @@ export type BrouillonMandat = {
   horsEtablissement: boolean
   demandeExpresse: boolean
   notes: string
+  /**
+   * La fin ne correspond pas au début et à la durée (mandat prolongé, ou fin saisie à part) :
+   * elle ne les suit plus.
+   */
+  finLibre: boolean
 }
 
 export type ErreursMandat = Partial<Record<keyof BrouillonMandat, string>>
@@ -515,12 +533,13 @@ export function brouillonNouveauMandat(
     horsEtablissement: false,
     demandeExpresse: false,
     notes: '',
+    finLibre: false,
   }
 }
 
 /** Le formulaire « Modifier le mandat », prérempli. */
 export function brouillonMandatDepuis(mandat: Mandat): BrouillonMandat {
-  return {
+  const brouillon: BrouillonMandat = {
     type: estTypeMandat(mandat.type) ? mandat.type : '',
     numero: mandat.numero,
     dateSignature: mandat.date_signature,
@@ -535,16 +554,23 @@ export function brouillonMandatDepuis(mandat: Mandat): BrouillonMandat {
     horsEtablissement: mandat.hors_etablissement,
     demandeExpresse: mandat.demande_expresse,
     notes: mandat.notes,
+    finLibre: false,
   }
+  return { ...brouillon, finLibre: recalculerFin(brouillon).dateFin !== brouillon.dateFin }
 }
 
 /**
- * Le début ou la durée change : la fin suit (début + durée). Sans durée lisible, la fin
- * reste celle saisie.
+ * Le début ou la durée change : la fin suit (début + durée). Sans durée lisible, ou quand la
+ * fin ne suit plus la durée (mandat prolongé), elle reste celle saisie.
  */
 export function recalculerFin(brouillon: BrouillonMandat): BrouillonMandat {
   const duree = lireNombre(brouillon.dureeMois)
-  if (!estDateValide(brouillon.dateDebut) || typeof duree !== 'number' || duree < 1) {
+  if (
+    brouillon.finLibre ||
+    !estDateValide(brouillon.dateDebut) ||
+    typeof duree !== 'number' ||
+    duree < 1
+  ) {
     return brouillon
   }
   return { ...brouillon, dateFin: dateFinMandat(brouillon.dateDebut, duree) }
@@ -591,6 +617,8 @@ export function preparerMandat(
   const montantSaisi = lireMontant(brouillon.honorairesMontant)
   if (montantSaisi === 'invalide')
     erreurs.honorairesMontant = 'Montant en euros, en chiffres, sans centimes.'
+  else if (typeof montantSaisi === 'number' && typeof prix === 'number' && montantSaisi > prix)
+    erreurs.honorairesMontant = 'Les honoraires ne peuvent pas dépasser le prix de vente.'
   const pourcentageSaisi = lireNombre(brouillon.honorairesPourcentage, 2)
   if (
     pourcentageSaisi === 'invalide' ||
@@ -692,7 +720,10 @@ export function brouillonAvenant(
  */
 export function preparerAvenant(
   brouillon: BrouillonAvenant,
-  mandat: Pick<Mandat, 'id' | 'prix_vente' | 'date_fin' | 'date_debut' | 'date_signature'>,
+  mandat: Pick<
+    Mandat,
+    'id' | 'prix_vente' | 'date_fin' | 'date_debut' | 'date_signature' | 'honoraires_montant'
+  >,
   aujourdhui: string,
 ): { ok: true; valeurs: ValeursAvenant } | { ok: false; erreurs: ErreursAvenant } {
   const erreurs: ErreursAvenant = {}
@@ -708,7 +739,9 @@ export function preparerAvenant(
     else if (prix === 'invalide')
       erreurs.nouveauPrix = 'Montant en euros, en chiffres, sans centimes.'
     else if (prix === mandat.prix_vente) erreurs.nouveauPrix = 'C’est déjà le prix du mandat.'
-    else nouveauPrix = prix
+    else if (mandat.honoraires_montant !== null && prix < mandat.honoraires_montant) {
+      erreurs.nouveauPrix = `Les honoraires du mandat (${formaterPrix(mandat.honoraires_montant)}) dépassent ce prix : modifiez-les d’abord.`
+    } else nouveauPrix = prix
   }
   if (brouillon.nature === 'prolongation') {
     const debut = mandat.date_debut ?? mandat.date_signature

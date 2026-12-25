@@ -290,10 +290,15 @@ export function heureDeFin(heure: string, minutes: number): string | null {
  * à Paris : `2026-11-17` et `14:30` donnent `2026-11-17T13:30:00.000Z` en hiver.
  */
 export function instantDeParis(date: string, heure: string): string {
-  const supposition = new Date(`${date}T${heure}:00Z`)
-  // Ce que la montre de Paris afficherait à cet instant : l'écart donne le décalage horaire.
-  const affiche = new Date(`${dateDuJour(supposition)}T${heureDuMoment(supposition)}:00Z`)
-  return new Date(2 * supposition.getTime() - affiche.getTime()).toISOString()
+  const supposition = new Date(`${date}T${heure}:00Z`).getTime()
+  // Ce que la montre de Paris afficherait à un instant : l'écart donne le décalage horaire.
+  const decalage = (instant: number) => {
+    const moment = new Date(instant)
+    return new Date(`${dateDuJour(moment)}T${heureDuMoment(moment)}:00Z`).getTime() - instant
+  }
+  // Le décalage se relit à l'instant obtenu : la nuit d'un changement d'heure, il diffère.
+  const premier = supposition - decalage(supposition)
+  return new Date(supposition - decalage(premier)).toISOString()
 }
 
 /**

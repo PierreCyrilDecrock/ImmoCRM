@@ -55,6 +55,8 @@ export type OffreAffichee = {
   acquereur: Contact | null
   /** La transaction ouverte par l'offre acceptée, s'il y en a une. */
   transaction: Transaction | null
+  /** Le bien de l'offre a déjà une vente en cours : une autre offre ne s'accepte pas. */
+  venteEnCours: boolean
 }
 
 /** Au plus autant de transactions en cours sur le tableau du pipeline. */
@@ -320,22 +322,23 @@ export async function listerOffres(
   })
   if (!page.ok) return page
   const offres = page.donnees.lignes
-  const idsOffres = offres.filter((offre) => offre.etat === 'acceptee').map((offre) => offre.id)
+  const idsBiens = distincts(offres.map((offre) => offre.bien_id))
   const [biens, projets, transactions] = await Promise.all([
-    parIdentifiants(client, 'biens', distincts(offres.map((offre) => offre.bien_id))),
+    parIdentifiants(client, 'biens', idsBiens),
     parIdentifiants(
       client,
       'projets_acquereurs',
       distincts(offres.map((offre) => offre.projet_acquereur_id)),
     ),
-    idsOffres.length === 0
+    // Les ventes de ces biens : celle de chaque offre acceptée, et une vente en cours.
+    idsBiens.length === 0
       ? { ok: true as const, donnees: { lignes: [] as Transaction[], total: null } }
       : listerPage(client, 'transactions', {
           archives: 'avec',
-          filtres: [{ colonne: 'offre_id', genre: 'parmi', valeur: idsOffres }],
+          filtres: [{ colonne: 'bien_id', genre: 'parmi', valeur: idsBiens }],
           tri: [{ colonne: 'id' }],
           debut: 0,
-          taille: idsOffres.length,
+          taille: 200,
         }),
   ])
   if (!biens.ok) return biens
@@ -351,6 +354,11 @@ export async function listerOffres(
   const parProjet = new Map(projets.donnees.lignes.map((projet) => [projet.id, projet]))
   const parContact = new Map(contacts.donnees.lignes.map((contact) => [contact.id, contact]))
   const parOffre = new Map(transactions.donnees.lignes.map((t) => [t.offre_id, t]))
+  const enVente = new Set(
+    transactions.donnees.lignes
+      .filter((t) => t.etat === 'en_cours' && t.archived_at == null)
+      .map((t) => t.bien_id),
+  )
   return {
     ok: true,
     donnees: offres.map((offre) => {
@@ -361,6 +369,7 @@ export async function listerOffres(
         bien: parBien.get(offre.bien_id) ?? null,
         acquereur: projet === undefined ? null : (parContact.get(projet.contact_id) ?? null),
         transaction: parOffre.get(offre.id) ?? null,
+        venteEnCours: enVente.has(offre.bien_id),
       }
     }),
   }

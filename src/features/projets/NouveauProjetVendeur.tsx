@@ -18,7 +18,11 @@ import {
 } from '../biens/biens'
 import FormulaireBien from '../biens/FormulaireBien'
 import { placerApresEnregistrement } from '../carte/positions'
-import { ajouterProprietaire, listerBiensDuContact } from '../biens/proprietaires'
+import {
+  ajouterProprietaire,
+  listerBiensDuContact,
+  listerProprietaires,
+} from '../biens/proprietaires'
 import SelecteurBien from '../biens/SelecteurBien'
 import { deNom, nomComplet, type Contact } from '../contacts/contacts'
 import SelecteurContact from '../contacts/SelecteurContact'
@@ -59,6 +63,20 @@ export default function NouveauProjetVendeur({
   const [echec, setEchec] = useState<string | null>(null)
   const [existant, setExistant] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+
+  // Parti d'un bien qui a un seul propriétaire : c'est le vendeur proposé.
+  const bienDeDepart = bienFixe?.id ?? null
+  useEffect(() => {
+    if (bienDeDepart === null || contactFixe !== undefined) return
+    let actif = true
+    void listerProprietaires(exigerSupabase(), bienDeDepart).then((resultat) => {
+      const seul = resultat.ok && resultat.donnees.length === 1 ? resultat.donnees[0] : undefined
+      if (actif && seul !== undefined) setContact((actuel) => actuel ?? seul.contact)
+    })
+    return () => {
+      actif = false
+    }
+  }, [bienDeDepart, contactFixe])
 
   // Les biens dont le vendeur est propriétaire : le choix le plus probable.
   const contactId = contact?.id ?? null
