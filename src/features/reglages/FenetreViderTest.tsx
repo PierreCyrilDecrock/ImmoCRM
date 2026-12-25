@@ -75,7 +75,9 @@ export default function FenetreViderTest({ onFermer, onVide }: Props) {
             <li>les contacts, y compris ceux de l'essai de volume s'il y en a ;</li>
             <li>les biens, leurs propriétaires, leur historique de prix et leurs photos ;</li>
             <li>les projets vendeurs et acquéreurs, et les biens proposés ;</li>
-            <li>les tâches et le journal d'activité.</li>
+            <li>les mandats, les offres et les ventes ;</li>
+            <li>les tâches, le journal d'activité, les campagnes et les zones ;</li>
+            <li>les dépenses, les trajets, les formations et les échéances professionnelles.</li>
           </ul>
           <p>
             Vos réglages restent : délais de relance, apparence, nom affiché. L'application repart

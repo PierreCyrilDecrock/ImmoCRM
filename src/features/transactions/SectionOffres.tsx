@@ -12,8 +12,7 @@ import FenetreAcceptation from './FenetreAcceptation'
 import FenetreOffre, { type CibleOffre } from './FenetreOffre'
 import FenetreReponseOffre from './FenetreReponseOffre'
 import {
-  genreEtatOffre,
-  libelleEtatOffre,
+  etatOffreAffiche,
   offreExpiree,
   offreOuverte,
   resumeOffre,
@@ -98,15 +97,14 @@ export default function SectionOffres({
       )}
       {etat.phase === 'pret' && etat.offres.length > 0 && (
         <ul className="divide-y divide-bord">
-          {etat.offres.map(({ id, offre, bien, acquereur, transaction }) => {
+          {etat.offres.map(({ id, offre, bien, acquereur, transaction, venteEnCours }) => {
             const ouverte = offreOuverte(offre) && !lectureSeule
+            const affiche = etatOffreAffiche(offre, transaction)
             const expiree = offreExpiree(offre, aujourdhui)
             return (
               <li key={id} className="flex flex-col gap-1 py-3">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Etiquette genre={genreEtatOffre(offre.etat)}>
-                    {libelleEtatOffre(offre.etat)}
-                  </Etiquette>
+                  <Etiquette genre={affiche.genre}>{affiche.libelle}</Etiquette>
                   {expiree && <Etiquette genre="alerte">Validité dépassée</Etiquette>}
                   <span className="min-w-0 text-base break-words text-encre">
                     {cible.genre === 'projet'
@@ -129,13 +127,21 @@ export default function SectionOffres({
                     {offre.details}
                   </p>
                 )}
+                {ouverte && venteEnCours && (
+                  <p className="text-sm text-encre-douce">
+                    Une vente est déjà en cours sur ce bien : cette offre ne peut s’accepter
+                    qu’après son annulation.
+                  </p>
+                )}
                 {ouverte && (
                   <div className="mt-1 flex flex-wrap gap-2">
-                    <Bouton onClick={() => setFenetre({ genre: 'accepter', offre })}>
-                      {offre.etat === 'contre_proposition'
-                        ? 'Contre-proposition acceptée…'
-                        : 'Accepter…'}
-                    </Bouton>
+                    {!venteEnCours && (
+                      <Bouton onClick={() => setFenetre({ genre: 'accepter', offre })}>
+                        {offre.etat === 'contre_proposition'
+                          ? 'Contre-proposition acceptée…'
+                          : 'Accepter…'}
+                      </Bouton>
+                    )}
                     {offre.etat === 'en_cours' && (
                       <Bouton
                         variante="secondaire"

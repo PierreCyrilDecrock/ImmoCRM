@@ -36,6 +36,8 @@ import { brouillonModifie } from '../lib/brouillon'
 import { useTailleEcran } from '../lib/ecran'
 import { formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
+import { verrousBien } from '../features/biens/dossier-en-cours'
+import { useVenteEnCours } from '../features/transactions/use-vente-en-cours'
 
 type Etat =
   { phase: 'chargement' } | { phase: 'erreur'; message: string } | { phase: 'pret'; bien: Bien }
@@ -80,6 +82,7 @@ export default function ModifierBien() {
   const [proprietaires, setProprietaires] = useState<EtatProprietaires>({ phase: 'chargement' })
   const [versionProprietaires, setVersionProprietaires] = useState(0)
   const mandats = useMandatsLies({ bienId: id }, 0)
+  const venteEnCours = useVenteEnCours(id)
   const retour = `/biens/${id}`
 
   useEffect(() => {
@@ -260,6 +263,7 @@ export default function ModifierBien() {
         )}
         <div className="flex min-w-0 flex-col gap-4">
           <FormulaireBien
+            verrous={verrousBien({ mandatActif: mandatActif !== null, venteEnCours })}
             brouillon={brouillon}
             erreurs={erreurs}
             onChange={setBrouillon}

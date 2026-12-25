@@ -497,6 +497,9 @@ export function preparerBien(
   const utilise = (champ: ChampSelonType) => type !== '' && champUtilise({ type, categorie }, champ)
 
   if (brouillon.adresse.trim() === '') erreurs.adresse = "Indiquez l'adresse du bien."
+  if (brouillon.description.trim().length > LONGUEURS_MAX_BIEN.description) {
+    erreurs.description = `${LONGUEURS_MAX_BIEN.description} caractères au plus : raccourcissez le texte.`
+  }
   if (type === '') erreurs.type = 'Choisissez le type de bien.'
 
   /** Un nombre facultatif, borné ; `null` si le champ est vide ou ne concerne pas ce type. */

@@ -132,6 +132,17 @@ export async function listerDepenses(
   }
 }
 
+/** Le jour de la plus ancienne dépense (non archivée) ; `null` s'il n'y en a pas. */
+export async function premiereDepense(client: SupabaseClient): Promise<Resultat<string | null>> {
+  const page = await listerPage(client, 'depenses', {
+    tri: [{ colonne: 'depense_le' }, { colonne: 'id' }],
+    debut: 0,
+    taille: 1,
+  })
+  if (!page.ok) return page
+  return { ok: true, donnees: page.donnees.lignes[0]?.depense_le ?? null }
+}
+
 export function creerDepense(
   client: SupabaseClient,
   valeurs: ValeursDepense,

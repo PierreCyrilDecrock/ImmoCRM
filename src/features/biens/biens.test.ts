@@ -22,6 +22,7 @@ import {
   TYPES_BIEN,
   type BrouillonBien,
   type ChampSelonType,
+  LONGUEURS_MAX_BIEN,
 } from './biens'
 
 // Le séparateur de milliers français est une espace insécable : on la ramène à une espace.
@@ -370,5 +371,18 @@ describe('position sur la carte (étape 3.7)', () => {
 
   it('une fiche rouverte n’a pas de position en attente : celle du bien reste en place', () => {
     expect(brouillonBienDepuis(bienEssai({ latitude: 46.8, longitude: 1.7 })).position).toBeNull()
+  })
+})
+
+describe('description trop longue', () => {
+  it('le dit, au lieu de la couper', () => {
+    const preparation = preparerBien({
+      ...brouillonBienVide(),
+      adresse: '1 rue Fictive',
+      type: 'maison',
+      description: 'a'.repeat(LONGUEURS_MAX_BIEN.description + 1),
+    })
+    expect(preparation.ok).toBe(false)
+    if (!preparation.ok) expect(preparation.erreurs.description).toMatch(/caractères au plus/)
   })
 })

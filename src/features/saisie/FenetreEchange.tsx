@@ -51,6 +51,7 @@ import {
   type ErreursEchange,
   type EtapeEchange,
   type ProjetLiable,
+  mentionRendezVousAVenir,
 } from './echange'
 import EtapeCeQuiSestDit from './EtapeCeQuiSestDit'
 import EtapeEtEnsuite from './EtapeEtEnsuite'
@@ -182,6 +183,10 @@ export default function FenetreEchange({
   const connus = useMemo(() => liensConnus(depart), [depart])
   const sansContactPermis = depart.fiche?.bien !== undefined
   const cochee = depart.tache?.tache ?? null
+  const rendezVousAVenir =
+    cochee !== null && cochee.etat === 'a_faire'
+      ? mentionRendezVousAVenir(cochee, { date: aujourdhui, heure: heureDuMoment() })
+      : null
 
   const [repris, setRepris] = useState<BrouillonGarde | null>(() => brouillonMemorise(origine))
   const [etape, setEtape] = useState<EtapeEchange>(() =>
@@ -534,6 +539,11 @@ export default function FenetreEchange({
       >
         <div ref={corps} className="flex flex-col gap-5">
           {echec !== null && <Message genre="erreur">{echec}</Message>}
+          {rendezVousAVenir !== null && (
+            <p role="status" className="text-sm text-alerte">
+              {rendezVousAVenir}
+            </p>
+          )}
           <fieldset disabled={envoi || activiteCreee} className="flex min-w-0 flex-col gap-5">
             {etape === 1 && (
               <EtapeQuiQuoi

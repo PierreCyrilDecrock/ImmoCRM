@@ -304,6 +304,17 @@ export function brouillonModele(modele: ModeleMessage | null): BrouillonModele {
   }
 }
 
+/** La saisie diffère-t-elle du modèle ouvert (`null` : un nouveau) ? */
+export function brouillonModeleModifie(
+  brouillon: BrouillonModele,
+  modele: ModeleMessage | null,
+): boolean {
+  const reference = brouillonModele(modele)
+  return (Object.keys(reference) as (keyof BrouillonModele)[]).some(
+    (cle) => brouillon[cle] !== reference[cle],
+  )
+}
+
 /** Vérifie la saisie ; une variable inconnue est refusée (faute de frappe probable). */
 export function validerModele(brouillon: BrouillonModele): ErreursModele {
   const erreurs: ErreursModele = {}

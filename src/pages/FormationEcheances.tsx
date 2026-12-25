@@ -31,9 +31,11 @@ import {
   formaterHeures,
   lireObjectif,
   listerFormations,
+  premiereFormation,
   type Formation,
 } from '../features/obligations/formations'
 import { enregistrerReglages, lireReglages } from '../features/reglages/reglages'
+import { anneeDemandee, anneesProposees } from '../lib/annees'
 import { dateDuJour, formaterDate } from '../lib/dates'
 import { formaterDecimal } from '../lib/nombres'
 import type { Resultat } from '../lib/donnees'
@@ -89,9 +91,10 @@ export default function FormationEcheances() {
   const aujourdhui = dateDuJour()
   const anneeEnCours = Number(aujourdhui.slice(0, 4))
   const [parametres, setParametres] = useSearchParams()
-  const annees = [anneeEnCours - 1, anneeEnCours]
-  const anneeLue = Number(parametres.get('annee'))
-  const annee = annees.includes(anneeLue) ? anneeLue : anneeEnCours
+  const annee = anneeDemandee(parametres.get('annee'), anneeEnCours, 0)
+  // Le jour de la plus ancienne formation : il ouvre la liste des années.
+  const [premiere, setPremiere] = useState<string | null>(null)
+  const annees = anneesProposees([premiere], anneeEnCours, annee, 0)
 
   const [objectif, setObjectif] = useState<Bloc<number>>({ phase: 'chargement' })
   const [formations, setFormations] = useState<Bloc<Formation[]>>({ phase: 'chargement' })
@@ -120,6 +123,16 @@ export default function FormationEcheances() {
       actif = false
     }
   }, [annee, version])
+
+  useEffect(() => {
+    let actif = true
+    void premiereFormation(exigerSupabase()).then((r) => {
+      if (actif && r.ok) setPremiere(r.donnees)
+    })
+    return () => {
+      actif = false
+    }
+  }, [version])
 
   async function enregistrerObjectif(evenement: FormEvent) {
     evenement.preventDefault()

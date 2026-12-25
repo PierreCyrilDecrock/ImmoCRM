@@ -24,7 +24,7 @@ export const TAILLE_LOT_EXPORT = 1000
 /** Ce que le fichier ne contient pas, dit dans le fichier lui-même. */
 export const REMARQUES_EXPORT: readonly string[] = [
   'Toutes les lignes de chaque table, fiches archivées comprises.',
-  "Les photos des biens ne sont pas dans ce fichier : seules leurs références (table biens_photos) y figurent. Les fichiers d'image restent dans le stockage de Supabase.",
+  'Les photos des biens, les justificatifs des dépenses et les attestations de formation ne sont pas dans ce fichier : seules leurs références (tables biens_photos, depenses et formations) y figurent. Les fichiers restent dans le stockage de Supabase.',
   "Les dates sont en temps universel (UTC) au format ISO 8601, sauf les jours sans heure (AAAA-MM-JJ) et les heures (HH:MM), à l'heure de Paris.",
 ]
 

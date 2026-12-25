@@ -36,6 +36,7 @@ import {
   titreMandat,
   tuileJoursRestants,
   type BrouillonMandat,
+  brouillonMandatDepuis,
 } from './regles-mandat'
 import { mandatEssai } from './mandat-essai'
 
@@ -316,6 +317,7 @@ describe('avenants', () => {
     date_debut: '2026-10-01',
     date_fin: '2027-01-01',
     duree_mois: 3,
+    honoraires_montant: null,
   }
 
   it('propose une prolongation de la durée initiale', () => {
@@ -592,5 +594,82 @@ describe('en-tête de la fiche mandat, nouvelle interface (H.11)', () => {
     expect(dureeMandat({ duree_mois: 3, reconduction: true })).toBe('3 mois, reconductible')
     expect(dureeMandat({ duree_mois: 6, reconduction: false })).toBe('6 mois')
     expect(dureeMandat({ duree_mois: null, reconduction: false })).toBe('Non renseignée')
+  })
+})
+
+describe('corrections des tests « biens et ventes » : mandat', () => {
+  const aujourdhui = '2026-12-10'
+  const saisie = (valeurs: Partial<BrouillonMandat> = {}): BrouillonMandat => ({
+    ...brouillonNouveauMandat(aujourdhui, { type: 'simple', signeLe: null, prix: 250000 }),
+    ...valeurs,
+  })
+
+  it('refuse des honoraires supérieurs au prix, sur le champ « Honoraires »', () => {
+    const preparation = preparerMandat(saisie({ honorairesMontant: '999999' }), aujourdhui)
+    expect(preparation).toEqual({
+      ok: false,
+      erreurs: { honorairesMontant: 'Les honoraires ne peuvent pas dépasser le prix de vente.' },
+    })
+  })
+
+  it('garde la fin d’un mandat prolongé quand on corrige la signature ou le début', () => {
+    const prolonge = brouillonMandatDepuis(
+      mandatEssai({
+        date_signature: '2026-12-01',
+        date_debut: '2026-12-01',
+        duree_mois: 3,
+        date_fin: '2027-06-25',
+      }),
+    )
+    expect(
+      recalculerFin({ ...prolonge, dateSignature: '2026-12-03', dateDebut: '2026-12-03' }).dateFin,
+    ).toBe('2027-06-25')
+  })
+
+  it('fait toujours suivre la fin d’un mandat non prolongé', () => {
+    const simple = brouillonMandatDepuis(
+      mandatEssai({
+        date_signature: '2026-12-01',
+        date_debut: '2026-12-01',
+        duree_mois: 3,
+        date_fin: '2027-03-01',
+      }),
+    )
+    expect(recalculerFin({ ...simple, dateDebut: '2026-12-03' }).dateFin).toBe('2027-03-03')
+  })
+
+  it('refuse un avenant de prix sous le montant des honoraires', () => {
+    const mandat = {
+      id: 'm1',
+      prix_vente: 250000,
+      date_signature: '2026-10-01',
+      date_debut: '2026-10-01',
+      date_fin: '2027-01-01',
+      honoraires_montant: 10000,
+    }
+    const preparation = preparerAvenant(
+      {
+        ...brouillonAvenant('prix', { ...mandat, duree_mois: 3 }, aujourdhui),
+        nouveauPrix: '9000',
+      },
+      mandat,
+      aujourdhui,
+    )
+    expect(preparation.ok).toBe(false)
+  })
+})
+
+describe('durée d’un mandat prolongé', () => {
+  const mandat = {
+    duree_mois: 3,
+    reconduction: false,
+    date_signature: '2026-12-01',
+    date_debut: '2026-12-01',
+    date_fin: '2027-03-01',
+  }
+
+  it('dit que la durée est celle du départ quand la fin a été repoussée', () => {
+    expect(dureeMandat(mandat)).toBe('3 mois')
+    expect(dureeMandat({ ...mandat, date_fin: '2027-06-25' })).toBe('3 mois au départ')
   })
 })

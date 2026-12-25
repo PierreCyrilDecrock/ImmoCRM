@@ -42,6 +42,7 @@ export default function FenetreTrajet({ trajet, onFermer, onFait }: Props) {
   const [erreurs, setErreurs] = useState<ErreursTrajet>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  const [confirmerRetrait, setConfirmerRetrait] = useState(false)
   const [rendezVous, setRendezVous] = useState<{ jour: string; liste: RendezVousTrajet[] }>({
     jour: '',
     liste: [],
@@ -127,14 +128,25 @@ export default function FenetreTrajet({ trajet, onFermer, onFait }: Props) {
       titre={trajet === undefined ? 'Nouveau trajet' : 'Trajet'}
       onFermer={onFermer}
       pied={
-        <>
-          <Bouton type="submit" form="trajet" pleineLargeur disabled={envoi}>
-            {envoi ? 'Enregistrement…' : 'Enregistrer'}
-          </Bouton>
-          <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
-            Annuler
-          </Bouton>
-        </>
+        confirmerRetrait ? (
+          <>
+            <Bouton variante="danger" pleineLargeur disabled={envoi} onClick={() => void retirer()}>
+              Retirer le trajet
+            </Bouton>
+            <Bouton variante="secondaire" pleineLargeur onClick={() => setConfirmerRetrait(false)}>
+              Garder
+            </Bouton>
+          </>
+        ) : (
+          <>
+            <Bouton type="submit" form="trajet" pleineLargeur disabled={envoi}>
+              {envoi ? 'Enregistrement…' : 'Enregistrer'}
+            </Bouton>
+            <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
+              Annuler
+            </Bouton>
+          </>
+        )
       }
     >
       <form
@@ -144,6 +156,11 @@ export default function FenetreTrajet({ trajet, onFermer, onFait }: Props) {
         onSubmit={(evenement) => void enregistrer(evenement)}
       >
         {echec !== null && <Message genre="erreur">{echec}</Message>}
+        {confirmerRetrait && (
+          <Message genre="info">
+            Le trajet sort des listes et des totaux. Il reste dans l’export complet des Réglages.
+          </Message>
+        )}
         <ChampSaisie
           libelle="Date"
           type="date"
@@ -193,9 +210,9 @@ export default function FenetreTrajet({ trajet, onFermer, onFait }: Props) {
           actif={saisie.allerRetour}
           onChange={(actif) => changer('allerRetour', actif)}
         />
-        {trajet !== undefined && (
-          <Bouton variante="sobre" icone="archiver" disabled={envoi} onClick={() => void retirer()}>
-            Retirer ce trajet
+        {trajet !== undefined && !confirmerRetrait && (
+          <Bouton variante="sobre" icone="archiver" onClick={() => setConfirmerRetrait(true)}>
+            Retirer ce trajet…
           </Bouton>
         )}
       </form>

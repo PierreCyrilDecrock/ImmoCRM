@@ -88,6 +88,18 @@ export const libelleMotifAnnulation = (motif: string | null) => libelleDe(MOTIFS
 export const libelleEtatOffre = (etat: string) => libelleDe(ETATS_OFFRE, etat)
 export const genreEtatOffre = (etat: string): GenreEtiquette =>
   ETATS_OFFRE.find((option) => option.valeur === etat)?.genre ?? 'neutre'
+
+/** L'état montré sur une offre : une offre acceptée dont la vente a été annulée le dit. */
+export function etatOffreAffiche(
+  offre: Pick<Offre, 'etat'>,
+  transaction: Pick<Transaction, 'etat'> | null,
+): { libelle: string; genre: GenreEtiquette } {
+  if (offre.etat === 'acceptee' && transaction?.etat === 'annulee') {
+    return { libelle: 'Acceptée, vente annulée', genre: 'neutre' }
+  }
+  return { libelle: libelleEtatOffre(offre.etat), genre: genreEtatOffre(offre.etat) }
+}
+
 export const genreEtatTransaction = (etat: string): GenreEtiquette =>
   ETATS_TRANSACTION.find((option) => option.valeur === etat)?.genre ?? 'neutre'
 
@@ -148,6 +160,14 @@ export function offreExpiree(
   aujourdhui: string,
 ): boolean {
   return offreOuverte(offre) && offre.validite_le !== null && offre.validite_le < aujourdhui
+}
+
+/** L'offre s'accepte après le dernier jour de sa validité : à confirmer. */
+export function acceptationHorsValidite(
+  offre: Pick<Offre, 'validite_le'>,
+  accepteLe: string,
+): boolean {
+  return offre.validite_le !== null && accepteLe > offre.validite_le
 }
 
 export type BrouillonOffre = {
@@ -241,7 +261,9 @@ export function preparerReponse(
     const lu = lireMontant(saisie.contreMontant)
     if (lu === null) erreurs.contreMontant = 'Indiquez le montant demandé par le vendeur.'
     else if (lu === 'invalide' || lu <= 0) erreurs.contreMontant = 'Montant illisible.'
-    else contre = lu
+    else if (lu < offre.montant) {
+      erreurs.contreMontant = `Le vendeur ne demande pas moins que l’offre, de ${formaterPrix(offre.montant)}.`
+    } else contre = lu
   }
   if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }
   return {
@@ -716,6 +738,8 @@ export function brouillonPassage(transaction: Transaction, aujourdhui: string): 
   }
 }
 
+const PRET_AVANT_COMPROMIS = 'Le prêt est attendu après le compromis.'
+
 /**
  * Vérifie les informations demandées par le passage à `cible` et prépare l'enregistrement.
  * Seules les informations manquantes sont lues dans la saisie.
@@ -764,8 +788,18 @@ export function preparerPassage(
     if (notification !== null && compromis !== null && notification < compromis) {
       erreurs.notificationLe = 'La notification suit le compromis.'
     }
+    if (notification !== null && notification > aujourdhui) {
+      erreurs.notificationLe = 'Cette date ne peut pas être dans le futur.'
+    }
     valeurs.notification_le = notification
-    valeurs.pret_limite_le = optionnelle(saisie.pretLimiteLe, 'pretLimiteLe')
+    // Un achat sans prêt n'a pas de date limite de prêt.
+    const pretLimite = transaction.sans_pret
+      ? null
+      : optionnelle(saisie.pretLimiteLe, 'pretLimiteLe')
+    if (pretLimite !== null && compromis !== null && pretLimite < compromis) {
+      erreurs.pretLimiteLe = PRET_AVANT_COMPROMIS
+    }
+    valeurs.pret_limite_le = pretLimite
   }
   if (manquantes.includes('financement')) {
     if (saisie.sansPret) {
@@ -808,6 +842,19 @@ export function erreurEncaissement(
   if (date > aujourdhui) return 'Cette date ne peut pas être dans le futur.'
   if (date < transaction.acte_le) return 'L’encaissement suit la signature de l’acte.'
   return null
+}
+
+/**
+ * Le total des honoraires prévus, quand le montant saisi à l'encaissement le dépasse (à
+ * confirmer) ; `null` sinon.
+ */
+export function depassementEncaissement(
+  transaction: Pick<Transaction, 'honoraires_prevus' | 'honoraires_part'>,
+  saisie: string,
+): number | null {
+  const montant = lireMontant(saisie)
+  const total = transaction.honoraires_prevus ?? transaction.honoraires_part
+  return typeof montant === 'number' && total !== null && montant > total ? total : null
 }
 
 /** Le montant attendu à l'encaissement : la part du mandataire, sinon les honoraires. */
@@ -1066,6 +1113,9 @@ export function preparerModification(
       erreurs.notificationLe = 'Cette date ne peut pas être dans le futur.'
     } else if (notificationLe !== null && notificationLe < compromisLe) {
       erreurs.notificationLe = 'La notification suit le compromis.'
+    }
+    if (pretLimiteLe !== null && pretLimiteLe < compromisLe) {
+      erreurs.pretLimiteLe = PRET_AVANT_COMPROMIS
     }
     signature.compromis_le = compromisLe
     signature.notification_le = notificationLe
