@@ -7,6 +7,7 @@ import EtatVide from '../components/EtatVide'
 import Message from '../components/Message'
 import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
+import AnnoncesRetirees from '../features/campagnes/AnnoncesRetirees'
 import FenetreAnnonce from '../features/campagnes/FenetreAnnonce'
 import LigneAnnonce from '../features/campagnes/LigneAnnonce'
 import {
@@ -55,6 +56,7 @@ export default function Pige() {
   const campagnes = useOptionsCampagnes().filter((c) => c.type === 'pige')
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
   const [creation, setCreation] = useState(false)
+  const [tour, setTour] = useState(0)
 
   useEffect(() => {
     let actif = true
@@ -77,7 +79,7 @@ export default function Pige() {
     return () => {
       actif = false
     }
-  }, [])
+  }, [tour])
 
   const listeZones = zones.phase === 'pret' ? zones.zones : []
   const annonces = lecture.phase === 'pret' ? ordonnerAnnonces(lecture.annonces, aujourdhui) : []
@@ -163,6 +165,7 @@ export default function Pige() {
           }}
         </OngletsPage>
       )}
+      {lecture.phase === 'pret' && <AnnoncesRetirees onRestauree={() => setTour((t) => t + 1)} />}
       <p className="text-sm text-encre-douce">
         <span className="font-semibold text-encre">Règle du démarchage : </span>
         {REGLE_PIGE} La fiche de l’annonce exige le motif avant d’enregistrer un appel sans accord.

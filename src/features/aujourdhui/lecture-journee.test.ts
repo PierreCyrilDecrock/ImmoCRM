@@ -79,6 +79,24 @@ describe('lireJournee', () => {
     expect(appels).toContainEqual(['gte', 'suivie_le', '2026-01-01'])
   })
 
+  it('lit les rappels de pige dus ce jour ou en retard', async () => {
+    const annonce = {
+      ...DATES,
+      id: 'a1',
+      reponse: 'a_rappeler',
+      rappel_le: '2026-11-17',
+      contact_id: 'c1',
+      adresse: '2 Rue Fictive',
+    }
+    const { client, appels } = fauxClient({ data: [annonce], error: null, count: 1 })
+    const journee = await lireJournee(client, '2026-11-17')
+    expect(journee.rappelsPige.ok && journee.rappelsPige.donnees.map((r) => r.annonce.id)).toEqual([
+      'a1',
+    ])
+    expect(appels).toContainEqual(['from', 'annonces_pige'])
+    expect(appels).toContainEqual(['lte', 'rappel_le', '2026-11-17'])
+  })
+
   it('ne rappelle pas d’exporter quand le dernier export est récent', async () => {
     const { client } = fauxClient({
       data: [{ ...DATES, dernier_export_le: '2026-11-15T09:00:00Z' }],

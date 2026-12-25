@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import EtatChargement from '../components/EtatChargement'
 import Onglets from '../components/Onglets'
 import ListeCascade from '../components/ListeCascade'
+import Message from '../components/Message'
 import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
 import {
@@ -26,6 +27,7 @@ import {
   type OngletJournee,
 } from '../features/aujourdhui/onglets-journee'
 import PanneauJournee from '../features/aujourdhui/PanneauJournee'
+import LigneAnnonce from '../features/campagnes/LigneAnnonce'
 import RubanJournee from '../features/aujourdhui/RubanJournee'
 import BiensAProposer from '../features/rapprochement/BiensAProposer'
 import {
@@ -272,12 +274,13 @@ export default function Aujourdhui() {
   const lignesTaches = taches?.ok ? taches.donnees.lignes : []
   const choix = agenda?.ok ? choisirMaintenant(lignesAgenda, lignesRelances, minutes) : null
   const fin = finDuDernierRendezVous(lignesAgenda.map((affichee) => affichee.tache))
+  const rappelsPige = journee?.rappelsPige.ok ? journee.rappelsPige.donnees : []
   // Lu par les lecteurs d'écran : la journée en une phrase.
   const resume =
     agenda?.ok && relances?.ok
       ? resumeJournee({
           rendezVous: agenda.donnees.total,
-          rappels: relances.donnees.total,
+          rappels: relances.donnees.total + rappelsPige.length,
           fin,
           minutes,
         })
@@ -291,6 +294,11 @@ export default function Aujourdhui() {
         )
       : null
   const rappelsAffiches = filtrerRappels(parUrgence(lignesRelances), filtreRappels)
+  // Les rappels de pige suivent les vendeurs ; sans relance, le filtre n'est pas affiché et
+  // ne doit rien cacher.
+  const pigeAffichee =
+    filtreRappels === 'acquereurs' && lignesRelances.length > 0 ? [] : rappelsPige
+  const totalRappels = relances?.ok ? relances.donnees.total + rappelsPige.length : null
   const compteRappels = relances?.ok
     ? compteurRappels(
         filtreRappels,
@@ -315,7 +323,7 @@ export default function Aujourdhui() {
   const groupesTaches = grouperTaches(autresTaches, aujourdhui)
   // Vide, l'onglet Tâches situe ce qui reste ailleurs ; le vert attend une journée finie.
   const videTaches = videAutresTaches({
-    relances: relances?.ok ? relances.donnees.total : 0,
+    relances: totalRappels ?? 0,
     rendezVous: rendezVousRestants(lignesAgenda, minutes),
     aPreparer:
       choix !== null && choix.genre === 'rendez_vous'
@@ -324,8 +332,10 @@ export default function Aujourdhui() {
   })
   // Le chiffre de chaque onglet remplace les compteurs de l'en-tête (q01).
   const options = optionsOnglets({
-    rappels: compteur(relances),
-    rappelsEnRetard: lignesRelances.some((relance) => relance.tache.echeance < aujourdhui),
+    rappels: totalRappels,
+    rappelsEnRetard:
+      lignesRelances.some((relance) => relance.tache.echeance < aujourdhui) ||
+      rappelsPige.some(({ annonce }) => (annonce.rappel_le ?? aujourdhui) < aujourdhui),
     demandes: compteur(nouveautes),
     demandesEnRetard: lignesDemandes.some((nouveaute) =>
       qualificationEnRetard(nouveaute.recueLe, maintenant),
@@ -363,7 +373,7 @@ export default function Aujourdhui() {
               ) : undefined
             }
             erreur={erreurDe(relances)}
-            estVide={rappelsAffiches.length === 0}
+            estVide={rappelsAffiches.length === 0 && pigeAffichee.length === 0}
             vide={{
               ...videRappels(
                 relances?.ok === true && relances.donnees.total > 0 ? filtreRappels : 'tous',
@@ -414,6 +424,31 @@ export default function Aujourdhui() {
                   ? `N’afficher que les ${RELANCES_D_EMBLEE} premières`
                   : `Afficher ${relancesRepliees === 1 ? 'l’autre' : `les ${relancesRepliees} autres`}`}
               </button>
+            )}
+            {journee.rappelsPige.ok ? (
+              pigeAffichee.length > 0 && (
+                <section aria-labelledby="journee-pige" className="flex flex-col gap-1">
+                  <h3 id="journee-pige" className="text-sm font-semibold text-encre-douce">
+                    Pige ({pigeAffichee.length})
+                  </h3>
+                  <ul className="-mx-4 divide-y divide-bord last:-mb-2 md:-mx-5">
+                    {pigeAffichee.map(({ annonce, vendeur, nomZone }) => (
+                      <LigneAnnonce
+                        key={annonce.id}
+                        annonce={annonce}
+                        vendeur={vendeur}
+                        nomZone={nomZone}
+                        aujourdhui={aujourdhui}
+                        avecSuivi
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )
+            ) : (
+              <Message genre="erreur">
+                Les rappels de pige n’ont pas pu être lus. {journee.rappelsPige.erreur.message}
+              </Message>
             )}
             {relances?.ok && (
               <VoirTout

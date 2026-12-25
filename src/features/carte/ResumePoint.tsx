@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icone from '../../components/Icone'
 import LienBouton from '../../components/LienBouton'
+import Message from '../../components/Message'
 import { listerPage } from '../../lib/donnees'
 import { dateDuJour, depuisLeMoment, formaterDate } from '../../lib/dates'
 import { formaterPrix } from '../../lib/nombres'
@@ -22,7 +23,7 @@ import { CATEGORIES_CARTE, libelleCategorie, type PointCarte } from './carte'
 type Lecture =
   | { phase: 'chargement' }
   | { phase: 'erreur'; message: string }
-  | { phase: 'pret'; bien: Bien; proprietaires: string[] }
+  | { phase: 'pret'; bien: Bien; proprietaires: string[]; opposes: string[] }
 
 /** La pastille de couleur d'une catégorie, comme sur la carte. */
 export function PuceCategorie({ categorie }: { categorie: PointCarte['categorie'] }) {
@@ -62,6 +63,11 @@ function ResumeBien({ point }: { point: PointCarte }) {
             proprietaires: proprietaires.ok
               ? proprietaires.donnees.map((p) => nomComplet(p.contact))
               : [],
+            opposes: proprietaires.ok
+              ? proprietaires.donnees
+                  .filter((p) => p.contact.opposition_demarchage)
+                  .map((p) => nomComplet(p.contact))
+              : [],
           })
       },
     )
@@ -76,7 +82,7 @@ function ResumeBien({ point }: { point: PointCarte }) {
   if (lecture.phase === 'erreur') {
     return <p className="py-2 text-danger">Le bien n'a pas pu être lu. {lecture.message}</p>
   }
-  const { bien, proprietaires } = lecture
+  const { bien, proprietaires, opposes } = lecture
   const commune = communeBien(bien)
   return (
     <div className="flex flex-col gap-2">
@@ -106,6 +112,9 @@ function ResumeBien({ point }: { point: PointCarte }) {
           </span>
           {proprietaires.join(', ')}
         </p>
+      )}
+      {opposes.length > 0 && (
+        <Message genre="erreur">S’oppose au démarchage : {opposes.join(', ')}.</Message>
       )}
       <p className="text-sm text-encre-douce">{phraseEchange(point.dernierEchange)}</p>
       <div className="flex flex-wrap gap-2 pt-1">
@@ -212,7 +221,9 @@ export default function ResumePoint({ points, choisi, onChoisir, onFermer }: Pro
   const montre = points.length === 1 ? points[0] : points.find((p) => p.id === choisi)
   const plusieurs = points.length > 1
   return (
+    // « data-masque-plus » : le « + » flottant ne recouvre pas ce résumé.
     <section
+      data-masque-plus
       aria-label="Bien choisi sur la carte"
       className="absolute inset-x-2 bottom-2 z-[1000] max-h-[70%] overflow-y-auto rounded-2xl bg-surface p-4 shadow-lg ring-1 ring-bord md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:w-96 md:max-h-[calc(100%-1.5rem)]"
     >

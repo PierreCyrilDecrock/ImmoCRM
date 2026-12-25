@@ -6,6 +6,7 @@ import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
 import Etiquette from '../components/Etiquette'
+import FenetreConfirmation from '../components/FenetreConfirmation'
 import LienBouton from '../components/LienBouton'
 import LigneListe from '../components/LigneListe'
 import Liste from '../components/Liste'
@@ -51,7 +52,7 @@ import SelecteurContact from '../features/contacts/SelecteurContact'
 import AvertissementZone from '../features/campagnes/AvertissementZone'
 import { useRuesDeLaZone, useZones, useZonesAvecArchivees } from '../features/zones/lecture-zones'
 import { cheminZone, type Zone } from '../features/zones/zones'
-import { dateDuJour, formaterDateCourte } from '../lib/dates'
+import { dateDuJour, formaterDateCourte, terminerPhrase } from '../lib/dates'
 import { etatAvecTitre, titreTransmis } from '../lib/navigation'
 import { accorder, formaterNombre, formaterPrix } from '../lib/nombres'
 import { exigerSupabase } from '../lib/supabase'
@@ -432,6 +433,7 @@ export default function FicheCampagne() {
   const { lecture, relire } = useCampagnes()
   const zones = useZones().lecture
   const [modification, setModification] = useState(false)
+  const [confirmation, setConfirmation] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [tourContacts, setTourContacts] = useState(0)
 
@@ -504,6 +506,7 @@ export default function FicheCampagne() {
   async function retirer() {
     if (campagne === undefined) return
     const resultat = await retirerCampagne(exigerSupabase(), campagne.id)
+    setConfirmation(false)
     if (!resultat.ok) {
       setErreur(resultat.erreur.message)
       return
@@ -606,7 +609,7 @@ export default function FicheCampagne() {
                 libelle: 'Retirer la campagne',
                 icone: 'archiver',
                 danger: true,
-                onChoisir: () => void retirer(),
+                onChoisir: () => setConfirmation(true),
               },
             ],
           }}
@@ -671,7 +674,9 @@ export default function FicheCampagne() {
               </div>
               {bilan.derniereActiviteLe !== null && (
                 <p className="-mt-2 text-sm text-encre-douce">
-                  Dernière activité le {formaterDateCourte(bilan.derniereActiviteLe, aujourdhui)}.
+                  {terminerPhrase(
+                    `Dernière activité le ${formaterDateCourte(bilan.derniereActiviteLe, aujourdhui)}`,
+                  )}
                 </p>
               )}
               <div className={`grid gap-4 ${porteAPorte ? 'lg:grid-cols-2' : ''}`}>
@@ -697,10 +702,21 @@ export default function FicheCampagne() {
         }
       </OngletsPage>
 
+      <FenetreConfirmation
+        ouverte={confirmation}
+        titre="Retirer cette campagne ?"
+        action="Retirer la campagne"
+        onFermer={() => setConfirmation(false)}
+        onConfirmer={retirer}
+      >
+        « {campagne.nom} » quittera la liste des campagnes et son mode terrain. Les contacts et les
+        portes notées sont conservés. Vous pourrez la restaurer en bas de la page Campagnes.
+      </FenetreConfirmation>
       <FenetreCampagne
         ouverte={modification}
         onFermer={() => setModification(false)}
         zones={listeZones}
+        syntheses={zones.phase === 'pret' ? zones.syntheses : undefined}
         campagne={campagne}
         onEnregistree={() => {
           setModification(false)

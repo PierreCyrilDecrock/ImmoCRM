@@ -7,6 +7,7 @@ import {
   TYPES_ZONE,
   lireParStatut,
   nomAvecType,
+  zonesRestaurables,
   ordonnerBiensRue,
   phraseDerniereAction,
   rangerSyntheses,
@@ -73,7 +74,10 @@ describe('ordre et noms des zones', () => {
   it('ne répète pas le type quand le nom le dit déjà', () => {
     expect(nomAvecType({ nom: 'Thabor', type: 'zone' })).toBe('Zone Thabor')
     expect(nomAvecType({ nom: 'rue des Lilas', type: 'rue' })).toBe('rue des Lilas')
-    expect(nomAvecType({ nom: 'des Lilas', type: 'rue' })).toBe('Rue des Lilas')
+    // Une rue porte le nom de sa voie, tiré des adresses : « Rue » n'y est jamais ajouté.
+    for (const nom of ['Avenue du Banc', 'Impasse Témoin', 'Chemin Hors Zone', 'Les Jardins']) {
+      expect(nomAvecType({ nom, type: 'rue' })).toBe(nom)
+    }
   })
 })
 
@@ -311,5 +315,25 @@ describe('rues traversées', () => {
         rue('a', 'Rue A', 4),
       ]).map((r) => r.id),
     ).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('zones archivées qu’on peut restaurer', () => {
+  it('garde les rues et les zones dessinées, la plus récemment archivée d’abord', () => {
+    const rue = { ...zone('r', 'Rue Fictive', 'rue'), archived_at: '2026-12-01T10:00:00Z' }
+    const dessinee = {
+      ...zone('z', 'Zone Fictive', 'zone'),
+      contour: { type: 'Polygon', coordinates: [] },
+      archived_at: '2026-12-20T10:00:00Z',
+    }
+    // Un ancien secteur sans contour, archivé par la reprise : il ne se restaure pas.
+    const ancien = {
+      ...zone('a', 'Ancien secteur', 'zone'),
+      contour: null,
+      contour_a_valider: true,
+      archived_at: '2026-11-01T10:00:00Z',
+    }
+    const active = zone('v', 'Zone active', 'zone')
+    expect(zonesRestaurables([rue, ancien, active, dessinee]).map((z) => z.id)).toEqual(['z', 'r'])
   })
 })

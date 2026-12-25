@@ -37,6 +37,8 @@ export const LIMITES = {
   retractations: 20,
   // Alertes traitées ou reportées encore masquées : quelques-unes chaque jour.
   alertesReportees: 100,
+  // Annonces de pige dont le rappel est dû (onglet « À rappeler »).
+  rappelsPige: 100,
   // Formations de l'année lues pour le rappel de fin d'année (étape 4.5).
   formations: 99,
 } as const

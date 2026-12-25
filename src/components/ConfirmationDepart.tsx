@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useBlocker } from 'react-router-dom'
+import { useBlocker, type Location } from 'react-router-dom'
 import Bouton from './Bouton'
 import FenetreModale from './FenetreModale'
 
@@ -8,7 +8,15 @@ type Props = {
   actif: boolean
   /** Ce qui serait perdu, en une phrase : « Le réglage modifié sera perdu. » */
   explication: string
+  /**
+   * Les déplacements retenus ; par défaut, un changement de page. Appelé au moment du départ :
+   * il peut lire ce qui vient de changer.
+   */
+  retient?: (actuelle: Location, suivante: Location) => boolean
 }
+
+const changeDePage = (actuelle: Location, suivante: Location) =>
+  actuelle.pathname !== suivante.pathname
 
 /**
  * Retient un départ de la page tant qu'une modification n'est pas enregistrée (étape G.5) :
@@ -16,10 +24,9 @@ type Props = {
  * enregistrer ? » ; recharger ou fermer l'onglet ouvre celle du navigateur. Une page qui ne
  * change que ses paramètres (`?vue=`) n'est pas retenue.
  */
-export default function ConfirmationDepart({ actif, explication }: Props) {
+export default function ConfirmationDepart({ actif, explication, retient = changeDePage }: Props) {
   const blocage = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      actif && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) => actif && retient(currentLocation, nextLocation),
   )
 
   useEffect(() => {

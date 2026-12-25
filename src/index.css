@@ -407,6 +407,17 @@ input[type='time']::-webkit-date-and-time-value {
 .carte-secteur {
   font-family: inherit;
   background: var(--creux);
+  /* Les couches de Leaflet (niveaux 200 à 1000) restent sous le « + » et les messages. */
+  isolation: isolate;
+}
+/*
+ * Au doigt, pendant un tracé, la barre du tracé occupe le bas : la mention des sources passe
+ * au-dessus d'elle, sans chevaucher « Abandonner ».
+ */
+@media (max-width: 1023px) {
+  .carte-secteur.carte-trace .leaflet-bottom {
+    bottom: 7.5rem;
+  }
 }
 /*
  * Recette H.19 : la feuille de Leaflet pose un fond blanc à la mention des sources avec la même

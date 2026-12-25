@@ -11,6 +11,7 @@ import {
   type Ligne,
   type Resultat,
   appelerTout,
+  restaurer,
 } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
 import type { Json } from '../../lib/types-base'
@@ -212,10 +213,11 @@ function normaliser(texte: string): string {
 }
 
 /**
- * Le nom d'une zone précédé de son type, sauf s'il le dit déjà : « Rue des Lilas » reste telle
- * quelle, « Thabor » devient « Zone Thabor ».
+ * Le nom d'une zone précédé de son type, sauf s'il le dit déjà : « Thabor » devient « Zone
+ * Thabor ». Une rue garde son nom : il dit déjà sa voie (« Avenue du Banc », « Impasse Témoin »).
  */
 export function nomAvecType(zone: Pick<Zone, 'nom' | 'type'>): string {
+  if (zone.type === 'rue') return zone.nom
   const type = libelleTypeZone(zone.type)
   return normaliser(zone.nom).startsWith(normaliser(type)) ? zone.nom : `${type} ${zone.nom}`
 }
@@ -617,6 +619,23 @@ export function modifierZone(
   valeurs: Partial<ValeursZone>,
 ): Promise<Resultat<Zone>> {
   return modifier(client, 'zones', id, valeurs)
+}
+
+/**
+ * Les zones et les rues archivées qu'on peut remettre en service, la plus récemment archivée
+ * d'abord. Les anciens secteurs sans contour, archivés par la reprise, n'en font pas partie.
+ */
+export function zonesRestaurables<Z extends Pick<Zone, 'type' | 'contour' | 'archived_at'>>(
+  zones: readonly Z[],
+): Z[] {
+  return zones
+    .filter((z) => z.archived_at !== null && !(z.type === 'zone' && z.contour === null))
+    .sort((a, b) => (b.archived_at ?? '').localeCompare(a.archived_at ?? ''))
+}
+
+/** Remet en service une zone ou une rue archivée ; la base recompte aussitôt ses biens. */
+export function restaurerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {
+  return restaurer(client, 'zones', id)
 }
 
 export function retirerZone(client: SupabaseClient, id: string): Promise<Resultat<Zone>> {

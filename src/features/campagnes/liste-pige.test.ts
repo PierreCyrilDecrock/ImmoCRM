@@ -3,6 +3,7 @@ import { formaterPrix } from '../../lib/nombres'
 import {
   accordDuVendeur,
   detailLigneAnnonce,
+  rappelsDePige,
   ongletDeLAnnonce,
   ongletPigeParDefaut,
   portailAnnonce,
@@ -166,5 +167,50 @@ describe('motif du jour et téléphone masqué', () => {
   it('masque la fin du numéro', () => {
     expect(telephoneMasque('06 39 98 12 34')).toBe('06 39 …')
     expect(telephoneMasque('+33 6 39 98 12 34')).toBe('+33 6 …')
+  })
+})
+
+describe('jour où l’annonce a été notée', () => {
+  it('est le jour de Paris, pas le jour en temps universel', () => {
+    const annonce = { lien: '', created_at: '2026-12-24T23:30:00Z' }
+    expect(detailLigneAnnonce(annonce, null, '2026-12-26')).toBe('notée le 25 déc.')
+  })
+})
+
+describe('rappels de pige à montrer dans « Aujourd’hui »', () => {
+  const annonce = (id: string, rappel_le: string | null, reponse = '', contact_id = 'c-oui') => ({
+    id,
+    rappel_le,
+    reponse,
+    contact_id: contact_id === '' ? null : contact_id,
+  })
+  const vendeurs = new Map([
+    ['c-oui', { opposition_demarchage: false, accord_appel: 'oui' }],
+    ['c-oppose', { opposition_demarchage: true, accord_appel: 'inconnu' }],
+    ['c-non', { opposition_demarchage: false, accord_appel: 'non' }],
+  ])
+
+  it('garde les rappels dus, les plus anciens d’abord', () => {
+    const lus = [
+      annonce('du-jour', '2026-12-25'),
+      annonce('en-retard', '2026-12-20', 'a_rappeler'),
+      annonce('plus-tard', '2026-12-26'),
+      annonce('sans-rappel', null),
+      annonce('sans-fiche', '2026-12-24', '', ''),
+    ]
+    expect(rappelsDePige(lus, vendeurs, '2026-12-25').map((a) => a.id)).toEqual([
+      'en-retard',
+      'sans-fiche',
+      'du-jour',
+    ])
+  })
+
+  it('ne propose jamais d’appeler qui refuse, ni une annonce close', () => {
+    const lus = [
+      annonce('oppose', '2026-12-25', '', 'c-oppose'),
+      annonce('refus', '2026-12-25', '', 'c-non'),
+      annonce('close', '2026-12-25', 'deja_vendu'),
+    ]
+    expect(rappelsDePige(lus, vendeurs, '2026-12-25')).toEqual([])
   })
 })

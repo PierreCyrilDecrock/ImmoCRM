@@ -13,6 +13,7 @@ import {
   type PointCarte,
   type PointEcran,
 } from './carte'
+import { ignorerDessinTardif } from './dessin-garde'
 import { monterCouche, type OptionsCouche } from './couche-decoupages'
 import { largeurNom, rectanglesSeRecouvrent } from './decoupages'
 import {
@@ -261,17 +262,7 @@ export default function CarteSecteur({
     carte.createPane('trace').style.zIndex = '650'
     // Les poignées des angles passent au-dessus du trait : il ne traverse plus les ronds.
     carte.createPane('sommets').style.zIndex = '660'
-    const toile = L.canvas({
-      padding: 0.3,
-      tolerance: TOLERANCE_TACTILE,
-    })
-    // Leaflet peut demander un dernier dessin juste après le retrait de la carte (changement
-    // de page) : le dessin est alors ignoré, au lieu d'une erreur.
-    const interne = toile as unknown as { _redraw: () => void; _ctx?: unknown }
-    const redessiner = interne._redraw.bind(toile)
-    interne._redraw = () => {
-      if (interne._ctx !== undefined) redessiner()
-    }
+    const toile = ignorerDessinTardif(L.canvas({ padding: 0.3, tolerance: TOLERANCE_TACTILE }))
     const calque = L.layerGroup().addTo(carte)
     rendu.current = toile
     calqueRef.current = calque

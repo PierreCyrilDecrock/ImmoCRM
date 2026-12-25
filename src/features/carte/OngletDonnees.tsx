@@ -268,7 +268,7 @@ export default function OngletDonnees({ points, zones, index, onCreerZone }: Pro
       <div
         ref={cadre}
         style={{ height: hauteur }}
-        className={`-mx-4 grid overflow-hidden bg-surface ring-1 ring-bord md:mx-0 md:rounded-2xl ${
+        className={`isolate -mx-4 grid overflow-hidden bg-surface ring-1 ring-bord md:mx-0 md:rounded-2xl ${
           ordinateur ? 'grid-cols-[19rem_minmax(0,1fr)_20rem]' : 'grid-cols-1'
         }`}
       >

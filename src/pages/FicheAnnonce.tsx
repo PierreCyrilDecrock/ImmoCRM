@@ -6,6 +6,7 @@ import Carte from '../components/Carte'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
+import FenetreConfirmation from '../components/FenetreConfirmation'
 import Etiquette from '../components/Etiquette'
 import Information from '../components/Information'
 import LienBouton from '../components/LienBouton'
@@ -79,6 +80,7 @@ export default function FicheAnnonce() {
   // Le motif d'un appel sans accord, noté (« Appeler quand même… ») pendant que la fiche est ouverte.
   const [motifNote, setMotifNote] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [confirmation, setConfirmation] = useState(false)
 
   useEffect(() => {
     let actif = true
@@ -167,6 +169,7 @@ export default function FicheAnnonce() {
 
   async function retirer() {
     const resultat = await retirerAnnonce(exigerSupabase(), annonce.id)
+    setConfirmation(false)
     if (!resultat.ok) {
       setErreur(resultat.erreur.message)
       return
@@ -185,7 +188,7 @@ export default function FicheAnnonce() {
           fil={fil(annonce.adresse.trim() === '' ? titre : annonce.adresse.trim())}
           surtitre={[
             portail === null ? 'Annonce' : `Annonce ${portail}`,
-            `notée le ${formaterDateCourte(annonce.created_at.slice(0, 10), aujourdhui)}`,
+            `notée le ${formaterDateCourte(dateDuJour(new Date(annonce.created_at)), aujourdhui)}`,
           ].join(' · ')}
           sousTitre={
             <span className="flex flex-wrap items-center gap-2">
@@ -210,7 +213,7 @@ export default function FicheAnnonce() {
                 libelle: 'Retirer l’annonce',
                 icone: 'archiver',
                 danger: true,
-                onChoisir: () => void retirer(),
+                onChoisir: () => setConfirmation(true),
               },
             ],
           }}
@@ -408,6 +411,16 @@ export default function FicheAnnonce() {
         {REGLE_PIGE}
       </p>
 
+      <FenetreConfirmation
+        ouverte={confirmation}
+        titre="Retirer cette annonce ?"
+        action="Retirer l’annonce"
+        onFermer={() => setConfirmation(false)}
+        onConfirmer={retirer}
+      >
+        L’annonce quittera la pige et « Aujourd’hui ». La fiche du vendeur et les appels notés sont
+        conservés. Vous pourrez la restaurer en bas de la page Pige.
+      </FenetreConfirmation>
       <FenetreAnnonce
         ouverte={modification}
         onFermer={() => setModification(false)}

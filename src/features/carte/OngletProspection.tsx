@@ -1,3 +1,4 @@
+import ConfirmationDepart from '../../components/ConfirmationDepart'
 import Depliant from '../../components/Depliant'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -7,6 +8,7 @@ import FenetreModale from '../../components/FenetreModale'
 import Icone from '../../components/Icone'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
+import { PARAMETRE_ONGLET } from '../../components/onglets-page'
 import { dateDuJour } from '../../lib/dates'
 import { useSurvolPossible, useTailleEcran } from '../../lib/ecran'
 import { TYPES_BIEN } from '../biens/biens'
@@ -42,6 +44,10 @@ import { useTracerZone } from './tracer-zone'
 
 // Leaflet (environ 150 Ko) n'est chargé qu'à l'ouverture de la carte.
 const CarteSecteur = lazy(() => import('./CarteSecteur'))
+
+/** L'onglet de la carte d'après l'adresse (« Prospection » sans paramètre). */
+const ongletDe = (recherche: string) =>
+  new URLSearchParams(recherche).get(PARAMETRE_ONGLET) ?? 'prospection'
 
 type MaPosition = { latitude: number; longitude: number; precision: number; tour: number }
 
@@ -263,6 +269,8 @@ export default function OngletProspection({
   // y revient, avec la zone enregistrée déjà choisie.
   const retourCampagne = useRef(false)
   const zoneEnregistree = useRef<string | null>(null)
+  // Vrai dès que le tracé est enregistré ou abandonné : le départ qui suit n'est pas retenu.
+  const traceFerme = useRef(false)
   const tracer = useTracerZone({
     points: tous,
     zones: zones as Zone[],
@@ -271,6 +279,7 @@ export default function OngletProspection({
       onRelire()
     },
     onFerme: () => {
+      traceFerme.current = true
       setFeuilleTrace(false)
       setNoteContour(null)
       if (retourCampagne.current) {
@@ -284,6 +293,16 @@ export default function OngletProspection({
     },
   })
   const enTrace = tracer.actif
+  useEffect(() => {
+    if (enTrace) traceFerme.current = false
+  }, [enTrace])
+  // Ce qu'un départ ferait perdre : des points posés, ou une retouche commencée.
+  const traceAPerdre =
+    enTrace &&
+    tracer.trace.sommets.length > 0 &&
+    (tracer.retouche === null ||
+      tracer.trace.sommets !== tracer.cadrage?.sommets ||
+      tracer.nom !== zones.find((z) => z.id === tracer.retouche)?.nom)
   const { retoucher: ouvrirRetouche, demarrerDepuis } = tracer
   const demandeRetouche = parametres.get('tracer')
   const retoucheOuverte = useRef<string | null>(null)
@@ -496,11 +515,20 @@ export default function OngletProspection({
 
   return (
     <>
+      <ConfirmationDepart
+        actif={traceAPerdre}
+        explication="Le tracé en cours sera perdu."
+        retient={(actuelle, suivante) =>
+          !traceFerme.current &&
+          (actuelle.pathname !== suivante.pathname ||
+            ongletDe(actuelle.search) !== ongletDe(suivante.search))
+        }
+      />
       {noteContour !== null && <Message genre="info">{noteContour}</Message>}
       <div
         ref={cadreCarte}
         style={{ height: hauteurCarte }}
-        className={`-mx-4 grid overflow-hidden bg-surface ring-1 ring-bord md:mx-0 md:rounded-2xl ${
+        className={`isolate -mx-4 grid overflow-hidden bg-surface ring-1 ring-bord md:mx-0 md:rounded-2xl ${
           ordinateur ? 'grid-cols-[20rem_minmax(0,1fr)]' : 'grid-cols-1'
         }`}
       >

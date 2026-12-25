@@ -9,6 +9,7 @@ import LienBouton from '../components/LienBouton'
 import Message from '../components/Message'
 import Page from '../components/Page'
 import Tableau, { type ColonneAffichee } from '../components/Tableau'
+import ZonesArchivees from '../features/zones/ZonesArchivees'
 import { useAppartenances, useZones } from '../features/zones/lecture-zones'
 import {
   chercherDansLesZones,
@@ -40,7 +41,7 @@ const RETRAIT_REM = 1.25
 export default function Zones() {
   const aujourdhui = dateDuJour()
   const navigate = useNavigate()
-  const { lecture } = useZones()
+  const { lecture, relire } = useZones()
   const appartenances = useAppartenances()
   const [recherche, setRecherche] = useState('')
 
@@ -210,6 +211,7 @@ export default function Zones() {
               />
             </>
           )}
+          <ZonesArchivees onRestauree={relire} />
         </>
       )}
     </Page>

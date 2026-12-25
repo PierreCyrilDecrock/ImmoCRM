@@ -103,6 +103,47 @@ describe('parcelles', () => {
       [4, 45],
     ],
   ]
+  it('donne un nom différent à deux parcelles de même référence', () => {
+    const contour = (lon: number, lat: number) => ({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [lon, lat],
+          [lon + 0.001, lat],
+          [lon + 0.001, lat + 0.001],
+          [lon, lat],
+        ],
+      ],
+    })
+    const entite = (ref: string, lon: number, lat: number) => ({
+      properties: { ref },
+      geometry: contour(lon, lat),
+    })
+    const noms = lireParcelles(
+      {
+        features: [
+          entite('AB 1', 4.8, 45.72),
+          entite('AB 1', 4.801, 45.7),
+          entite('AB 2', 4.78, 45.71),
+          entite('AB 2', 4.82, 45.711),
+          entite('AB 3', 4.8, 45.71),
+          ...[0, 1, 2].map((i) => entite('AB 4', 4.8 + i / 100, 45.71)),
+        ],
+      },
+      '69149',
+    ).map((e) => e.nom)
+    expect(noms).toEqual([
+      'Parcelle AB 1 (au nord)',
+      'Parcelle AB 1 (au sud)',
+      'Parcelle AB 2 (à l’ouest)',
+      'Parcelle AB 2 (à l’est)',
+      'Parcelle AB 3',
+      'Parcelle AB 4 (1 sur 3)',
+      'Parcelle AB 4 (2 sur 3)',
+      'Parcelle AB 4 (3 sur 3)',
+    ])
+  })
+
   it('lit les parcelles et distingue deux références identiques', () => {
     const elements = lireParcelles(
       {
