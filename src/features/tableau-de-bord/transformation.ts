@@ -93,8 +93,9 @@ export function issueDansEtape(cle: CleEtape, dossier: Dossier): Issue | null {
       return dossier.etat === 'expire' || dossier.etat === 'resilie' ? 'perdu' : 'en_cours'
     case 'ventes_actes':
       if (dossier.genre !== 'vente') return null
-      if (dossier.etat === 'vendue') return 'gagne'
-      return dossier.etat === 'annulee' ? 'perdu' : 'en_cours'
+      if (dossier.etat === 'annulee') return 'perdu'
+      // Acte daté : la vente est signée, même si les honoraires ne sont pas encore encaissés.
+      return dossier.finLe !== null || dossier.etat === 'vendue' ? 'gagne' : 'en_cours'
   }
 }
 

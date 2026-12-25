@@ -56,7 +56,9 @@ export default function FenetreFormation({ formation, onFermer, onFait }: Props)
     setSaisie((actuelle) => ({ ...actuelle, [cle]: valeur }))
 
   // L'attestation déjà enregistrée : une adresse temporaire, demandée à l'ouverture.
-  const justificatif = formation?.justificatif ?? null
+  // Retirée depuis la fenêtre, elle n'y est plus, sans attendre qu'on la rouvre.
+  const [photoRetiree, setPhotoRetiree] = useState(false)
+  const justificatif = photoRetiree ? null : (formation?.justificatif ?? null)
   useEffect(() => {
     if (justificatif === null) return
     let actif = true
@@ -131,9 +133,11 @@ export default function FenetreFormation({ formation, onFermer, onFait }: Props)
       setEchec(`La photo n'a pas pu être retirée. ${resultat.erreur.message}`)
       return
     }
+    // La fenêtre reste ouverte : la saisie en cours n'est pas perdue.
+    setPhotoRetiree(true)
+    setApercu(null)
     notifier('succes', 'Photo retirée')
     onFait()
-    onFermer()
   }
 
   async function retirer() {

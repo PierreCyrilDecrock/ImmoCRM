@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 import { controlerAccesAnonyme } from './controle-acces-anonyme'
 import { fauxClient } from './faux-client'
@@ -40,5 +41,23 @@ describe('controlerAccesAnonyme', () => {
     const { client } = fauxClient({ data: null, error: { code: 'XX000' }, status: 500 })
     expect((await controlerAccesAnonyme(client, ['reglages'])).protege).toBe(false)
     expect((await controlerAccesAnonyme(client, [])).protege).toBe(false)
+  })
+
+  it('contrôle aussi une table sans colonne « id » (zone_biens)', async () => {
+    // Comme la vraie base : demander `id` à cette table échoue avant tout refus d'accès.
+    const client = {
+      from: () => ({
+        select: (colonnes: string) => ({
+          limit: () =>
+            Promise.resolve(
+              colonnes === 'id'
+                ? { data: null, error: { code: '42703' }, status: 400 }
+                : { data: null, error: { code: '42501' }, status: 401 },
+            ),
+        }),
+      }),
+    } as unknown as SupabaseClient
+    const bilan = await controlerAccesAnonyme(client, ['zone_biens'])
+    expect(bilan.tables).toEqual([{ table: 'zone_biens', verdict: 'protegee' }])
   })
 })

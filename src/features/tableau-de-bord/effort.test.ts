@@ -21,6 +21,7 @@ import {
   semainesDeLaPeriode,
   semainesPassees,
   sommeEffort,
+  motIndicateur,
   valeurSurObjectif,
   type SemaineEffort,
 } from './effort'
@@ -285,5 +286,19 @@ describe('période du tableau de bord (étape H.15)', () => {
     })
     expect(objectifSurPeriode(40, 12)).toBe(480)
     expect(objectifSurPeriode(null, 12)).toBeNull()
+  })
+})
+
+describe('nom d’un compteur', () => {
+  const portes = { singulier: 'porte', pluriel: 'portes' }
+
+  it('s’accorde quand aucun objectif ne le suit', () => {
+    expect(motIndicateur(portes, 0, null)).toBe('porte')
+    expect(motIndicateur(portes, 1, null)).toBe('porte')
+    expect(motIndicateur(portes, 2, null)).toBe('portes')
+  })
+
+  it('reste au pluriel face à un objectif : « 1/20 portes »', () => {
+    expect(motIndicateur(portes, 1, 20)).toBe('portes')
   })
 })

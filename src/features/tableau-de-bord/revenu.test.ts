@@ -15,6 +15,7 @@ import {
   calculerRevenu,
   delaisMesures,
   encaissementsAttendus,
+  honorairesAEncaisser,
   honorairesEnAttente,
   partMoyenne,
   portefeuille,
@@ -45,6 +46,41 @@ describe('honoraires en attente d’acte (jeu fictif connu)', () => {
     expect(lignes[1]?.detail).toContain('compromis à signer')
     expect(lignes.map((l) => l.fin)).toEqual(['5 000 €', '6 000 €'])
     expect(liste.selonPeriode).toBe(false)
+  })
+})
+
+describe('acte signé, honoraires pas encore encaissés', () => {
+  // Ce que la base enregistre après « Passer à Honoraires » : l'acte est daté, rien n'est
+  // encaissé, et la vente reste « en_cours » jusqu'à l'encaissement (migration 0022).
+  const signee = dossier('vente', {
+    id: 'V9',
+    le: '2026-09-01',
+    etat: 'en_cours',
+    compromisLe: '2026-09-15',
+    prevuLe: '2026-12-10',
+    finLe: '2026-12-10',
+    honoraires: 7000,
+  })
+
+  it('passe de « en attente d’acte » à « à encaisser »', () => {
+    expect(honorairesEnAttente([signee]).dossiers).toEqual([])
+    expect(honorairesAEncaisser([signee]).total).toBe(7000)
+  })
+
+  it('n’est plus à encaisser une fois les honoraires reçus', () => {
+    const recue = { ...signee, etat: 'vendue', encaisseLe: '2026-12-12' }
+    expect(honorairesAEncaisser([recue]).dossiers).toEqual([])
+    expect(honorairesEnAttente([recue]).dossiers).toEqual([])
+  })
+
+  it('compte dans le délai mesuré de l’offre à l’acte', () => {
+    const signees = [1, 2, 3, 4, 5].map((n) => ({ ...signee, id: `V${n}`, finLe: '2026-10-01' }))
+    expect(delaisMesures(signees)).toMatchObject({ offreActe: 30, offreActeMesure: true })
+  })
+
+  it('la liste de la projection dit qu’il reste à encaisser', () => {
+    const liste = listeIndicateur('projection-3', [signee], '12m', AUJOURDHUI, null)
+    expect(liste.groupes.flatMap((g) => g.lignes)[0]?.detail).toContain('acte signé, à encaisser')
   })
 })
 
@@ -156,7 +192,7 @@ describe('projection de trésorerie (jeu fictif connu)', () => {
       dossier('vente', {
         id: 'S',
         le: '2026-08-01',
-        etat: 'vendue',
+        etat: 'en_cours',
         finLe: '2026-12-01',
         part: 3000,
       }),
@@ -208,6 +244,13 @@ describe('listes des indicateurs', () => {
     ])
   })
 
+  it('le portefeuille dit que son total ne compte que la part du mandataire', () => {
+    const part = portefeuille(JEU, AUJOURDHUI, OBJECTIF_2026).partMoyenne
+    expect(part).not.toBeNull()
+    const liste = listeIndicateur('portefeuille', JEU, '12m', AUJOURDHUI, OBJECTIF_2026)
+    expect(liste.explication).toContain(`votre part moyenne, ${Math.round((part ?? 0) * 100)} %`)
+  })
+
   it('sans dossier, les listes sont vides', () => {
     const liste = listeIndicateur('portefeuille', PROJETS.slice(0, 0), '12m', AUJOURDHUI, null)
     expect(liste.groupes.every((g) => g.lignes.length === 0)).toBe(true)
@@ -226,6 +269,8 @@ describe('montant réellement encaissé (étape 4.4)', () => {
       encaisse: 5500,
     })
     expect(encaisseSurLAnnee([recue], AUJOURDHUI, null).total).toBe(5500)
+    const liste = listeIndicateur('encaisse', [recue], '12m', AUJOURDHUI, null)
+    expect(liste.groupes.flatMap((g) => g.lignes).map((l) => l.fin)).toEqual([formaterPrix(5500)])
     expect(encaisseSurLAnnee([{ ...recue, encaisse: null }], AUJOURDHUI, null).total).toBe(6000)
     const attendue = dossier('vente', {
       id: 'r2',
