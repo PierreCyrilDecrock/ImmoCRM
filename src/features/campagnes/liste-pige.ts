@@ -1,7 +1,7 @@
-import { formaterDateCourte } from '../../lib/dates'
+import { dateDuJour, formaterDateCourte } from '../../lib/dates'
 import { formaterPrix } from '../../lib/nombres'
 import type { Contact } from '../contacts/contacts'
-import { etatAnnonce, type AnnoncePige, type ReponsePige } from './campagnes'
+import { etatAnnonce, reponseClose, type AnnoncePige, type ReponsePige } from './campagnes'
 
 /**
  * La pige de la nouvelle interface (étape H.14, maquettes r07 et r08) : quatre onglets, une
@@ -71,6 +71,30 @@ export function refusDemarchage(
   return vendeur !== null && (vendeur.opposition_demarchage || vendeur.accord_appel === 'non')
 }
 
+/**
+ * Les annonces à rappeler aujourd'hui ou en retard, les plus anciens rappels d'abord, pour
+ * l'écran « Aujourd'hui ». Jamais une annonce close, ni un vendeur qui refuse le démarchage.
+ */
+export function rappelsDePige<
+  A extends Pick<AnnoncePige, 'id' | 'reponse' | 'rappel_le' | 'contact_id'>,
+>(
+  annonces: readonly A[],
+  vendeurs: ReadonlyMap<string, Pick<Contact, 'opposition_demarchage' | 'accord_appel'>>,
+  aujourdhui: string,
+): A[] {
+  return annonces
+    .filter(
+      (a) =>
+        a.rappel_le !== null &&
+        a.rappel_le <= aujourdhui &&
+        !reponseClose(a.reponse) &&
+        !refusDemarchage(a.contact_id === null ? null : (vendeurs.get(a.contact_id) ?? null)),
+    )
+    .sort(
+      (a, b) => (a.rappel_le ?? '').localeCompare(b.rappel_le ?? '') || a.id.localeCompare(b.id),
+    )
+}
+
 /** Le titre d'une ligne : « T3 · 41 rue de Paris · 235 000 € ». */
 export function titreLigneAnnonce(
   annonce: Pick<AnnoncePige, 'type_bien' | 'adresse' | 'ville' | 'prix'>,
@@ -99,7 +123,7 @@ export function detailLigneAnnonce(
 ): string {
   return [
     portailAnnonce(annonce.lien) ?? '',
-    `notée le ${formaterDateCourte(annonce.created_at.slice(0, 10), aujourdhui)}`,
+    `notée le ${formaterDateCourte(dateDuJour(new Date(annonce.created_at)), aujourdhui)}`,
     refusDemarchage(vendeur) ? 'refus de démarchage indiqué' : '',
   ]
     .filter((m) => m !== '')

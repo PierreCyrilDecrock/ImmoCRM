@@ -17,6 +17,7 @@ import {
   type Ligne,
   type Resultat,
   appelerTout,
+  restaurer,
 } from '../../lib/donnees'
 import { accorder, formaterDecimal, lireNombre } from '../../lib/nombres'
 
@@ -110,6 +111,14 @@ export function nettoyerNumero(saisie: string): string {
   if (morceaux === null) return propre
   const suffixe = morceaux[2]?.toLowerCase() ?? ''
   return suffixe === '' ? (morceaux[1] ?? propre) : `${morceaux[1] ?? ''} ${suffixe}`
+}
+
+/**
+ * Un numéro de porte lisible : un nombre, suivi au besoin de « bis », « ter » ou d'une lettre ;
+ * deux nombres liés pour un portail double (« 12-14 »).
+ */
+export function numeroValide(saisie: string): boolean {
+  return /^\d+([-/]\d+)?( (bis|ter|quater|quinquies|[a-z]))?$/.test(nettoyerNumero(saisie))
 }
 
 /** La partie chiffrée d'un numéro (« 12 bis » → 12) ; `null` s'il n'en a pas. */
@@ -815,6 +824,18 @@ export function retirerCampagne(client: SupabaseClient, id: string): Promise<Res
   return archiver(client, 'campagnes', id)
 }
 
+export function lireCampagnesRetirees(client: SupabaseClient): Promise<Resultat<Campagne[]>> {
+  return lister(client, 'campagnes', {
+    archives: 'seulement',
+    tri: { colonne: 'archived_at', croissant: false },
+    limite: CAMPAGNES_MAX,
+  })
+}
+
+export function restaurerCampagne(client: SupabaseClient, id: string): Promise<Resultat<Campagne>> {
+  return restaurer(client, 'campagnes', id)
+}
+
 const COLONNES_PORTE = [
   'id',
   'zone_id',
@@ -945,6 +966,18 @@ export function modifierAnnonce(
 
 export function retirerAnnonce(client: SupabaseClient, id: string) {
   return archiver(client, 'annonces_pige', id)
+}
+
+export function lireAnnoncesRetirees(client: SupabaseClient): Promise<Resultat<AnnoncePige[]>> {
+  return lister(client, 'annonces_pige', {
+    archives: 'seulement',
+    tri: { colonne: 'archived_at', croissant: false },
+    limite: ANNONCES_MAX,
+  })
+}
+
+export function restaurerAnnonce(client: SupabaseClient, id: string) {
+  return restaurer(client, 'annonces_pige', id)
 }
 
 /**

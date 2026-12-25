@@ -16,6 +16,7 @@ import {
   VUE_FRANCE,
   ZOOM_MAX,
 } from './fond-de-carte'
+import { ignorerDessinTardif } from './dessin-garde'
 import type { PointCarte } from './carte'
 
 type Props = {
@@ -142,7 +143,9 @@ export default function CarteDonnees({
     polygones.current.clear()
     const couleurs = couleursCarte()
     const accent = couleurs.get('--accent') ?? '#2f5fe0'
-    const rendu = L.canvas({ pane: 'elements', padding: 0.3, tolerance: tactile ? 8 : 2 })
+    const rendu = ignorerDessinTardif(
+      L.canvas({ pane: 'elements', padding: 0.3, tolerance: tactile ? 8 : 2 }),
+    )
     for (const element of elements) {
       const classe = classeDe(valeurDe(element, indicateur), seuils)
       const polygone = L.polygon(latLngs(element), {
@@ -221,7 +224,7 @@ export default function CarteDonnees({
     const carte = carteRef.current
     const calque = calqueBiens.current
     if (carte === null || calque === null) return
-    const rendu = L.canvas({ pane: 'biens-repere', padding: 0.2 })
+    const rendu = ignorerDessinTardif(L.canvas({ pane: 'biens-repere', padding: 0.2 }))
     const dessiner = () => {
       calque.clearLayers()
       const limites = carte.getBounds().pad(0.1)

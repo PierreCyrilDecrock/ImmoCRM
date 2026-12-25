@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { ilYaMinutes, rueEtCote, dejaEnregistree, garderEnAttente, lireEnAttente } from './terrain'
+import {
+  dejaEnregistree,
+  garderEnAttente,
+  ilYaMinutes,
+  lireEnAttente,
+  porteDeSaisie,
+  rueEtCote,
+  toucherTropProche,
+} from './terrain'
 
 describe('terrain', () => {
   it('écrit la rue et le côté', () => {
@@ -55,5 +63,28 @@ describe('portes pas encore enregistrées', () => {
     expect(dejaEnregistree(porte, [{ ...recue, heure: '09:00:00' }])).toBe(false)
     expect(dejaEnregistree(porte, [{ ...recue, porte_numero: '14' }])).toBe(false)
     expect(dejaEnregistree(porte, [{ ...recue, zone_id: 'r2' }])).toBe(false)
+  })
+})
+
+describe('double toucher sur un résultat', () => {
+  it('ignore un second toucher dans la demi-seconde', () => {
+    expect(toucherTropProche(null, 1000)).toBe(false)
+    expect(toucherTropProche(1000, 1200)).toBe(true)
+    expect(toucherTropProche(1000, 1600)).toBe(false)
+  })
+})
+
+describe('porte en attente', () => {
+  it('compte comme un passage, au jour et à l’heure de la saisie', () => {
+    const le = Date.parse('2026-12-10T13:30:20Z')
+    const porte = porteDeSaisie({ cle: 4, rueId: 'r1', numero: '3', resultat: 'a_revoir', le })
+    expect(porte).toMatchObject({
+      id: 'attente-4',
+      zone_id: 'r1',
+      porte_numero: '3',
+      porte_resultat: 'a_revoir',
+      date_activite: '2026-12-10',
+      heure: '14:30',
+    })
   })
 })

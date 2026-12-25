@@ -264,9 +264,39 @@ function rectangle(polygones: readonly Polygone[]): RectangleLonLat {
 }
 
 /**
+ * Deux parcelles peuvent porter la même référence (commune née d'une fusion) : leur nom dit
+ * alors laquelle est laquelle, par leur place l'une par rapport à l'autre.
+ */
+function distinguerHomonymes(elements: ElementDonnees[]): ElementDonnees[] {
+  const parNom = new Map<string, ElementDonnees[]>()
+  for (const e of elements) parNom.set(e.nom, [...(parNom.get(e.nom) ?? []), e])
+  const reperes = new Map<string, string>()
+  for (const homonymes of parNom.values()) {
+    if (homonymes.length < 2) continue
+    homonymes.forEach((e, i) => reperes.set(e.id, `${i + 1} sur ${homonymes.length}`))
+    const [a, b] = homonymes
+    if (homonymes.length > 2 || a === undefined || b === undefined) continue
+    const nord = (a.rect.minLat + a.rect.maxLat - b.rect.minLat - b.rect.maxLat) / 2
+    const est =
+      ((a.rect.minLon + a.rect.maxLon - b.rect.minLon - b.rect.maxLon) / 2) *
+      Math.cos((a.rect.minLat * Math.PI) / 180)
+    if (nord === 0 && est === 0) continue
+    const enLatitude = Math.abs(nord) >= Math.abs(est)
+    const premierDevant = enLatitude ? nord > 0 : est > 0
+    const [devant, derriere] = enLatitude ? ['au nord', 'au sud'] : ['à l’est', 'à l’ouest']
+    reperes.set(a.id, premierDevant ? devant : derriere)
+    reperes.set(b.id, premierDevant ? derriere : devant)
+  }
+  return elements.map((e) => {
+    const repere = reperes.get(e.id)
+    return repere === undefined ? e : { ...e, nom: `${e.nom} (${repere})` }
+  })
+}
+
+/**
  * Les parcelles d'un fichier de commune sous forme d'éléments de la carte. Une parcelle sans
- * contour lisible est écartée ; deux parcelles de même référence gardent des identifiants
- * distincts.
+ * contour lisible est écartée ; deux parcelles de même référence gardent des identifiants et des
+ * noms distincts.
  */
 export function lireParcelles(valeur: unknown, commune: string): ElementDonnees[] {
   if (!estObjet(valeur) || !Array.isArray(valeur.features)) return []
@@ -306,5 +336,5 @@ export function lireParcelles(valeur: unknown, commune: string): ElementDonnees[
       surfaceKm2: surfaceKm2(polygones, rect),
     })
   }
-  return elements
+  return distinguerHomonymes(elements)
 }

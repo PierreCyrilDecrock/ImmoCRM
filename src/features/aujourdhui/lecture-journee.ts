@@ -11,6 +11,8 @@ import {
 import type { Activite } from '../activites/activites'
 import type { ProjetAcquereur } from '../acquereurs/pipeline-acquereur'
 import type { Bien } from '../biens/biens'
+import type { AnnoncePige } from '../campagnes/campagnes'
+import { rappelsDePige } from '../campagnes/liste-pige'
 import type { Contact } from '../contacts/contacts'
 import { ordreSansAction } from '../contacts/jamais-contactes'
 import { finRetractation, type Mandat } from '../mandats/regles-mandat'
@@ -203,7 +205,17 @@ export type Nouveaute = {
   bien: Bien | null
 }
 
+/** Une annonce de pige à rappeler, avec la fiche du vendeur. */
+export type RappelPige = {
+  annonce: AnnoncePige
+  vendeur: Contact | null
+  /** Le nom de la zone, lu seulement pour une annonce sans adresse. */
+  nomZone: string | null
+}
+
 export type Journee = {
+  /** Les annonces de pige à rappeler aujourd'hui ou en retard, avec les relances. */
+  rappelsPige: Resultat<RappelPige[]>
   agenda: Resultat<ContenuBloc<TacheAffichee>>
   relances: Resultat<ContenuBloc<Relance>>
   taches: Resultat<ContenuBloc<TacheAffichee>>
@@ -361,6 +373,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     premiereFiche,
     echeancesPro,
     formations,
+    annoncesDues,
   ] = await Promise.all([
     lireTaches(client, conditionsAgenda(aujourdhui), LIMITES.agenda),
     lireTaches(client, conditionsRelances('en_retard', aujourdhui), LIMITES.relances),
@@ -456,7 +469,20 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     // Obligations personnelles (étape 4.5) : échéances à 60 jours ou moins, formations de l'année.
     listerEcheances(client, limiteRappels(aujourdhui)),
     listerFormations(client, Number(aujourdhui.slice(0, 4)), LIMITES.formations),
+    // Les annonces de pige dont le rappel est dû : elles ne sont pas des tâches.
+    listerPage(client, 'annonces_pige', {
+      filtres: [{ colonne: 'rappel_le', genre: 'max', valeur: aujourdhui }],
+      tri: [{ colonne: 'rappel_le' }, { colonne: 'id' }],
+      debut: 0,
+      taille: LIMITES.rappelsPige,
+    }),
   ])
+  const annonces = annoncesDues.ok ? annoncesDues.donnees.lignes : []
+  const zonesSansAdresse = [
+    ...new Set(
+      annonces.flatMap((a) => (a.adresse === '' && a.zone_id !== null ? [a.zone_id] : [])),
+    ),
+  ]
   const sauvegardes = reglages.ok ? reglages.donnees.sauvegardes : null
   const nomAffiche = reglages.ok ? reglages.donnees.reglages.nom_affiche : ''
   const dernierExport =
@@ -503,6 +529,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     ...lignesRapprochements,
     ...lignesRetards,
     ...proches.map(({ mandat }) => ({ contact_id: null, bien_id: mandat.bien_id })),
+    ...annonces.map((a) => ({ contact_id: a.contact_id, bien_id: null })),
     ...(demandes.ok
       ? demandes.donnees.lignes.map((p) => ({
           contact_id: p.contact_id,
@@ -521,7 +548,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
   const idsEcheances = lignesEcheances.map((ligne) => ligne.mandat_id)
   // Tri des fiches inactives (étape 4.6) : compté seulement quand le trimestre est passé.
   const tri = reglages.ok ? reglages.donnees.tri : null
-  const [fiches, dernieres, mandatsAEcheance, inactives] = await Promise.all([
+  const [fiches, dernieres, mandatsAEcheance, inactives, zonesLues] = await Promise.all([
     lireFiches(client, liees),
     contactsARelancer.length > 0
       ? appeler(client, 'dernieres_activites', { p_contacts: contactsARelancer })
@@ -540,6 +567,15 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     tri !== null && triAFaire(tri.triLe, aujourdhui)
       ? listerFichesInactives(client, aujourdhui, tri.mois, 1)
       : Promise.resolve(null),
+    zonesSansAdresse.length > 0
+      ? listerPage(client, 'zones', {
+          archives: 'avec',
+          filtres: [{ colonne: 'id', genre: 'parmi', valeur: zonesSansAdresse }],
+          tri: [{ colonne: 'id' }],
+          debut: 0,
+          taille: zonesSansAdresse.length,
+        })
+      : Promise.resolve(null),
   ])
   if (!fiches.ok) {
     return {
@@ -549,6 +585,7 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
       alertes: fiches,
       nouveautes: fiches,
       rapprochements: fiches,
+      rappelsPige: fiches,
       nomAffiche,
       faitesDuJour,
       dernierExport,
@@ -561,7 +598,22 @@ export async function lireJournee(client: SupabaseClient, aujourdhui: string): P
     ),
   )
 
+  const nomsZones = new Map(
+    (zonesLues?.ok ? zonesLues.donnees.lignes : []).map((z) => [z.id, z.nom]),
+  )
+
   return {
+    rappelsPige: annoncesDues.ok
+      ? {
+          ok: true,
+          donnees: rappelsDePige(annonces, lues.contacts, aujourdhui).map((annonce) => ({
+            annonce,
+            vendeur:
+              annonce.contact_id === null ? null : (lues.contacts.get(annonce.contact_id) ?? null),
+            nomZone: annonce.zone_id === null ? null : (nomsZones.get(annonce.zone_id) ?? null),
+          })),
+        }
+      : annoncesDues,
     agenda: avecFiches(blocAgenda, (tache) => afficher(tache, lues)),
     relances: avecFiches(blocRelances, (tache) => ({
       ...afficher(tache, lues),

@@ -39,6 +39,13 @@ export function horodatagePorte(): number {
   return Date.now()
 }
 
+/** Deux touchers sur un résultat dans ce délai : le second est un rebond du doigt. */
+const DELAI_DOUBLE_TOUCHER_MS = 500
+
+export function toucherTropProche(precedent: number | null, instant: number): boolean {
+  return precedent !== null && instant - precedent < DELAI_DOUBLE_TOUCHER_MS
+}
+
 /** Une porte notée que la base n'a pas encore : ce qui suffit pour la renvoyer. */
 export type PorteEnAttente = {
   cle: number
@@ -99,14 +106,17 @@ export function lireEnAttente(brut: string | null): PorteEnAttente[] {
 }
 
 /**
- * La base a-t-elle déjà cette porte ? (La réponse s'était perdue, pas la demande.) Même rue,
- * même numéro, même résultat, à la même minute.
+ * La porte de la base qui répond à une porte en attente, quand la réponse s'était perdue et pas
+ * la demande : même rue, même numéro, même résultat, à la même minute.
  */
-export function dejaEnregistree(attente: PorteEnAttente, portes: readonly Porte[]): boolean {
+export function porteCorrespondante(
+  attente: PorteEnAttente,
+  portes: readonly Porte[],
+): Porte | undefined {
   const moment = new Date(attente.le)
   const jour = dateDuJour(moment)
   const heure = heureDuMoment(moment)
-  return portes.some(
+  return portes.find(
     (p) =>
       p.zone_id === attente.rueId &&
       p.porte_numero === attente.numero &&
@@ -114,4 +124,24 @@ export function dejaEnregistree(attente: PorteEnAttente, portes: readonly Porte[
       p.date_activite === jour &&
       p.heure.slice(0, 5) === heure,
   )
+}
+
+/** La base a-t-elle déjà cette porte ? */
+export function dejaEnregistree(attente: PorteEnAttente, portes: readonly Porte[]): boolean {
+  return porteCorrespondante(attente, portes) !== undefined
+}
+
+/** Une porte en attente vue comme un passage : elle compte pour « déjà frappée ». */
+export function porteDeSaisie(attente: PorteEnAttente): Porte {
+  const moment = new Date(attente.le)
+  return {
+    id: `attente-${attente.cle}`,
+    zone_id: attente.rueId,
+    porte_numero: attente.numero,
+    porte_resultat: attente.resultat,
+    contact_id: attente.contactId ?? null,
+    date_activite: dateDuJour(moment),
+    heure: heureDuMoment(moment),
+    created_at: moment.toISOString(),
+  }
 }

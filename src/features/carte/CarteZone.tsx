@@ -2,6 +2,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef } from 'react'
 import { contourVersTrace, rangCouleurZone } from '../zones/contour'
+import { ignorerDessinTardif } from './dessin-garde'
 import { CATEGORIES_CARTE, type CategorieCarte } from './carte'
 import { ajouterFondDeCarte, couleursCarte, retirerCarte, ZOOM_MAX } from './fond-de-carte'
 
@@ -50,7 +51,7 @@ export default function CarteZone({ zoneId, contour, points, libelle }: Props) {
         interactive: false,
       },
     ).addTo(carte)
-    const toile = L.canvas()
+    const toile = ignorerDessinTardif(L.canvas())
     for (const point of points) {
       const variable = CATEGORIES_CARTE.find((c) => c.valeur === point.categorie)?.variable
       const couleur = (variable === undefined ? undefined : couleurs.get(variable)) ?? '#666'

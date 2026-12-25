@@ -11,6 +11,7 @@ import {
   formaterTaux,
   nettoyerLien,
   nettoyerNumero,
+  numeroValide,
   nomPropose,
   numeroDuCote,
   numeroPrecedent,
@@ -102,6 +103,15 @@ describe('numéros de porte', () => {
     expect(nettoyerNumero('3b')).toBe('3 b')
     expect(nettoyerNumero('14')).toBe('14')
     expect(nettoyerNumero('')).toBe('')
+  })
+
+  it('n’accepte qu’un nombre, suivi au besoin de bis, ter ou d’une lettre', () => {
+    for (const numero of ['1', '14', '12 bis', '12bis', '7 TER', '3 b', '12-14', '12/2']) {
+      expect(numeroValide(numero)).toBe(true)
+    }
+    for (const numero of ['', 'abc<>', 'bis', '12 abc', '<12>', '12 14']) {
+      expect(numeroValide(numero)).toBe(false)
+    }
   })
 
   it('avance et recule du bon pas', () => {

@@ -24,6 +24,7 @@ import {
   numeroDuCote,
   numeroPrecedent,
   numeroSuivant,
+  numeroValide,
   pasDuCote,
   prerempliPorte,
   RESULTATS_PORTE,
@@ -40,8 +41,16 @@ import {
   horodatagePorte,
   ilYaMinutes,
   lireEnAttente,
+  porteCorrespondante,
+  porteDeSaisie,
   rueEtCote,
+  toucherTropProche,
 } from '../features/campagnes/terrain'
+import {
+  lireOppositionsRue,
+  oppositionsParNumero,
+  type OppositionsRue,
+} from '../features/campagnes/opposition-portes'
 import { nomComplet } from '../features/contacts/contacts'
 import ContactExpress from '../features/saisie/ContactExpress'
 import FenetreZone from '../features/zones/FenetreZone'
@@ -151,6 +160,7 @@ export default function Terrain() {
     <Seance
       campagne={lecture.campagne}
       zones={zonesDeLaSeance}
+      toutesLesZones={toutesLesZones ?? []}
       ruesDeZone={ruesDeZone.ids}
       relireZones={zones.relire}
     />
@@ -179,11 +189,14 @@ function saisiesGardees(campagneId: string): Saisie[] {
 function Seance({
   campagne,
   zones,
+  toutesLesZones,
   ruesDeZone,
   relireZones,
 }: {
   campagne: Campagne
   zones: Zone[]
+  /** Archivées comprises : une porte gardée d'une rue retirée s'enregistre quand même. */
+  toutesLesZones: readonly Zone[]
   /** Les rues d'une zone dessinée (lues à la base), vides pour une zone d'avant la reprise. */
   ruesDeZone: readonly string[]
   relireZones: () => void
@@ -213,6 +226,14 @@ function Seance({
   const [choixRue, setChoixRue] = useState(false)
   const [toutesMontrees, setToutesMontrees] = useState(false)
   const compteur = useRef(Math.max(0, ...saisies.map((s) => s.cle)))
+  /** Le dernier toucher sur un résultat, et les portes retirées pendant leur envoi. */
+  const dernierToucher = useRef<number | null>(null)
+  const retirees = useRef(new Set<number>())
+  const [oppositionsLues, setOppositionsLues] = useState<{
+    rueId: string
+    donnees: OppositionsRue | null
+    erreur: string | null
+  } | null>(null)
 
   // Tant qu'une porte n'est pas enregistrée, elle reste écrite sur le téléphone.
   useEffect(() => {
@@ -260,21 +281,61 @@ function Seance({
     }
   }, [campagne.id, rueId])
 
+  // Les personnes opposées au démarchage dans cette rue, relues après une fiche créée à la porte.
+  const fichesCreees = saisies.filter((s) => s.contactId !== undefined).length
+  useEffect(() => {
+    if (rueId === '') return
+    let actif = true
+    void lireOppositionsRue(exigerSupabase(), rueId).then((resultat) => {
+      if (!actif) return
+      setOppositionsLues(
+        resultat.ok
+          ? { rueId, donnees: resultat.donnees, erreur: null }
+          : { rueId, donnees: null, erreur: resultat.erreur.message },
+      )
+    })
+    return () => {
+      actif = false
+    }
+  }, [rueId, fichesCreees])
+  const oppositionsRue = oppositionsLues?.rueId === rueId ? oppositionsLues : null
+  const oppositions = useMemo(
+    () =>
+      rue === undefined || oppositionsRue?.donnees === undefined || oppositionsRue.donnees === null
+        ? new Map<string, string[]>()
+        : oppositionsParNumero(rue, oppositionsRue.donnees),
+    [rue, oppositionsRue],
+  )
+
   const saisiesRue = saisies.filter((s) => s.rueId === rueId)
   const toutesPortes = [
     ...dejaFrappees.filter((p) => !saisies.some((s) => s.porte?.id === p.id)),
-    ...saisies.flatMap((s) =>
-      s.porte !== undefined && s.porte.zone_id === rueId ? [s.porte] : [],
-    ),
+    // Une porte pas encore enregistrée compte aussi : elle a bien été frappée.
+    ...saisiesRue.map((s) => s.porte ?? porteDeSaisie(s)),
   ]
   const passages = dernierPassageParPorte(toutesPortes)
   const numeroPropre = nettoyerNumero(numero)
   const precedent = passages.get(numeroPropre)
+  const lisible = numeroValide(numero)
+  const opposes = oppositions.get(numeroPropre)
   const duJour = saisies.filter((s) => s.etat !== 'erreur').length
 
+  function rueDe(id: string): Zone | undefined {
+    return zones.find((z) => z.id === id) ?? toutesLesZones.find((z) => z.id === id)
+  }
+
   async function enregistrer(saisie: Saisie) {
-    const rueSaisie = zones.find((z) => z.id === saisie.rueId)
-    if (rueSaisie === undefined) return
+    const rueSaisie = rueDe(saisie.rueId)
+    if (rueSaisie === undefined) {
+      setSaisies((liste) =>
+        liste.map((s) =>
+          s.cle === saisie.cle
+            ? { ...s, etat: 'erreur', message: 'La rue de cette porte n’existe plus : retirez-la.' }
+            : s,
+        ),
+      )
+      return
+    }
     const resultat = await noterPorte(exigerSupabase(), {
       campagneId: campagne.id,
       zoneId: rueSaisie.id,
@@ -284,6 +345,11 @@ function Seance({
       contactId: saisie.contactId,
       le: saisie.le,
     })
+    // Retirée pendant l'envoi : elle quitte aussi la base.
+    if (retirees.current.has(saisie.cle)) {
+      if (resultat.ok) await annulerPorte(exigerSupabase(), resultat.donnees.id)
+      return
+    }
     setSaisies((liste) =>
       liste.map((s) =>
         s.cle !== saisie.cle
@@ -301,7 +367,7 @@ function Seance({
     contactId?: string,
     nomContact?: string,
   ) {
-    if (rue === undefined || numeroNote === '') return
+    if (rue === undefined || !numeroValide(numeroNote)) return
     compteur.current += 1
     const saisie: Saisie = {
       cle: compteur.current,
@@ -328,9 +394,35 @@ function Seance({
   const enEchec = saisies.filter((s) => s.etat === 'erreur')
   const toutReessayer = () => enEchec.forEach(reessayer)
 
+  /** La réponse a pu se perdre, pas la demande : la porte retirée est cherchée en base. */
+  async function retirerDeLaBase(saisie: Saisie) {
+    const client = exigerSupabase()
+    const lues = await lirePortes(client, campagne.id, saisie.rueId)
+    if (!lues.ok) return
+    const gardees = new Set(saisies.map((s) => s.porte?.id))
+    const porte = porteCorrespondante(
+      saisie,
+      lues.donnees.filter((p) => !gardees.has(p.id)),
+    )
+    if (porte !== undefined) await annulerPorte(client, porte.id)
+  }
+
+  /** Retire une porte pas encore enregistrée : elle ne sera pas renvoyée. */
+  function retirerEnAttente(saisie: Saisie) {
+    retirees.current.add(saisie.cle)
+    setSaisies((liste) => liste.filter((s) => s.cle !== saisie.cle))
+    if (saisie.rueId === rueId) setNumero(saisie.numero)
+    notifier('succes', `Porte ${saisie.numero} retirée`)
+    if (saisie.etat === 'erreur') void retirerDeLaBase(saisie)
+  }
+
   async function annulerDerniere() {
-    const derniere = saisies.find((s) => s.etat === 'ok' && s.porte !== undefined)
-    if (derniere?.porte === undefined) return
+    const derniere = saisies[0]
+    if (derniere === undefined) return
+    if (derniere.porte === undefined) {
+      retirerEnAttente(derniere)
+      return
+    }
     const resultat = await annulerPorte(exigerSupabase(), derniere.porte.id)
     if (!resultat.ok) {
       notifier('erreur', `La porte n’a pas pu être retirée. ${resultat.erreur.message}`)
@@ -359,7 +451,8 @@ function Seance({
       libelle: `${r.nom}${r.commune === '' ? '' : `, ${r.commune}`}${ruesCampagne.length > 0 ? ' (hors zone)' : ''}`,
     })),
   ]
-  const derniereOk = saisies.find((s) => s.etat === 'ok')
+  // Les portes gardées d'une rue qui n'est plus proposée : on ne peut les retirer que d'ici.
+  const orphelines = enEchec.filter((s) => !optionsRues.some((o) => o.valeur === s.rueId))
   const montrees = toutesMontrees ? saisiesRue : saisiesRue.slice(0, DERNIERES_PORTES)
 
   // Les quatre résultats, en gros boutons : un toucher note la porte et passe à la suivante.
@@ -369,10 +462,14 @@ function Seance({
         <button
           key={r.valeur}
           type="button"
-          disabled={numeroPropre === '' || rue === undefined}
-          onClick={() =>
-            r.valeur === 'contact_cree' ? setContactPour(numeroPropre) : noter(r.valeur)
-          }
+          disabled={!lisible || rue === undefined}
+          onClick={() => {
+            const instant = horodatagePorte()
+            if (toucherTropProche(dernierToucher.current, instant)) return
+            dernierToucher.current = instant
+            if (r.valeur === 'contact_cree') setContactPour(numeroPropre)
+            else noter(r.valeur)
+          }}
           className={`min-h-16 rounded-2xl px-3 text-lg font-semibold ring-1 transition active:scale-[0.98] disabled:opacity-50 md:min-h-20 md:text-xl ${
             r.valeur === 'contact_cree'
               ? 'bg-accent text-sur-plein ring-accent-texte hover:bg-accent-fort'
@@ -452,17 +549,20 @@ function Seance({
           <Message genre="erreur">
             {accorder(enEchec.length, 'porte pas enregistrée', 'portes pas enregistrées')} (
             {enEchec
-              .map((s) =>
-                adressePorte(s.numero, zones.find((z) => z.id === s.rueId)?.nom ?? 'rue inconnue'),
-              )
+              .map((s) => adressePorte(s.numero, rueDe(s.rueId)?.nom ?? 'rue inconnue'))
               .join(', ')}
             ). {enEchec[0]?.message} Elles restent sur ce téléphone : réessayez dès que le réseau
             revient.
           </Message>
-          <div>
+          <div className="flex flex-wrap gap-2">
             <Bouton variante="secondaire" onClick={toutReessayer}>
               Tout réessayer
             </Bouton>
+            {orphelines.map((s) => (
+              <Bouton key={s.cle} variante="sobre" onClick={() => retirerEnAttente(s)}>
+                Retirer {adressePorte(s.numero, rueDe(s.rueId)?.nom ?? 'rue inconnue')}
+              </Bouton>
+            ))}
           </div>
         </div>
       )}
@@ -516,10 +616,29 @@ function Seance({
               onChange={changerCote}
             />
             <p className="text-center text-sm text-encre-douce" aria-live="polite">
-              {adressePorte(numeroPropre, rue.nom)}
-              {precedent !== undefined &&
-                ` · déjà frappée le ${formaterDateCourte(precedent.date_activite, aujourdhui)} : ${libelleResultatPorte(precedent.porte_resultat).toLowerCase()}`}
+              {!lisible && numeroPropre !== '' ? (
+                <span className="font-medium text-danger">
+                  Numéro non reconnu : un nombre, suivi au besoin de bis, ter ou d’une lettre.
+                </span>
+              ) : (
+                <>
+                  {adressePorte(numeroPropre, rue.nom)}
+                  {precedent !== undefined &&
+                    ` · déjà frappée le ${formaterDateCourte(precedent.date_activite, aujourdhui)} : ${libelleResultatPorte(precedent.porte_resultat).toLowerCase()}`}
+                </>
+              )}
             </p>
+            {opposes !== undefined && (
+              <Message genre="erreur">
+                S’oppose au démarchage : {opposes.join(', ')}. Ne pas prospecter à cette porte.
+              </Message>
+            )}
+            {oppositionsRue?.erreur != null && (
+              <Message genre="erreur">
+                Les oppositions au démarchage de cette rue n’ont pas pu être lues.{' '}
+                {oppositionsRue.erreur}
+              </Message>
+            )}
             {/* Sur tablette et ordinateur, sous le numéro ; sur téléphone, en bas, sous le pouce. */}
             <div className="hidden md:block">{boutons}</div>
             <BarreActionsFiche libelle="Résultat de la porte">
@@ -538,9 +657,9 @@ function Seance({
               <h2 id="terrain-dernieres" className="text-lg font-semibold text-encre">
                 Dernières portes
               </h2>
-              {derniereOk !== undefined && (
+              {saisies[0] !== undefined && (
                 <Bouton variante="discret" icone="retablir" onClick={() => void annulerDerniere()}>
-                  Annuler la porte {derniereOk.numero}
+                  Annuler la porte {saisies[0].numero}
                 </Bouton>
               )}
             </div>
@@ -572,9 +691,14 @@ function Seance({
                           {ilYaMinutes(s.le, maintenant)}
                         </>
                       ) : (
-                        <Bouton variante="discret" onClick={() => reessayer(s)}>
-                          Réessayer
-                        </Bouton>
+                        <>
+                          <Bouton variante="discret" onClick={() => reessayer(s)}>
+                            Réessayer
+                          </Bouton>
+                          <Bouton variante="sobre" onClick={() => retirerEnAttente(s)}>
+                            Retirer
+                          </Bouton>
+                        </>
                       )}
                     </span>
                   </li>

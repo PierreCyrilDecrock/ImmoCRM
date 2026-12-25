@@ -8,6 +8,7 @@ import Message from '../components/Message'
 import OngletsPage from '../components/OngletsPage'
 import Page from '../components/Page'
 import Tableau, { type ColonneAffichee } from '../components/Tableau'
+import CampagnesRetirees from '../features/campagnes/CampagnesRetirees'
 import FenetreCampagne, { CLE_BROUILLON_CAMPAGNE } from '../features/campagnes/FenetreCampagne'
 import {
   etatZoneCampagne,
@@ -74,7 +75,7 @@ function demandeNouvelleCampagne(etat: unknown): { demande: boolean; zoneInitial
 export default function Campagnes() {
   const aujourdhui = dateDuJour()
   const navigate = useNavigate()
-  const { lecture } = useCampagnes()
+  const { lecture, relire } = useCampagnes()
   const zones = useZones().lecture
   const toutesLesZones = useZonesAvecArchivees()
   const { state } = useLocation()
@@ -319,6 +320,7 @@ export default function Campagnes() {
           )}
         </OngletsPage>
       )}
+      {lecture.phase === 'pret' && <CampagnesRetirees onRestauree={relire} />}
       <FenetreCampagne
         ouverte={creation && (retourCarte === null || zones.phase === 'pret')}
         onFermer={() => {

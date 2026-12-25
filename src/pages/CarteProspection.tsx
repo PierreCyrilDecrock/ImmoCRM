@@ -24,7 +24,7 @@ import { exigerSupabase } from '../lib/supabase'
 type Lecture =
   | { phase: 'chargement' }
   | { phase: 'erreur'; message: string }
-  | { phase: 'pret'; donnees: DonneesCarte; zones: Zone[] }
+  | { phase: 'pret'; donnees: DonneesCarte; zones: Zone[]; erreurZones: string | null }
 
 const ONGLETS = ['prospection', 'donnees'] as const
 type OngletCarte = (typeof ONGLETS)[number]
@@ -63,6 +63,7 @@ export default function CarteProspection() {
           phase: 'pret',
           donnees: carte.donnees,
           zones: zones.ok ? zones.donnees : [],
+          erreurZones: zones.ok ? null : zones.erreur.message,
         })
     })
     return () => {
@@ -134,6 +135,11 @@ export default function CarteProspection() {
       {lecture.phase === 'pret' && (
         <>
           <MessagePlacement placement={placement} aPlacer={aPlacer} />
+          {lecture.erreurZones !== null && (
+            <Message genre="erreur">
+              Les zones n’ont pas pu être lues. {lecture.erreurZones}
+            </Message>
+          )}
           <div
             id="carte-onglets"
             role="tabpanel"

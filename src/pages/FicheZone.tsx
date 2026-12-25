@@ -5,6 +5,7 @@ import Carte from '../components/Carte'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
+import FenetreConfirmation from '../components/FenetreConfirmation'
 import LigneListe from '../components/LigneListe'
 import Liste from '../components/Liste'
 import Message from '../components/Message'
@@ -208,6 +209,7 @@ export default function FicheZone() {
   const appartenances = useAppartenances()
   const [modification, setModification] = useState(false)
   const [campagne, setCampagne] = useState(false)
+  const [confirmation, setConfirmation] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   // Une autre zone ouverte depuis celle-ci repart des premières lignes.
   const [affichage, setAffichage] = useState({ id, montres: PAR_PAGE })
@@ -295,7 +297,7 @@ export default function FicheZone() {
         enTete={<EnTetePage titre="Zone introuvable" fil={fil('Zone introuvable')} />}
       >
         <EtatVide icone="lieu" titre="Cette zone n’existe plus">
-          Elle a peut-être été retirée.
+          Elle a peut-être été archivée : la liste des zones permet de la restaurer.
         </EtatVide>
       </Page>
     )
@@ -313,6 +315,7 @@ export default function FicheZone() {
     if (zone === undefined) return
     setErreur(null)
     const resultat = await retirerZone(exigerSupabase(), zone.id)
+    setConfirmation(false)
     if (!resultat.ok) {
       setErreur(resultat.erreur.message)
       return
@@ -403,7 +406,7 @@ export default function FicheZone() {
               {
                 libelle: retirable ? libelleRetrait : 'Retirer : impossible, la rue a des biens',
                 icone: 'archiver',
-                onChoisir: () => void retirer(),
+                onChoisir: () => setConfirmation(true),
                 danger: true,
                 desactive: !retirable,
               },
@@ -642,11 +645,23 @@ export default function FicheZone() {
           relire()
         }}
       />
+      <FenetreConfirmation
+        ouverte={confirmation}
+        titre={estRue ? 'Retirer cette rue ?' : 'Archiver cette zone ?'}
+        action={libelleRetrait}
+        onFermer={() => setConfirmation(false)}
+        onConfirmer={retirer}
+      >
+        {estRue
+          ? `« ${zone.nom} » quittera les listes. Vous pourrez la restaurer en bas de la page Zones.`
+          : `« ${zone.nom} » quittera la carte et les listes, et ses campagnes de porte-à-porte ne proposeront plus ses rues. Les biens et les contacts ne changent pas. Vous pourrez la restaurer en bas de la page Zones.`}
+      </FenetreConfirmation>
       <FenetreCampagne
         ouverte={campagne}
         onFermer={() => setCampagne(false)}
         zones={lecture.zones}
         zoneInitiale={zone.id}
+        syntheses={syntheses}
         onEnregistree={(creee) => {
           setCampagne(false)
           navigate(`/campagnes/${creee.id}`)
