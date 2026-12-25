@@ -4,32 +4,35 @@ import { contactEssai } from './contact-essai'
 import {
   detailSansActionAccueil,
   ilYaCourt,
-  lireJamaisContactes,
+  lireDerniersEchanges,
   ordreSansAction,
 } from './jamais-contactes'
 
-describe('lireJamaisContactes', () => {
-  it('lit en une fois la dernière activité des fiches demandées', async () => {
-    const { client, appels } = fauxClient({ data: [{ contact_id: 'a' }], error: null })
-    const resultat = await lireJamaisContactes(client, ['a', 'b'])
+describe('lireDerniersEchanges', () => {
+  it('lit en une fois la date du dernier échange des fiches demandées', async () => {
+    const { client, appels } = fauxClient({
+      data: [{ contact_id: 'a', date_activite: '2026-11-17' }],
+      error: null,
+    })
+    const resultat = await lireDerniersEchanges(client, ['a', 'b'])
     expect(appels).toEqual([['rpc', 'dernieres_activites', { p_contacts: ['a', 'b'] }]])
     expect(resultat.ok && [...resultat.donnees]).toEqual([
-      ['a', false],
-      ['b', true],
+      ['a', '2026-11-17'],
+      ['b', null],
     ])
   })
 
   it('reste bornée à 200 fiches', async () => {
     const { client, appels } = fauxClient({ data: [], error: null })
     const ids = Array.from({ length: 250 }, (_, rang) => `c${rang}`)
-    const resultat = await lireJamaisContactes(client, ids)
+    const resultat = await lireDerniersEchanges(client, ids)
     expect((appels[0]?.[2] as { p_contacts: string[] }).p_contacts).toHaveLength(200)
     expect(resultat.ok && resultat.donnees.size).toBe(200)
   })
 
   it('transmet l’échec, sans rien conclure', async () => {
     const { client } = fauxClient({ data: null, error: { message: 'refus' } })
-    expect((await lireJamaisContactes(client, ['a'])).ok).toBe(false)
+    expect((await lireDerniersEchanges(client, ['a'])).ok).toBe(false)
   })
 })
 
@@ -76,18 +79,11 @@ describe('contacts sans prochaine action à l’accueil (étape F.2)', () => {
   })
 
   it('donne le rôle puis « jamais contacté » ou le dernier échange', () => {
-    const neuf = contactEssai({
-      roles: ['vendeur'],
-      dernier_contact_le: '2026-11-22',
-      collecte_date: '2026-11-22',
-    })
-    expect(detailSansActionAccueil(neuf, '2026-11-24', true)).toBe('Vendeur · jamais contacté')
-    expect(detailSansActionAccueil(neuf, '2026-11-24', undefined)).toBe('Vendeur')
-    const ancien = contactEssai({
-      roles: ['notaire'],
-      dernier_contact_le: '2026-11-03',
-      collecte_date: '2026-09-01',
-    })
-    expect(detailSansActionAccueil(ancien, '2026-11-24', undefined)).toBe('Notaire · il y a 3 sem.')
+    const vendeur = contactEssai({ roles: ['vendeur'], dernier_contact_le: '2026-11-22' })
+    expect(detailSansActionAccueil(vendeur, '2026-11-24', null)).toBe('Vendeur · jamais contacté')
+    expect(detailSansActionAccueil(vendeur, '2026-11-24', undefined)).toBe('Vendeur')
+    expect(detailSansActionAccueil(vendeur, '2026-11-24', '2026-11-03')).toBe(
+      'Vendeur · il y a 3 sem.',
+    )
   })
 })

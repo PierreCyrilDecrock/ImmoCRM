@@ -9,8 +9,7 @@ import {
   type TriContacts,
   type VueContacts,
 } from './filtres'
-import { lireJamaisContactes, MAX_PAR_LECTURE } from './jamais-contactes'
-import { aVerifierJamaisContacte } from './ligne-contact'
+import { lireDerniersEchanges, MAX_PAR_LECTURE } from './jamais-contactes'
 import { indexDesLettres, indexDesLignes, LETTRES, type EntreeIndex } from './liste-contacts'
 
 export type ListeContacts = ListePaginee<Contact> & { contacts: Contact[] }
@@ -103,30 +102,35 @@ export function useIndexLettres(options: {
 }
 
 /**
- * Liste des contacts : savoir lesquels n'ont jamais été joints. Seules les fiches dont la
- * date du dernier échange ne dépasse pas celle de la collecte sont vérifiées
- * (`aVerifierJamaisContacte`) ; les autres l'ont forcément été. Une lecture au plus par page
- * de la liste, chaque fiche n'étant demandée qu'une fois. Une lecture en échec ne dit rien
+ * Liste des contacts : la date du dernier échange de chaque fiche affichée, lue au journal
+ * (`null` : jamais contactée). Une lecture par page de la liste ; une fiche n'est redemandée
+ * que si elle a changé (un échange consigné la met à jour). Une lecture en échec ne dit rien
  * (la fiche reste sans réponse) : la ligne n'affiche alors pas le dernier échange.
  */
-export function useJamaisContactes(contacts: readonly Contact[]): ReadonlyMap<string, boolean> {
-  const [connus, setConnus] = useState<ReadonlyMap<string, boolean>>(() => new Map())
-  // Fiches déjà demandées (réponse reçue, en attente ou en échec) : jamais deux fois.
+export function useDerniersEchanges(
+  contacts: readonly Contact[],
+): ReadonlyMap<string, string | null> {
+  const [connus, setConnus] = useState<ReadonlyMap<string, string | null>>(() => new Map())
+  // Versions de fiche déjà demandées (réponse reçue, en attente ou en échec).
   const demandees = useRef(new Set<string>())
-  const aVerifier = contacts
-    .filter((contact) => aVerifierJamaisContacte(contact))
-    .map((contact) => contact.id)
-    .join(',')
+  const versions = contacts.map((contact) => `${contact.id}@${contact.updated_at}`).join(',')
 
   useEffect(() => {
-    const ids = aVerifier.split(',').filter((id) => id !== '' && !demandees.current.has(id))
-    if (ids.length === 0) return
-    for (const id of ids.slice(0, MAX_PAR_LECTURE)) demandees.current.add(id)
-    // Pas d'abandon si la liste s'allonge entre-temps : la réponse vaut toujours.
-    void lireJamaisContactes(exigerSupabase(), ids).then((resultat) => {
-      if (resultat.ok) setConnus((avant) => new Map([...avant, ...resultat.donnees]))
-    })
-  }, [aVerifier])
+    const nouvelles = versions
+      .split(',')
+      .filter((version) => version !== '' && !demandees.current.has(version))
+    for (const version of nouvelles) demandees.current.add(version)
+    // Par paquets : aller d'un coup à une lettre peut ajouter des centaines de fiches.
+    for (let debut = 0; debut < nouvelles.length; debut += MAX_PAR_LECTURE) {
+      const ids = nouvelles
+        .slice(debut, debut + MAX_PAR_LECTURE)
+        .map((version) => version.slice(0, version.indexOf('@')))
+      // Pas d'abandon si la liste s'allonge entre-temps : la réponse vaut toujours.
+      void lireDerniersEchanges(exigerSupabase(), ids).then((resultat) => {
+        if (resultat.ok) setConnus((avant) => new Map([...avant, ...resultat.donnees]))
+      })
+    }
+  }, [versions])
 
   return connus
 }

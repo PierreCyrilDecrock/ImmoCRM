@@ -114,7 +114,7 @@ export default function DemandeEntrante({
    */
   async function continuer(evenement: FormEvent) {
     evenement.preventDefault()
-    const preparation = preparerDemande(brouillon, aujourdhui)
+    const preparation = preparerDemande(brouillon, { date: aujourdhui, heure: heureDuMoment() })
     const trouvees = preparation.ok ? {} : preparation.erreurs
     const etape1 = Object.fromEntries(
       ERREURS_ETAPE_1.filter((cle) => trouvees[cle] !== undefined).map((cle) => [
@@ -140,7 +140,7 @@ export default function DemandeEntrante({
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
-    const preparation = preparerDemande(brouillon, aujourdhui)
+    const preparation = preparerDemande(brouillon, { date: aujourdhui, heure: heureDuMoment() })
     setErreurs(preparation.ok ? {} : preparation.erreurs)
     if (!preparation.ok) {
       if (erreurEtape1(preparation.erreurs)) setEtape(1)

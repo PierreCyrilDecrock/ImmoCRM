@@ -12,7 +12,8 @@ import {
   anonymiserContact,
   lireVentesDuContact,
 } from '../hygiene/fiches-inactives'
-import { retirerDesRecentes } from '../saisie/recents'
+import { effacerBrouillonsDuContact } from '../saisie/echange'
+import { retirerPersonneDesRecentes } from '../saisie/recents'
 import { nomComplet, supprimerContactDefinitivement, type Contact } from './contacts'
 
 type Props = {
@@ -53,6 +54,12 @@ export default function SuppressionContact({ contact, onFermer, onSupprime, onAn
     }
   }, [contact.id])
 
+  /** La personne est effacée de la base : rien d'elle ne doit rester sur l'appareil. */
+  function effacerDeLAppareil() {
+    retirerPersonneDesRecentes({ id: contact.id, nom })
+    effacerBrouillonsDuContact(contact.id)
+  }
+
   async function anonymiser() {
     setEnvoi(true)
     setEchec(null)
@@ -62,7 +69,7 @@ export default function SuppressionContact({ contact, onFermer, onSupprime, onAn
       setEchec(`La fiche n’a pas été anonymisée. ${resultat.erreur.message}`)
       return
     }
-    retirerDesRecentes({ genre: 'contact', id: contact.id })
+    effacerDeLAppareil()
     onAnonymise(resultat.donnees)
   }
 
@@ -75,7 +82,7 @@ export default function SuppressionContact({ contact, onFermer, onSupprime, onAn
       setEchec(`La suppression a échoué : rien n'a été supprimé. ${resultat.erreur.message}`)
       return
     }
-    retirerDesRecentes({ genre: 'contact', id: contact.id })
+    effacerDeLAppareil()
     onSupprime()
   }
 

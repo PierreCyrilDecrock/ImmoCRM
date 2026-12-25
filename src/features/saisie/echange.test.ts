@@ -11,6 +11,9 @@ import {
   brouillonAGarder,
   brouillonDepuisGarde,
   brouillonEchange,
+  effacerBrouillonsDuContact,
+  effacerTousLesBrouillons,
+  purgerBrouillons,
   choisirContact,
   cleBrouillonEchange,
   cleLien,
@@ -756,5 +759,62 @@ describe('brouillon gardé sur l’appareil', () => {
       visite: { pointsPositifs: '', pointsNegatifs: '', interet: '', suite: 'offre' },
       le: '2026-11-22T10:00:00.000Z',
     })
+  })
+})
+
+/** Une mémoire d'appareil inventée, avec ce qu'il faut de `localStorage`. */
+function memoireEssai(contenu: Record<string, string>) {
+  const cases = new Map(Object.entries(contenu))
+  return {
+    cles: () => [...cases.keys()].sort(),
+    get length() {
+      return cases.size
+    },
+    key: (rang: number) => [...cases.keys()][rang] ?? null,
+    getItem: (cle: string) => cases.get(cle) ?? null,
+    removeItem: (cle: string) => void cases.delete(cle),
+  }
+}
+
+describe('brouillons effacés de l’appareil', () => {
+  const garde = (contactId: string, le = '2026-11-23T09:00:00Z') =>
+    JSON.stringify({ etape: 2, contactId, type: 'appel', compteRendu: 'Texte fictif', le })
+
+  it('à la suppression d’une personne : sa fiche, et tout brouillon qui la désigne', () => {
+    const memoire = memoireEssai({
+      'immocrm.echange.parti': garde(''),
+      'immocrm.echange.tache.t1': garde('parti'),
+      'immocrm.echange.bien.b1': garde('parti'),
+      'immocrm.echange.libre': garde('reste'),
+      'immocrm.echange.reste': garde('reste'),
+      'immocrm.autre-chose': 'parti',
+    })
+    effacerBrouillonsDuContact('parti', memoire)
+    expect(memoire.cles()).toEqual([
+      'immocrm.autre-chose',
+      'immocrm.echange.libre',
+      'immocrm.echange.reste',
+    ])
+  })
+
+  it('à la déconnexion : tous les brouillons, et rien d’autre', () => {
+    const memoire = memoireEssai({
+      'immocrm.echange.a': garde('a'),
+      'immocrm.echange.libre': garde(''),
+      'immocrm.apparence': 'sombre',
+    })
+    effacerTousLesBrouillons(memoire)
+    expect(memoire.cles()).toEqual(['immocrm.apparence'])
+  })
+
+  it('à l’ouverture : les brouillons périmés ou illisibles', () => {
+    const memoire = memoireEssai({
+      'immocrm.echange.recent': garde('a'),
+      'immocrm.echange.vieux': garde('b', '2026-11-01T09:00:00Z'),
+      'immocrm.echange.abime': '{pas du json',
+      'immocrm.apparence': 'sombre',
+    })
+    purgerBrouillons(new Date('2026-11-23T10:00:00Z'), memoire)
+    expect(memoire.cles()).toEqual(['immocrm.apparence', 'immocrm.echange.recent'])
   })
 })

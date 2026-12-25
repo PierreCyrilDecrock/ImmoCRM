@@ -6,6 +6,7 @@ import {
   MAX_RECENTES,
   noterConsultation,
   oublierFiche,
+  oublierPersonne,
   type FicheRecente,
 } from './recents'
 
@@ -50,6 +51,26 @@ describe('oublierFiche', () => {
       id: 'a',
     })
     expect(liste.map((f) => `${f.genre}-${f.id}`)).toEqual(['bien-a', 'contact-b'])
+  })
+})
+
+describe('oublierPersonne', () => {
+  it('retire sa fiche et les projets qui portent son nom', () => {
+    const projet = (id: string, genre: 'vendeur' | 'acquereur', titre: string) => ({
+      ...fiche(id, genre),
+      titre,
+    })
+    const liste = oublierPersonne(
+      [
+        fiche('a'),
+        projet('p1', 'acquereur', 'Camille Fictif'),
+        projet('p2', 'vendeur', 'Camille Fictif'),
+        projet('p3', 'vendeur', 'Paul Inventé'),
+        fiche('b'),
+      ],
+      { id: 'a', nom: 'Camille Fictif' },
+    )
+    expect(liste.map((f) => f.id)).toEqual(['p3', 'b'])
   })
 })
 

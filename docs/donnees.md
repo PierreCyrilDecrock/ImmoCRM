@@ -254,6 +254,10 @@ Deux règles du cadrage : **clôturer une tâche crée une activité et propose 
 | Colonne `contacts.sans_prochaine_action_le` | Moment où l'absence de prochaine action a été confirmée. Vidée par la base dès qu'une tâche est de nouveau prévue |
 | Fonction `boucler_tache(...)` | Une tâche liée à un contact est faite : clôture (et occurrence suivante d'une série, avec les contrôles de `cloturer_tache`), activité au journal (liée au contact, au bien et au projet de la tâche ; pour une visite, avec son compte rendu structuré), température mise à jour si elle a changé, puis prochaine action créée (même contact, même bien) ou refus confirmé. Tout ou rien. Sans prochaine action ni refus, la base exige qu'une autre tâche reste prévue pour le contact |
 
+**Fiche archivée** (déclencheur `contacts_archivage_taches`, migration `0059`). Archiver une fiche annule ses tâches à faire ; les tâches faites restent, et les annulées se retrouvent dans « Terminées ». Aucun compte rendu au vendeur n'est prévu tant que la fiche est archivée ; la restaurer reprévoit celui de ses mandats en cours, sans rouvrir les autres tâches. La fusion déplace les tâches avant d'archiver la fiche absorbée.
+
+**Série rouverte** (déclencheur `taches_rouverte_defaire`, migration `0058`). Rouvrir une tâche récurrente annule les occurrences nées de sa clôture et encore à faire : la série ne continue pas en double.
+
 **Date proposée** (`src/features/relances/delais.ts`, testé) : aujourd'hui plus le délai de la température du contact ; les semaines comptent 7 jours, les mois suivent le calendrier (le 31 janvier + 1 mois = le 28 ou 29 février). Sans température, le délai d'un contact tiède. La date se change au cas par cas dans l'écran (champ Date, raccourcis, ou changement de température). L'écran et ses règles sont dans `src/features/relances/` (`boucle.ts`, testé).
 
 **Quelles tâches ?** Cocher une tâche liée à un contact ouvre la boucle, depuis la page Tâches, les fiches ou l'en-tête de la fiche Contact. Une tâche sans contact (même liée à un bien) est faite en un geste, sans activité. Annuler une tâche ne passe pas par la boucle.
@@ -277,7 +281,7 @@ Chaque tâche à faire d'aujourd'hui ou en retard apparaît dans **un seul** des
 | Élément | Rôle |
 | --- | --- |
 | Table `priorites_du_jour` | **Plus utilisée** depuis le retrait des « trois actions du jour » (22/12/2026) : la table reste en base et dans l'export, avec ses lignes. Les trois actions qui comptaient : une ligne par jour (`jour`, à Paris), `action_1` à `action_3` (200 caractères au plus, vides si non choisies), `faite_1` à `faite_3` (seule une action écrite peut être faite). Pas d'archivage ; règles d'accès habituelles |
-| Fonction `dernieres_activites(contacts)` | La dernière activité au journal (notes comprises, activités retirées exclues) de chaque contact d'une liste de 200 au plus |
+| Fonction `dernieres_activites(contacts)` | Le dernier échange de chaque contact d'une liste de 200 au plus : sa dernière activité au journal, **notes et activités retirées exclues** (migration `0057`). La liste des contacts et l'écran Aujourd'hui s'en servent pour « dernier échange » et « Jamais contacté » : la colonne `dernier_contact_le`, elle, compte aussi la collecte, l'accord et l'opposition |
 | Fonction `projets_sans_activite(aujourdhui, jours, limite)` | Les projets à l'état « actif » dont la dernière activité date d'au moins `jours` jours (15 par défaut), avec leur nombre total (`total`). Dernière activité : la plus récente du journal liée au projet ou à son contact principal, **notes exclues**, ou l'entrée dans l'étape en cours si elle est plus récente (un projet qui avance, ou qui vient d'être créé, n'est pas signalé). 50 lignes au plus |
 
 Les deux fonctions s'exécutent avec les droits du compte connecté : les règles d'accès par ligne s'appliquent.

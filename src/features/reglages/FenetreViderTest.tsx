@@ -5,6 +5,7 @@ import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { viderDonneesTest } from '../../lib/remise-a-zero'
 import { environnement, exigerSupabase } from '../../lib/supabase'
+import { effacerTousLesBrouillons } from '../saisie/echange'
 import { effacerRecentes } from '../saisie/recents'
 
 type Props = {
@@ -38,6 +39,7 @@ export default function FenetreViderTest({ onFermer, onVide }: Props) {
       return
     }
     effacerRecentes()
+    effacerTousLesBrouillons()
     onVide(bilan.lignes)
   }
 

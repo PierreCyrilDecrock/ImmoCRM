@@ -155,7 +155,7 @@ function sansActionExemple(aujourdhui: string): Alerte[] {
       genre: 'contact_sans_action',
       cle: contact.id,
       contact,
-      jamaisContacte: contact.id === 'exemple-s2',
+      dernierEchangeLe: contact.id === 'exemple-s2' ? null : contact.dernier_contact_le,
     }))
 }
 

@@ -5,7 +5,7 @@ import { accorder } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
 import { annoncerRetour, departCochee, departReportee, type Depart } from './departs'
 import { libelleVue, vueDe } from './echeances'
-import { cloturerTache, reporterTache, rouvrirTache, type Tache } from './taches'
+import { cloturerTache, reporterTache, reporterTaches, rouvrirTache, type Tache } from './taches'
 
 /** Où retrouver une tâche à faire : « jeu. 19 nov., dans « Cette semaine » ». */
 function ouRetrouver(echeance: string, aujourdhui: string): string {
@@ -110,11 +110,12 @@ export function useActionsTache(onChangement: () => void) {
     if (taches.length === 0) return false
     setOccupee(TOUTES)
     const client = exigerSupabase()
-    const reportees: Tache[] = []
-    for (const tache of taches) {
-      const resultat = await reporterTache(client, tache.id, echeance)
-      if (resultat.ok) reportees.push(tache)
-    }
+    const faites = await reporterTaches(
+      client,
+      taches.map((tache) => tache.id),
+      echeance,
+    )
+    const reportees = taches.filter((tache) => faites.has(tache.id))
     setOccupee(null)
     const echecs = taches.length - reportees.length
     if (echecs > 0) {
@@ -134,9 +135,18 @@ export function useActionsTache(onChangement: () => void) {
           onAction: () => {
             void executer(TOUTES, async () => {
               let ratees = 0
+              // Une série de demandes par ancienne date, pas une demande par tâche.
+              const parDate = new Map<string, Tache[]>()
               for (const tache of reportees) {
-                const retour = await reporterTache(exigerSupabase(), tache.id, tache.echeance)
-                if (!retour.ok) ratees += 1
+                parDate.set(tache.echeance, [...(parDate.get(tache.echeance) ?? []), tache])
+              }
+              for (const [ancienne, groupe] of parDate) {
+                const rendues = await reporterTaches(
+                  exigerSupabase(),
+                  groupe.map((tache) => tache.id),
+                  ancienne,
+                )
+                ratees += groupe.length - rendues.size
               }
               if (ratees > 0) {
                 return `${accorder(ratees, 'tâche n’a pas retrouvé sa date', 'tâches n’ont pas retrouvé leur date')}.`
