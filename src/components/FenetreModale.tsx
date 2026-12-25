@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Bouton from './Bouton'
-import GardeRetour, { type DepartRetenu } from './GardeRetour'
+import GardeRetour from './GardeRetour'
 import Icone from './Icone'
-import { champDeSaisie, retourARetenir, saisiePerdable } from './saisie-fenetre'
+import { champDeSaisie, saisiePerdable } from './saisie-fenetre'
 import { useSortieFenetre } from './sorties'
 import { useZoneVisible } from './zone-visible'
 
@@ -55,7 +55,7 @@ const FOCALISABLE =
  * Fenêtre modale : plein écran sur téléphone (ou feuille qui monte du bas, avec `feuille`),
  * centrée sur tablette et ordinateur.
  * Tant qu'elle est ouverte, le reste de la page est inaccessible (clavier compris).
- * Si l'on y a tapé quelque chose, la croix, Échap, le clic à côté et le retour du navigateur
+ * Si l'on y a tapé quelque chose, la croix, Échap, le clic à côté et le bouton « Retour »
  * demandent confirmation avant de fermer ; les boutons du pied (« Annuler »…) ferment
  * directement.
  */
@@ -84,33 +84,13 @@ export default function FenetreModale({
   // après avoir sélectionné du texte, ne la ferme pas.
   const appuiSurFond = useRef(false)
   const [aConfirmer, setAConfirmer] = useState(false)
-  // On a tapé dans la fenêtre : le retour du navigateur est à surveiller.
-  const [aSaisi, setASaisi] = useState(false)
-  // Le retour retenu, tant que la question est posée.
-  const [retour, setRetour] = useState<DepartRetenu | null>(null)
+  // Une saisie a commencé : le bouton « Retour » est alors surveillé.
+  const [modifiee, setModifiee] = useState(false)
   const [ouverteAvant, setOuverteAvant] = useState(ouverte)
   if (ouverte !== ouverteAvant) {
     setOuverteAvant(ouverte)
     setAConfirmer(false)
-    setASaisi(false)
-    setRetour(null)
-  }
-  const retenir = useCallback(
-    (action: 'POP' | 'PUSH' | 'REPLACE') => retourARetenir(action, champs.current),
-    [],
-  )
-  const demander = aConfirmer || retour !== null
-
-  function continuer() {
-    retour?.reset()
-    setRetour(null)
-    setAConfirmer(false)
-  }
-
-  function abandonner() {
-    retour?.proceed()
-    setRetour(null)
-    onFermer()
+    setModifiee(false)
   }
 
   useEffect(() => {
@@ -120,10 +100,13 @@ export default function FenetreModale({
   /** Fermeture demandée par la croix, Échap ou un clic à côté. */
   function demanderFermeture() {
     // La question est déjà posée : redemander à fermer revient à y répondre non.
-    if (demander) continuer()
+    if (aConfirmer) setAConfirmer(false)
     else if (!brouillonGarde && saisiePerdable(champs.current)) setAConfirmer(true)
     else onFermer()
   }
+
+  const perdable = useCallback(() => saisiePerdable(champs.current), [])
+  const demanderRetour = useCallback(() => setAConfirmer(true), [])
 
   useEffect(() => {
     const element = dialogue.current
@@ -163,7 +146,7 @@ export default function FenetreModale({
         const champ = evenement.target as HTMLInputElement
         if (champ.closest('dialog') === evenement.currentTarget && champDeSaisie(champ)) {
           champs.current.add(champ)
-          setASaisi(true)
+          setModifiee(true)
         }
       }}
       onPointerDown={(evenement) => {
@@ -186,6 +169,9 @@ export default function FenetreModale({
             }`
       }`}
     >
+      {ouverte && modifiee && !brouillonGarde && (
+        <GardeRetour perdable={perdable} onRetour={demanderRetour} />
+      )}
       {ouverte && (
         <div
           ref={sortie}
@@ -228,15 +214,14 @@ export default function FenetreModale({
           >
             {children}
           </div>
-          {aSaisi && !brouillonGarde && <GardeRetour retenir={retenir} onRetenu={setRetour} />}
-          {pied !== undefined && !demander && (
+          {pied !== undefined && !aConfirmer && (
             <footer
               className={`flex flex-col gap-2 border-t border-bord p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:flex-row-reverse ${etroite ? 'md:justify-start md:*:w-auto' : ''}`}
             >
               {pied}
             </footer>
           )}
-          {demander && (
+          {aConfirmer && (
             <div
               role="alert"
               className="flex flex-col gap-2 border-t border-bord bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
@@ -244,10 +229,15 @@ export default function FenetreModale({
               <p className="text-base font-semibold text-encre">
                 Fermer sans enregistrer ? Ce que vous avez saisi sera perdu.
               </p>
-              <Bouton variante="secondaire" pleineLargeur autoFocus onClick={continuer}>
+              <Bouton
+                variante="secondaire"
+                pleineLargeur
+                autoFocus
+                onClick={() => setAConfirmer(false)}
+              >
                 Continuer la saisie
               </Bouton>
-              <Bouton variante="danger" pleineLargeur onClick={abandonner}>
+              <Bouton variante="danger" pleineLargeur onClick={onFermer}>
                 Fermer sans enregistrer
               </Bouton>
             </div>

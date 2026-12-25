@@ -112,6 +112,17 @@ export async function listerTrajets(
   }
 }
 
+/** Le jour du plus ancien trajet (non archivé) ; `null` s'il n'y en a pas. */
+export async function premierTrajet(client: SupabaseClient): Promise<Resultat<string | null>> {
+  const page = await listerPage(client, 'trajets', {
+    tri: [{ colonne: 'trajet_le' }, { colonne: 'id' }],
+    debut: 0,
+    taille: 1,
+  })
+  if (!page.ok) return page
+  return { ok: true, donnees: page.donnees.lignes[0]?.trajet_le ?? null }
+}
+
 /** Les rendez-vous d'un jour (tâches avec une heure, non annulées), dans l'ordre des heures. */
 export async function rendezVousDuJour(
   client: SupabaseClient,

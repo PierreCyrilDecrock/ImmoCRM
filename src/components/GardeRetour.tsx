@@ -1,26 +1,26 @@
 import { useEffect } from 'react'
-import { useBlocker, type Blocker, type BlockerFunction } from 'react-router-dom'
-
-/** Un départ retenu : à poursuivre (`proceed`) ou à abandonner (`reset`). */
-export type DepartRetenu = Extract<Blocker, { state: 'blocked' }>
+import { useBlocker } from 'react-router-dom'
 
 type Props = {
-  /** Faut-il retenir ce changement d'adresse ? Demandé au moment où il se produit. */
-  retenir: (action: Parameters<BlockerFunction>[0]['historyAction']) => boolean
-  /** Le départ retenu, ou `null` quand rien ne l'est. */
-  onRetenu: (depart: DepartRetenu | null) => void
+  /** Y a-t-il encore quelque chose à perdre au moment du retour ? */
+  perdable: () => boolean
+  /** Appelé à la place du retour : c'est à l'appelant de poser la question. */
+  onRetour: () => void
 }
 
 /**
- * Retient le retour du navigateur pour le compte d'une fenêtre. Un composant à part, monté
- * seulement quand il y a de la saisie : le routeur n'accepte qu'un gardien à la fois.
+ * Retient le bouton « Retour » du navigateur ou du téléphone tant qu'une saisie serait perdue.
+ * La page ne change pas ; `onRetour` prend le relais (« Fermer sans enregistrer ? »). Seul le
+ * retour est retenu : une navigation lancée par l'application après un enregistrement passe.
  */
-export default function GardeRetour({ retenir, onRetenu }: Props) {
-  const blocage = useBlocker(({ historyAction }) => retenir(historyAction))
+export default function GardeRetour({ perdable, onRetour }: Props) {
+  const blocage = useBlocker(({ historyAction }) => historyAction === 'POP' && perdable())
 
   useEffect(() => {
-    onRetenu(blocage.state === 'blocked' ? blocage : null)
-  }, [blocage, onRetenu])
+    if (blocage.state !== 'blocked') return
+    blocage.reset()
+    onRetour()
+  }, [blocage, onRetour])
 
   return null
 }

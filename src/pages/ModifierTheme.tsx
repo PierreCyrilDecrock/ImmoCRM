@@ -5,6 +5,7 @@ import Carte from '../components/Carte'
 import ChampSaisie from '../components/ChampSaisie'
 import ChoixIllustre from '../components/ChoixIllustre'
 import ChoixSegmente from '../components/ChoixSegmente'
+import ConfirmationDepart from '../components/ConfirmationDepart'
 import EtatChargement from '../components/EtatChargement'
 import Etiquette from '../components/Etiquette'
 import FenetreModale from '../components/FenetreModale'
@@ -33,6 +34,7 @@ import {
   memesThemes,
   nomLibre,
   estThemeIntegre,
+  LONGUEUR_MAX_NOM_THEME,
   nouveauTheme,
   NOMBRE_MAX_THEMES,
   police,
@@ -288,6 +290,14 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const [confirmation, setConfirmation] = useState(false)
+  // Le thème tel qu'il était à l'ouverture : quitter après un changement demande confirmation.
+  const [ouvert] = useState(initial)
+  const [sortie, setSortie] = useState<'non' | 'suppression' | 'faite'>('non')
+
+  // Après le rendu où la retenue est levée.
+  useEffect(() => {
+    if (sortie === 'faite') void naviguer(RETOUR.vers)
+  }, [sortie, naviguer])
 
   // Les cartes des polices se montrent chacune dans sa police : on les charge toutes ici.
   useEffect(() => {
@@ -343,15 +353,18 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
       return
     }
     notifier('succes', nouveau ? 'Thème créé et mis en service' : 'Thème enregistré')
-    void naviguer(RETOUR.vers)
+    setSortie('faite')
   }
 
   async function supprimer() {
     setConfirmation(false)
     setEnvoi(true)
+    // Supprimer, c'est abandonner la saisie : rien à retenir.
+    setSortie('suppression')
     const resultat = await supprimerTheme(brouillon.id)
     setEnvoi(false)
     if (!resultat.ok) {
+      setSortie('non')
       setEchec(`Le thème n'a pas pu être supprimé. ${resultat.erreur.message}`)
       return
     }
@@ -369,6 +382,10 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
 
   return (
     <Page titre={nouveau ? 'Nouveau thème' : 'Modifier le thème'} retour={RETOUR}>
+      <ConfirmationDepart
+        actif={sortie === 'non' && !memesThemes(ouvert, brouillon)}
+        explication="Le thème n’est pas enregistré : les changements seront perdus."
+      />
       <form
         noValidate
         onSubmit={(evenement) => void enregistrer(evenement)}
@@ -400,7 +417,7 @@ function EditeurTheme({ initial, nouveau }: { initial: Theme; nouveau: boolean }
           <ChampSaisie
             libelle="Nom du thème"
             value={brouillon.nom}
-            maxLength={60}
+            maxLength={LONGUEUR_MAX_NOM_THEME}
             erreur={erreurNom}
             onChange={(evenement) => changer({ nom: evenement.target.value })}
           />

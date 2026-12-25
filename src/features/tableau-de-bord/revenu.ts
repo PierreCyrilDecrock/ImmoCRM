@@ -38,10 +38,18 @@ function parActePrevu(a: Dossier, b: Dossier): number {
   return a.prevuLe.localeCompare(b.prevuLe)
 }
 
+/**
+ * L'acte d'une vente est signé dès que sa date est notée. La base laisse la vente « en_cours »
+ * jusqu'à l'encaissement des honoraires (migration 0022) : l'état seul ne le dit pas.
+ */
+export function acteSigne(d: Dossier): boolean {
+  return d.genre === 'vente' && d.etat !== 'annulee' && d.finLe !== null
+}
+
 /** Les ventes en cours (offre acceptée, ni acte ni annulation), par date d'acte prévue. */
 export function honorairesEnAttente(dossiers: readonly Dossier[]): Somme & { compromis: number } {
   const ventes = dossiers
-    .filter((d) => d.genre === 'vente' && d.etat === 'en_cours')
+    .filter((d) => d.genre === 'vente' && d.etat === 'en_cours' && !acteSigne(d))
     .sort(parActePrevu)
   const somme = sommer(ventes, montantVente)
   const compromis = ventes
@@ -53,7 +61,7 @@ export function honorairesEnAttente(dossiers: readonly Dossier[]): Somme & { com
 /** Les actes signés dont les honoraires ne sont pas encore encaissés. */
 export function honorairesAEncaisser(dossiers: readonly Dossier[]): Somme {
   const ventes = dossiers
-    .filter((d) => d.genre === 'vente' && d.etat === 'vendue' && d.encaisseLe === null)
+    .filter((d) => acteSigne(d) && d.encaisseLe === null)
     .sort((a, b) => (a.finLe ?? '').localeCompare(b.finLe ?? ''))
   return sommer(ventes, montantVente)
 }
@@ -188,7 +196,7 @@ export function delaisMesures(dossiers: readonly Dossier[]): Delais {
   )
   const actes: number[] = []
   for (const d of dossiers) {
-    if (d.genre !== 'vente' || d.etat !== 'vendue' || d.finLe === null) continue
+    if (!acteSigne(d) || d.finLe === null) continue
     actes.push(Math.max(0, ecartJours(d.le, d.finLe)))
   }
   const offreActe = moyenneJours(actes, VENTES_MINIMUM)

@@ -93,7 +93,7 @@ export default function OngletRevenu({ revenu, periode, aujourdhui }: Props) {
           ),
         contenu:
           enAttente.dossiers.length === 0 ? (
-            <p className="text-sm text-encre-douce">Aucune vente en cours.</p>
+            <p className="text-sm text-encre-douce">Aucun acte à venir.</p>
           ) : (
             <div className="flex flex-col gap-2">
               <ul className="flex flex-col divide-y divide-bord">

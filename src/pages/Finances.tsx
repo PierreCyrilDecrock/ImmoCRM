@@ -21,7 +21,12 @@ import {
   totauxCommissions,
   type Commission,
 } from '../features/finances/commissions'
-import { libelleCategorie, listerDepenses, type Depense } from '../features/finances/depenses'
+import {
+  libelleCategorie,
+  listerDepenses,
+  premiereDepense,
+  type Depense,
+} from '../features/finances/depenses'
 import {
   ecartDesCommissions,
   ecartSigne,
@@ -38,7 +43,7 @@ import {
   sommeKilometres,
 } from '../features/finances/montants'
 import { synthese } from '../features/finances/synthese'
-import { listerTrajets, type Trajet } from '../features/finances/trajets'
+import { listerTrajets, premierTrajet, type Trajet } from '../features/finances/trajets'
 import { useCreationDeLaPage } from '../features/saisie/creation-page'
 import {
   lienDossier,
@@ -46,6 +51,7 @@ import {
   titreDossier,
   type Dossier,
 } from '../features/tableau-de-bord/pilotage'
+import { anneeDemandee, anneesProposees } from '../lib/annees'
 import { dateDuJour, formaterDate, formaterDateCourte } from '../lib/dates'
 import { accorder, formaterPrix } from '../lib/nombres'
 import { useTailleEcran } from '../lib/ecran'
@@ -222,9 +228,9 @@ export default function Finances() {
   const anneeEnCours = Number(aujourdhui.slice(0, 4))
   const ecran = useTailleEcran()
   const [parametres, setParametres] = useSearchParams()
-  const anneeLue = Number(parametres.get('annee'))
-  const annees = [anneeEnCours - 1, anneeEnCours, anneeEnCours + 1]
-  const annee = annees.includes(anneeLue) ? anneeLue : anneeEnCours
+  const annee = anneeDemandee(parametres.get('annee'), anneeEnCours, 1)
+  // Les jours de la plus ancienne dépense et du plus ancien trajet : ils ouvrent la liste des années.
+  const [premiers, setPremiers] = useState<(string | null)[]>([])
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
   const [version, setVersion] = useState(0)
   const [fenetre, setFenetre] = useState<Fenetre>(null)
@@ -265,6 +271,18 @@ export default function Finances() {
     }
   }, [annee, aujourdhui, version])
 
+  useEffect(() => {
+    let actif = true
+    const client = exigerSupabase()
+    void Promise.all([premiereDepense(client), premierTrajet(client)]).then((resultats) => {
+      // En cas d'échec, la liste garde les années proches : l'erreur se voit déjà à l'écran.
+      if (actif) setPremiers(resultats.map((r) => (r.ok ? r.donnees : null)))
+    })
+    return () => {
+      actif = false
+    }
+  }, [version])
+
   function changerAnnee(valeur: string) {
     setFraisMontres(PAR_PAGE)
     setTrajetsMontres(PAR_PAGE)
@@ -291,6 +309,19 @@ export default function Finances() {
       sansMontant: ventesSansMontant(commissions),
     }
   }, [pret, annee, anneeEnCours])
+
+  // Les ventes comptent aussi : une commission peut précéder la première dépense saisie.
+  const annees = anneesProposees(
+    [
+      ...premiers,
+      ...(pret?.dossiers ?? []).flatMap((d) =>
+        d.genre === 'vente' ? [d.encaisseLe, d.encaissementPrevuLe ?? d.finLe ?? d.prevuLe] : [],
+      ),
+    ],
+    anneeEnCours,
+    annee,
+    1,
+  )
 
   function exporter() {
     if (pret === null || calculs === null) return

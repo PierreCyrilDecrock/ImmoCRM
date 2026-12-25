@@ -12,10 +12,12 @@ import {
   listerValeurs,
   modifier,
   nombreEcrituresEnCours,
+  oublierLectureImpossible,
   restaurer,
   suivreEcritures,
   supprimer,
   TABLES,
+  uneLectureAEchoue,
 } from './donnees'
 import { fauxClient, fauxClientSuite } from './faux-client'
 
@@ -443,5 +445,22 @@ describe('lecture au-delà de 1 000 lignes', () => {
       ['order', 'zone_id'],
       ['range', 0, 999],
     ])
+  })
+})
+
+describe('lecture impossible faute de réseau', () => {
+  it('est retenue, pour relire l’écran au retour du réseau', async () => {
+    oublierLectureImpossible()
+    await lister(fauxClient('panne').client, 'reglages')
+    expect(uneLectureAEchoue()).toBe(true)
+    oublierLectureImpossible()
+    expect(uneLectureAEchoue()).toBe(false)
+  })
+
+  it('ne retient ni une écriture ratée (la saisie reste à l’écran) ni un autre refus', async () => {
+    oublierLectureImpossible()
+    await creer(fauxClient('panne').client, 'reglages', { nom_affiche: 'Camille Fictif' })
+    await lister(fauxClient({ data: null, error: { code: '42501' } }).client, 'reglages')
+    expect(uneLectureAEchoue()).toBe(false)
   })
 })

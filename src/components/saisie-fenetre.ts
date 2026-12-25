@@ -17,15 +17,3 @@ export function champDeSaisie(champ: { tagName: string; type?: string }): boolea
 export function saisiePerdable(champs: Iterable<{ value: string; isConnected: boolean }>): boolean {
   return [...champs].some((champ) => !champ.isConnected || champ.value !== '')
 }
-
-/**
- * Faut-il retenir ce changement d'adresse ? Seulement le retour (ou l'avance) du navigateur,
- * et le balayage du téléphone, quand une fenêtre contient de la saisie. Les changements voulus
- * (un lien, la page ouverte après un enregistrement) passent.
- */
-export function retourARetenir(
-  action: 'POP' | 'PUSH' | 'REPLACE',
-  champs: Iterable<{ value: string; isConnected: boolean }>,
-): boolean {
-  return action === 'POP' && saisiePerdable(champs)
-}

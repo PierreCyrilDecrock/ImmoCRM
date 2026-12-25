@@ -275,16 +275,41 @@ type Reponse = {
   count?: number | null
 }
 
+// ---------------------------------------------------------------------------
+// Lectures impossibles
+// ---------------------------------------------------------------------------
+
+// Une lecture a échoué faute de réseau : l'écran affiché est peut-être resté sur cette erreur.
+let lectureImpossible = false
+
+/** Vrai si une lecture a échoué faute de réseau depuis le dernier oubli. */
+export function uneLectureAEchoue(): boolean {
+  return lectureImpossible
+}
+
+/** À appeler quand l'écran est recréé ou quitté : ses erreurs n'y sont plus. */
+export function oublierLectureImpossible(): void {
+  lectureImpossible = false
+}
+
+/** L'erreur « pas de réseau », en retenant qu'il s'agissait d'une lecture. */
+function erreurReseau() {
+  // Une écriture ratée laisse la saisie à l'écran : la relire la ferait perdre.
+  if (ecrituresEnCours === 0) lectureImpossible = true
+  return erreurDonnees('reseau')
+}
+
 /** Attend une requête et range sa réponse dans un `Resultat`, sans jamais lever d'erreur. */
 async function executer<D>(requete: PromiseLike<Reponse>, ligneAttendue: boolean) {
   let reponse: Reponse
   try {
     reponse = await requete
   } catch {
-    return { ok: false, erreur: erreurDonnees('reseau') } satisfies Resultat<D>
+    return { ok: false, erreur: erreurReseau() } satisfies Resultat<D>
   }
   if (reponse.error !== null) {
-    const erreur = traduireErreurDonnees({ ...reponse.error, status: reponse.status })
+    let erreur = traduireErreurDonnees({ ...reponse.error, status: reponse.status })
+    if (erreur.genre === 'reseau') erreur = erreurReseau()
     return { ok: false, erreur } satisfies Resultat<D>
   }
   // Aucune ligne renvoyée : l'identifiant n'existe pas, ou appartient à un autre compte.
