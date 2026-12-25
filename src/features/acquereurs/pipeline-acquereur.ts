@@ -612,9 +612,10 @@ export type ValeursRecherche = Pick<
  */
 export function preparerRecherche(
   brouillon: BrouillonRecherche,
-  projet: Pick<ProjetAcquereur, 'etape'>,
+  projet: Pick<ProjetAcquereur, 'etape' | 'etat'>,
 ): { ok: true; valeurs: ValeursRecherche } | { ok: false; erreurs: ErreursRecherche } {
-  const rang = rangEtapeAcquereur(projet.etape)
+  // Un projet gagné n'a plus de critères à tenir : sa recherche est terminée.
+  const rang = rangEtapeAcquereur(projet.etat === 'gagne' ? 'demande' : projet.etape)
   const exigeDemande = rang >= rangEtapeAcquereur('qualification')
   const exigeQualification = rang >= rangEtapeAcquereur('selection')
   const requis = 'Nécessaire à l’étape où se trouve le projet.'

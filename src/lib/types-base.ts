@@ -3422,6 +3422,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      retirer_tache_qualification: {
+        Args: { p_projet: string }
+        Returns: undefined
+      }
       revue_dossiers: {
         Args: Record<PropertyKey, never>
         Returns: {

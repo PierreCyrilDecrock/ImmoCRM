@@ -156,8 +156,18 @@ export default function ChampsMandat({
             value={brouillon.dateFin}
             onChange={(evenement) => changer('dateFin', evenement.target.value)}
             erreur={erreurs.dateFin}
+            aide={
+              brouillon.finLibre
+                ? 'Elle ne suit plus la durée (prolongation) : modifiez-la ici au besoin.'
+                : undefined
+            }
           />
         </div>
+        {estDateValide(brouillon.dateFin) && brouillon.dateFin < aujourdhui && (
+          <p role="status" className="text-sm text-alerte">
+            Cette fin est déjà passée : le mandat sera signalé « échu ».
+          </p>
+        )}
         <label className={CASE}>
           <input
             type="checkbox"

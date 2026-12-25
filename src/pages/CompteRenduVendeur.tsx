@@ -25,7 +25,12 @@ import {
   type EvenementEnvoi,
 } from '../features/mandats/comptes-rendus'
 import { lireModelesMessages } from '../features/messages/messages'
-import { remplir, valeursVariables, type ModeleMessage } from '../features/messages/modeles'
+import {
+  remplir,
+  valeursVariables,
+  variablesRestantes,
+  type ModeleMessage,
+} from '../features/messages/modeles'
 import {
   bilanVisites,
   CANAUX_COMPTE_RENDU,
@@ -197,15 +202,23 @@ export default function CompteRenduVendeur() {
   const enCours = mandat.etat === 'actif' && mandat.archived_at === null
   const telephone = contact?.telephones[0]
   const courriel = contact?.courriels[0]
-  const lien =
+  const lienPossible =
     canal === 'sms' && telephone !== undefined
       ? lienSmsAvecTexte(telephone, texte)
       : canal === 'courriel' && courriel !== undefined
         ? lienCourrielAvecTexte(courriel, objet, texte)
         : null
   const trop = texte.length > LONGUEUR_MAX_COMPTE_RENDU
+  // Une variable restée vide (« {signature} » sans nom affiché) ne part pas chez le vendeur.
+  const restantes = variablesRestantes(`${objet}\n${texte}`)
+  const bloque = trop || restantes.length > 0
+  const lien = bloque ? null : lienPossible
 
   async function copier() {
+    if (restantes.length > 0) {
+      notifier('erreur', 'Complétez le texte avant de le copier.')
+      return
+    }
     const reussi = await copierTexte(texte)
     if (reussi) {
       notifier('succes', 'Texte copié : collez-le dans votre messagerie')
@@ -214,7 +227,7 @@ export default function CompteRenduVendeur() {
   }
 
   async function consigner() {
-    if (texte.trim() === '' || trop) return
+    if (texte.trim() === '' || bloque) return
     setEnvoi(true)
     setEchec(null)
     const resultat = await consignerCompteRendu(exigerSupabase(), {
@@ -303,7 +316,7 @@ export default function CompteRenduVendeur() {
   )
 
   const barre = barreCompteRendu(etape, canal, lien !== null)
-  const consignable = !envoi && !trop && texte.trim() !== ''
+  const consignable = !envoi && !bloque && texte.trim() !== ''
 
   const choixCanal = (
     <ChoixSegmente
@@ -394,7 +407,9 @@ export default function CompteRenduVendeur() {
                 ? `${LONGUEUR_MAX_COMPTE_RENDU} caractères au plus.`
                 : texte.trim() === ''
                   ? 'Le texte est vide.'
-                  : undefined
+                  : restantes.length > 0
+                    ? `À compléter avant l’envoi : ${restantes.map((nom) => `{${nom}}`).join(', ')}. La fiche ne le dit pas : écrivez-le à la place.`
+                    : undefined
             }
           />
           {texte !== prepare && (

@@ -21,6 +21,7 @@ import {
   type ChampSelonType,
   type ErreursBien,
 } from './biens'
+import type { VerrousBien } from './dossier-en-cours'
 import { idSectionBien, type SectionBien } from './sections-bien'
 
 type Props = {
@@ -31,6 +32,8 @@ type Props = {
   court?: boolean
   /** Sous l'adresse : la rue de prospection où la base a rangé le bien (modification). */
   rattachement?: ReactNode
+  /** Champs à ne pas changer d'ici (mandat actif, vente en cours), avec la raison. */
+  verrous?: VerrousBien
   /** Section Prix : les honoraires du mandat en cours, qui se modifient sur le mandat. */
   honoraires?: ReactNode
   /**
@@ -73,6 +76,7 @@ export default function FormulaireBien({
   honoraires,
   proprietaires,
   envoi,
+  verrous = {},
 }: Props) {
   const type = brouillon.type
   const categorie = brouillon.categorie === '' ? null : brouillon.categorie
@@ -97,6 +101,7 @@ export default function FormulaireBien({
       placeholder?: string
       maxLength?: number
       max?: string
+      disabled?: boolean
     } = {},
   ) {
     const { genre = 'texte', ...reste } = options
@@ -120,6 +125,7 @@ export default function FormulaireBien({
     libelle: string,
     options: readonly { valeur: BrouillonBien[C] & string; libelle: string }[],
     optionVide?: string,
+    verrou?: string,
   ) {
     return (
       <ChampChoix
@@ -134,6 +140,8 @@ export default function FormulaireBien({
           onChange({ ...brouillon, [champ]: choisie?.valeur ?? '' })
         }}
         erreur={erreurs[champ]}
+        disabled={verrou !== undefined}
+        aide={verrou}
       />
     )
   }
@@ -270,7 +278,7 @@ export default function FormulaireBien({
                   )}
                 </div>
                 {champCategorie}
-                {liste('statut', 'Statut', STATUTS_BIEN)}
+                {liste('statut', 'Statut', STATUTS_BIEN, undefined, verrous.statut)}
                 {utilise('surface') && saisie('surface', 'Surface (m²)', { genre: 'decimal' })}
                 {utilise('surface_terrain') &&
                   saisie('surface_terrain', 'Surface du terrain (m²)', { genre: 'decimal' })}
@@ -357,7 +365,8 @@ export default function FormulaireBien({
               <div className={GRILLE}>
                 {saisie('prix', 'Prix affiché (€)', {
                   genre: 'nombre',
-                  aide: "Chaque changement de prix est gardé dans l'historique.",
+                  aide: verrous.prix ?? "Chaque changement de prix est gardé dans l'historique.",
+                  disabled: verrous.prix !== undefined,
                 })}
                 {honoraires !== undefined && <div className="text-sm text-encre">{honoraires}</div>}
               </div>
@@ -395,7 +404,12 @@ export default function FormulaireBien({
               onChange={(evenement) =>
                 onChange({ ...brouillon, description: evenement.target.value })
               }
-              maxLength={LONGUEURS_MAX_BIEN.description}
+              erreur={erreurs.description}
+              aide={
+                brouillon.description.length > LONGUEURS_MAX_BIEN.description * 0.9
+                  ? `${brouillon.description.length} caractères sur ${LONGUEURS_MAX_BIEN.description}.`
+                  : undefined
+              }
             />
           </Carte>,
         ),

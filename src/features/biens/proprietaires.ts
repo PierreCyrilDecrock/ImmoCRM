@@ -25,6 +25,14 @@ export function lireQuotePart(saisie: string): number | null | 'invalide' {
   return part <= 0 || part > 100 ? 'invalide' : part
 }
 
+/** Ce qui ne va pas dans une quote-part saisie ; `null` si elle convient (ou reste vide). */
+export function erreurQuotePart(saisie: string): string | null {
+  if (lireQuotePart(saisie) !== 'invalide') return null
+  return /^\s*\d+[.,]\d{3,}\s*%?\s*$/.test(saisie)
+    ? 'Deux chiffres après la virgule au plus. Exemple : 33,33.'
+    : 'Indiquez un pourcentage entre 0 et 100. Exemple : 50.'
+}
+
 /** Quote-part en clair : « 50 % », « 33,33 % ». */
 export function formaterQuotePart(part: number): string {
   return `${formaterDecimal(part)} %`

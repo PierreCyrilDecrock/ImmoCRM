@@ -44,6 +44,8 @@ type Etat =
       phase: 'pret'
       propositions: PropositionDuBien[]
       demandes: ProjetAcquereurAffiche[]
+      /** Demandes dont le bien a déjà été proposé à leur auteur : elles sont listées plus haut. */
+      demandesProposees: number
       visites: VisiteDuBien[]
     }
 
@@ -81,6 +83,7 @@ export default function SectionAcquereursDuBien({
           phase: 'pret',
           propositions: propositions.donnees,
           demandes: demandes.donnees.filter((d) => !proposes.has(d.id)),
+          demandesProposees: demandes.donnees.filter((d) => proposes.has(d.id)).length,
           // Sans les visites, les lignes ne disent simplement pas « visité ».
           visites: visites.ok ? visites.donnees : [],
         })
@@ -157,7 +160,9 @@ export default function SectionAcquereursDuBien({
       <Carte titre="Demandes reçues pour ce bien">
         {etat.demandes.length === 0 ? (
           <p className="text-sm text-encre-douce">
-            Aucune demande d'acquéreur ne porte sur ce bien.
+            {etat.demandesProposees > 0
+              ? 'Les personnes qui ont demandé ce bien figurent ci-dessus, dans « Déjà proposé ».'
+              : "Aucune demande d'acquéreur ne porte sur ce bien."}
           </p>
         ) : (
           <ul className="-mx-4 divide-y divide-bord md:-mx-5">

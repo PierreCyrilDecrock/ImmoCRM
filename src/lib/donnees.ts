@@ -202,6 +202,8 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   regle_automatisation_connue: { ecrit: false },
   retablir_modele_checklist: { ecrit: true },
   retablir_modele_message: { ecrit: true },
+  // Réservée aux déclencheurs (tâche « Qualifier la demande ») : l'application ne l'appelle pas.
+  retirer_tache_qualification: { ecrit: true },
   revue_dossiers: { ecrit: false },
   // Réservée au rattachement d'un bien à sa rue (déclencheur) : l'application ne l'appelle pas.
   rue_de_l_adresse: { ecrit: true },

@@ -5,12 +5,13 @@ import ChampSaisie from '../../components/ChampSaisie'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
-import { dateDuJour } from '../../lib/dates'
+import { dateDuJour, formaterDate } from '../../lib/dates'
 import { formaterPrix } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
 import { mandatActifDuBien } from '../mandats/mandats'
 import ChoixNotaire from './ChoixNotaire'
 import {
+  acceptationHorsValidite,
   honorairesProposes,
   preparerAcceptation,
   prixOffre,
@@ -51,6 +52,8 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
   const [erreurs, setErreurs] = useState<ErreursAcceptation>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  // Offre expirée à la date d'acceptation : on le dit, et le bouton demande de confirmer.
+  const horsValidite = acceptationHorsValidite(offre, saisie.accepteLe)
   const changer = (cle: 'accepteLe' | 'honoraires' | 'part' | 'compromisPrevuLe', valeur: string) =>
     setSaisie((actuelle) => ({ ...actuelle, [cle]: valeur }))
 
@@ -115,7 +118,11 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
             pleineLargeur
             disabled={envoi || mandat === 'aucun'}
           >
-            {envoi ? 'Enregistrement…' : 'Accepter et ouvrir la transaction'}
+            {envoi
+              ? 'Enregistrement…'
+              : horsValidite
+                ? 'Accepter quand même'
+                : 'Accepter et ouvrir la transaction'}
           </Bouton>
           <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
             Annuler
@@ -147,6 +154,12 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
           onChange={(evenement) => changer('accepteLe', evenement.target.value)}
           erreur={erreurs.accepteLe}
         />
+        {horsValidite && offre.validite_le !== null && (
+          <p role="status" className="text-base text-alerte">
+            Cette offre n’était valable que jusqu’au {formaterDate(offre.validite_le)}. Acceptez-la
+            seulement si l’acquéreur la maintient.
+          </p>
+        )}
         <ChampSaisie
           libelle="Honoraires prévus (€)"
           inputMode="numeric"

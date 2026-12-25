@@ -5,9 +5,11 @@ import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour } from '../../lib/dates'
+import { formaterPrix } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
 import {
   brouillonEncaissement,
+  depassementEncaissement,
   preparerEncaissement,
   resumeHonorairesTransaction,
   type BrouillonEncaissement,
@@ -33,6 +35,8 @@ export default function FenetreEncaissement({ transaction, onFermer, onFait }: P
   const [erreurs, setErreurs] = useState<ErreursEncaissement>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  // Plus que les honoraires prévus : probable faute de frappe, à confirmer.
+  const depasse = depassementEncaissement(transaction, saisie.montant)
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
@@ -66,7 +70,11 @@ export default function FenetreEncaissement({ transaction, onFermer, onFait }: P
       pied={
         <>
           <Bouton type="submit" form="encaissement" pleineLargeur disabled={envoi}>
-            {envoi ? 'Enregistrement…' : 'Enregistrer'}
+            {envoi
+              ? 'Enregistrement…'
+              : depasse === null
+                ? 'Enregistrer'
+                : 'Enregistrer quand même'}
           </Bouton>
           <Bouton variante="secondaire" pleineLargeur onClick={onFermer}>
             Annuler
@@ -91,6 +99,12 @@ export default function FenetreEncaissement({ transaction, onFermer, onFait }: P
           erreur={erreurs.montant}
           aide="Ce que vous avez réellement reçu. Proposé : votre part prévue."
         />
+        {depasse !== null && (
+          <p role="status" className="text-base text-alerte">
+            Ce montant dépasse les honoraires prévus ({formaterPrix(depasse)}). Vérifiez-le avant
+            d’enregistrer.
+          </p>
+        )}
         <ChampSaisie
           libelle="Encaissés le"
           type="date"

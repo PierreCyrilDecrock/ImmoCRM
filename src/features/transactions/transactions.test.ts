@@ -138,6 +138,21 @@ describe('listerOffres', () => {
   })
 })
 
+describe('listerOffres : vente déjà en cours', () => {
+  it('signale les offres d’un bien déjà en vente', async () => {
+    const attente = offreEssai({ id: 'o2', etat: 'en_cours', bien_id: 'b1' })
+    const { client } = fauxClientTables({
+      offres: lignes([attente]),
+      biens: lignes([{ id: 'b1' }]),
+      projets_acquereurs: lignes([{ id: attente.projet_acquereur_id, contact_id: 'c1' }]),
+      transactions: lignes([{ id: 'tr1', offre_id: 'o1', bien_id: 'b1', etat: 'en_cours' }]),
+      contacts: lignes([{ id: 'c1' }]),
+    })
+    const resultat = await listerOffres(client, { bienId: 'b1' })
+    expect(resultat.ok && resultat.donnees[0]?.venteEnCours).toBe(true)
+  })
+})
+
 describe('accepter une offre et suivre la vente', () => {
   const sansOptions = {
     accepte_le: '2026-11-17',

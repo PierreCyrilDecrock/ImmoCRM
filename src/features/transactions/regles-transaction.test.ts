@@ -32,6 +32,9 @@ import {
   retractationPurgee,
   titreLienProjet,
   type BrouillonPassage,
+  acceptationHorsValidite,
+  depassementEncaissement,
+  etatOffreAffiche,
 } from './regles-transaction'
 import { transactionEssai } from './transaction-essai'
 
@@ -772,5 +775,74 @@ describe('preparerModification, dates du compromis signé', () => {
     )
     expect(lu.ok && 'compromis_le' in lu.valeurs).toBe(false)
     expect(lu.ok && 'notification_le' in lu.valeurs).toBe(false)
+  })
+})
+
+describe('corrections des tests « biens et ventes » : vente', () => {
+  const compromis = (valeurs: Partial<BrouillonPassage>, sansPret = false) =>
+    preparerPassage(transaction({ sans_pret: sansPret }), 'compromis', passage(valeurs), AUJOURDHUI)
+
+  it('refuse au compromis une notification dans le futur', () => {
+    expect(compromis({ notificationLe: '2027-06-01' })).toEqual({
+      ok: false,
+      erreurs: { notificationLe: 'Cette date ne peut pas être dans le futur.' },
+    })
+  })
+
+  it('refuse une date limite de prêt antérieure au compromis', () => {
+    expect(compromis({ pretLimiteLe: '2026-12-01' })).toEqual({
+      ok: false,
+      erreurs: { pretLimiteLe: 'Le prêt est attendu après le compromis.' },
+    })
+    const vente = transaction({ etape: 'compromis', compromis_le: '2026-12-05' })
+    const modification = preparerModification(
+      {
+        ...brouillonTransaction(vente, { vendeur: null, acquereur: null }),
+        pretLimiteLe: '2026-12-01',
+      },
+      vente,
+      AUJOURDHUI,
+    )
+    expect(modification.ok).toBe(false)
+  })
+
+  it('ne garde pas de date de prêt pour un achat sans prêt', () => {
+    const preparation = compromis({ pretLimiteLe: '2027-01-30' }, true)
+    expect(preparation.ok && preparation.valeurs.pret_limite_le).toBeNull()
+  })
+
+  it('refuse une contre-proposition inférieure à l’offre', () => {
+    const preparation = preparerReponse(
+      { etat: 'en_cours', offre_le: '2026-12-01', montant: 230000 },
+      { reponse: 'contre', le: AUJOURDHUI, contreMontant: '220000', details: '' },
+      AUJOURDHUI,
+    )
+    expect(preparation.ok).toBe(false)
+  })
+
+  it('signale une acceptation après la fin de validité de l’offre', () => {
+    const offre = { validite_le: '2026-12-05' }
+    expect(acceptationHorsValidite(offre, AUJOURDHUI)).toBe(true)
+    expect(acceptationHorsValidite(offre, '2026-12-05')).toBe(false)
+    expect(acceptationHorsValidite({ validite_le: null }, AUJOURDHUI)).toBe(false)
+  })
+
+  it('signale un encaissement supérieur au total des honoraires', () => {
+    const vente = { honoraires_prevus: 8520, honoraires_part: 6000 }
+    expect(depassementEncaissement(vente, '600 000')).toBe(8520)
+    expect(depassementEncaissement(vente, '8520')).toBeNull()
+    expect(depassementEncaissement(vente, '')).toBeNull()
+    expect(
+      depassementEncaissement({ honoraires_prevus: null, honoraires_part: null }, '1'),
+    ).toBeNull()
+  })
+
+  it('dit qu’une offre acceptée a vu sa vente annulée', () => {
+    expect(etatOffreAffiche({ etat: 'acceptee' }, { etat: 'annulee' })).toEqual({
+      libelle: 'Acceptée, vente annulée',
+      genre: 'neutre',
+    })
+    expect(etatOffreAffiche({ etat: 'acceptee' }, { etat: 'en_cours' }).libelle).toBe('Acceptée')
+    expect(etatOffreAffiche({ etat: 'refusee' }, null).libelle).toBe('Refusée')
   })
 })
