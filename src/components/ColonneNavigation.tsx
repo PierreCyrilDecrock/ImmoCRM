@@ -147,6 +147,36 @@ function Logo({ taille }: { taille: number }) {
   )
 }
 
+/**
+ * La colonne minimale : le dessin de l'application sur toute la largeur, comme le bouton
+ * « Ajouter », qui mène à Aujourd'hui.
+ */
+function LogoAccueil() {
+  return (
+    <Link
+      to="/"
+      aria-label="Aller à Aujourd'hui"
+      title="Aller à Aujourd'hui"
+      className={`flex min-h-11 w-full items-center justify-center rounded-lg bg-marque text-white hover:brightness-115 pointer-fine:min-h-8 ${CONTOUR}`}
+    >
+      <svg viewBox="80 90 352 330" aria-hidden="true" className="size-5">
+        <path
+          d="M256 120 L400 240 V384 a16 16 0 0 1 -16 16 H304 V296 H208 V400 H128 a16 16 0 0 1 -16 -16 V240 Z"
+          fill="currentColor"
+        />
+        <path
+          d="M92 256 L256 118 L420 256"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="36"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </Link>
+  )
+}
+
 /** La page tout juste épinglée : sa nouvelle ligne arrive en fondu. */
 let epingleRecente = { chemin: '', quand: 0 }
 
@@ -355,11 +385,22 @@ function Actions({
       </div>
     )
   }
-  // Minimum : « Créer » descend au pied de la colonne.
+  // Minimum : « Ajouter » (le menu Créer) sur toute la largeur, sous la recherche.
   return (
     <div className="grid w-full grid-cols-2 gap-1 px-1.5">
       {consigner}
       {rechercher}
+      <button
+        type="button"
+        onClick={onCreer}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="N"
+        aria-label="Ajouter"
+        title="Ajouter un contact, une tâche, un bien… (N)"
+        className={`col-span-2 flex min-h-11 items-center justify-center rounded-lg text-sur-inverse ring-1 ring-sur-inverse-doux/40 ring-inset hover:bg-inverse-creux pointer-fine:min-h-8 ${CONTOUR}`}
+      >
+        <Icone nom="ajouter" className="size-4" />
+      </button>
     </div>
   )
 }
@@ -429,7 +470,7 @@ function VoletColonne({
  * trois états qu'un seul bouton fait défiler : ouverte (256 px : Aujourd'hui et Tâches côte à
  * côte, les favoris et les quatre familles, les fiches récentes), réduite (152 px : les noms
  * courts, chaque famille ouvre un volet en face d'elle) et minimale (68 px : des dessins, la
- * bascule favoris ou famille, « Créer » et « Récents » en bas). L'état et les favoris sont
+ * bascule favoris ou famille, « Ajouter » sous la recherche, le compte et Réglages en bas). L'état et les favoris sont
  * gardés sur l'appareil (`memoire-colonne.ts`). La page, à côté, est seule à défiler (règle 1).
  */
 export default function ColonneNavigation({
@@ -527,46 +568,47 @@ export default function ColonneNavigation({
           taille === 'minimum' ? 'items-center' : ''
         }`}
       >
-        {/* En-tête : le nom, la recherche (colonne ouverte) et le bouton des trois états. */}
+        {/* En-tête : le nom, la recherche (colonne ouverte) et le bouton des trois états.
+            Colonne minimale : le dessin seul, qui mène à Aujourd'hui (le bouton est au pied). */}
         <div
           className={`mb-2.5 flex items-center justify-between gap-1.5 ${
-            taille === 'ouvert'
-              ? 'px-3.5'
-              : taille === 'reduit'
-                ? 'px-2.5'
-                : 'w-full flex-col justify-center px-1.5'
+            taille === 'ouvert' ? 'px-3.5' : taille === 'reduit' ? 'px-2.5' : 'w-full px-1.5'
           }`}
         >
-          <p className="flex min-w-0 items-center gap-2">
-            <Logo taille={taille === 'ouvert' ? 24 : taille === 'reduit' ? 22 : 20} />
-            {taille !== 'minimum' && (
-              <span
-                className={`truncate font-titre font-extrabold tracking-tight ${taille === 'ouvert' ? 'text-base' : 'text-xs'}`}
-              >
-                ImmoCRM
-              </span>
-            )}
-          </p>
-          <div className="flex items-center gap-1">
-            {taille === 'ouvert' && (
-              <button
-                type="button"
-                onClick={(evenement) => onRechercher(evenement.currentTarget)}
-                aria-haspopup="dialog"
-                aria-expanded={rechercheOuverte}
-                aria-keyshortcuts="/ Control+K Meta+K"
-                aria-label="Rechercher"
-                title={`Rechercher (${rappelRecherche()})`}
-                className={`flex min-h-11 items-center gap-1 rounded-lg bg-inverse-creux px-2 text-mini font-medium text-sur-inverse-doux hover:text-sur-inverse pointer-fine:min-h-7 ${CONTOUR}`}
-              >
-                <Icone nom="recherche" className="size-3.5" />
-                <kbd aria-hidden="true" className="font-sans">
-                  {rappelRecherche()}
-                </kbd>
-              </button>
-            )}
-            <BoutonCycle taille={taille} petit={taille !== 'ouvert'} />
-          </div>
+          {taille === 'minimum' ? (
+            <LogoAccueil />
+          ) : (
+            <>
+              <p className="flex min-w-0 items-center gap-2">
+                <Logo taille={taille === 'ouvert' ? 24 : 22} />
+                <span
+                  className={`truncate font-titre font-extrabold tracking-tight ${taille === 'ouvert' ? 'text-base' : 'text-xs'}`}
+                >
+                  ImmoCRM
+                </span>
+              </p>
+              <div className="flex items-center gap-1">
+                {taille === 'ouvert' && (
+                  <button
+                    type="button"
+                    onClick={(evenement) => onRechercher(evenement.currentTarget)}
+                    aria-haspopup="dialog"
+                    aria-expanded={rechercheOuverte}
+                    aria-keyshortcuts="/ Control+K Meta+K"
+                    aria-label="Rechercher"
+                    title={`Rechercher (${rappelRecherche()})`}
+                    className={`flex min-h-11 items-center gap-1 rounded-lg bg-inverse-creux px-2 text-mini font-medium text-sur-inverse-doux hover:text-sur-inverse pointer-fine:min-h-7 ${CONTOUR}`}
+                  >
+                    <Icone nom="recherche" className="size-3.5" />
+                    <kbd aria-hidden="true" className="font-sans">
+                      {rappelRecherche()}
+                    </kbd>
+                  </button>
+                )}
+                <BoutonCycle taille={taille} petit={taille !== 'ouvert'} />
+              </div>
+            </>
+          )}
         </div>
 
         <Actions
@@ -587,7 +629,7 @@ export default function ColonneNavigation({
               ? 'px-3'
               : taille === 'reduit'
                 ? 'px-2.5'
-                : 'w-full items-center gap-1.5 px-1.5'
+                : 'w-full items-center gap-1.5 px-1.5 pt-0.5'
           }`}
         >
           {taille === 'ouvert' && (
@@ -879,7 +921,7 @@ export default function ColonneNavigation({
           )}
         </div>
 
-        {/* Pied : « Créer » et « Récents » (colonne minimale), le compte et Réglages. */}
+        {/* Pied : « Récents » et la taille du menu (colonne minimale), puis le compte et Réglages. */}
         <div
           className={`flex flex-col gap-1.5 border-t border-sur-inverse/10 pt-2.5 pb-3 ${
             taille === 'ouvert'
@@ -891,17 +933,6 @@ export default function ColonneNavigation({
         >
           {taille === 'minimum' && (
             <>
-              <button
-                type="button"
-                onClick={onCreer}
-                aria-haspopup="dialog"
-                aria-keyshortcuts="N"
-                aria-label="Créer"
-                title="Créer un contact, une tâche, un bien… (N)"
-                className={`flex min-h-11 w-full items-center justify-center rounded-lg text-sur-inverse ring-1 ring-sur-inverse-doux/40 hover:bg-inverse-creux pointer-fine:min-h-8 ${CONTOUR}`}
-              >
-                <Icone nom="ajouter" className="size-4" />
-              </button>
               <button
                 type="button"
                 aria-expanded={volet?.type === 'recentes'}
@@ -917,10 +948,12 @@ export default function ColonneNavigation({
                 <Icone nom="horloge" className="size-4" />
                 <span className="text-[0.56rem] leading-tight font-semibold">Récents</span>
               </button>
+              <BoutonCycle taille={taille} petit />
             </>
           )}
+          {/* Colonne minimale : les initiales et Réglages côte à côte, tout en bas. */}
           <div
-            className={`flex items-center gap-1 ${taille === 'minimum' ? 'flex-col' : 'justify-between'}`}
+            className={`flex items-center gap-1 ${taille === 'minimum' ? 'w-full' : 'justify-between'}`}
           >
             <div className="min-w-0 flex-1">{compte(taille)}</div>
             <Link
@@ -928,7 +961,11 @@ export default function ColonneNavigation({
               aria-current={active === ENTREE_REGLAGES ? 'page' : undefined}
               aria-label={ENTREE_REGLAGES.libelle}
               title={ENTREE_REGLAGES.libelle}
-              className={`flex size-11 shrink-0 items-center justify-center rounded-lg pointer-fine:size-8 ${CONTOUR} ${
+              className={`flex items-center justify-center rounded-lg ${CONTOUR} ${
+                taille === 'minimum'
+                  ? 'min-h-11 flex-1 pointer-fine:min-h-8'
+                  : 'size-11 shrink-0 pointer-fine:size-8'
+              } ${
                 active === ENTREE_REGLAGES
                   ? 'bg-inverse-creux text-sur-inverse'
                   : `text-sur-inverse-doux ${SURVOL}`

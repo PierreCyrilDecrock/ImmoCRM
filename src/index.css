@@ -219,6 +219,8 @@
   --color-carte-retire: var(--carte-retire);
   --color-carte-contour: var(--carte-contour);
   --color-favori: var(--favori);
+  /* Le bleu du dessin de l'application (favicon.svg), le même dans tous les thèmes. */
+  --color-marque: #3d3af5;
 }
 
 /*
