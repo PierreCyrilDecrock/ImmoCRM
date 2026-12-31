@@ -91,6 +91,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   modeles_messages: 'modèles de messages',
   objectifs: 'objectifs',
   offres: "offres d'achat",
+  offres_tours: 'tours de négociation des offres',
   priorites_du_jour: 'trois actions du jour',
   projets_acquereurs: "projets d'achat",
   projets_vendeurs: 'projets de vente',

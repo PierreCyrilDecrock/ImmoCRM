@@ -1,4 +1,5 @@
 import type { Offre, Transaction } from './regles-transaction'
+import type { TourOffre } from './tours-offre'
 
 /** Fabrique une transaction complète pour les tests ; `valeurs` remplace ce qui doit différer. */
 export function transactionEssai(valeurs: Partial<Transaction> = {}): Transaction {
@@ -61,6 +62,24 @@ export function offreEssai(valeurs: Partial<Offre> = {}): Offre {
     contre_montant: null,
     contre_le: null,
     reponse_le: null,
+    details: '',
+    ...valeurs,
+  }
+}
+
+/** Fabrique un tour de négociation complet pour les tests. */
+export function tourEssai(valeurs: Partial<TourOffre> = {}): TourOffre {
+  return {
+    id: 'to1',
+    user_id: 'u',
+    created_at: '2026-11-18T10:00:00Z',
+    updated_at: '2026-11-18T10:00:00Z',
+    offre_id: 'o1',
+    rang: 1,
+    auteur: 'acquereur',
+    montant: 235000,
+    tour_le: '2026-11-18',
+    conditions: '',
     details: '',
     ...valeurs,
   }

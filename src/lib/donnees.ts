@@ -62,6 +62,8 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   modeles_messages: { archivable: true },
   objectifs: { archivable: false },
   offres: { archivable: true },
+  // Un tour suit son offre : il ne s'archive pas seul.
+  offres_tours: { archivable: false },
   priorites_du_jour: { archivable: false },
   projets_acquereurs: { archivable: true },
   projets_vendeurs: { archivable: true },

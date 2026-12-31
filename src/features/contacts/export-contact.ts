@@ -77,7 +77,6 @@ import {
   libelleEtapeTransaction,
   libelleEtatOffre,
   phraseIssue,
-  resumeOffre,
   type Offre,
   type Transaction,
 } from '../transactions/regles-transaction'
@@ -86,6 +85,7 @@ import {
   listerOffres,
   listerTransactionsLiees,
 } from '../transactions/transactions'
+import { libelleAuteur, resumeOffre, type TourOffre } from '../transactions/tours-offre'
 import {
   phraseFinMandat,
   resumeAvenant,
@@ -131,8 +131,8 @@ export type DonneesContact = {
     miseEnVente: Pick<LigneChecklist, 'libelle' | 'note'>[]
     comptesRendus: Pick<CompteRendu, 'envoye_le' | 'texte'>[]
   }[]
-  /** Les offres de ses projets d'achat, archivées comprises, avec leur bien. */
-  offres: { offre: Offre; bien: Bien | null }[]
+  /** Les offres de ses projets d'achat, archivées comprises, avec leurs tours et leur bien. */
+  offres: { offre: Offre; tours: TourOffre[]; bien: Bien | null }[]
   /** Les ventes où la personne figure : comme vendeur, acquéreur ou notaire, avec le bien. */
   ventes: {
     transaction: Transaction
@@ -536,15 +536,24 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
   }
   lignes.push(...titre("Offres d'achat"))
   if (offres.length === 0) lignes.push('Aucune.')
-  for (const { offre, bien } of offres) {
+  for (const { offre, tours, bien } of offres) {
     const morceaux = [
       bien === null ? 'bien introuvable' : adresseBien(bien),
-      resumeOffre(offre),
+      resumeOffre(offre, tours),
       libelleEtatOffre(offre.etat).toLowerCase(),
-      offre.conditions === '' ? null : `conditions : ${offre.conditions}`,
-      offre.details === '' ? null : offre.details,
+      // Les conditions et précisions de chaque proposition sont dans ses tours, ci-dessous.
+      offre.etat !== 'refusee' || offre.details === '' ? null : offre.details,
     ]
     lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
+    for (const tour of [...tours].reverse()) {
+      const detail = [
+        `tour ${tour.rang}, ${libelleAuteur(tour.auteur).toLowerCase()}`,
+        `${formaterPrix(tour.montant)} le ${formaterDate(tour.tour_le)}`,
+        tour.conditions === '' ? null : `conditions : ${tour.conditions}`,
+        tour.details === '' ? null : tour.details,
+      ]
+      lignes.push(`  · ${detail.filter((morceau) => morceau !== null).join(' — ')}`)
+    }
   }
   lignes.push(...titre('Ventes'))
   if (ventes.length === 0) lignes.push('Aucune.')
@@ -782,7 +791,7 @@ export async function rassemblerDonneesContact(
     'avec',
   )
   if (!lesOffres.ok) return lesOffres
-  const offres = lesOffres.donnees.map(({ offre, bien }) => ({ offre, bien }))
+  const offres = lesOffres.donnees.map(({ offre, tours, bien }) => ({ offre, tours, bien }))
 
   // Les ventes, chacune une fois, avec les rôles qu'y tient la personne.
   const parVente = new Map<string, { transaction: Transaction; roles: string[] }>()

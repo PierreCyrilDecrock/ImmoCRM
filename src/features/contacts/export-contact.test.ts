@@ -5,7 +5,7 @@ import { activiteEssai } from '../activites/activite-essai'
 import { bienEssai } from '../biens/bien-essai'
 import { avenantEssai, mandatEssai } from '../mandats/mandat-essai'
 import { tacheEssai } from '../taches/tache-essai'
-import { offreEssai, transactionEssai } from '../transactions/transaction-essai'
+import { offreEssai, tourEssai, transactionEssai } from '../transactions/transaction-essai'
 import { contactEssai } from './contact-essai'
 import { fauxClientSuite } from '../../lib/faux-client'
 import {
@@ -441,7 +441,16 @@ describe('projets d’achat dans l’export', () => {
       projetsAcquereurs: [],
       offres: [
         {
-          offre: offreEssai({ etat: 'refusee', reponse_le: '2026-11-19', montant: 225000 }),
+          offre: offreEssai({
+            etat: 'refusee',
+            reponse_le: '2026-11-19',
+            montant: 225000,
+            details: 'Trop bas',
+          }),
+          tours: [
+            tourEssai({ rang: 2, auteur: 'vendeur', montant: 240000, details: 'Prix ferme' }),
+            tourEssai({ montant: 225000, conditions: 'Prêt fictif' }),
+          ],
           bien,
         },
       ],
@@ -470,7 +479,11 @@ describe('projets d’achat dans l’export', () => {
     expect(texte).not.toContain('Vigilance fictive')
     expect(texte).toContain("OFFRES D'ACHAT\n")
     expect(texte).toMatch(
-      /2 impasse Fictive.*225\s000\s€ le 18 novembre 2026 · refusée le 19 novembre 2026 — refusée/,
+      /2 impasse Fictive.*240\s000\s€ demandés par le vendeur le 18 novembre 2026 · refusée le 19 novembre 2026 — refusée — Trop bas/,
+    )
+    // Chaque tour, dans l'ordre de la négociation.
+    expect(texte).toMatch(
+      /tour 1, acquéreur — 225\s000\s€ le 18 novembre 2026 — conditions : Prêt fictif\n {2}· tour 2, vendeur — 240\s000\s€ le 18 novembre 2026 — Prix ferme/,
     )
     expect(texte).toContain('VENTES\n')
     expect(texte).toMatch(

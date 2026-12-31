@@ -130,30 +130,6 @@ export function offreOuverte(offre: Pick<Offre, 'etat' | 'archived_at'>): boolea
   )
 }
 
-/**
- * L'offre en une ligne : « 235 000 € le 3 déc. 2026 · contre-proposition 241 000 € »,
- * « 225 000 € le 1 déc. 2026 · refusée le 2 déc. 2026 », « … · valable jusqu’au 10 déc. 2026 ».
- */
-export function resumeOffre(
-  offre: Pick<
-    Offre,
-    'etat' | 'montant' | 'offre_le' | 'validite_le' | 'contre_montant' | 'contre_le' | 'reponse_le'
-  >,
-): string {
-  const morceaux = [`${formaterPrix(offre.montant)} le ${formaterDate(offre.offre_le)}`]
-  if (offre.contre_montant !== null) {
-    morceaux.push(`contre-proposition ${formaterPrix(offre.contre_montant)}`)
-  }
-  if (offre.etat === 'refusee' && offre.reponse_le !== null) {
-    morceaux.push(`refusée le ${formaterDate(offre.reponse_le)}`)
-  } else if (offre.etat === 'acceptee' && offre.reponse_le !== null) {
-    morceaux.push(`acceptée le ${formaterDate(offre.reponse_le)}`)
-  } else if (offre.validite_le !== null) {
-    morceaux.push(`valable jusqu’au ${formaterDate(offre.validite_le)}`)
-  }
-  return morceaux.join(' · ')
-}
-
 /** L'offre a dépassé sa date de validité sans réponse. */
 export function offreExpiree(
   offre: Pick<Offre, 'etat' | 'validite_le' | 'archived_at'>,
@@ -225,54 +201,31 @@ export function preparerOffre(
   }
 }
 
-/** La réponse du vendeur à une offre en attente : un refus, ou une contre-proposition. */
-export type BrouillonReponse = {
-  reponse: 'refus' | 'contre'
-  le: string
-  contreMontant: string
-  details: string
-}
+/** Le refus d'une offre, à n'importe quel tour. */
+export type BrouillonRefus = { le: string; details: string }
 
-export type ErreursReponse = Partial<Record<keyof BrouillonReponse, string>>
+export type ErreursRefus = Partial<Record<keyof BrouillonRefus, string>>
 
-export type ValeursReponse =
-  | { etat: 'refusee'; reponse_le: string; details: string }
-  | { etat: 'contre_proposition'; contre_montant: number; contre_le: string; details: string }
+export type ValeursRefus = { etat: 'refusee'; reponse_le: string; details: string }
 
-/** Vérifie la réponse à une offre (refus ou contre-proposition) et prépare l'enregistrement. */
-export function preparerReponse(
-  offre: Pick<Offre, 'etat' | 'offre_le' | 'montant'>,
-  saisie: BrouillonReponse,
+/** Vérifie le refus d'une offre ; `dernierLe` : le jour du dernier tour. */
+export function preparerRefus(
+  dernierLe: string,
+  saisie: BrouillonRefus,
   aujourdhui: string,
-): { ok: true; valeurs: ValeursReponse } | { ok: false; erreurs: ErreursReponse } {
-  const erreurs: ErreursReponse = {}
-  if (!estDateValide(saisie.le)) erreurs.le = 'Indiquez la date de la réponse.'
-  else if (saisie.le > aujourdhui) erreurs.le = 'La réponse ne peut pas être datée dans le futur.'
-  else if (saisie.le < offre.offre_le) erreurs.le = 'La réponse suit l’offre.'
+): { ok: true; valeurs: ValeursRefus } | { ok: false; erreurs: ErreursRefus } {
+  const erreurs: ErreursRefus = {}
+  if (!estDateValide(saisie.le)) erreurs.le = 'Indiquez la date du refus.'
+  else if (saisie.le > aujourdhui) erreurs.le = 'Le refus ne peut pas être daté dans le futur.'
+  else if (saisie.le < dernierLe) {
+    erreurs.le = `Le refus suit la dernière proposition, du ${formaterDate(dernierLe)}.`
+  }
   const details = saisie.details.trim()
   if (details.length > LONGUEURS_MAX_TRANSACTION.details) {
     erreurs.details = `${LONGUEURS_MAX_TRANSACTION.details} caractères au plus.`
   }
-  let contre: number | null = null
-  if (saisie.reponse === 'contre') {
-    if (offre.etat !== 'en_cours') {
-      erreurs.reponse = 'Une contre-proposition répond à une offre en attente.'
-    }
-    const lu = lireMontant(saisie.contreMontant)
-    if (lu === null) erreurs.contreMontant = 'Indiquez le montant demandé par le vendeur.'
-    else if (lu === 'invalide' || lu <= 0) erreurs.contreMontant = 'Montant illisible.'
-    else if (lu < offre.montant) {
-      erreurs.contreMontant = `Le vendeur ne demande pas moins que l’offre, de ${formaterPrix(offre.montant)}.`
-    } else contre = lu
-  }
   if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }
-  return {
-    ok: true,
-    valeurs:
-      saisie.reponse === 'refus' || contre === null
-        ? { etat: 'refusee', reponse_le: saisie.le, details }
-        : { etat: 'contre_proposition', contre_montant: contre, contre_le: saisie.le, details },
-  }
+  return { ok: true, valeurs: { etat: 'refusee', reponse_le: saisie.le, details } }
 }
 
 /** Les honoraires proposés à l'acceptation : le pourcentage du mandat appliqué au prix, sinon son montant. */
@@ -307,9 +260,12 @@ export type ValeursAcceptation = {
   notaire_acquereur_id: string | null
 }
 
-/** Vérifie l'acceptation d'une offre : la date, les honoraires et la part, les notaires. */
+/**
+ * Vérifie l'acceptation d'une offre : la date, les honoraires et la part, les notaires.
+ * `dernierLe` : le jour du dernier tour.
+ */
 export function preparerAcceptation(
-  offre: Pick<Offre, 'offre_le'>,
+  dernierLe: string,
   saisie: BrouillonAcceptation,
   aujourdhui: string,
 ): { ok: true; valeurs: ValeursAcceptation } | { ok: false; erreurs: ErreursAcceptation } {
@@ -317,7 +273,9 @@ export function preparerAcceptation(
   if (!estDateValide(saisie.accepteLe)) erreurs.accepteLe = 'Indiquez le jour de l’acceptation.'
   else if (saisie.accepteLe > aujourdhui)
     erreurs.accepteLe = 'L’acceptation ne peut pas être datée dans le futur.'
-  else if (saisie.accepteLe < offre.offre_le) erreurs.accepteLe = 'L’acceptation suit l’offre.'
+  else if (saisie.accepteLe < dernierLe) {
+    erreurs.accepteLe = `L’acceptation suit la dernière proposition, du ${formaterDate(dernierLe)}.`
+  }
   const lireOptionnel = (texte: string, cle: 'honoraires' | 'part'): number | null => {
     const lu = lireMontant(texte)
     if (lu === 'invalide') {
