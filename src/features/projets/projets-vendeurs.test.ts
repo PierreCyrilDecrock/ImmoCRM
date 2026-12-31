@@ -1,3 +1,4 @@
+import { PROPOSITION_VIDE } from '../../lib/propositions'
 import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
 import {
@@ -11,7 +12,7 @@ import type { ProjetVendeur } from './pipeline-vendeur'
 const AUJOURDHUI = '2026-11-17'
 
 const VIDE: BrouillonProjet = {
-  motifVente: '',
+  motifVente: PROPOSITION_VIDE,
   echeanceSouhaitee: '',
   prixEspere: '',
   estimationBasse: '',
@@ -67,7 +68,7 @@ describe('preparerProjet', () => {
   it('exige le type et la date du mandat signé', () => {
     const complet = {
       ...VIDE,
-      motifVente: 'Mutation',
+      motifVente: { choix: ['mutation' as const], precision: '' },
       echeanceSouhaitee: '2027-01-01',
       estimationBasse: '1',
       estimationHaute: '2',
@@ -102,7 +103,8 @@ describe('preparerProjet', () => {
 
   it('reprend un projet tel qu’il est enregistré', () => {
     const projet = {
-      motif_vente: 'Succession',
+      motif_vente_choix: null,
+      motif_vente: 'Succession compliquée',
       echeance_souhaitee: '2027-06-30',
       prix_espere: 300000,
       estimation_basse: null,
@@ -117,7 +119,7 @@ describe('preparerProjet', () => {
       notes: '',
     } as unknown as ProjetVendeur
     expect(brouillonProjetDepuis(projet)).toMatchObject({
-      motifVente: 'Succession',
+      motifVente: { choix: ['autre'], precision: 'Succession compliquée' },
       prixEspere: '300000',
       estimationBasse: '',
       mandatAilleurs: true,

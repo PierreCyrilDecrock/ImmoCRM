@@ -15,7 +15,11 @@ import {
   lireAges,
   libelleTypes,
   lireEtage,
+  changerPrixBien,
+  lignePrix,
   listerPrixBien,
+  prixChange,
+  type PrixBien,
   preparerBien,
   resumeBien,
   statutAffiche,
@@ -302,6 +306,44 @@ describe('affichage', () => {
     expect(lisible(evolutionPrix(262500, 250000))).toBe('+ 12 500 € (+ 5 %)')
     expect(evolutionPrix(250000, null)).toBe('')
     expect(evolutionPrix(250000, 250000)).toBe('')
+  })
+})
+
+describe('lignePrix', () => {
+  const prix = (valeur: number, motif: string | null = null, detail = '') =>
+    ({ prix: valeur, motif, motif_detail: detail }) as PrixBien
+
+  it('dit l’écart et le motif', () => {
+    const liste = [prix(240000, 'retours_visites', 'Trois visiteurs'), prix(250000)]
+    expect(lisible(lignePrix(liste, 0))).toBe(
+      '− 10 000 € (− 4 %) · Retours des visites · Trois visiteurs',
+    )
+    expect(lignePrix(liste, 1)).toBe('')
+  })
+
+  it('ne compte ni une correction, ni le prix qu’elle corrige', () => {
+    const liste = [prix(240000), prix(250000, 'correction_erreur'), prix(2500000), prix(255000)]
+    expect(lignePrix(liste, 1)).toBe('Correction d’une erreur')
+    expect(lignePrix(liste, 2)).toBe('Prix corrigé ensuite')
+    expect(lisible(lignePrix(liste, 0))).toBe('− 10 000 € (− 4 %)')
+  })
+
+  it('propose le motif quand un prix connu change', () => {
+    expect(prixChange(250000, '240 000')).toBe(true)
+    expect(prixChange(250000, '250000')).toBe(false)
+    expect(prixChange(250000, '')).toBe(false)
+    expect(prixChange(250000, 'abc')).toBe(false)
+    expect(prixChange(null, '240000')).toBe(false)
+  })
+
+  it('envoie le prix et son motif ensemble', async () => {
+    const { client, appels } = fauxClient({ data: { id: 'b1' }, error: null })
+    await changerPrixBien(client, 'b1', 240000, { choix: ['demande_vendeur'], precision: ' ok ' })
+    expect(appels[0]).toEqual([
+      'rpc',
+      'changer_prix_bien',
+      { p_id: 'b1', p_prix: 240000, p_motif: 'demande_vendeur', p_motif_detail: 'ok' },
+    ])
   })
 })
 

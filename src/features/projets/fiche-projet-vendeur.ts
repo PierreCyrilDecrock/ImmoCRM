@@ -1,5 +1,6 @@
 import { formaterDate, formaterJourCourt } from '../../lib/dates'
 import { formaterPrix, fourchetteCourte, montantCourt } from '../../lib/nombres'
+import { texteMotifVente } from '../../lib/propositions'
 import { libelleSource, type Contact } from '../contacts/contacts'
 import type { ProjetVendeur } from './pipeline-vendeur'
 
@@ -49,6 +50,7 @@ export function lignesLeProjet(
   projet: Pick<
     ProjetVendeur,
     | 'motif_vente'
+    | 'motif_vente_choix'
     | 'echeance_souhaitee'
     | 'estimation_basse'
     | 'estimation_haute'
@@ -60,7 +62,7 @@ export function lignesLeProjet(
 ): [string, string][] {
   const estimation = estimationEnBref(projet, aujourdhui)
   const lignes: [string, string | null][] = [
-    ['Motif', projet.motif_vente.trim() === '' ? null : projet.motif_vente.trim()],
+    ['Motif', texteMotifVente(projet) || null],
     [
       'Délai',
       projet.echeance_souhaitee === null

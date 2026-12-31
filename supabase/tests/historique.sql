@@ -1,4 +1,4 @@
--- Test de l'historique (phase J ; migrations 0060 à 0062, étapes J.1 à J.3) : règle du jour,
+-- Test de l'historique (phase J ; migrations 0060 à 0063, étapes J.1 à J.4) : règle du jour,
 -- événements multiples, origine, suppression, anonymisation, fusion, écriture directe refusée,
 -- biens, projets de vente et d'achat, biens proposés, mandats, ventes, tâches, alertes, pige,
 -- zones, campagnes, objectifs et réglages.
@@ -286,12 +286,12 @@ begin
         and nouvelle ->> 'accord_appel' = 'oui' and nouvelle ->> 'accord_appel_date' = j::text;
     verifs := verifs || jsonb_build_object('pas', 'Anonymisation : l''accord et sa date restent',
       'obtenu', n || ' ligne', 'ok', n = 1);
-    select a.motif_vente || ' | ' || a.agences_consultees || ' | ' || b.motif_vente || ' | '
+    select a.motif_vente || a.motif_vente_choix || ' | ' || a.agences_consultees || ' | ' || b.motif_vente || coalesce(b.motif_vente_choix, '') || ' | '
         || p.criteres_indispensables || p.criteres_souhaites into texte
       from public.projets_vendeurs a, public.projets_vendeurs b, public.projets_acquereurs p
       where a.id = v_projet and b.id = v_projet_tot and p.id = v_achat;
     verifs := verifs || jsonb_build_object('pas', 'Anonymisation : motif de vente, agences et critères effacés',
-      'obtenu', texte, 'ok', texte = 'Effacé (fiche anonymisée) |  |  | ');
+      'obtenu', texte, 'ok', texte = 'autre |  |  | ');
 
     -- 12. Biens (étape J.2, migration 0061).
     insert into public.contacts (nom, telephones) values ('Testvendeurj2', '{06 39 98 00 66}')

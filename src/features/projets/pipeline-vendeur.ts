@@ -3,6 +3,14 @@ import { ajouterJours, ajouterMois, ecartJours, estDateValide, formaterDate } fr
 import type { Ligne } from '../../lib/donnees'
 import { listeCriteres, texteRenseigner, type CritereSortie } from '../../lib/etapes'
 import { lireNombre } from '../../lib/nombres'
+import {
+  estVide,
+  MOTIFS_VENTE,
+  propositionAEnregistrer,
+  propositionDepuis,
+  type MotifVente,
+  type Proposition,
+} from '../../lib/propositions'
 
 /**
  * Pipeline vendeur : les étapes d'un projet vendeur, leurs critères de sortie, et les
@@ -55,17 +63,6 @@ export const TYPES_MANDAT: readonly Option<TypeMandat>[] = [
 export function estTypeMandatProjet(valeur: string | null): valeur is TypeMandat {
   return TYPES_MANDAT.some((option) => option.valeur === valeur)
 }
-
-/** Motifs de vente fréquents, proposés d'un toucher (le champ reste libre). */
-export const MOTIFS_VENTE_COURANTS = [
-  'Mutation',
-  'Agrandissement',
-  'Achat d’un autre bien',
-  'Séparation',
-  'Succession',
-  'Retraite',
-  'Investissement',
-] as const
 
 /** Raccourcis de « À recontacter », en mois. */
 export const RACCOURCIS_RECONTACTER = [
@@ -276,6 +273,7 @@ export function exigencesEtape(cible: EtapeVendeur): InfoPassage[] {
 type Connu = Pick<
   ProjetVendeur,
   | 'motif_vente'
+  | 'motif_vente_choix'
   | 'echeance_souhaitee'
   | 'estimation_basse'
   | 'estimation_haute'
@@ -286,7 +284,9 @@ type Connu = Pick<
 
 function estConnu(info: InfoPassage, projet: Connu, source: string | null): boolean {
   if (info === 'source') return source !== null && source !== ''
-  if (info === 'motif_vente') return projet.motif_vente.trim() !== ''
+  // Le choix, ou le texte d'avant l'étape J.4 : la base accepte l'un ou l'autre.
+  if (info === 'motif_vente')
+    return projet.motif_vente_choix !== null || projet.motif_vente.trim() !== ''
   return projet[info] !== null
 }
 
@@ -307,7 +307,7 @@ export function informationsManquantes(
 export type BrouillonPassage = {
   source: string
   sourceDetail: string
-  motifVente: string
+  motifVente: Proposition<MotifVente>
   echeanceSouhaitee: string
   estimationBasse: string
   estimationHaute: string
@@ -322,7 +322,7 @@ export function brouillonPassage(projet: ProjetVendeur, aujourdhui: string): Bro
   return {
     source: '',
     sourceDetail: '',
-    motifVente: projet.motif_vente,
+    motifVente: propositionDepuis(MOTIFS_VENTE, projet.motif_vente_choix, projet.motif_vente),
     echeanceSouhaitee: projet.echeance_souhaitee ?? '',
     estimationBasse: projet.estimation_basse === null ? '' : String(projet.estimation_basse),
     estimationHaute: projet.estimation_haute === null ? '' : String(projet.estimation_haute),
@@ -338,6 +338,7 @@ export type Passage = {
   projet: {
     etape: EtapeVendeur
     etat: 'actif' | 'gagne'
+    motif_vente_choix?: MotifVente
     motif_vente?: string
     echeance_souhaitee?: string
     estimation_basse?: number
@@ -347,6 +348,15 @@ export type Passage = {
     mandat_le?: string
   }
   source: { source: string; source_detail: string } | null
+}
+
+/** Les deux colonnes du motif de vente, telles qu'elles s'enregistrent. */
+export function motifVenteAEnregistrer(motif: Proposition<MotifVente>): {
+  motif_vente_choix: MotifVente | null
+  motif_vente: string
+} {
+  const prete = propositionAEnregistrer(MOTIFS_VENTE, motif, LONGUEURS_MAX_PROJET.motif_vente)
+  return { motif_vente_choix: prete.choix[0] ?? null, motif_vente: prete.precision }
 }
 
 const MONTANT_MAX = 2_000_000_000
@@ -382,11 +392,15 @@ export function preparerPassage(
     else passage.source = { source: saisie.source, source_detail: saisie.sourceDetail.trim() }
   }
   if (manquantes.has('motif_vente')) {
-    const motif = saisie.motifVente.trim()
-    if (motif === '') erreurs.motifVente = 'Indiquez le motif de la vente.'
-    else if (motif.length > LONGUEURS_MAX_PROJET.motif_vente)
+    if (saisie.motifVente.precision.trim().length > LONGUEURS_MAX_PROJET.motif_vente)
       erreurs.motifVente = `${LONGUEURS_MAX_PROJET.motif_vente} caractères au plus.`
-    else passage.projet.motif_vente = motif
+    else if (estVide(saisie.motifVente)) erreurs.motifVente = 'Choisissez le motif de la vente.'
+    else {
+      const motif = motifVenteAEnregistrer(saisie.motifVente)
+      if (motif.motif_vente_choix !== null)
+        passage.projet.motif_vente_choix = motif.motif_vente_choix
+      passage.projet.motif_vente = motif.motif_vente
+    }
   }
   if (manquantes.has('echeance_souhaitee')) {
     if (!estDateValide(saisie.echeanceSouhaitee))

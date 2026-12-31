@@ -32,6 +32,7 @@ function projet(valeurs: Partial<ProjetVendeur> = {}): ProjetVendeur {
     etape: 'premier_contact',
     etape_le: '2026-11-01',
     etat: 'actif',
+    motif_vente_choix: null,
     motif_vente: '',
     echeance_souhaitee: null,
     prix_espere: null,
@@ -106,6 +107,14 @@ describe('informationsManquantes', () => {
     expect(informationsManquantes(p, null, 'suivi')).toEqual([])
   })
 
+  it('le choix suffit, comme l’ancien texte', () => {
+    const choix = projet({ etape: 'decouverte', motif_vente_choix: 'mutation' })
+    const texte = projet({ etape: 'decouverte', motif_vente: 'Départ' })
+    for (const p of [choix, texte]) {
+      expect(informationsManquantes(p, 'pige', 'estimation')).toEqual(['echeance_souhaitee'])
+    }
+  })
+
   it('un motif fait d’espaces ne compte pas', () => {
     const p = projet({ etape: 'decouverte', motif_vente: '   ', echeance_souhaitee: '2027-01-01' })
     expect(informationsManquantes(p, 'pige', 'estimation')).toEqual(['motif_vente'])
@@ -131,7 +140,7 @@ describe('preparerPassage', () => {
     const p = projet({ etape: 'decouverte' })
     const saisie = {
       ...brouillonPassage(p, AUJOURDHUI),
-      motifVente: '  Mutation  ',
+      motifVente: { choix: ['mutation' as const], precision: '  Nantes  ' },
       echeanceSouhaitee: '2027-06-30',
     }
     const resultat = preparerPassage(p, 'pige', 'estimation', saisie, AUJOURDHUI)
@@ -141,7 +150,8 @@ describe('preparerPassage', () => {
         projet: {
           etape: 'estimation',
           etat: 'actif',
-          motif_vente: 'Mutation',
+          motif_vente_choix: 'mutation',
+          motif_vente: 'Nantes',
           echeance_souhaitee: '2027-06-30',
         },
         source: null,

@@ -13,6 +13,7 @@ import {
 } from '../activites/activites'
 import {
   raisonRefusApresVisite,
+  type RaisonRefus,
   reactionApresVisite,
   type Reaction,
 } from '../acquereurs/biens-proposes'
@@ -176,6 +177,8 @@ export type BrouillonBoucle = {
    * `null` pour suivre ce que suggère le compte rendu (`reactionApresVisite`).
    */
   reactionBien: Reaction | 'inchangee' | null
+  /** Raison d'un refus, corrigée à la main ; `null` : elle suit les points négatifs. */
+  raisonRefus: RaisonRefus | null
 }
 
 /** La visite porte sur un bien d'un projet d'achat : sa réaction peut se mettre à jour. */
@@ -189,6 +192,15 @@ export function visiteDeProjetAcquereur(
 /** La réaction qui sera enregistrée : celle choisie, sinon celle que suggère le compte rendu. */
 export function reactionBienRetenue(brouillon: BrouillonBoucle): Reaction | 'inchangee' {
   return brouillon.reactionBien ?? reactionApresVisite(brouillon.visite) ?? 'inchangee'
+}
+
+/** La raison du refus : celle corrigée à la main, sinon les points négatifs de la visite. */
+export function raisonRefusRetenue(
+  brouillon: Pick<BrouillonBoucle, 'raisonRefus' | 'visite'>,
+): RaisonRefus {
+  return raisonRefusApresVisite({
+    pointsNegatifs: brouillon.raisonRefus ?? brouillon.visite.pointsNegatifs,
+  })
 }
 
 export type ErreursBoucle = Partial<
@@ -237,6 +249,7 @@ export function brouillonBoucle(
     motif: '',
     visite: COMPTE_RENDU_VISITE_VIDE,
     reactionBien: null,
+    raisonRefus: null,
   }
 }
 
@@ -322,6 +335,7 @@ export function preparerBoucle(
       ...(brouillon.type === 'visite'
         ? {
             p_visite_points_positifs: visite.visite_points_positifs,
+            p_visite_points_negatifs_choix: visite.visite_points_negatifs_choix,
             p_visite_points_negatifs: visite.visite_points_negatifs,
             ...(visite.visite_interet === null ? {} : { p_visite_interet: visite.visite_interet }),
             ...(visite.visite_suite === null ? {} : { p_visite_suite: visite.visite_suite }),
@@ -347,13 +361,17 @@ export function regleDeLaRelance(
 function reactionEnvoyee(
   brouillon: BrouillonBoucle,
   tache: Tache,
-): { p_reaction_bien?: Reaction; p_raison_refus?: string } {
+): { p_reaction_bien?: Reaction; p_raison_refus_choix?: string[]; p_raison_refus?: string } {
   if (!visiteDeProjetAcquereur(tache, brouillon.type)) return {}
   const reaction = reactionBienRetenue(brouillon)
   if (reaction === 'inchangee') return {}
-  return reaction === 'refuse'
-    ? { p_reaction_bien: reaction, p_raison_refus: raisonRefusApresVisite(brouillon.visite) }
-    : { p_reaction_bien: reaction }
+  if (reaction !== 'refuse') return { p_reaction_bien: reaction }
+  const raison = raisonRefusRetenue(brouillon)
+  return {
+    p_reaction_bien: reaction,
+    p_raison_refus_choix: raison.choix,
+    p_raison_refus: raison.precision,
+  }
 }
 
 /**

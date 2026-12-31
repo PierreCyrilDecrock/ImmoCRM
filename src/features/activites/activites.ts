@@ -13,6 +13,15 @@ import {
   type Resultat,
 } from '../../lib/donnees'
 import { estDateValide, estHeureValide, formaterDuree, formaterHeure } from '../../lib/dates'
+import {
+  POINTS_NEGATIFS,
+  PROPOSITION_VIDE,
+  propositionAEnregistrer,
+  propositionDepuis,
+  textePointsNegatifs,
+  type PointNegatif,
+  type Proposition,
+} from '../../lib/propositions'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
 import { filtreLien, lireFichesLiees, type LienFiche } from '../liens/fiches-liees'
@@ -112,14 +121,14 @@ export const libelleSuiteVisite = (suite: string | null) =>
 /** Le compte rendu structuré d'une visite, tel qu'il est saisi. */
 export type CompteRenduVisite = {
   pointsPositifs: string
-  pointsNegatifs: string
+  pointsNegatifs: Proposition<PointNegatif>
   interet: InteretVisite | ''
   suite: SuiteVisite | ''
 }
 
 export const COMPTE_RENDU_VISITE_VIDE: CompteRenduVisite = {
   pointsPositifs: '',
-  pointsNegatifs: '',
+  pointsNegatifs: PROPOSITION_VIDE,
   interet: '',
   suite: '',
 }
@@ -127,19 +136,25 @@ export const COMPTE_RENDU_VISITE_VIDE: CompteRenduVisite = {
 /** Colonnes du compte rendu de visite d'une activité. */
 export type ColonnesVisite = Pick<
   Activite,
-  'visite_points_positifs' | 'visite_points_negatifs' | 'visite_interet' | 'visite_suite'
+  | 'visite_points_positifs'
+  | 'visite_points_negatifs_choix'
+  | 'visite_points_negatifs'
+  | 'visite_interet'
+  | 'visite_suite'
 >
 
 /** Les colonnes à enregistrer : vides pour tout autre type qu'une visite (règle de la base). */
 export function colonnesVisite(type: string, saisie: CompteRenduVisite): ColonnesVisite {
   const visite = type === 'visite'
+  const negatifs: Proposition<PointNegatif> = visite
+    ? propositionAEnregistrer(POINTS_NEGATIFS, saisie.pointsNegatifs, LONGUEUR_MAX_POINTS_VISITE)
+    : PROPOSITION_VIDE
   return {
     visite_points_positifs: visite
       ? saisie.pointsPositifs.trim().slice(0, LONGUEUR_MAX_POINTS_VISITE)
       : '',
-    visite_points_negatifs: visite
-      ? saisie.pointsNegatifs.trim().slice(0, LONGUEUR_MAX_POINTS_VISITE)
-      : '',
+    visite_points_negatifs_choix: negatifs.choix,
+    visite_points_negatifs: negatifs.precision,
     visite_interet: visite && saisie.interet !== '' ? saisie.interet : null,
     visite_suite: visite && saisie.suite !== '' ? saisie.suite : null,
   }
@@ -148,7 +163,11 @@ export function colonnesVisite(type: string, saisie: CompteRenduVisite): Colonne
 export function compteRenduVisiteDepuis(activite: ColonnesVisite): CompteRenduVisite {
   return {
     pointsPositifs: activite.visite_points_positifs,
-    pointsNegatifs: activite.visite_points_negatifs,
+    pointsNegatifs: propositionDepuis(
+      POINTS_NEGATIFS,
+      activite.visite_points_negatifs_choix,
+      activite.visite_points_negatifs,
+    ),
     interet: INTERETS_VISITE.find((o) => o.valeur === activite.visite_interet)?.valeur ?? '',
     suite: SUITES_VISITE.find((o) => o.valeur === activite.visite_suite)?.valeur ?? '',
   }
@@ -158,7 +177,7 @@ export function compteRenduVisiteDepuis(activite: ColonnesVisite): CompteRenduVi
 export function lignesCompteRenduVisite(activite: ColonnesVisite): [string, string][] {
   const lignes: [string, string | null][] = [
     ['Points positifs', activite.visite_points_positifs || null],
-    ['Points négatifs', activite.visite_points_negatifs || null],
+    ['Points négatifs', textePointsNegatifs(activite) || null],
     ['Intérêt', libelleInteretVisite(activite.visite_interet)],
     ['Suite envisagée', libelleSuiteVisite(activite.visite_suite)],
   ]

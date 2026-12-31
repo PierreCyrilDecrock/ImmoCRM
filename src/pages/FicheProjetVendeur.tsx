@@ -84,6 +84,7 @@ import {
 } from '../lib/fiche'
 import { formaterPrix } from '../lib/nombres'
 import { cleDeLEtat } from '../lib/parcours'
+import { texteMotifVente } from '../lib/propositions'
 import { exigerSupabase } from '../lib/supabase'
 
 type Etat =
@@ -271,7 +272,7 @@ export default function FicheProjetVendeur() {
   }
 
   const informations: [string, string | null][] = [
-    ['Motif de la vente', projet.motif_vente === '' ? null : projet.motif_vente],
+    ['Motif de la vente', texteMotifVente(projet) || null],
     [
       'Vendu idéalement avant le',
       projet.echeance_souhaitee === null ? null : formaterDate(projet.echeance_souhaitee),

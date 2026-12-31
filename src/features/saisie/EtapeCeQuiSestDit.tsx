@@ -1,5 +1,6 @@
 import Bouton from '../../components/Bouton'
 import ChampTexteLong from '../../components/ChampTexteLong'
+import ChoixPropositions from '../../components/ChoixPropositions'
 import Pastille from '../../components/Pastille'
 import ChampsCompteRenduVisite from '../activites/ChampsCompteRenduVisite'
 import {
@@ -7,7 +8,8 @@ import {
   LONGUEUR_MAX_COMPTE_RENDU,
   RESULTATS_APPEL,
 } from '../activites/activites'
-import { REACTIONS } from '../acquereurs/biens-proposes'
+import { estVide, POINTS_NEGATIFS } from '../../lib/propositions'
+import { LONGUEUR_MAX_RAISON_REFUS, REACTIONS } from '../acquereurs/biens-proposes'
 import type { Tache } from '../taches/taches'
 import {
   libelleTexte,
@@ -119,10 +121,26 @@ export default function EtapeCeQuiSestDit({
             {brouillon.reactionBien === null
               ? 'Proposée d’après la suite envisagée et l’intérêt. '
               : ''}
-            {reactionRetenue(brouillon) === 'refuse'
-              ? 'Les points négatifs deviennent la raison du refus.'
-              : ''}
           </p>
+          {reactionRetenue(brouillon) === 'refuse' && (
+            <div className="mt-3">
+              <ChoixPropositions
+                libelle="Pourquoi ?"
+                mention="plusieurs choix possibles, facultatif"
+                multiple
+                groupes={POINTS_NEGATIFS}
+                valeur={brouillon.raisonRefus ?? brouillon.visite.pointsNegatifs}
+                onChange={(raison) => onChange({ raisonRefus: raison })}
+                longueurMax={LONGUEUR_MAX_RAISON_REFUS}
+                exemple="Veut un jardin d’au moins 200 m²"
+                aide={
+                  brouillon.raisonRefus === null && !estVide(brouillon.visite.pointsNegatifs)
+                    ? 'Déjà coché d’après les points négatifs. Vous pouvez corriger.'
+                    : undefined
+                }
+              />
+            </div>
+          )}
         </div>
       )}
 

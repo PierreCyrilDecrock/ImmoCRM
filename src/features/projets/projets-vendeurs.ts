@@ -12,6 +12,13 @@ import {
   type Resultat,
 } from '../../lib/donnees'
 import { estDateValide } from '../../lib/dates'
+import {
+  estVide,
+  MOTIFS_VENTE,
+  propositionDepuis,
+  type MotifVente,
+  type Proposition,
+} from '../../lib/propositions'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
 import { lireFichesLiees } from '../liens/fiches-liees'
@@ -21,6 +28,7 @@ import {
   estTypeMandatProjet,
   lireMontant,
   LONGUEURS_MAX_PROJET,
+  motifVenteAEnregistrer,
   rangEtape,
   type EtatProjet,
   type ParametresSortie,
@@ -49,7 +57,7 @@ export type ProjetVendeurAffiche = {
 // ---------------------------------------------------------------------------
 
 export type BrouillonProjet = {
-  motifVente: string
+  motifVente: Proposition<MotifVente>
   echeanceSouhaitee: string
   prixEspere: string
   estimationBasse: string
@@ -70,7 +78,7 @@ const texteMontant = (montant: number | null) => (montant === null ? '' : String
 
 export function brouillonProjetDepuis(projet: ProjetVendeur): BrouillonProjet {
   return {
-    motifVente: projet.motif_vente,
+    motifVente: propositionDepuis(MOTIFS_VENTE, projet.motif_vente_choix, projet.motif_vente),
     echeanceSouhaitee: projet.echeance_souhaitee ?? '',
     prixEspere: texteMontant(projet.prix_espere),
     estimationBasse: texteMontant(projet.estimation_basse),
@@ -89,6 +97,7 @@ export function brouillonProjetDepuis(projet: ProjetVendeur): BrouillonProjet {
 export type ValeursProjet = Pick<
   Modification<'projets_vendeurs'>,
   | 'motif_vente'
+  | 'motif_vente_choix'
   | 'echeance_souhaitee'
   | 'prix_espere'
   | 'estimation_basse'
@@ -120,10 +129,9 @@ export function preparerProjet(
   const exigeMandat = projet.etape === 'mandat_signe'
   const requis = 'Nécessaire à l’étape où se trouve le projet.'
 
-  const motif = brouillon.motifVente.trim()
-  if (motif.length > LONGUEURS_MAX_PROJET.motif_vente)
+  if (brouillon.motifVente.precision.trim().length > LONGUEURS_MAX_PROJET.motif_vente)
     erreurs.motifVente = `${LONGUEURS_MAX_PROJET.motif_vente} caractères au plus.`
-  else if (exigeDecouverte && motif === '') erreurs.motifVente = requis
+  else if (exigeDecouverte && estVide(brouillon.motifVente)) erreurs.motifVente = requis
 
   type ChampDate =
     'echeanceSouhaitee' | 'estimationLe' | 'avisRemisLe' | 'mandatLe' | 'mandatAilleursFin'
@@ -161,7 +169,7 @@ export function preparerProjet(
     erreurs.notes = `${LONGUEURS_MAX_PROJET.notes} caractères au plus.`
 
   const valeurs: ValeursProjet = {
-    motif_vente: motif,
+    ...motifVenteAEnregistrer(brouillon.motifVente),
     echeance_souhaitee: date('echeanceSouhaitee', exigeDecouverte, false),
     prix_espere: montant('prixEspere', false),
     estimation_basse: basse,

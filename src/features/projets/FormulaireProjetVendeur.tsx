@@ -3,15 +3,15 @@ import Bouton from '../../components/Bouton'
 import ChampChoix from '../../components/ChampChoix'
 import ChampSaisie from '../../components/ChampSaisie'
 import ChampTexteLong from '../../components/ChampTexteLong'
+import ChoixPropositions from '../../components/ChoixPropositions'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
-import Pastille from '../../components/Pastille'
 import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour } from '../../lib/dates'
+import { MOTIFS_VENTE } from '../../lib/propositions'
 import { exigerSupabase } from '../../lib/supabase'
 import {
   LONGUEURS_MAX_PROJET,
-  MOTIFS_VENTE_COURANTS,
   rangEtape,
   TYPES_MANDAT,
   type InfoRenseignable,
@@ -135,28 +135,17 @@ export default function FormulaireProjetVendeur({ projet, champ, onFermer, onEnr
 
         <section className={SECTION}>
           <h3 className="text-base font-semibold text-encre">Découverte</h3>
-          <div className="flex flex-col gap-2">
-            <ChampSaisie
-              libelle="Motif de la vente"
-              autoComplete="off"
-              autoFocus={focus === 'motifVente'}
-              maxLength={LONGUEURS_MAX_PROJET.motif_vente}
-              value={brouillon.motifVente}
-              onChange={(evenement) => changer('motifVente', evenement.target.value)}
-              erreur={erreurs.motifVente}
-            />
-            <div role="group" aria-label="Motifs fréquents" className="flex flex-wrap gap-2">
-              {MOTIFS_VENTE_COURANTS.map((motif) => (
-                <Pastille
-                  key={motif}
-                  choisie={brouillon.motifVente === motif}
-                  onClick={() => changer('motifVente', motif)}
-                >
-                  {motif}
-                </Pastille>
-              ))}
-            </div>
-          </div>
+          <ChoixPropositions
+            libelle="Motif principal de la vente"
+            mention="un seul choix"
+            groupes={MOTIFS_VENTE}
+            valeur={brouillon.motifVente}
+            onChange={(motif) => changer('motifVente', motif)}
+            longueurMax={LONGUEURS_MAX_PROJET.motif_vente}
+            exemple="Départ prévu à Nantes en juin"
+            erreur={erreurs.motifVente}
+            autoFocus={focus === 'motifVente'}
+          />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {date('echeanceSouhaitee', 'Vendu idéalement avant le', false)}
             {montant('prixEspere', 'Prix espéré par le vendeur (€)')}

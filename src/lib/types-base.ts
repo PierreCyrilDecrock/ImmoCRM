@@ -35,6 +35,7 @@ export type Database = {
           user_id: string
           visite_interet: string | null
           visite_points_negatifs: string
+          visite_points_negatifs_choix: string[]
           visite_points_positifs: string
           visite_suite: string | null
           zone_id: string | null
@@ -62,6 +63,7 @@ export type Database = {
           user_id?: string
           visite_interet?: string | null
           visite_points_negatifs?: string
+          visite_points_negatifs_choix?: string[]
           visite_points_positifs?: string
           visite_suite?: string | null
           zone_id?: string | null
@@ -88,6 +90,7 @@ export type Database = {
           user_id?: string
           visite_interet?: string | null
           visite_points_negatifs?: string
+          visite_points_negatifs_choix?: string[]
           visite_points_positifs?: string
           visite_suite?: string | null
           zone_id?: string | null
@@ -562,6 +565,9 @@ export type Database = {
           bien_id: string
           created_at: string
           id: string
+          motif: string | null
+          motif_detail: string
+          origine: string | null
           prix: number
           updated_at: string
           user_id: string
@@ -572,6 +578,9 @@ export type Database = {
           bien_id: string
           created_at?: string
           id?: string
+          motif?: string | null
+          motif_detail?: string
+          origine?: string | null
           prix: number
           updated_at?: string
           user_id?: string
@@ -581,6 +590,9 @@ export type Database = {
           bien_id?: string
           created_at?: string
           id?: string
+          motif?: string | null
+          motif_detail?: string
+          origine?: string | null
           prix?: number
           updated_at?: string
           user_id?: string
@@ -605,6 +617,7 @@ export type Database = {
           projet_acquereur_id: string
           propose_le: string
           raison_refus: string
+          raison_refus_choix: string[]
           reaction: string | null
           updated_at: string
           user_id: string
@@ -619,6 +632,7 @@ export type Database = {
           projet_acquereur_id: string
           propose_le?: string
           raison_refus?: string
+          raison_refus_choix?: string[]
           reaction?: string | null
           updated_at?: string
           user_id?: string
@@ -632,6 +646,7 @@ export type Database = {
           projet_acquereur_id?: string
           propose_le?: string
           raison_refus?: string
+          raison_refus_choix?: string[]
           reaction?: string | null
           updated_at?: string
           user_id?: string
@@ -1257,6 +1272,7 @@ export type Database = {
           details: string
           id: string
           mandat_id: string
+          motif_prix: string | null
           nature: string
           nouveau_prix: number | null
           nouvelle_date_fin: string | null
@@ -1273,6 +1289,7 @@ export type Database = {
           details?: string
           id?: string
           mandat_id: string
+          motif_prix?: string | null
           nature: string
           nouveau_prix?: number | null
           nouvelle_date_fin?: string | null
@@ -1288,6 +1305,7 @@ export type Database = {
           details?: string
           id?: string
           mandat_id?: string
+          motif_prix?: string | null
           nature?: string
           nouveau_prix?: number | null
           nouvelle_date_fin?: string | null
@@ -1797,6 +1815,7 @@ export type Database = {
           motif_perte: string | null
           motif_perte_detail: string
           motif_vente: string
+          motif_vente_choix: string | null
           notes: string
           prix_espere: number | null
           recontacter_le: string | null
@@ -1826,6 +1845,7 @@ export type Database = {
           motif_perte?: string | null
           motif_perte_detail?: string
           motif_vente?: string
+          motif_vente_choix?: string | null
           notes?: string
           prix_espere?: number | null
           recontacter_le?: string | null
@@ -1854,6 +1874,7 @@ export type Database = {
           motif_perte?: string | null
           motif_perte_detail?: string
           motif_vente?: string
+          motif_vente_choix?: string | null
           notes?: string
           prix_espere?: number | null
           recontacter_le?: string | null
@@ -2688,6 +2709,7 @@ export type Database = {
           p_prochaine_motif?: string
           p_prochaine_titre?: string
           p_raison_refus?: string
+          p_raison_refus_choix?: string[]
           p_reaction_bien?: string
           p_resultat?: string
           p_sans_prochaine_action?: boolean
@@ -2697,6 +2719,7 @@ export type Database = {
           p_type: string
           p_visite_interet?: string
           p_visite_points_negatifs?: string
+          p_visite_points_negatifs_choix?: string[]
           p_visite_points_positifs?: string
           p_visite_suite?: string
         }
@@ -2756,6 +2779,66 @@ export type Database = {
         }[]
       }
       carte_biens: { Args: Record<PropertyKey, never>; Returns: Json }
+      changer_prix_bien: {
+        Args: {
+          p_id: string
+          p_motif?: string
+          p_motif_detail?: string
+          p_prix: number
+        }
+        Returns: {
+          adresse: string
+          adresse_numero: number | null
+          adresse_suffixe: string
+          annee_construction: number | null
+          archived_at: string | null
+          categorie: string | null
+          chambres: number | null
+          charges_annuelles: number | null
+          code_postal: string
+          commerce_activite: string
+          commerce_bail: string
+          commerce_loyer: number | null
+          commerce_nature: string | null
+          complement: string
+          constructible: boolean | null
+          copropriete: boolean | null
+          created_at: string
+          date_livraison: string | null
+          description: string
+          dpe_classe: string | null
+          dpe_date: string | null
+          dpe_valeur: number | null
+          etage: number | null
+          etat: string | null
+          ges_classe: string | null
+          ges_date: string | null
+          ges_valeur: number | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          lot: string
+          pieces: number | null
+          position_source: string | null
+          prix: number | null
+          programme: string
+          recherche: string
+          statut: string
+          surface: number | null
+          surface_terrain: number | null
+          taxe_fonciere: number | null
+          type: string
+          updated_at: string
+          user_id: string
+          viabilise: boolean | null
+          viager_ages: number[]
+          viager_bouquet: number | null
+          viager_occupation: string | null
+          viager_rente: number | null
+          ville: string
+          zone_id: string | null
+        }
+      }
       changer_temperature_echange: {
         Args: { p_id: string; p_temperature: string }
         Returns: {
@@ -2937,6 +3020,7 @@ export type Database = {
           user_id: string
           visite_interet: string | null
           visite_points_negatifs: string
+          visite_points_negatifs_choix: string[]
           visite_points_positifs: string
           visite_suite: string | null
           zone_id: string | null

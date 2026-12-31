@@ -151,15 +151,23 @@ describe('mentionsObligatoires', () => {
 describe('acquéreurs déjà proposés', () => {
   it('écrit la date, la visite et la raison d’un refus', () => {
     expect(
-      ligneDejaPropose({ propose_le: '2026-12-02', raison_refus: '' }, '2026-12-14', '2026-12-14'),
+      ligneDejaPropose(
+        { propose_le: '2026-12-02', raison_refus_choix: [], raison_refus: '' },
+        '2026-12-14',
+        '2026-12-14',
+      ),
     ).toBe('Proposé le 2 déc. · visité le 14 déc.')
     expect(
       ligneDejaPropose(
-        { propose_le: '2026-12-03', raison_refus: 'pas de stationnement' },
+        {
+          propose_le: '2026-12-03',
+          raison_refus_choix: ['pas_stationnement'],
+          raison_refus: 'deux voitures',
+        },
         null,
         '2026-12-14',
       ),
-    ).toBe('Proposé le 3 déc. · pas de stationnement')
+    ).toBe('Proposé le 3 déc. · Pas de stationnement · deux voitures')
   })
 
   it('trouve la dernière visite par le projet, ou par le contact', () => {

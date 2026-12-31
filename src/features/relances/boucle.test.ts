@@ -292,7 +292,7 @@ describe('boucle d’une visite', () => {
         compteRendu: 'Visite avec ses parents.',
         visite: {
           pointsPositifs: ' Lumineux ',
-          pointsNegatifs: 'Travaux de cuisine',
+          pointsNegatifs: { choix: ['travaux'], precision: 'Cuisine' },
           interet: 'fort',
           suite: 'contre_visite',
         },
@@ -303,7 +303,8 @@ describe('boucle d’une visite', () => {
       p_type: 'visite',
       p_compte_rendu: 'Visite avec ses parents.',
       p_visite_points_positifs: 'Lumineux',
-      p_visite_points_negatifs: 'Travaux de cuisine',
+      p_visite_points_negatifs_choix: ['travaux'],
+      p_visite_points_negatifs: 'Cuisine',
       p_visite_interet: 'fort',
       p_visite_suite: 'contre_visite',
       p_prochaine_echeance: '2026-11-18',
@@ -344,11 +345,31 @@ describe('réaction au bien après une visite', () => {
 
   it('refuse le bien avec les points négatifs pour raison', () => {
     const preparation = preparer({
-      visite: { ...depart.visite, suite: 'abandon', pointsNegatifs: 'Trop de travaux' },
+      visite: {
+        ...depart.visite,
+        suite: 'abandon',
+        pointsNegatifs: { choix: ['travaux', 'bruit'], precision: 'Toiture' },
+      },
     })
     expect(preparation.ok && preparation.parametres).toMatchObject({
       p_reaction_bien: 'refuse',
-      p_raison_refus: 'Trop de travaux',
+      p_raison_refus_choix: ['travaux', 'bruit'],
+      p_raison_refus: 'Toiture',
+    })
+  })
+
+  it('garde la raison corrigée à la main, sans toucher aux points négatifs', () => {
+    const preparation = preparer({
+      visite: {
+        ...depart.visite,
+        suite: 'abandon',
+        pointsNegatifs: { choix: ['bruit'], precision: '' },
+      },
+      raisonRefus: { choix: ['prix_trop_eleve'], precision: '' },
+    })
+    expect(preparation.ok && preparation.parametres).toMatchObject({
+      p_visite_points_negatifs_choix: ['bruit'],
+      p_raison_refus_choix: ['prix_trop_eleve'],
     })
   })
 

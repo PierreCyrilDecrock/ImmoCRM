@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { listerPage, type Resultat } from '../../lib/donnees'
+import { texteMotifVente, texteRaisonRefus } from '../../lib/propositions'
 import { dateDuJour, formaterDate } from '../../lib/dates'
 import { adresseBien, libelleTypes, type Bien } from '../biens/biens'
 import { formaterQuotePart, listerBiensDuContact, type BienDuContact } from '../biens/proprietaires'
@@ -372,7 +373,7 @@ function resumeProjetExport(
     ['étape', libelleEtape(projet.etape)],
     ['état', libelleEtatProjet(projet.etat)],
     ['ouvert le', formaterDate(projet.created_at)],
-    ['motif de vente', projet.motif_vente === '' ? null : projet.motif_vente],
+    ['motif de vente', texteMotifVente(projet) || null],
     ['échéance souhaitée', date(projet.echeance_souhaitee)],
     ['prix espéré', montant(projet.prix_espere)],
     ['estimation basse', montant(projet.estimation_basse)],
@@ -528,7 +529,7 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
         bien === null ? 'bien introuvable' : adresseBien(bien),
         `proposé le ${formaterDate(propose.propose_le)}`,
         libelleReaction(propose.reaction).toLowerCase(),
-        propose.raison_refus === '' ? null : `raison : ${propose.raison_refus}`,
+        texteRaisonRefus(propose) === '' ? null : `raison : ${texteRaisonRefus(propose)}`,
       ]
       lignes.push(`  · bien proposé : ${morceaux.filter((m) => m !== null).join(' — ')}`)
     }

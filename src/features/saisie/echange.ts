@@ -30,7 +30,8 @@ import {
   type TypeActivite,
   type ValeursActivite,
 } from '../activites/activites'
-import { reactionApresVisite, type Reaction } from '../acquereurs/biens-proposes'
+import { reactionApresVisite, type RaisonRefus, type Reaction } from '../acquereurs/biens-proposes'
+import { estVide, POINTS_NEGATIFS, propositionDepuis } from '../../lib/propositions'
 import type { ReglagesAutomatisations } from '../automatisations/regles'
 import { adresseBien, type Bien } from '../biens/biens'
 import {
@@ -170,6 +171,8 @@ export type BrouillonEchange = {
   visite: CompteRenduVisite
   /** Réaction au bien visité dans la sélection ; `null` : celle que suggère le compte rendu. */
   reactionBien: Reaction | 'inchangee' | null
+  /** Raison d'un refus, corrigée à la main ; `null` : elle suit les points négatifs. */
+  raisonRefus: RaisonRefus | null
   /** La tâche que l'utilisateur a décoché « Marquer comme faite » ; `null` sinon. */
   relanceGardee: string | null
   /** Température choisie à l'étape 3 ; vide : celle de la fiche. */
@@ -202,6 +205,7 @@ export function brouillonEchange(
     compteRendu: '',
     visite: COMPTE_RENDU_VISITE_VIDE,
     reactionBien: null,
+    raisonRefus: null,
     relanceGardee: null,
     temperature: '',
     // « Déjà prévu » vaut « planifier » quand rien d'autre n'est prévu (`prochaineEffective`).
@@ -238,7 +242,7 @@ export function aGarder(
     brouillon.compteRendu.trim() !== '' ||
     (brouillon.resultat ?? '') !== '' ||
     visite.pointsPositifs.trim() !== '' ||
-    visite.pointsNegatifs.trim() !== '' ||
+    !estVide(visite.pointsNegatifs) ||
     visite.interet !== '' ||
     visite.suite !== ''
   )
@@ -804,6 +808,7 @@ export function preparerEchange(
       compteRendu: brouillon.compteRendu,
       visite: brouillon.visite,
       reactionBien: brouillon.reactionBien,
+      raisonRefus: brouillon.raisonRefus,
       mode: prochaine.mode,
       temperature: temperatureRetenue(brouillon) ?? '',
       titre: affichee.titre,
@@ -1036,6 +1041,19 @@ function parmi<V extends string>(valeur: unknown, options: readonly { valeur: V 
   return options.find((option) => option.valeur === valeur)?.valeur ?? ''
 }
 
+/** Les points négatifs gardés ; un simple texte dans un brouillon d'avant l'étape J.4. */
+function negatifsGardes(valeur: unknown): CompteRenduVisite['pointsNegatifs'] {
+  if (typeof valeur !== 'object' || valeur === null) {
+    return propositionDepuis(POINTS_NEGATIFS, null, texte(valeur))
+  }
+  const { choix, precision } = valeur as Record<string, unknown>
+  return propositionDepuis(
+    POINTS_NEGATIFS,
+    Array.isArray(choix) ? choix.map(texte) : null,
+    texte(precision),
+  )
+}
+
 /**
  * Relit un brouillon gardé. `null` s'il est illisible, vide, ou trop vieux
  * (`JOURS_GARDE_BROUILLON`). Un brouillon d'avant l'étape H.4 (sans étape ni date) reprend
@@ -1078,7 +1096,7 @@ export function lireBrouillonGarde(
     compteRendu: texte(objet.compteRendu),
     visite: {
       pointsPositifs: texte(visite.pointsPositifs),
-      pointsNegatifs: texte(visite.pointsNegatifs),
+      pointsNegatifs: negatifsGardes(visite.pointsNegatifs),
       interet: parmi(visite.interet, INTERETS_VISITE),
       suite: parmi(visite.suite, SUITES_VISITE),
     },

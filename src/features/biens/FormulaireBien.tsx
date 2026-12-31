@@ -34,6 +34,8 @@ type Props = {
   rattachement?: ReactNode
   /** Champs à ne pas changer d'ici (mandat actif, vente en cours), avec la raison. */
   verrous?: VerrousBien
+  /** Section Prix : le motif du changement, une fois un prix déjà connu modifié. */
+  motifPrix?: ReactNode
   /** Section Prix : les honoraires du mandat en cours, qui se modifient sur le mandat. */
   honoraires?: ReactNode
   /**
@@ -73,6 +75,7 @@ export default function FormulaireBien({
   onChange,
   court = false,
   rattachement,
+  motifPrix,
   honoraires,
   proprietaires,
   envoi,
@@ -370,6 +373,7 @@ export default function FormulaireBien({
                 })}
                 {honoraires !== undefined && <div className="text-sm text-encre">{honoraires}</div>}
               </div>
+              {motifPrix !== undefined && <div className="mt-4">{motifPrix}</div>}
             </Carte>,
           )}
 

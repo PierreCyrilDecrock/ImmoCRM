@@ -10,10 +10,17 @@ import {
   type Resultat,
 } from '../../lib/donnees'
 import { estDateValide, estHeureValide } from '../../lib/dates'
+import {
+  estVide,
+  POINTS_NEGATIFS,
+  propositionAEnregistrer,
+  type PointNegatif,
+  type Proposition,
+} from '../../lib/propositions'
 import { adresseBien, type Bien } from '../biens/biens'
 import type { VisiteDuBien } from '../biens/fiche-bien'
 import type { Contact } from '../contacts/contacts'
-import type { CompteRenduVisite } from '../activites/activites'
+import { compteRenduVisiteDepuis, type CompteRenduVisite } from '../activites/activites'
 import { LONGUEURS_MAX_TACHE, type Tache } from '../taches/taches'
 import type { ProjetAcquereur } from './pipeline-acquereur'
 
@@ -66,9 +73,17 @@ export function reactionApresVisite(visite: CompteRenduVisite): ReactionApresVis
   return null
 }
 
-/** La raison d'un refus après visite : les points négatifs, raccourcis s'il le faut. */
-export function raisonRefusApresVisite(visite: CompteRenduVisite): string {
-  return visite.pointsNegatifs.trim().slice(0, LONGUEUR_MAX_RAISON_REFUS)
+/** La raison d'un refus, dans la même liste que les points négatifs d'une visite. */
+export type RaisonRefus = Proposition<PointNegatif>
+
+/**
+ * La raison d'un refus après visite : les points négatifs cochés, et leur précision raccourcie
+ * s'il le faut. Elle préremplit la question « Pourquoi ? » et reste modifiable.
+ */
+export function raisonRefusApresVisite(
+  visite: Pick<CompteRenduVisite, 'pointsNegatifs'>,
+): RaisonRefus {
+  return propositionAEnregistrer(POINTS_NEGATIFS, visite.pointsNegatifs, LONGUEUR_MAX_RAISON_REFUS)
 }
 
 /** Un bien proposé avec sa fiche, pour la rubrique du projet. */
@@ -115,20 +130,60 @@ export async function listerVisitesDuBien(
 }
 
 /**
+ * Ce que la dernière visite consignée de ce bien, pour ce projet d'achat, dit du refus : ses
+ * points négatifs et sa date. `null` sans visite, ou si elle n'a rien relevé.
+ */
+export async function refusDapresVisite(
+  client: SupabaseClient,
+  projetId: string,
+  bienId: string,
+): Promise<{ raison: RaisonRefus; date: string } | null> {
+  const page = await listerPage(client, 'activites', {
+    filtres: [
+      { colonne: 'projet_acquereur_id', genre: 'egal', valeur: projetId },
+      { colonne: 'bien_id', genre: 'egal', valeur: bienId },
+      { colonne: 'type', genre: 'egal', valeur: 'visite' },
+    ],
+    tri: [
+      { colonne: 'date_activite', croissant: false },
+      { colonne: 'created_at', croissant: false },
+      { colonne: 'id' },
+    ],
+    debut: 0,
+    taille: 1,
+  })
+  const visite = page.ok ? page.donnees.lignes[0] : undefined
+  if (visite === undefined) return null
+  const raison = raisonRefusApresVisite(compteRenduVisiteDepuis(visite))
+  return estVide(raison) ? null : { raison, date: visite.date_activite }
+}
+
+/** Les colonnes d'une réaction, telles qu'elles s'enregistrent. */
+export type ValeursReaction = {
+  reaction: Reaction | null
+  raison_refus_choix: PointNegatif[]
+  raison_refus: string
+}
+
+/**
  * Vérifie une réaction avant de l'enregistrer : la raison ne vaut que pour un refus (la
  * base le vérifie aussi), et reste courte.
  */
 export function preparerReaction(
   reaction: Reaction | null,
-  raison: string,
-):
-  | { ok: true; valeurs: { reaction: Reaction | null; raison_refus: string } }
-  | { ok: false; erreur: string } {
-  const texte = reaction === 'refuse' ? raison.trim() : ''
-  if (texte.length > LONGUEUR_MAX_RAISON_REFUS) {
+  raison: RaisonRefus,
+): { ok: true; valeurs: ValeursReaction } | { ok: false; erreur: string } {
+  if (reaction !== 'refuse') {
+    return { ok: true, valeurs: { reaction, raison_refus_choix: [], raison_refus: '' } }
+  }
+  if (raison.precision.trim().length > LONGUEUR_MAX_RAISON_REFUS) {
     return { ok: false, erreur: `${LONGUEUR_MAX_RAISON_REFUS} caractères au plus.` }
   }
-  return { ok: true, valeurs: { reaction, raison_refus: texte } }
+  const prete = raisonRefusApresVisite({ pointsNegatifs: raison })
+  return {
+    ok: true,
+    valeurs: { reaction, raison_refus_choix: prete.choix, raison_refus: prete.precision },
+  }
 }
 
 /** Ordre de la sélection : les plus récemment proposés d'abord. */
@@ -250,7 +305,7 @@ export async function proposerBien(
 export function changerReaction(
   client: SupabaseClient,
   id: string,
-  valeurs: { reaction: Reaction | null; raison_refus: string },
+  valeurs: ValeursReaction,
 ): Promise<Resultat<BienPropose>> {
   return modifier(client, 'biens_proposes', id, valeurs)
 }
