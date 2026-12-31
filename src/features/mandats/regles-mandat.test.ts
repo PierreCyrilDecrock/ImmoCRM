@@ -343,9 +343,33 @@ describe('avenants', () => {
         date_avenant: aujourdhui,
         nouveau_prix: 275000,
         nouvelle_date_fin: null,
+        motif_prix: null,
         details: '',
       },
     })
+  })
+
+  it('garde le motif du changement de prix, et lui seul', () => {
+    const saisie = {
+      ...brouillonAvenant('prix', mandat, aujourdhui),
+      nouveauPrix: '275000',
+      details: 'Trois visiteurs ont cité le prix',
+    }
+    const motif = (preparation: ReturnType<typeof preparerAvenant>) =>
+      preparation.ok ? preparation.valeurs.motif_prix : 'refusé'
+    expect(
+      motif(preparerAvenant({ ...saisie, motifPrix: 'demande_vendeur' }, mandat, aujourdhui)),
+    ).toBe('demande_vendeur')
+    expect(motif(preparerAvenant(saisie, mandat, aujourdhui))).toBe('autre')
+    expect(
+      motif(
+        preparerAvenant(
+          { ...saisie, nature: 'autre', motifPrix: 'demande_vendeur' },
+          mandat,
+          aujourdhui,
+        ),
+      ),
+    ).toBeNull()
   })
 
   it('refuse un prix inchangé, une prolongation qui raccourcit, un autre avenant vide', () => {
@@ -399,6 +423,7 @@ describe('avenants', () => {
           nouveau_prix: 275000,
           ancienne_date_fin: null,
           nouvelle_date_fin: null,
+          motif_prix: null,
           details: '',
         },
         formaterPrix,
@@ -411,11 +436,28 @@ describe('avenants', () => {
           nouveau_prix: null,
           ancienne_date_fin: '2027-01-01',
           nouvelle_date_fin: '2027-04-01',
+          motif_prix: null,
           details: 'Accord du vendeur',
         },
         formaterPrix,
       ),
     ).toBe('Fin repoussée du 1 janvier 2027 au 1 avril 2027 · Accord du vendeur')
+  })
+
+  it('dit le motif d’un changement de prix ; une correction n’est pas une baisse', () => {
+    const avenant = {
+      ancien_prix: 285000,
+      nouveau_prix: 275000,
+      ancienne_date_fin: null,
+      nouvelle_date_fin: null,
+      details: '',
+    }
+    expect(resumeAvenant({ ...avenant, motif_prix: 'retours_visites' }, formaterPrix)).toBe(
+      '285 000 € → 275 000 € (−3,5 %) · Retours des visites',
+    )
+    expect(resumeAvenant({ ...avenant, motif_prix: 'correction_erreur' }, formaterPrix)).toBe(
+      '285 000 € → 275 000 € · Correction d’une erreur',
+    )
   })
 })
 

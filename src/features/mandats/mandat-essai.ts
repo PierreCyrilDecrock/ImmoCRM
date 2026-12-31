@@ -46,6 +46,7 @@ export function avenantEssai(valeurs: Partial<Avenant> = {}): Avenant {
     nouveau_prix: 275000,
     ancienne_date_fin: null,
     nouvelle_date_fin: null,
+    motif_prix: null,
     details: '',
     ...valeurs,
   }

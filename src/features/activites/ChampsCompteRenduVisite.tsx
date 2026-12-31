@@ -1,5 +1,7 @@
 import ChampTexteLong from '../../components/ChampTexteLong'
+import ChoixPropositions from '../../components/ChoixPropositions'
 import Pastille from '../../components/Pastille'
+import { POINTS_NEGATIFS } from '../../lib/propositions'
 import {
   INTERETS_VISITE,
   LONGUEUR_MAX_POINTS_VISITE,
@@ -48,13 +50,15 @@ export default function ChampsCompteRenduVisite({ valeur, onChange, autoFocus }:
         value={valeur.pointsPositifs}
         onChange={(evenement) => changer('pointsPositifs', evenement.target.value)}
       />
-      <ChampTexteLong
+      <ChoixPropositions
         libelle="Points négatifs"
-        rows={2}
-        maxLength={LONGUEUR_MAX_POINTS_VISITE}
-        placeholder="Ce qui a déplu, les objections"
-        value={valeur.pointsNegatifs}
-        onChange={(evenement) => changer('pointsNegatifs', evenement.target.value)}
+        mention="plusieurs choix possibles"
+        multiple
+        groupes={POINTS_NEGATIFS}
+        valeur={valeur.pointsNegatifs}
+        onChange={(negatifs) => changer('pointsNegatifs', negatifs)}
+        longueurMax={LONGUEUR_MAX_POINTS_VISITE}
+        exemple="La chambre donne sur la rue"
       />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium text-encre">Suite envisagée</legend>

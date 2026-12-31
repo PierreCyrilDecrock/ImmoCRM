@@ -1,3 +1,4 @@
+import type { MotifVente, PointNegatif } from './propositions'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ajouterJours, ajouterMois, dateDuJour } from './dates'
 import {
@@ -463,7 +464,7 @@ export type PlanActiviteSimulee = {
       Creation<'projets_acquereurs'>,
       'contact_id' | 'co_acquereur_id' | 'bien_origine_id' | 'offre_bien_id'
     >
-    proposes: { bien: number; le: string; reaction: string | null; raison?: string }[]
+    proposes: { bien: number; le: string; reaction: string | null; raison?: PointNegatif[] }[]
     /**
      * Passage aux visites, et offre acceptée sur un bien (étape 2.3) : une offre refusée, puis
      * une offre suivie d'une contre-proposition du vendeur, acceptée le `le` ; la transaction
@@ -642,8 +643,9 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
   })
 
   // --- Projets vendeurs : un par bien 0 à 16.
-  const decouvert = (motif: string, echeance: number, prix: number) => ({
-    motif_vente: motif,
+  const decouvert = (motif: MotifVente, echeance: number, prix: number, precision = '') => ({
+    motif_vente_choix: motif,
+    motif_vente: precision,
     echeance_souhaitee: jour(echeance),
     prix_espere: prix,
   })
@@ -684,7 +686,8 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       valeurs: {
         etape: 'decouverte',
         etape_le: jour(-12),
-        motif_vente: 'Départ en retraite dans le Sud',
+        motif_vente_choix: 'retraite',
+        motif_vente: 'Départ dans le Sud',
       },
     },
     {
@@ -698,7 +701,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       valeurs: {
         etape: 'estimation',
         etape_le: jour(-5),
-        ...decouvert('Divorce', 120, 340000),
+        ...decouvert('separation', 120, 340000),
         estimation_le: jour(0),
       },
     },
@@ -708,7 +711,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       valeurs: {
         etape: 'estimation',
         etape_le: jour(-10),
-        ...decouvert('Mutation professionnelle', 90, 205000),
+        ...decouvert('mutation', 90, 205000),
         estimation_le: jour(1),
       },
     },
@@ -718,7 +721,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       valeurs: {
         etape: 'estimation',
         etape_le: jour(-18),
-        ...decouvert('Financer une maison neuve', 180, 120000),
+        ...decouvert('achat_autre_bien', 180, 120000, 'Financer une maison neuve'),
         estimation_le: jour(-12),
         agences_consultees: 'Agence fictive du Centre',
       },
@@ -729,7 +732,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       valeurs: {
         etape: 'suivi',
         etape_le: jour(-7),
-        ...decouvert('Agrandissement de la famille', 150, 455000),
+        ...decouvert('agrandissement', 150, 455000),
         ...avis(415000, 435000, -7),
       },
     },
@@ -739,7 +742,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       valeurs: {
         etape: 'suivi',
         etape_le: jour(-21),
-        ...decouvert('Achat d’une maison avec jardin', 200, 310000),
+        ...decouvert('achat_autre_bien', 200, 310000, 'Une maison avec jardin'),
         ...avis(275000, 290000, -21),
         agences_consultees: 'Deux agences fictives du quartier',
         notes: 'Objection : trouve l’estimation basse.',
@@ -752,7 +755,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
         etape: 'mandat_signe',
         etat: 'gagne',
         etape_le: jour(-45),
-        ...decouvert('Succession', 60, 345000),
+        ...decouvert('succession', 60, 345000),
         ...avis(315000, 335000, -48),
         mandat_type: 'exclusif',
         mandat_le: jour(-45),
@@ -765,7 +768,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
         etape: 'mandat_signe',
         etat: 'gagne',
         etape_le: jour(-30),
-        ...decouvert('Achat en couple', 45, 220000),
+        ...decouvert('achat_autre_bien', 45, 220000, 'Achat en couple'),
         ...avis(205000, 215000, -33),
         mandat_type: 'exclusif',
         mandat_le: jour(-30),
@@ -778,7 +781,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
         etape: 'mandat_signe',
         etat: 'gagne',
         etape_le: jour(-12),
-        ...decouvert('Investissement locatif à revendre', 120, 255000),
+        ...decouvert('investissement', 120, 255000),
         ...avis(235000, 250000, -15),
         mandat_type: 'simple',
         mandat_le: jour(-12),
@@ -802,7 +805,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
         etape: 'estimation',
         etat: 'perdu',
         etape_le: jour(-55),
-        ...decouvert('Rapprochement familial', 100, 190000),
+        ...decouvert('autre', 100, 190000, 'Rapprochement familial'),
         motif_perte: 'mandat_ailleurs',
         motif_perte_detail: 'Mandat simple signé avec une agence fictive voisine.',
         mandat_ailleurs: true,
@@ -816,7 +819,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
         etape: 'mandat_signe',
         etat: 'gagne',
         etape_le: jour(-115),
-        ...decouvert('Départ à l’étranger', -60, 370000),
+        ...decouvert('autre', -60, 370000, 'Départ à l’étranger'),
         ...avis(355000, 375000, -118),
         mandat_type: 'exclusif',
         mandat_le: jour(-115),
@@ -915,7 +918,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       },
       proposes: [
         { bien: 11, le: jour(-5), reaction: 'interesse' },
-        { bien: 13, le: jour(-5), reaction: 'refuse', raison: 'Pas d’extérieur' },
+        { bien: 13, le: jour(-5), reaction: 'refuse', raison: ['pas_exterieur'] },
       ],
       suite: null,
     },
@@ -946,9 +949,7 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
           urgence: 'plus_6_mois',
         }),
       },
-      proposes: [
-        { bien: 13, le: jour(-19), reaction: 'refuse', raison: 'Étage trop élevé sans ascenseur' },
-      ],
+      proposes: [{ bien: 13, le: jour(-19), reaction: 'refuse', raison: ['etage_ascenseur'] }],
       suite: null,
     },
     {
@@ -1157,7 +1158,8 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
     interet: string,
     suite: string,
     positifs: string,
-    negatifs: string,
+    negatifs: PointNegatif[],
+    precision = '',
   ) => ({
     ...lien({ contact, bien, projetAcquereur: contact }),
     valeurs: {
@@ -1167,16 +1169,26 @@ export function planActiviteSimulee(maintenant: Date = new Date()): PlanActivite
       duree: 45,
       compte_rendu: 'Visite du bien.',
       visite_points_positifs: positifs,
-      visite_points_negatifs: negatifs,
+      visite_points_negatifs_choix: negatifs,
+      visite_points_negatifs: precision,
       visite_interet: interet,
       visite_suite: suite,
     },
   })
   activites.push(
-    visite(21, 13, -3, 'moyen', 'contre_visite', 'Lumineux, bien situé', 'Cuisine à refaire'),
-    visite(22, 11, -6, 'fort', 'reflexion', 'Jardin, calme', 'Chambres petites'),
-    visite(23, 12, -20, 'fort', 'contre_visite', 'Coup de cœur pour le séjour', 'Charges élevées'),
-    visite(23, 12, -14, 'fort', 'offre', 'Confirmé à la contre-visite', ''),
+    visite(
+      21,
+      13,
+      -3,
+      'moyen',
+      'contre_visite',
+      'Lumineux, bien situé',
+      ['travaux'],
+      'Cuisine à refaire',
+    ),
+    visite(22, 11, -6, 'fort', 'reflexion', 'Jardin, calme', ['trop_petit'], 'Les chambres'),
+    visite(23, 12, -20, 'fort', 'contre_visite', 'Coup de cœur pour le séjour', ['charges_taxe']),
+    visite(23, 12, -14, 'fort', 'offre', 'Confirmé à la contre-visite', []),
   )
 
   // --- Prospection : porte-à-porte tous les dix jours, sans fiche.
@@ -1530,6 +1542,7 @@ export async function enregistrerActiviteSimulee(
         nature: 'prix',
         date_avenant: le,
         nouveau_prix: prix,
+        motif_prix: 'retours_visites',
       })
       if (!avenant.ok) return avenant
       lignes += 1
@@ -1567,7 +1580,7 @@ export async function enregistrerActiviteSimulee(
         bien_id: ib[bien] ?? '',
         propose_le: le,
         reaction,
-        raison_refus: raison ?? '',
+        raison_refus_choix: raison ?? [],
       })),
     ),
   )

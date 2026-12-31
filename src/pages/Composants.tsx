@@ -11,6 +11,7 @@ import ChampTexteLong from '../components/ChampTexteLong'
 import Interrupteur from '../components/Interrupteur'
 import ChoixIllustre from '../components/ChoixIllustre'
 import ChoixMultiple from '../components/ChoixMultiple'
+import ChoixPropositions from '../components/ChoixPropositions'
 import ChoixSegmente from '../components/ChoixSegmente'
 import EtatChargement from '../components/EtatChargement'
 import EtatVide from '../components/EtatVide'
@@ -53,6 +54,12 @@ import ExemplesVente from '../features/transactions/ExemplesVente'
 import ReportsRapides from '../features/taches/ReportsRapides'
 import { ajouterJours, dateDuJour } from '../lib/dates'
 import { etatsEtapes } from '../lib/etapes'
+import {
+  POINTS_NEGATIFS,
+  PROPOSITION_VIDE,
+  type PointNegatif,
+  type Proposition,
+} from '../lib/propositions'
 
 /**
  * Vitrine du système de design : tous les composants réutilisables, avec des données
@@ -61,6 +68,7 @@ import { etatsEtapes } from '../lib/etapes'
 export default function Composants() {
   const { notifier } = useNotifications()
   const [modaleOuverte, setModaleOuverte] = useState(false)
+  const [negatifs, setNegatifs] = useState<Proposition<PointNegatif>>(PROPOSITION_VIDE)
   const [roles, setRoles] = useState<string[]>(['vendeur'])
   const [etiquettes, setEtiquettes] = useState(['investisseur'])
   const [onglet, setOnglet] = useState('a_faire')
@@ -267,6 +275,16 @@ export default function Composants() {
             ]}
             valeurs={roles}
             onChange={setRoles}
+          />
+          <ChoixPropositions
+            libelle="Points négatifs"
+            mention="plusieurs choix possibles"
+            multiple
+            groupes={POINTS_NEGATIFS}
+            valeur={negatifs}
+            onChange={setNegatifs}
+            longueurMax={500}
+            exemple="La chambre donne sur la rue"
           />
           <ChampEtiquettes
             libelle="Étiquettes"

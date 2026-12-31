@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { formaterDate } from '../../lib/dates'
 import { listerPage, type Ligne, type Resultat } from '../../lib/donnees'
 import { accorder, formaterPrix, formaterSurface } from '../../lib/nombres'
+import { MOTIFS_VENTE, POINTS_NEGATIFS, texteProposition } from '../../lib/propositions'
 import type { Json } from '../../lib/types-base'
 import { lireToutesLesPages } from '../sauvegarde/export-complet'
 import { libelleReaction } from '../acquereurs/biens-proposes'
@@ -168,6 +169,7 @@ const COLONNES_PRIX = new Set([
   'budget_max',
   'apport',
   'prix_propose',
+  'prix',
 ])
 
 const COLONNES_DATES = new Set([
@@ -248,13 +250,41 @@ function colonnesDuGroupe(champ: string, valeur: { [colonne: string]: Json | und
   )
 }
 
+/** Un choix et sa précision se lisent ensemble, comme sur les fiches (étape J.4). */
+function avecPropositions(valeur: { [colonne: string]: Json | undefined }): {
+  [colonne: string]: Json | undefined
+} {
+  const texte = (colonne: string) => {
+    const lue = valeur[colonne]
+    return typeof lue === 'string' ? lue : ''
+  }
+  if ('motif_vente_choix' in valeur) {
+    return {
+      motif_vente: texteProposition(MOTIFS_VENTE, texte('motif_vente_choix'), texte('motif_vente')),
+    }
+  }
+  if ('raison_refus_choix' in valeur) {
+    const { raison_refus_choix: choix, ...reste } = valeur
+    const codes = Array.isArray(choix) ? choix.filter((code) => typeof code === 'string') : []
+    return {
+      ...reste,
+      raison_refus: texteProposition(POINTS_NEGATIFS, codes, texte('raison_refus')),
+    }
+  }
+  return valeur
+}
+
 /** Une valeur, ou un groupe de colonnes qui changent ensemble (« oui, 12 décembre 2026 »). */
 export function texteValeur(champ: string, valeur: Json): string {
-  const texte =
+  const groupe =
     valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur)
-      ? colonnesDuGroupe(champ, valeur)
+      ? avecPropositions(valeur)
+      : null
+  const texte =
+    groupe !== null
+      ? colonnesDuGroupe(champ, groupe)
           .map((colonne) => {
-            const partie = valeurSimple(colonne, valeur[colonne])
+            const partie = valeurSimple(colonne, groupe[colonne])
             return partie === null ? null : `${PREFIXES_GROUPES[colonne] ?? ''}${partie}`
           })
           .filter((partie) => partie !== null)

@@ -8,6 +8,13 @@ import {
   formaterDateCourte,
   jourDeSemaine,
 } from '../../lib/dates'
+import {
+  estCorrection,
+  MOTIFS_PRIX,
+  propositionDepuis,
+  texteMotifPrix,
+  type MotifPrix,
+} from '../../lib/propositions'
 import type { Ligne } from '../../lib/donnees'
 import { formaterDecimal, formaterPrix, lireNombre } from '../../lib/nombres'
 import { communeBien, type Bien } from '../biens/biens'
@@ -677,6 +684,8 @@ export type BrouillonAvenant = {
   dateAvenant: string
   nouveauPrix: string
   nouvelleDateFin: string
+  /** Pourquoi le prix change (avenant de prix) ; sa précision est `details`. */
+  motifPrix: MotifPrix | null
   details: string
 }
 
@@ -688,6 +697,7 @@ export type ValeursAvenant = {
   date_avenant: string
   nouveau_prix: number | null
   nouvelle_date_fin: string | null
+  motif_prix: MotifPrix | null
   details: string
 }
 
@@ -710,6 +720,7 @@ export function brouillonAvenant(
       nature === 'prolongation'
         ? dateFinMandat(depuis, mandat.duree_mois ?? DUREE_MANDAT_PAR_DEFAUT)
         : '',
+    motifPrix: null,
     details: '',
   }
 }
@@ -759,6 +770,11 @@ export function preparerAvenant(
     erreurs.details = 'Dites ce que change cet avenant.'
 
   if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }
+  // Une précision sans motif coché compte comme « Autre », comme dans les autres listes.
+  const motif =
+    brouillon.nature === 'prix'
+      ? (propositionDepuis(MOTIFS_PRIX, brouillon.motifPrix, details).choix[0] ?? null)
+      : null
   return {
     ok: true,
     valeurs: {
@@ -767,6 +783,7 @@ export function preparerAvenant(
       date_avenant: brouillon.dateAvenant,
       nouveau_prix: nouveauPrix,
       nouvelle_date_fin: nouvelleFin,
+      motif_prix: motif,
       details,
     },
   }
@@ -776,7 +793,12 @@ export function preparerAvenant(
 export function resumeAvenant(
   avenant: Pick<
     Avenant,
-    'ancien_prix' | 'nouveau_prix' | 'ancienne_date_fin' | 'nouvelle_date_fin' | 'details'
+    | 'ancien_prix'
+    | 'nouveau_prix'
+    | 'ancienne_date_fin'
+    | 'nouvelle_date_fin'
+    | 'motif_prix'
+    | 'details'
   >,
   formaterPrix: (euros: number) => string,
 ): string {
@@ -785,7 +807,8 @@ export function resumeAvenant(
     if (avenant.ancien_prix === null) morceaux.push(`Prix : ${formaterPrix(avenant.nouveau_prix)}`)
     else {
       const ecart =
-        avenant.ancien_prix > 0
+        // Une correction n'est ni une baisse ni une hausse : pas de pourcentage.
+        avenant.ancien_prix > 0 && !estCorrection(avenant.motif_prix)
           ? ((avenant.nouveau_prix - avenant.ancien_prix) / avenant.ancien_prix) * 100
           : null
       const variation =
@@ -804,7 +827,8 @@ export function resumeAvenant(
         : `Fin repoussée du ${formaterDate(avenant.ancienne_date_fin)} au ${formaterDate(avenant.nouvelle_date_fin)}`,
     )
   }
-  if (avenant.details !== '') morceaux.push(avenant.details)
+  const motif = texteMotifPrix(avenant.motif_prix, avenant.details)
+  if (motif !== '') morceaux.push(motif)
   return morceaux.join(' · ')
 }
 

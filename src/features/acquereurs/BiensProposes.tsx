@@ -2,12 +2,18 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
 import Carte from '../../components/Carte'
-import ChampSaisie from '../../components/ChampSaisie'
+import ChoixPropositions from '../../components/ChoixPropositions'
 import Etiquette from '../../components/Etiquette'
 import FenetreModale from '../../components/FenetreModale'
 import Pastille from '../../components/Pastille'
 import { useNotifications } from '../../components/notifications-contexte'
-import { formaterDate } from '../../lib/dates'
+import { formaterDate, formaterJourMois } from '../../lib/dates'
+import {
+  POINTS_NEGATIFS,
+  PROPOSITION_VIDE,
+  propositionDepuis,
+  texteRaisonRefus,
+} from '../../lib/propositions'
 import { exigerSupabase } from '../../lib/supabase'
 import { adresseBien, resumeBien, type Bien } from '../biens/biens'
 import SelecteurBien from '../biens/SelecteurBien'
@@ -19,8 +25,10 @@ import {
   preparerReaction,
   proposerBien,
   REACTIONS,
+  refusDapresVisite,
   retirerBienPropose,
   type BienProposeAffiche,
+  type RaisonRefus,
   type Reaction,
 } from './biens-proposes'
 import PlanifierVisite from './PlanifierVisite'
@@ -35,6 +43,9 @@ type Props = {
   /** Le titre de la rubrique (« Sélection » sur l'onglet Biens proposés, étape H.12). */
   titre?: string
 }
+
+/** La fenêtre « Bien refusé » ; `visiteLe` : la visite d'après laquelle elle est préremplie. */
+type Refus = { id: string; raison: RaisonRefus; visiteLe?: string; erreur?: string }
 
 /**
  * Rubrique « Biens proposés » d'un projet acquéreur : la sélection, la réaction de
@@ -51,7 +62,7 @@ export default function BiensProposes({
   const { notifier } = useNotifications()
   const [ajout, setAjout] = useState(false)
   const [occupe, setOccupe] = useState<string | null>(null)
-  const [refus, setRefus] = useState<{ id: string; raison: string; erreur?: string } | null>(null)
+  const [refus, setRefus] = useState<Refus | null>(null)
   const [retrait, setRetrait] = useState<BienProposeAffiche | null>(null)
   const [visite, setVisite] = useState<{ bien: Bien | null } | null>(null)
 
@@ -68,7 +79,11 @@ export default function BiensProposes({
     onChangement()
   }
 
-  async function reagir(id: string, reaction: Reaction | null, raison = '') {
+  async function reagir(
+    id: string,
+    reaction: Reaction | null,
+    raison: RaisonRefus = PROPOSITION_VIDE,
+  ) {
     const preparation = preparerReaction(reaction, raison)
     if (!preparation.ok) {
       setRefus((actuel) => (actuel === null ? null : { ...actuel, erreur: preparation.erreur }))
@@ -83,6 +98,25 @@ export default function BiensProposes({
       return
     }
     onChangement()
+  }
+
+  /** La raison déjà notée, sinon les points négatifs de la dernière visite de ce bien. */
+  async function ouvrirRefus({ id, propose }: BienProposeAffiche) {
+    const raison = propositionDepuis(
+      POINTS_NEGATIFS,
+      propose.raison_refus_choix,
+      propose.raison_refus,
+    )
+    if (propose.reaction === 'refuse') {
+      setRefus({ id, raison })
+      return
+    }
+    setOccupe(id)
+    const visitee = await refusDapresVisite(exigerSupabase(), projetId, propose.bien_id)
+    setOccupe(null)
+    setRefus(
+      visitee === null ? { id, raison } : { id, raison: visitee.raison, visiteLe: visitee.date },
+    )
   }
 
   async function retirer(affiche: BienProposeAffiche) {
@@ -127,9 +161,9 @@ export default function BiensProposes({
                         .filter((morceau) => morceau !== '')
                         .join(' · ')}
                     </span>
-                    {propose.reaction === 'refuse' && propose.raison_refus !== '' && (
+                    {propose.reaction === 'refuse' && texteRaisonRefus(propose) !== '' && (
                       <span className="block text-sm break-words text-encre">
-                        Refusé : {propose.raison_refus}
+                        Refusé : {texteRaisonRefus(propose)}
                       </span>
                     )}
                   </div>
@@ -146,7 +180,7 @@ export default function BiensProposes({
                         onClick={() => {
                           if (occupe !== null) return
                           if (option.valeur === 'refuse') {
-                            setRefus({ id: affiche.id, raison: propose.raison_refus })
+                            void ouvrirRefus(affiche)
                           } else {
                             void reagir(
                               affiche.id,
@@ -231,16 +265,22 @@ export default function BiensProposes({
             </>
           }
         >
-          <ChampSaisie
-            libelle="Pourquoi ? (facultatif)"
+          <ChoixPropositions
+            libelle="Pourquoi ?"
+            mention="plusieurs choix possibles, facultatif"
+            multiple
             autoFocus
-            autoComplete="off"
-            maxLength={LONGUEUR_MAX_RAISON_REFUS}
-            placeholder="Trop de travaux, pas de jardin, quartier…"
-            value={refus.raison}
-            onChange={(evenement) => setRefus({ ...refus, raison: evenement.target.value })}
+            groupes={POINTS_NEGATIFS}
+            valeur={refus.raison}
+            onChange={(raison) => setRefus({ ...refus, raison })}
+            longueurMax={LONGUEUR_MAX_RAISON_REFUS}
+            exemple="Veut un jardin d’au moins 200 m²"
             erreur={refus.erreur}
-            aide="La raison affine la recherche : elle reste sur la fiche du projet."
+            aide={
+              refus.visiteLe === undefined
+                ? 'La raison affine la recherche : elle reste sur la fiche du projet.'
+                : `Déjà coché d’après la visite du ${formaterJourMois(refus.visiteLe)}. Vous pouvez corriger.`
+            }
           />
         </FenetreModale>
       )}

@@ -83,6 +83,22 @@ describe('texteValeur, pour les projets', () => {
     expect(texteValeur('pieces_min', 4)).toBe('4')
   })
 
+  it('écrit un choix de la liste avec sa précision', () => {
+    expect(
+      texteValeur('motif_vente', { motif_vente_choix: 'achat_autre_bien', motif_vente: 'Nantes' }),
+    ).toBe('Achat d’un autre bien · Nantes')
+    expect(texteValeur('motif_vente', { motif_vente_choix: null, motif_vente: '' })).toBe('vide')
+    expect(texteValeur('motif_vente', 'Ancien texte')).toBe('Ancien texte')
+    expect(
+      texteValeur('reaction', {
+        reaction: 'refuse',
+        raison_refus: '',
+        raison_refus_choix: ['bruit', 'travaux'],
+      }),
+    ).toBe('refusé, Travaux à prévoir, Bruit')
+    expect(texteValeur('prix', 285000)).toMatch(/285.000/)
+  })
+
   it('écrit une réaction et sa raison', () => {
     expect(texteValeur('reaction', { reaction: 'refuse', raison_refus: 'Trop petit' })).toBe(
       'refusé, Trop petit',

@@ -33,7 +33,7 @@ C'est le seul effort de saisie demandé. Une seule fenêtre, **« Consigner un �
 
 **Étape 2 — Ce qui s'est dit.** Pour un appel, **« Résultat de l'appel »** : Joint, Messagerie, Pas de réponse, À rappeler. Puis **« Qu'avez-vous échangé avec Camille ? »** : écrire, ou dicter avec le micro du clavier. Si l'échange répond à une relance du jour ou en retard, la case **« Marquer comme faite la relance … »** est cochée : la relance sera close. La décocher si ce n'est pas le cas.
 
-Pour une **visite**, l'étape 2 demande l'intérêt, les points positifs et négatifs et la suite ; la réaction au bien du projet d'achat est mise à jour.
+Pour une **visite**, l'étape 2 demande l'intérêt, les points positifs et négatifs et la suite ; la réaction au bien du projet d'achat est mise à jour. Les points négatifs se cochent dans une liste ; si le bien est refusé, ils remplissent déjà la raison du refus, que vous pouvez corriger.
 
 **Étape 3 — Et ensuite.** La prochaine action est déjà proposée à la date que donne la température (chaud : 1 semaine, tiède : 1 mois, froid : 3 mois, veille : 6 mois ; après une visite, le lendemain). Un toucher sur **Demain, 2 jours, 1 semaine, 1 mois…** change la date ; **« Modifier »** change le titre ou choisit un autre jour. Si une autre tâche est déjà prévue, elle est rappelée (**« Déjà prévu »**), et « Ajouter une relance quand même » en ajoute une. **« Ne rien prévoir »** se confirme : c'est un choix, pas un oubli. La température se change ici d'un toucher. Le cadre **« Ce qui sera enregistré »** résume tout avant d'enregistrer.
 

@@ -150,6 +150,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   cle_voie: { ecrit: false },
   boucler_tache: { ecrit: true },
   campagnes_bilan: { ecrit: false },
+  changer_prix_bien: { ecrit: true },
   changer_temperature_echange: { ecrit: true },
   creer_tache_automatique: { ecrit: true },
   cloturer_tache: { ecrit: true },

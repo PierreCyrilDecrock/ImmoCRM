@@ -322,7 +322,7 @@ describe('projets vendeurs fictifs', () => {
         (info) => info !== 'source',
       )
       for (const info of exigences) {
-        const valeur = projet[info]
+        const valeur = projet[info === 'motif_vente' ? 'motif_vente_choix' : info]
         expect(valeur === undefined || valeur === null || valeur === '').toBe(false)
       }
     }

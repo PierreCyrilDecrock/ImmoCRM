@@ -1,3 +1,4 @@
+import { PROPOSITION_VIDE } from '../../lib/propositions'
 import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
 import type { CompteRenduVisite } from '../activites/activites'
@@ -17,15 +18,17 @@ const AUJOURDHUI = '2026-11-17'
 
 describe('preparerReaction', () => {
   it('ne garde la raison que pour un refus', () => {
-    expect(preparerReaction('refuse', ' Trop de travaux ')).toEqual({
+    expect(preparerReaction('refuse', { choix: ['travaux'], precision: ' Toiture ' })).toEqual({
       ok: true,
-      valeurs: { reaction: 'refuse', raison_refus: 'Trop de travaux' },
+      valeurs: { reaction: 'refuse', raison_refus_choix: ['travaux'], raison_refus: 'Toiture' },
     })
-    expect(preparerReaction('interesse', 'reste de saisie')).toEqual({
+    expect(
+      preparerReaction('interesse', { choix: ['bruit'], precision: 'reste de saisie' }),
+    ).toEqual({
       ok: true,
-      valeurs: { reaction: 'interesse', raison_refus: '' },
+      valeurs: { reaction: 'interesse', raison_refus_choix: [], raison_refus: '' },
     })
-    expect(preparerReaction('refuse', 'x'.repeat(501)).ok).toBe(false)
+    expect(preparerReaction('refuse', { choix: [], precision: 'x'.repeat(501) }).ok).toBe(false)
   })
 
   it('nomme l’absence de réponse', () => {
@@ -108,7 +111,7 @@ describe('accès à la base', () => {
 describe('reactionApresVisite', () => {
   const visite = (valeurs: Partial<CompteRenduVisite> = {}): CompteRenduVisite => ({
     pointsPositifs: '',
-    pointsNegatifs: '',
+    pointsNegatifs: PROPOSITION_VIDE,
     interet: '',
     suite: '',
     ...valeurs,
@@ -134,7 +137,15 @@ describe('reactionApresVisite', () => {
   })
 
   it('prend les points négatifs pour raison du refus', () => {
-    expect(raisonRefusApresVisite(visite({ pointsNegatifs: ' Trop sombre ' }))).toBe('Trop sombre')
-    expect(raisonRefusApresVisite(visite({ pointsNegatifs: 'x'.repeat(600) }))).toHaveLength(500)
+    const deux = {
+      choix: ['manque_lumiere' as const, 'bruit' as const],
+      precision: ' Trop sombre ',
+    }
+    expect(raisonRefusApresVisite(visite({ pointsNegatifs: deux }))).toEqual({
+      choix: ['manque_lumiere', 'bruit'],
+      precision: 'Trop sombre',
+    })
+    const long = { choix: ['bruit' as const], precision: 'x'.repeat(600) }
+    expect(raisonRefusApresVisite(visite({ pointsNegatifs: long })).precision).toHaveLength(500)
   })
 })

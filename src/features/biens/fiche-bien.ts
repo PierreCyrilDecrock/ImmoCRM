@@ -1,4 +1,5 @@
 import { depuisQuand, ecartJours, formaterDateCourte } from '../../lib/dates'
+import { texteRaisonRefus } from '../../lib/propositions'
 import { formaterPrix, formaterSurface } from '../../lib/nombres'
 import { libelleTypeActivite } from '../activites/activites'
 import type { Contact } from '../contacts/contacts'
@@ -176,14 +177,14 @@ export function mentionsObligatoires({
  * « Proposé le 2 déc. · visité le 14 déc. · pas de stationnement » (la raison d'un refus).
  */
 export function ligneDejaPropose(
-  propose: { propose_le: string; raison_refus: string },
+  propose: { propose_le: string; raison_refus_choix: string[]; raison_refus: string },
   visiteLe: string | null,
   aujourdhui: string,
 ): string {
   return [
     `Proposé le ${formaterDateCourte(propose.propose_le, aujourdhui)}`,
     visiteLe === null ? null : `visité le ${formaterDateCourte(visiteLe, aujourdhui)}`,
-    propose.raison_refus.trim() === '' ? null : propose.raison_refus.trim(),
+    texteRaisonRefus(propose) || null,
   ]
     .filter((morceau) => morceau !== null)
     .join(' · ')

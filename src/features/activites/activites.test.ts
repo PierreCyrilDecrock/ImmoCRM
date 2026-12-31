@@ -1,3 +1,4 @@
+import { PROPOSITION_VIDE } from '../../lib/propositions'
 import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
 import { bienEssai } from '../biens/bien-essai'
@@ -39,7 +40,7 @@ describe('brouillonActiviteVide', () => {
       contact,
       bien: null,
       projet: null,
-      visite: { pointsPositifs: '', pointsNegatifs: '', interet: '', suite: '' },
+      visite: { pointsPositifs: '', pointsNegatifs: PROPOSITION_VIDE, interet: '', suite: '' },
     })
   })
 })
@@ -72,6 +73,7 @@ describe('preparerActivite', () => {
         projet_vendeur_id: null,
         projet_acquereur_id: null,
         visite_points_positifs: '',
+        visite_points_negatifs_choix: [],
         visite_points_negatifs: '',
         visite_interet: null,
         visite_suite: null,
@@ -147,6 +149,7 @@ describe('brouillonActiviteDepuis', () => {
         projet_vendeur_id: null,
         projet_acquereur_id: null,
         visite_points_positifs: '',
+        visite_points_negatifs_choix: [],
         visite_points_negatifs: '',
         visite_interet: null,
         visite_suite: null,
@@ -256,7 +259,7 @@ describe('lireTypesActivites', () => {
 describe('compte rendu de visite', () => {
   const saisie = {
     pointsPositifs: ' Lumineux, calme ',
-    pointsNegatifs: 'Pas de parking',
+    pointsNegatifs: { choix: ['pas_stationnement' as const], precision: ' Rue payante ' },
     interet: 'fort' as const,
     suite: 'contre_visite' as const,
   }
@@ -265,7 +268,8 @@ describe('compte rendu de visite', () => {
     const preparation = preparerActivite(brouillon({ type: 'visite', visite: saisie }), AUJOURDHUI)
     expect(preparation.ok && preparation.valeurs).toMatchObject({
       visite_points_positifs: 'Lumineux, calme',
-      visite_points_negatifs: 'Pas de parking',
+      visite_points_negatifs_choix: ['pas_stationnement'],
+      visite_points_negatifs: 'Rue payante',
       visite_interet: 'fort',
       visite_suite: 'contre_visite',
     })
@@ -274,6 +278,7 @@ describe('compte rendu de visite', () => {
   it('est vidé pour tout autre type (la base le refuserait)', () => {
     expect(colonnesVisite('appel', saisie)).toEqual({
       visite_points_positifs: '',
+      visite_points_negatifs_choix: [],
       visite_points_negatifs: '',
       visite_interet: null,
       visite_suite: null,
@@ -284,10 +289,13 @@ describe('compte rendu de visite', () => {
     const activite = activiteEssai({
       type: 'visite',
       visite_points_positifs: 'Lumineux',
+      visite_points_negatifs_choix: ['prix_trop_eleve', 'bruit'],
+      visite_points_negatifs: 'La chambre donne sur la rue',
       visite_interet: 'moyen',
     })
     expect(lignesCompteRenduVisite(activite)).toEqual([
       ['Points positifs', 'Lumineux'],
+      ['Points négatifs', 'Prix trop élevé, Bruit · La chambre donne sur la rue'],
       ['Intérêt', 'Moyen'],
     ])
   })
@@ -297,7 +305,7 @@ describe('compte rendu de visite', () => {
     const repris = brouillonActiviteDepuis({ id: activite.id, activite, contact: null, bien: null })
     expect(repris.visite).toEqual({
       pointsPositifs: '',
-      pointsNegatifs: '',
+      pointsNegatifs: PROPOSITION_VIDE,
       interet: '',
       suite: 'offre',
     })

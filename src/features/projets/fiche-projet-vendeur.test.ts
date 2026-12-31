@@ -5,7 +5,8 @@ const AUJOURDHUI = '2026-12-14'
 /** Les espaces insécables, lues comme des espaces. */
 const lisible = (texte: string | null) => texte?.replace(/[\u00a0\u202f]/g, ' ') ?? null
 const projet = {
-  motif_vente: 'Succession',
+  motif_vente_choix: 'succession',
+  motif_vente: '',
   echeance_souhaitee: '2027-06-30',
   estimation_basse: 380000,
   estimation_haute: 410000,
@@ -52,6 +53,7 @@ describe('lignesLeProjet', () => {
     const lignes = lignesLeProjet(
       {
         ...projet,
+        motif_vente_choix: null,
         motif_vente: '',
         echeance_souhaitee: null,
         estimation_basse: null,

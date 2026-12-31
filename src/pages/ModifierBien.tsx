@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import BarreActionsFiche from '../components/BarreActionsFiche'
 import Bouton from '../components/Bouton'
+import ChoixPropositions from '../components/ChoixPropositions'
 import ConfirmationDepart from '../components/ConfirmationDepart'
 import EnTetePage from '../components/EnTetePage'
 import EtatChargement from '../components/EtatChargement'
@@ -10,9 +11,12 @@ import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
 import {
   brouillonBienDepuis,
+  changerPrixBien,
   lireBien,
   modifierBien,
+  LONGUEUR_MAX_MOTIF_PRIX,
   preparerBien,
+  prixChange,
   type Bien,
   type BrouillonBien,
   type ErreursBien,
@@ -35,6 +39,13 @@ import LienRueBien from '../features/zones/LienRueBien'
 import { brouillonModifie } from '../lib/brouillon'
 import { useTailleEcran } from '../lib/ecran'
 import { formaterPrix } from '../lib/nombres'
+import {
+  estVide,
+  MOTIFS_PRIX,
+  PROPOSITION_VIDE,
+  type MotifPrix,
+  type Proposition,
+} from '../lib/propositions'
 import { exigerSupabase } from '../lib/supabase'
 import { verrousBien } from '../features/biens/dossier-en-cours'
 import { useVenteEnCours } from '../features/transactions/use-vente-en-cours'
@@ -74,6 +85,7 @@ export default function ModifierBien() {
   const [brouillon, setBrouillon] = useState<BrouillonBien | null>(null)
   // Le brouillon tel qu'à l'ouverture, pour savoir s'il y a quelque chose à enregistrer.
   const [initial, setInitial] = useState<BrouillonBien | null>(null)
+  const [motifPrix, setMotifPrix] = useState<Proposition<MotifPrix>>(PROPOSITION_VIDE)
   const [erreurs, setErreurs] = useState<ErreursBien>({})
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -124,6 +136,8 @@ export default function ModifierBien() {
     if (section !== null) window.requestAnimationFrame(() => allerA(section))
   }, [pret, location.hash])
 
+  const prixConnu = etat.phase === 'pret' ? etat.bien.prix : null
+
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
     if (brouillon === null) return
@@ -142,6 +156,17 @@ export default function ModifierBien() {
     setEnvoi(true)
     setEchec(null)
     const client = exigerSupabase()
+    // Le prix d'abord, avec son motif : la base les note ensemble dans l'historique.
+    const prix = preparation.valeurs.prix ?? null
+    const motive = !estVide(motifPrix) && prix !== null && prixChange(prixConnu, brouillon.prix)
+    if (motive) {
+      const change = await changerPrixBien(client, id, prix, motifPrix)
+      if (!change.ok) {
+        setEnvoi(false)
+        setEchec(`L'enregistrement a échoué. ${change.erreur.message}`)
+        return
+      }
+    }
     const resultat = await modifierBien(client, id, preparation.valeurs)
     if (!resultat.ok) {
       setEnvoi(false)
@@ -270,6 +295,19 @@ export default function ModifierBien() {
             envoi={{ id: ID_FORMULAIRE, onSubmit: (evenement) => void enregistrer(evenement) }}
             rattachement={
               <LienRueBien zoneId={bien.zone_id} bienId={bien.id} prefixe="Rangé dans la rue" />
+            }
+            motifPrix={
+              prixChange(prixConnu, brouillon.prix) ? (
+                <ChoixPropositions
+                  libelle="Motif du changement"
+                  mention="facultatif"
+                  groupes={MOTIFS_PRIX}
+                  valeur={motifPrix}
+                  onChange={setMotifPrix}
+                  longueurMax={LONGUEUR_MAX_MOTIF_PRIX}
+                  exemple="Trois visiteurs ont cité le prix"
+                />
+              ) : undefined
             }
             honoraires={honoraires}
             // Les propriétaires s'enregistrent à chaque geste : leur carte est posée entre les

@@ -281,6 +281,21 @@ Règles propres à J.3 :
 
 - **Vigilance (54).** La note de vigilance n'est pas gardée. La date ne figure jamais dans l'export remis à une personne, comme aujourd'hui.
 
+### J.4 : listes de propositions (migration `0063_listes_propositions`)
+
+| Liste | Choix | Précision |
+| --- | --- | --- |
+| Motif de la vente | `projets_vendeurs.motif_vente_choix`, un code ou vide | `motif_vente` |
+| Points négatifs d'une visite | `activites.visite_points_negatifs_choix`, plusieurs codes | `visite_points_negatifs` |
+| Raison d'un refus | `biens_proposes.raison_refus_choix`, plusieurs codes de la même liste | `raison_refus` |
+| Changement de prix | `mandats_avenants.motif_prix` et `biens_prix.motif`, un code ou vide | `mandats_avenants.details`, `biens_prix.motif_detail` |
+
+- **Codes et libellés.** La base borne les codes ; les libellés, les groupes et l'ordre sont dans `src/lib/propositions.ts`. Ajouter un choix demande une migration et une ligne dans ce fichier.
+- **Textes d'avant.** Un texte identique à une proposition est devenu ce choix ; tout autre texte est devenu « Autre » et reste en précision. À l'écran, « Autre » suivi d'une précision s'efface devant elle : un ancien texte se lit comme avant.
+- **Ancienne version du site.** Elle n'envoie que le texte : trois déclencheurs (`projets_vendeurs_motif_du_texte`, `activites_points_negatifs_du_texte`, `biens_proposes_raison_du_texte`) en déduisent le choix, avec la même règle.
+- **Origine d'un prix.** `biens_prix.origine` vaut `bien`, `mandat` ou `avenant` ; vide pour un prix noté avant `0063`. Le motif arrive par `changer_prix_bien` (fiche du bien) ou par l'avenant.
+- **Correction d'une erreur.** Elle n'est jamais une baisse : ni dans l'historique des prix, ni dans le résumé d'un avenant, ni dans « Biens à proposer » (`rapprochements_nouveaux`). Le prix qu'elle corrige ne compte pas non plus. Le prix noté chez les acquéreurs à qui le bien a été proposé au prix erroné est corrigé avec lui.
+
 ### J.4 à J.6 : ce qui ne passe pas par la table `historique`
 
 | Ligne | Où | Contenu | Étape |
@@ -376,7 +391,8 @@ create trigger a_historique
 | `projets_vendeurs` | `estimation` ; `mandat_ailleurs` | Basse, haute, date ; oui ou non, fin |
 | `projets_acquereurs` | `sortie` | État, motif, précision, date de rappel, bien et date de l'offre acceptée, et l'étape atteinte |
 | `projets_acquereurs` | `budget` | Minimum, maximum |
-| `biens_proposes` | `reaction` ; `proposition` | Réaction, raison du refus ; date, prix |
+| `biens_proposes` | `reaction` ; `proposition` | Réaction, choix et précision du refus (choix depuis `0063`) ; date, prix |
+| `projets_vendeurs` | `motif_vente` | Choix, précision (depuis `0063` ; une ligne plus ancienne ne porte que le texte) |
 
 ### Noms des groupes de J.3
 
@@ -436,6 +452,8 @@ Une fonction « se déclare » par un réglage limité à son opération, posé 
 
 `pige_noter_appel` (depuis `0062`) pose de la même façon `immocrm.activite`, l'identifiant de l'appel du journal, le temps d'enregistrer la réponse.
 
+Depuis `0063`, `mandats_avenants_appliquer` et `changer_prix_bien` posent `immocrm.prix_origine`, `immocrm.prix_motif` et `immocrm.prix_detail`, que lit `biens_noter_prix`.
+
 **À retenir pour les étapes suivantes :** une migration qui recrée une de ces fonctions doit reprendre ses lignes `set_config`, sinon elles se perdent sans erreur. `supabase/tests/historique.sql` le détecte.
 
 ### Suppression, anonymisation, fusion
@@ -448,7 +466,7 @@ Une fonction « se déclare » par un réglage limité à son opération, posé 
 
 Textes à vider lors d'une anonymisation : `accord_appel_preuve`, `etiquettes`, `source_detail`, `motif_perte_detail`, `motif_vente` (puis sa précision après J.4), `agences_consultees`, `raison_refus` (puis sa précision). Le lien `recommande_par_id` est vidé aussi, comme sur la fiche. Le motif de la vente s'efface en entier, choix compris. Les autres choix faits dans une liste, les dates et les montants restent.
 
-**Sur les fiches elles-mêmes (décision D12).** `anonymiser_contact` efface aussi, dès J.1, `motif_vente` et `agences_consultees` des projets de vente, `criteres_indispensables` et `criteres_souhaites` des projets d'achat. Un point à respecter : la base refuse un motif vide à partir de l'étape Estimation (contrainte `projets_vendeurs_critere_decouverte`). Un motif rempli est donc remplacé par « Effacé (fiche anonymisée) », puis, après J.4, par le choix « Autre » sans précision.
+**Sur les fiches elles-mêmes (décision D12).** `anonymiser_contact` efface aussi, dès J.1, `motif_vente` et `agences_consultees` des projets de vente, `criteres_indispensables` et `criteres_souhaites` des projets d'achat. Un point à respecter : la base refuse un motif vide à partir de l'étape Estimation (contrainte `projets_vendeurs_critere_decouverte`). Un motif rempli est donc remplacé par « Effacé (fiche anonymisée) », puis, depuis `0063`, par le choix « Autre » sans précision.
 
 L'effacement et le rattachement sont eux aussi des déclencheurs, posés sur `contacts` (`anonymise_le`, `fusionne_dans_id`) : l'application n'a aucune fonction à appeler.
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { GenreEtiquette } from '../../components/Etiquette'
 import {
+  appeler,
   archiver,
   creer,
   lire,
@@ -13,6 +14,14 @@ import {
   type PageLignes,
   type Resultat,
 } from '../../lib/donnees'
+import {
+  estCorrection,
+  MOTIFS_PRIX,
+  propositionAEnregistrer,
+  texteMotifPrix,
+  type MotifPrix,
+  type Proposition,
+} from '../../lib/propositions'
 import { dateDuJour, estDateValide } from '../../lib/dates'
 import { colonnesPosition, type Position } from '../carte/adresses'
 import { formaterDecimal, formaterPrix, formaterSurface, lireNombre } from '../../lib/nombres'
@@ -669,6 +678,35 @@ export function modifierBien(
   return modifier(client, 'biens', id, valeurs)
 }
 
+/** Longueur maximale de la précision d'un changement de prix. */
+export const LONGUEUR_MAX_MOTIF_PRIX = 1000
+
+/** Le prix saisi remplace un prix déjà connu : le motif du changement se propose. */
+export function prixChange(ancien: number | null, saisie: string): boolean {
+  const nouveau = lireNombre(saisie)
+  return ancien !== null && nouveau !== null && nouveau !== 'invalide' && nouveau !== ancien
+}
+
+/**
+ * Change le prix d'un bien depuis sa fiche, avec le motif et sa précision, que la base garde
+ * dans l'historique des prix (migration 0063).
+ */
+export function changerPrixBien(
+  client: SupabaseClient,
+  id: string,
+  prix: number,
+  motif: Proposition<MotifPrix>,
+): Promise<Resultat<Bien>> {
+  const prete = propositionAEnregistrer(MOTIFS_PRIX, motif, LONGUEUR_MAX_MOTIF_PRIX)
+  const choix = prete.choix[0]
+  return appeler(client, 'changer_prix_bien', {
+    p_id: id,
+    p_prix: prix,
+    ...(choix === undefined ? {} : { p_motif: choix }),
+    p_motif_detail: prete.precision,
+  })
+}
+
 /** Archive la fiche : elle quitte la liste, reste consultable et peut être restaurée. */
 export function archiverBien(client: SupabaseClient, id: string): Promise<Resultat<Bien>> {
   return archiver(client, 'biens', id)
@@ -705,4 +743,21 @@ export function evolutionPrix(prix: number, precedent: number | null): string {
   if (precedent === 0) return montant
   const pourcent = Math.abs((ecart / precedent) * 100)
   return `${montant} (${signe} ${formaterDecimal(Math.round(pourcent * 10) / 10)} %)`
+}
+
+/**
+ * Ce qui s'écrit sous un prix de l'historique (le plus récent d'abord) : l'écart et le motif.
+ * Une « Correction d'une erreur » n'est jamais comptée comme une baisse ni une hausse, et le
+ * prix qu'elle corrige non plus : l'écart suivant repart du dernier prix juste.
+ */
+export function lignePrix(prix: readonly PrixBien[], rang: number): string {
+  const ligne = prix[rang]
+  if (ligne === undefined) return ''
+  const motif = texteMotifPrix(ligne.motif, ligne.motif_detail)
+  if (estCorrection(ligne.motif)) return motif
+  if (estCorrection(prix[rang - 1]?.motif ?? null)) {
+    return ['Prix corrigé ensuite', motif].filter((morceau) => morceau !== '').join(' · ')
+  }
+  const evolution = evolutionPrix(ligne.prix, prix[rang + 1]?.prix ?? null)
+  return [evolution, motif].filter((morceau) => morceau !== '').join(' · ')
 }

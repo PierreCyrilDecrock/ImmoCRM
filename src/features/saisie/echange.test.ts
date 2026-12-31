@@ -1,3 +1,4 @@
+import { PROPOSITION_VIDE } from '../../lib/propositions'
 import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
 import { activiteEssai } from '../activites/activite-essai'
@@ -273,7 +274,7 @@ describe('étape 2 · la tâche que l’échange clôt', () => {
     expect(reactionPossible(null, 'visite')).toBe(false)
     const visite = {
       pointsPositifs: '',
-      pointsNegatifs: '',
+      pointsNegatifs: PROPOSITION_VIDE,
       interet: '' as const,
       suite: 'abandon' as const,
     }
@@ -498,7 +499,7 @@ describe('preparerEchange', () => {
         type: 'visite',
         visite: {
           pointsPositifs: 'Lumineux',
-          pointsNegatifs: 'Bruit',
+          pointsNegatifs: { choix: ['bruit', 'travaux'], precision: '' },
           interet: 'fort',
           suite: 'abandon',
         },
@@ -514,7 +515,8 @@ describe('preparerEchange', () => {
       p_visite_points_positifs: 'Lumineux',
       p_visite_interet: 'fort',
       p_reaction_bien: 'refuse',
-      p_raison_refus: 'Bruit',
+      p_raison_refus_choix: ['travaux', 'bruit'],
+      p_raison_refus: '',
     })
     expect(preparation.envoi.parametres).not.toHaveProperty('p_resultat')
   })
@@ -661,7 +663,14 @@ describe('brouillon gardé sur l’appareil', () => {
     expect(aGarder(depart({ resultat: 'messagerie' }))).toBe(true)
     expect(
       aGarder(
-        depart({ visite: { pointsPositifs: '', pointsNegatifs: '', interet: 'moyen', suite: '' } }),
+        depart({
+          visite: {
+            pointsPositifs: '',
+            pointsNegatifs: PROPOSITION_VIDE,
+            interet: 'moyen',
+            suite: '',
+          },
+        }),
       ),
     ).toBe(true)
   })
@@ -757,8 +766,24 @@ describe('brouillon gardé sur l’appareil', () => {
       duree: '',
       resultat: '',
       compteRendu: 'x',
-      visite: { pointsPositifs: '', pointsNegatifs: '', interet: '', suite: 'offre' },
+      visite: { pointsPositifs: '', pointsNegatifs: PROPOSITION_VIDE, interet: '', suite: 'offre' },
       le: '2026-11-22T10:00:00.000Z',
+    })
+  })
+})
+
+describe('points négatifs d’un brouillon gardé', () => {
+  const relire = (pointsNegatifs: unknown) =>
+    lireBrouillonGarde(
+      JSON.stringify({ type: 'visite', visite: { pointsNegatifs }, le: '2026-11-22T10:00:00Z' }),
+      new Date('2026-11-23T10:00:00Z'),
+    )?.visite.pointsNegatifs
+
+  it('relit un ancien texte sous « Autre », et les choix tels quels', () => {
+    expect(relire('Trop sombre')).toEqual({ choix: ['autre'], precision: 'Trop sombre' })
+    expect(relire({ choix: ['bruit', 'inconnu'], precision: 'rue' })).toEqual({
+      choix: ['bruit'],
+      precision: 'rue',
     })
   })
 })

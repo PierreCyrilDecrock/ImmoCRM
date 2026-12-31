@@ -5,6 +5,7 @@ import {
   formaterDateCourte,
   instantDeParis,
 } from '../../lib/dates'
+import { textePointsNegatifs } from '../../lib/propositions'
 import type { Ligne } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
 import { libelleInteretVisite, libelleSuiteVisite } from '../activites/activites'
@@ -283,6 +284,7 @@ export type VisiteFaite = Pick<
   | 'visite_suite'
   | 'visite_points_positifs'
   | 'visite_points_negatifs'
+  | 'visite_points_negatifs_choix'
 >
 
 /**
@@ -325,9 +327,7 @@ function morceauxRetour(visite: VisiteFaite): { avis: string[]; details: string[
     visite.visite_points_positifs.trim() === ''
       ? null
       : `+ ${visite.visite_points_positifs.trim()}`,
-    visite.visite_points_negatifs.trim() === ''
-      ? null
-      : `− ${visite.visite_points_negatifs.trim()}`,
+    textePointsNegatifs(visite) === '' ? null : `− ${textePointsNegatifs(visite)}`,
   ].filter((morceau): morceau is string => morceau !== null)
   if (details.length === 0 && visite.compte_rendu.trim() !== '')
     details.push(visite.compte_rendu.trim())
@@ -391,7 +391,11 @@ export function evolutionProposee(bilan: Bilan): string {
   if (visites.some((v) => v.visite_interet === 'fort' || v.visite_suite === 'contre_visite')) {
     return 'L’intérêt est réel : je prépare une contre-visite et je vous tiens informé.'
   }
-  const prixEnCause = visites.filter((v) => MOTS_PRIX.test(v.visite_points_negatifs)).length
+  const prixEnCause = visites.filter(
+    (v) =>
+      v.visite_points_negatifs_choix.includes('prix_trop_eleve') ||
+      MOTS_PRIX.test(v.visite_points_negatifs),
+  ).length
   if (prixEnCause > 0 && prixEnCause * 2 >= visites.length) {
     return 'Plusieurs visiteurs trouvent le prix élevé : je vous propose d’en parler pour ajuster le prix.'
   }

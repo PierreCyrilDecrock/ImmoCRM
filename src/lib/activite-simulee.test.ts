@@ -103,7 +103,8 @@ describe('activité simulée : les pipelines', () => {
     for (const { valeurs } of plan.projetsVendeurs) {
       for (const info of exigencesEtape(valeurs.etape as EtapeVendeur)) {
         if (info === 'source') continue
-        expect(vide(valeurs[info]), `${valeurs.etape} : ${info}`).toBe(false)
+        const cle = info === 'motif_vente' ? 'motif_vente_choix' : info
+        expect(vide(valeurs[cle]), `${valeurs.etape} : ${info}`).toBe(false)
       }
       expect((valeurs.etat ?? 'actif') === 'gagne').toBe(valeurs.etape === 'mandat_signe')
     }

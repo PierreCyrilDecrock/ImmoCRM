@@ -362,6 +362,7 @@ const JEU_MANDATS: JeuFictif = {
       nature: 'prix',
       date_avenant: ajouterJours(aujourdhui, -5),
       nouveau_prix: 285000,
+      motif_prix: 'retours_visites',
       details: 'Baisse fictive après les premières visites.',
     })
     if (!baisse.ok) return baisse
@@ -662,7 +663,8 @@ const MODELES_PROJETS_VENDEURS: readonly (Omit<
     jours: 40,
     contact: 1,
     bien: 2,
-    motif_vente: 'Mutation fictive',
+    motif_vente_choix: 'mutation',
+    motif_vente: 'Précision fictive',
     echeance_souhaitee: '2027-06-30',
     prix_espere: 140000,
     agences_consultees: 'Agence fictive du Centre',
@@ -672,7 +674,7 @@ const MODELES_PROJETS_VENDEURS: readonly (Omit<
     jours: 12,
     contact: 2,
     bien: 3,
-    motif_vente: 'Agrandissement fictif',
+    motif_vente_choix: 'agrandissement',
     echeance_souhaitee: '2027-03-31',
     prix_espere: 210000,
     estimation_basse: 185000,
@@ -890,7 +892,7 @@ const JEU_PROJETS_ACQUEREURS: JeuFictif = {
           bien_id: bienId,
           propose_le: ajouterJours(aujourdhui, -modele.jours),
           reaction: propose.reaction,
-          raison_refus: propose.reaction === 'refuse' ? 'Trop de travaux (fictif)' : '',
+          raison_refus_choix: propose.reaction === 'refuse' ? ['travaux'] : [],
         })
         if (!resultat.ok) return resultat
       }
@@ -906,6 +908,7 @@ const JEU_PROJETS_ACQUEREURS: JeuFictif = {
           duree: 45,
           compte_rendu: 'Visite fictive avec son conjoint.',
           visite_points_positifs: 'Lumineux, calme (fictif)',
+          visite_points_negatifs_choix: ['travaux', 'bruit'],
           visite_points_negatifs: 'Cuisine à refaire (fictif)',
           visite_interet: 'fort',
           visite_suite: 'contre_visite',
@@ -1359,7 +1362,7 @@ export const JEU_PARCOURS_PROJETS: JeuFictif = {
       contact_id: contact.donnees.id,
       bien_id: vendu.donnees.id,
       etape: 'decouverte',
-      motif_vente: 'Mutation fictive',
+      motif_vente_choix: 'mutation',
       echeance_souhaitee: ajouterJours(aujourdhui, 120),
       prix_espere: 330000,
       notes: 'Projet fictif : son historique montre deux passages, une perte et une reprise.',
@@ -1413,7 +1416,8 @@ export const JEU_PARCOURS_PROJETS: JeuFictif = {
     if (!propose.ok) return propose
     const refus = await modifier(client, 'biens_proposes', propose.donnees.id, {
       reaction: 'refuse',
-      raison_refus: 'Trop de travaux (fictif)',
+      raison_refus_choix: ['travaux'],
+      raison_refus: 'Toiture à refaire (fictif)',
     })
     if (!refus.ok) return refus
     return { ok: true, donnees: NOMBRE_LIGNES_PARCOURS_FICTIF }

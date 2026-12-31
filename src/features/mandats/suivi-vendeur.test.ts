@@ -34,6 +34,7 @@ function visite(valeurs: Partial<VisiteFaite> = {}): VisiteFaite {
     visite_interet: null,
     visite_suite: null,
     visite_points_positifs: '',
+    visite_points_negatifs_choix: [],
     visite_points_negatifs: '',
     ...valeurs,
   }
@@ -159,7 +160,7 @@ describe('evolutionProposee', () => {
       evolutionProposee({
         visites: [
           visite({ visite_points_negatifs: 'Trop cher pour le quartier' }),
-          visite({ visite_points_negatifs: 'Prix au-dessus du marché' }),
+          visite({ visite_points_negatifs_choix: ['prix_trop_eleve'] }),
         ],
         demandes: 1,
         joursEnVente: 40,

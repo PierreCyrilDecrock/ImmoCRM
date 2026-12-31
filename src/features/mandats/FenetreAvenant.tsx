@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react'
 import Bouton from '../../components/Bouton'
 import ChampSaisie from '../../components/ChampSaisie'
 import ChampTexteLong from '../../components/ChampTexteLong'
+import ChoixPropositions from '../../components/ChoixPropositions'
 import ChoixSegmente from '../../components/ChoixSegmente'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
 import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour, formaterDate } from '../../lib/dates'
 import { formaterPrix } from '../../lib/nombres'
+import { MOTIFS_PRIX } from '../../lib/propositions'
 import { exigerSupabase } from '../../lib/supabase'
 import { ajouterAvenant } from './mandats'
 import {
@@ -136,14 +138,34 @@ export default function FenetreAvenant({ mandat, nature, onFermer, onFait }: Pro
             }
           />
         )}
-        <ChampTexteLong
-          libelle={saisie.nature === 'autre' ? 'Ce que change l’avenant' : 'Précision (facultatif)'}
-          rows={3}
-          maxLength={LONGUEURS_MAX_MANDAT.details}
-          value={saisie.details}
-          onChange={(evenement) => changer('details', evenement.target.value)}
-          erreur={erreurs.details}
-        />
+        {saisie.nature === 'prix' ? (
+          <ChoixPropositions
+            libelle="Motif du changement"
+            mention="facultatif"
+            groupes={MOTIFS_PRIX}
+            valeur={{
+              choix: saisie.motifPrix === null ? [] : [saisie.motifPrix],
+              precision: saisie.details,
+            }}
+            onChange={({ choix, precision }) =>
+              setSaisie({ ...saisie, motifPrix: choix[0] ?? null, details: precision })
+            }
+            longueurMax={LONGUEURS_MAX_MANDAT.details}
+            exemple="Trois visiteurs ont cité le prix"
+            erreur={erreurs.details}
+          />
+        ) : (
+          <ChampTexteLong
+            libelle={
+              saisie.nature === 'autre' ? 'Ce que change l’avenant' : 'Précision (facultatif)'
+            }
+            rows={3}
+            maxLength={LONGUEURS_MAX_MANDAT.details}
+            value={saisie.details}
+            onChange={(evenement) => changer('details', evenement.target.value)}
+            erreur={erreurs.details}
+          />
+        )}
         <p className="text-sm text-encre-douce">
           Un avenant enregistré ne se modifie plus : pour revenir dessus, ajoutez-en un autre.
         </p>

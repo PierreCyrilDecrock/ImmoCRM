@@ -2,12 +2,13 @@ import { useState, type FormEvent } from 'react'
 import Bouton from '../../components/Bouton'
 import ChampChoix from '../../components/ChampChoix'
 import ChampSaisie from '../../components/ChampSaisie'
+import ChoixPropositions from '../../components/ChoixPropositions'
 import FenetreModale from '../../components/FenetreModale'
 import Message from '../../components/Message'
-import Pastille from '../../components/Pastille'
 import { useNotifications } from '../../components/notifications-contexte'
 import { dateDuJour } from '../../lib/dates'
 import { listeEnFrancais } from '../../lib/etapes'
+import { MOTIFS_VENTE } from '../../lib/propositions'
 import { exigerSupabase } from '../../lib/supabase'
 import { SOURCES } from '../contacts/contacts'
 import ChampsMandat from '../mandats/ChampsMandat'
@@ -24,7 +25,6 @@ import {
   informationsManquantes,
   libelleEtape,
   LONGUEURS_MAX_PROJET,
-  MOTIFS_VENTE_COURANTS,
   preparerPassage,
   rangEtape,
   SUJETS_PASSAGE,
@@ -195,28 +195,17 @@ export default function FenetrePassage({
         )}
 
         {manquantes.has('motif_vente') && (
-          <div className="flex flex-col gap-2">
-            <ChampSaisie
-              libelle="Pourquoi vend-il ?"
-              autoFocus
-              autoComplete="off"
-              maxLength={LONGUEURS_MAX_PROJET.motif_vente}
-              value={saisie.motifVente}
-              onChange={(evenement) => changer('motifVente', evenement.target.value)}
-              erreur={erreurs.motifVente}
-            />
-            <div role="group" aria-label="Motifs fréquents" className="flex flex-wrap gap-2">
-              {MOTIFS_VENTE_COURANTS.map((motif) => (
-                <Pastille
-                  key={motif}
-                  choisie={saisie.motifVente === motif}
-                  onClick={() => changer('motifVente', motif)}
-                >
-                  {motif}
-                </Pastille>
-              ))}
-            </div>
-          </div>
+          <ChoixPropositions
+            libelle="Motif principal de la vente"
+            mention="un seul choix"
+            groupes={MOTIFS_VENTE}
+            valeur={saisie.motifVente}
+            onChange={(motif) => changer('motifVente', motif)}
+            longueurMax={LONGUEURS_MAX_PROJET.motif_vente}
+            exemple="Départ prévu à Nantes en juin"
+            erreur={erreurs.motifVente}
+            autoFocus
+          />
         )}
         {manquantes.has('echeance_souhaitee') && (
           <ChampSaisie
