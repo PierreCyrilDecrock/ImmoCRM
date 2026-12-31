@@ -1091,13 +1091,14 @@ export type Database = {
           genre: string
           id: string
           jour: string
-          nouvelle: Json
+          nouvelle: NonNullable<Json>
           objet: string
           objet_id: string
           origine: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activite_id?: string | null
           ancienne?: Json | null
@@ -1107,7 +1108,8 @@ export type Database = {
           created_at?: string
           genre: string
           id?: string
-          nouvelle: Json
+          jour?: never
+          nouvelle: NonNullable<Json>
           objet: string
           objet_id: string
           origine?: string
@@ -1123,14 +1125,30 @@ export type Database = {
           created_at?: string
           genre?: string
           id?: string
-          nouvelle?: Json
+          jour?: never
+          nouvelle?: NonNullable<Json>
           objet?: string
           objet_id?: string
           origine?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'historique_activite_id_fkey'
+            columns: ['activite_id']
+            isOneToOne: false
+            referencedRelation: 'activites'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'historique_contact'
+            columns: ['user_id', 'contact_id']
+            isOneToOne: false
+            referencedRelation: 'contacts'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
       }
       mandats: {
         Row: {
@@ -2738,7 +2756,6 @@ export type Database = {
         }[]
       }
       carte_biens: { Args: Record<PropertyKey, never>; Returns: Json }
-      cle_voie: { Args: { p_voie: string }; Returns: string }
       changer_temperature_echange: {
         Args: { p_id: string; p_temperature: string }
         Returns: {
@@ -2788,6 +2805,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cle_voie: { Args: { p_voie: string }; Returns: string }
       cloturer_tache: {
         Args: {
           p_etat: string
