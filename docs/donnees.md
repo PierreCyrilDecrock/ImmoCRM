@@ -81,6 +81,8 @@ create policy exemples_modification_proprietaire on public.exemples
 
 Une table liée à une autre (un bien et son propriétaire) porte elle aussi son `user_id` et ses propres règles : on ne compte jamais sur la table voisine pour la protéger. Toute fonction SQL fixe son `search_path` (`set search_path = ''`).
 
+Exception : la table `historique` est en **lecture seule**. Le compte connecté n'a que le droit de lire, avec une seule règle ; la base seule y écrit, par des déclencheurs.
+
 ## Archivage et suppression
 
 - **Archiver** inscrit la date dans `archived_at`. La fiche disparaît des listes, reste consultable et peut être restaurée.
@@ -780,7 +782,7 @@ Après une modification de `ics.ts` ou de la fonction : recopier `src/features/a
 | --- | --- |
 | Colonnes `reglages.inactives_mois`, `reglages.tri_inactives_le` | Durée sans échange retenue pour les fiches inactives (6 à 120 mois, 36 par défaut) ; jour du dernier tri noté |
 | Fonction `fiches_inactives(avant, limite)` | Fiches (archivées comprises, ni fusionnées ni anonymisées) dont le dernier échange est antérieur à `avant`, les plus anciennes d'abord, avec leurs ventes (`contact_ventes` : nombre, en cours, date de la dernière) et le total |
-| Fonction `anonymiser_contact(id)` | Droits du compte connecté. Refusée si une vente est en cours ou date de moins de 5 ans. Efface identité, coordonnées, adresse, notes, comptes rendus, titres et motifs des tâches (les tâches à faire sont annulées), détails des projets et des offres, numéros des appels sans accord, et fait de même pour les fiches fusionnées. Garde le type, les rôles, la source, la température, les dates et les liens : les statistiques restent justes |
+| Fonction `anonymiser_contact(id)` | Droits du compte connecté. Refusée si une vente est en cours ou date de moins de 5 ans. Efface identité, coordonnées, adresse, notes, comptes rendus, titres et motifs des tâches (les tâches à faire sont annulées), détails des projets et des offres, motif de la vente, agences consultées et critères écrits des projets (depuis `0060` ; un motif exigé par l'étape devient « Effacé (fiche anonymisée) »), textes de l'historique, numéros des appels sans accord, et fait de même pour les fiches fusionnées. Garde le type, les rôles, la source, la température, les dates et les liens : les statistiques restent justes |
 | Fonction `usage_supabase()` | Taille de la base, nombre et poids des fichiers du compte (Réglages → Usage de Supabase, avertissement à 80 % des limites gratuites : 500 Mo de base, 1 Go de fichiers) |
 
 **Écrans.** Réglages → **Usage de Supabase** (remplace « Stockage des photos »). Mon activité → **Fiches inactives** (`#/fiches-inactives`) : durée (1, 2, 3 ou 5 ans), prospects et contacts d'un côté, clients ayant une vente de l'autre ; relancer, anonymiser, supprimer ; « J'ai fait le tri ». Alerte « Tri des fiches inactives » dans Aujourd'hui, à surveiller, tous les 91 jours s'il reste une fiche inactive.
@@ -804,11 +806,25 @@ Ces règles traduisent la section Conformité du cadrage. Elles sont **à faire 
 
 **Date du dernier contact.** La plus récente parmi : la date de collecte, la date de l'accord ou du refus, la date d'opposition, les appels sans accord et les activités du journal liées au contact (sauf les notes, et sauf les activités retirées). L'application ne l'envoie jamais. Toute autre table qui enregistrerait un échange avec un contact doit être ajoutée au calcul, dans la fonction `contacts_maj_dernier_contact`, et déclencher le recalcul comme le font `appels_sans_accord` et `activites`.
 
-**Export (droit d'accès).** `src/features/contacts/export-contact.ts` fabrique un fichier texte avec toutes les colonnes de la fiche, les appels sans accord, les biens, les projets de vente, les projets d'achat (avec les biens proposés), les tâches, le journal d'activité (comptes rendus de visite compris), les annonces de pige, les notes de mandat, de mise en vente et de vente (la note de vigilance exceptée, art. L. 561-45 du code monétaire et financier), les trajets liés à ses tâches et les anciennes fiches fusionnées. Un test échoue si une colonne de `contacts` n'y figure pas. Toute nouvelle table liée aux contacts doit être ajoutée à `rassemblerDonneesContact` et au fichier.
+**Export (droit d'accès).** `src/features/contacts/export-contact.ts` fabrique un fichier texte avec toutes les colonnes de la fiche, les appels sans accord, les biens, les projets de vente, les projets d'achat (avec les biens proposés), les tâches, le journal d'activité (comptes rendus de visite compris), les annonces de pige, les notes de mandat, de mise en vente et de vente (la note de vigilance exceptée, art. L. 561-45 du code monétaire et financier), les trajets liés à ses tâches, l'historique des changements et les anciennes fiches fusionnées. Un test échoue si une colonne de `contacts` n'y figure pas. Toute nouvelle table liée aux contacts doit être ajoutée à `rassemblerDonneesContact` et au fichier.
 
 **Suppression définitive (droit à l'effacement).** Elle est refusée pour une personne qui a pris part à une vente non annulée (migration `0053_suppression_avec_vente`) : la fiche se conserve, puis s'anonymise. Sinon elle ne laisse aucune ligne dans la base ; le lien « recommandé par » des autres contacts est vidé. Deux limites à connaître : les sauvegardes automatiques de Supabase gardent les données supprimées jusqu'à leur expiration, et un nom cité dans les notes d'une autre fiche n'est pas retrouvé.
 
 Chaque domaine range ses propres fonctions dans `src/features/<domaine>` (exemple : `src/features/reglages/reglages.ts`), bâties sur cette couche. Pour les tests, `src/lib/faux-client.ts` simule Supabase sans réseau.
+
+### Historique des changements
+
+Phase J, migration `0060_historique_contacts` pour le socle et les contacts. Règles, colonnes suivies et mode d'emploi du déclencheur : [historique.md](historique.md).
+
+| Élément | Rôle |
+| --- | --- |
+| Table `historique` | Une ligne par changement noté : objet (table) et son identifiant, champ, ancienne et nouvelle valeur (JSON), jour de Paris, origine (`fiche`, `echange`, `automatisation`, `fusion`), personne concernée. Lecture seule |
+| Déclencheur `a_historique`, fonction `noter_historique()` | Commun à toutes les tables suivies ; seul à ajouter des lignes. Un **événement** laisse une ligne par changement ; une **valeur**, une ligne par jour, retirée si elle revient à son point de départ |
+| Déclencheurs `a_historique_fusion`, `a_historique_anonymisation`, `a_historique_suppression` (sur `contacts`) | Rattachent l'historique à la fiche gardée ; vident les textes ; retirent l'identifiant supprimé chez les autres contacts |
+| Fonction `changer_temperature_echange(id, temperature)` | Température changée en consignant un échange sans tâche à clore : garde l'origine « échange » |
+| `src/features/historique/historique.ts` | Lecture et mise en phrase, pour l'export d'un contact |
+
+Ces fonctions de déclencheur s'exécutent avec les droits de leur propriétaire (`security definer`), fixent leur `search_path` et ne sont pas appelables par l'application. Une restauration ne crée aucune ligne : elle suspend les déclencheurs.
 
 ### Sauvegardes et export complet
 
@@ -862,7 +878,7 @@ Un troisième bouton, **« Simuler une activité »**, remplit le projet comme s
 
 ### Remise à zéro du projet de test
 
-**« Vider le projet de test… »** (même carte, partie « Repartir de zéro ») efface **toutes** les données du compte connecté, fictives ou non, essai de volume compris : contacts, biens, photos, prix, projets, mandats, avenants et comptes rendus, biens proposés, journal, tâches, appels sans accord, priorités du jour. Les réglages (seuils, couleur, apparence) restent. Deux confirmations, dont la saisie du mot VIDER.
+**« Vider le projet de test… »** (même carte, partie « Repartir de zéro ») efface **toutes** les données du compte connecté, fictives ou non, essai de volume compris : contacts, biens, photos, prix, projets, mandats, avenants et comptes rendus, biens proposés, journal, tâches, appels sans accord, priorités du jour, historique. Les réglages (seuils, couleur, apparence) restent. Deux confirmations, dont la saisie du mot VIDER.
 
 Déroulement (`src/lib/remise-a-zero.ts`) :
 
@@ -871,7 +887,7 @@ Déroulement (`src/lib/remise-a-zero.ts`) :
 
 **Double garde-fou.** Le bouton n'existe que sur le projet de test, et la fonction elle-même refuse d'agir (« Les données ne peuvent être vidées que sur le projet de test. ») si la base ne porte pas la **marque du projet de test** : une ligne de la table `prive.projet_de_test`, dans un schéma que l'application ne peut ni lire ni écrire. La marque est posée une fois, à la main, par `supabase/tests/marquer-projet-test.sql`, sur le seul projet de test (le script refuse une base qui contient plus de 20 fiches non fictives). **Ne jamais lancer ce script sur le projet réel** : sans la marque, la migration 0019 y est inoffensive.
 
-**Exception aux règles d'accès.** `vider_donnees_test` est la seule fonction exécutée avec les droits de son propriétaire (`security definer`), pour lire la marque cachée. Elle ne touche que les lignes où `user_id = auth.uid()`, refuse sans session, n'est pas ouverte aux visiteurs non connectés et fixe son `search_path`. Les alertes de sécurité de Supabase la signalent (fonction exécutable par un compte connecté) ainsi que la table de la marque (règles d'accès activées sans aucune règle) : c'est voulu.
+**Exception aux règles d'accès.** `vider_donnees_test` est la seule fonction appelable par l'application qui s'exécute avec les droits de son propriétaire (`security definer`), pour lire la marque cachée. Elle ne touche que les lignes où `user_id = auth.uid()`, refuse sans session, n'est pas ouverte aux visiteurs non connectés et fixe son `search_path`. Les alertes de sécurité de Supabase la signalent (fonction exécutable par un compte connecté) ainsi que la table de la marque (règles d'accès activées sans aucune règle) : c'est voulu.
 
 Exception : l'essai de volume de l'étape 1.2 (30 000 contacts, pour mesurer les temps de réponse) est un script SQL, `supabase/tests/contacts-fictifs-volume.sql`, lancé par Claude Code sur le seul projet de test. Ses fiches portent l'étiquette « essai de volume » ; leurs téléphones viennent des tranches réservées aux fictions (06 39 98, 01 99 00, 02 61 91). Le script refuse de tourner sur une base qui contient plus de 20 fiches non fictives.
 
@@ -896,7 +912,7 @@ Cette protection est un garde-fou contre une fausse manœuvre, pas une barrière
 | Colonne | Valeur attendue |
 | --- | --- |
 | `regles_activees` | `true` |
-| `nb_regles` | 3 ou plus (4 pour `contacts` et `biens_photos`, qui ont une règle de suppression) |
+| `nb_regles` | 3 ou plus (4 pour `contacts` et `biens_photos`, qui ont une règle de suppression ; 1 pour `historique` et `zone_biens`, en lecture seule) |
 | `vues_sans_session` | `refus` (ou `0`) |
 | `vues_par_un_autre_compte` | `0` |
 | `verdict` | `OK` |
@@ -915,6 +931,7 @@ Second volet, ajouté à la recette de la version 1 (étape 1.14) : `supabase/te
 | --- | --- |
 | `sans_session` | `refus` partout (`0 ligne` possible pour la modification d'un fichier) |
 | `autre_compte` | `refus` ou `0 ligne` partout |
+| `proprietaire` | Pour `historique` seulement : `refus` partout, même avec votre compte |
 | `verdict` | `OK` |
 
 ### Dans l'application (contrôle rapide)

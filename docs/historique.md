@@ -299,7 +299,7 @@ Une photo ne contient aucun nom, seulement des nombres et des identifiants. Elle
 | --- | --- | --- |
 | `id`, `user_id`, `created_at`, `updated_at` | Comme toute table ([donnees.md](donnees.md)) | Pas d'`archived_at` : une ligne d'historique ne s'archive pas |
 | `change_le` | `timestamptz`, `clock_timestamp()` par défaut | Moment du dernier changement de la ligne ; donne l'ordre, même entre deux changements d'une même opération |
-| `jour` | `date` | Le jour à Paris : `(change_le at time zone 'Europe/Paris')::date` |
+| `jour` | `date`, calculé par la base | Le jour à Paris : `(change_le at time zone 'Europe/Paris')::date` |
 | `objet` | `text` | Nom de la table suivie (`contacts`, `biens`…), borné par une contrainte |
 | `objet_id` | `uuid` | Identifiant de la ligne suivie. Sans clé étrangère, car il désigne plusieurs tables |
 | `champ` | `text` | Nom de la colonne, ou du groupe (`accord_appel`, `sortie`, `honoraires`…) |
@@ -341,21 +341,45 @@ Trois précautions :
 - Lui donner un nom qui passe en premier dans l'ordre alphabétique : PostgreSQL lance les déclencheurs dans cet ordre, et l'historique doit précéder les réactions en chaîne.
 - Remplir `user_id` avec celui de la ligne modifiée.
 
+### Le brancher sur une table (J.2 et J.3)
+
+Le déclencheur s'appelle toujours `a_historique`. Ses arguments : la personne concernée, `creation` ou `sans_creation`, puis une règle par champ, `genre:champ[:colonnes[:accompagnement]]`.
+
+```sql
+create trigger a_historique
+  after insert or update on public.projets_vendeurs
+  for each row execute function public.noter_historique(
+    'contact_id', 'creation',
+    'evenement:etape',
+    'evenement:sortie:etat,motif_perte,motif_perte_detail,recontacter_le:etape',
+    'valeur:prix_espere'
+  );
+```
+
+- **Personne** : `''` (aucune), une colonne (`contact_id`), ou `projet_acquereur_id>projets_acquereurs` quand elle se lit dans une autre table.
+- **Accompagnement** : gardé avec le groupe, mais son seul changement ne crée pas de ligne (l'étape atteinte lors d'une perte).
+- **Valeur de départ** : vide, « non » et « inconnu » ne sont pas notés à la création.
+- Une colonne mal écrite provoque une erreur dès le premier enregistrement, plutôt qu'un oubli silencieux.
+- Une nouvelle colonne de texte libre doit entrer dans la liste de `prive.historique_sans_texte`, sinon l'anonymisation la laisserait.
+
 ### L'origine
 
 | Origine | Comment la base la reconnaît |
 | --- | --- |
-| `automatisation` | Le changement vient d'un autre déclencheur (`pg_trigger_depth() > 1`), ou d'une fonction qui se déclare (`signer_mandat` et `accepter_offre` pour ce qu'elles changent sur les projets) |
-| `echange` | La fonction `boucler_tache` se déclare |
+| `fusion` | La fonction `fusionner_contacts` se déclare ; elle l'emporte aussi pour les réactions en chaîne |
+| `automatisation` | Le changement vient d'un autre déclencheur (`pg_trigger_depth() > 1`), même pendant un échange : la prochaine action, recalculée par la base, porte donc toujours cette origine, ou d'une fonction qui se déclare (`signer_mandat` et `accepter_offre` pour ce qu'elles changent sur les projets) |
+| `echange` | Les fonctions `boucler_tache` et `changer_temperature_echange` se déclarent |
 | `fiche` | Tous les autres cas |
 
-Une fonction « se déclare » par un réglage limité à son opération (`set_config(…, true)`), que l'application ne peut pas poser elle-même.
+Une fonction « se déclare » par un réglage limité à son opération, posé à son début et vidé à sa fin (`set_config('immocrm.origine', 'echange', true)`, puis `''`). L'application ne peut pas le poser elle-même. De même, `immocrm.historique` à `suspendu` arrête l'enregistrement (`anonymiser_contact`, `vider_donnees_test`). La forme `set immocrm…` dans l'en-tête d'une fonction est refusée par Supabase (droit absent du compte `postgres`).
+
+**À retenir pour les étapes suivantes :** une migration qui recrée une de ces fonctions doit reprendre ses deux lignes `set_config`, sinon elles se perdent sans erreur. `supabase/tests/historique.sql` le détecte.
 
 ### Suppression, anonymisation, fusion
 
 | Geste | Effet sur l'historique |
 | --- | --- |
-| Suppression définitive d'un contact (`supprimer_contact_definitivement`) | Les lignes de la personne, de ses fiches fusionnées, de ses projets, de leurs biens proposés et de ses tâches partent par la clé `contact_id`. L'historique d'un bien ou d'un mandat reste : il ne contient aucun texte sur la personne |
+| Suppression définitive d'un contact (`supprimer_contact_definitivement`) | Son identifiant disparaît aussi des lignes « recommandé par » des autres contacts. Les lignes de la personne, de ses fiches fusionnées, de ses projets, de leurs biens proposés et de ses tâches partent par la clé `contact_id`. L'historique d'un bien ou d'un mandat reste : il ne contient aucun texte sur la personne |
 | Anonymisation (`anonymiser_contact`) | L'enregistrement est **suspendu** pendant l'opération, puis les textes sont vidés dans les lignes de la personne et de ses fiches fusionnées. Sans cette suspension, passer l'accord à « inconnu » recopierait la preuve dans l'historique |
 | Fusion de deux contacts (`fusionner_contacts`) | `contact_id` passe à la fiche gardée. `objet_id` ne change pas : les températures des deux fiches restent deux suites distinctes |
 
@@ -391,8 +415,8 @@ La relecture du code a relevé 16 informations écrasées absentes du premier in
 
 1. **Le test des trois dates de l'acte (J.3).** Le plan classe les dates parmi les valeurs, donc un changement par jour. Or le test demande que deux reports de suite gardent trois dates : fait le même jour, il échouerait. D'où la décision D9.
 2. **Le test des honoraires (J.3).** Il se fait sur un mandat créé un jour précédent. Le jour de la création, une baisse est une correction et ne laisse pas de trace.
-3. **La température saisie avec un échange (J.1).** Quand l'échange clôt une tâche, la base sait que la température en vient. Sinon, l'application la change par une demande à part, identique à celle de la fiche. J.1 devra ajouter une petite fonction pour garder l'origine « échange ».
-4. **L'anonymisation actuelle est incomplète.** Elle laisse sur les projets le motif de la vente, les agences consultées et les critères écrits. J.1 le corrige (décision D12, confirmée). Le nom du portail d'où vient une demande reste : il ne dit rien de la personne.
+3. **La température saisie avec un échange (J.1).** Quand l'échange clôt une tâche, la base sait que la température en vient. Sinon, l'application la change par une demande à part, identique à celle de la fiche. J.1 a ajouté la fonction `changer_temperature_echange`, qui garde l'origine « échange ».
+4. **L'anonymisation actuelle est incomplète.** Elle laisse sur les projets le motif de la vente, les agences consultées et les critères écrits. J.1 l'a corrigé (décision D12, confirmée). Le nom du portail d'où vient une demande reste : il ne dit rien de la personne.
 5. **Les projets ne se restaurent pas.** La ligne 5 parle de leur retour d'archive, mais aucun écran ne le propose. L'archivage sera noté ; le retour le serait aussi s'il existait un jour.
 6. **L'export d'un contact.** Le plan de J.1 cite l'export complet, pas celui remis à une personne qui demande ses données. Les deux sont nécessaires.
 7. **Le Journal (J.8) a besoin de J.3 et J.5.** Le plan ne cite que J.2, J.4 et J.7. Suivre l'ordre des numéros suffit.

@@ -27,6 +27,11 @@ import {
 } from '../taches/taches'
 import { formaterTelephone } from './telephone'
 import {
+  listerHistoriqueContact,
+  resumeChangement,
+  type LigneHistorique,
+} from '../historique/historique'
+import {
   libelleEtape,
   libelleEtatProjet,
   libelleMotifPerte,
@@ -153,6 +158,8 @@ export type DonneesContact = {
   >[]
   /** Les trajets liés à ses rendez-vous. */
   trajets: Pick<Trajet, 'trajet_le' | 'motif' | 'distance'>[]
+  /** Les changements notés par la base, toutes fiches confondues, les plus anciens d'abord. */
+  historique: Pick<LigneHistorique, 'jour' | 'champ' | 'ancienne' | 'nouvelle' | 'origine'>[]
 }
 
 /** La personne est-elle vendeur ou acquéreur de la vente (et pas seulement notaire) ? */
@@ -443,7 +450,7 @@ function resumeProjetAcquereurExport(
 /** Le contenu du fichier d'export, en clair. `date` : le jour de l'export (`2026-11-16`). */
 export function texteExportContact(donnees: DonneesContact, date: string = dateDuJour()): string {
   const { contact, fichesFusionnees, appels, biens, taches, activites, projetsVendeurs } = donnees
-  const { projetsAcquereurs, mandats, offres, ventes, annonces, trajets } = donnees
+  const { projetsAcquereurs, mandats, offres, ventes, annonces, trajets, historique } = donnees
   const idsFiches = new Set([contact.id, ...fichesFusionnees.map((fiche) => fiche.id)])
   const lignes = [
     `DONNÉES PERSONNELLES — ${nomComplet(contact)}`,
@@ -623,6 +630,9 @@ export function texteExportContact(donnees: DonneesContact, date: string = dateD
     ]
     lignes.push(`- ${morceaux.filter((morceau) => morceau !== null).join(' — ')}`)
   }
+  lignes.push(...titre('Historique des changements'))
+  if (historique.length === 0) lignes.push('Aucun.')
+  for (const ligne of historique) lignes.push(`- ${resumeChangement(ligne)}`)
   fichesFusionnees.forEach((fiche, rang) => {
     lignes.push(
       '',
@@ -690,6 +700,7 @@ export async function rassemblerDonneesContact(
   const projetsVendeurs: ProjetVendeurAffiche[] = []
   const projetsAcquereurs: DonneesContact['projetsAcquereurs'] = []
   const annonces: DonneesContact['annonces'] = []
+  const historique: LigneHistorique[] = []
   for (const idFiche of [id, ...fichesFusionnees.map((f) => f.id)]) {
     const resultat = await listerAppelsSansAccord(client, idFiche)
     if (!resultat.ok) return resultat
@@ -724,6 +735,9 @@ export async function rassemblerDonneesContact(
     })
     if (!pige.ok) return pige
     annonces.push(...pige.donnees.lignes)
+    const changements = await listerHistoriqueContact(client, idFiche)
+    if (!changements.ok) return changements
+    historique.push(...changements.donnees)
   }
   const mandats: DonneesContact['mandats'] = []
   const lus = await listerMandatsLies(
@@ -828,6 +842,7 @@ export async function rassemblerDonneesContact(
     trajets.push(...lies.donnees.lignes)
   }
 
+  historique.sort((a, b) => a.change_le.localeCompare(b.change_le))
   appels.sort((a, b) => b.created_at.localeCompare(a.created_at))
   // Le plus récent d'abord, toutes fiches confondues.
   activites.sort((a, b) =>
@@ -852,6 +867,7 @@ export async function rassemblerDonneesContact(
       ventes,
       annonces,
       trajets,
+      historique,
     },
   }
 }

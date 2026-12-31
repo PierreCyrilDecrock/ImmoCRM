@@ -53,6 +53,8 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   depenses: { archivable: true },
   echeances_pro: { archivable: true },
   formations: { archivable: true },
+  // Écrite par la base seule (déclencheurs) : l'application la lit.
+  historique: { archivable: false },
   mandats: { archivable: true },
   mandats_avenants: { archivable: true },
   mandats_checklist: { archivable: true },
@@ -148,6 +150,7 @@ export const FONCTIONS: Record<NomFonction, { ecrit: boolean }> = {
   cle_voie: { ecrit: false },
   boucler_tache: { ecrit: true },
   campagnes_bilan: { ecrit: false },
+  changer_temperature_echange: { ecrit: true },
   creer_tache_automatique: { ecrit: true },
   cloturer_tache: { ecrit: true },
   contact_ventes: { ecrit: false },

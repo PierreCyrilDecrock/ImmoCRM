@@ -10,7 +10,8 @@
 --   1. d'un visiteur sans session (celui qui n'a que la clé publique du site) ;
 --   2. d'un compte connecté qui n'est pas le vôtre (identifiant tiré au hasard) ;
 -- et tente d'ajouter une ligne au nom du vrai propriétaire, de modifier et de supprimer
--- toutes les lignes.
+-- toutes les lignes. La table `historique`, en lecture seule, passe une troisième épreuve : les
+-- mêmes essais avec le compte du propriétaire lui-même (colonne « proprietaire »).
 --
 -- Résultat attendu : « OK » sur chaque ligne du tableau. « refus » ou « 0 ligne » signifient
 -- que la base a bloqué l'essai.
@@ -42,7 +43,9 @@ begin
     order by 2, 1
   loop
     issues := '{}'::jsonb;
-    foreach essai in array array['anon', 'authenticated'] loop
+    foreach essai in array array['anon', 'authenticated', 'proprietaire'] loop
+      -- Le propriétaire peut écrire partout, sauf dans l'historique.
+      continue when essai = 'proprietaire' and (t.stockage or t.nom <> 'historique');
       foreach operation in array array['ajout', 'modification', 'suppression'] loop
         if t.stockage then
           instruction := case operation
@@ -63,11 +66,14 @@ begin
         end if;
         jeton := case essai
           when 'anon' then '{"role":"anon"}'
+          when 'proprietaire' then
+            json_build_object('role', 'authenticated', 'sub', proprietaire)::text
           else json_build_object('role', 'authenticated', 'sub', gen_random_uuid())::text
         end;
         begin
           perform set_config('request.jwt.claims', jeton, true);
-          execute format('set local role %I', essai);
+          execute format('set local role %I',
+            case essai when 'anon' then 'anon' else 'authenticated' end);
           execute instruction;
           get diagnostics n = row_count;
           issue := n::text || ' ligne';
@@ -90,6 +96,8 @@ begin
         issues ->> 'anon suppression'),
       'autre_compte', concat_ws(' / ', issues ->> 'authenticated ajout',
         issues ->> 'authenticated modification', issues ->> 'authenticated suppression'),
+      'proprietaire', nullif(concat_ws(' / ', issues ->> 'proprietaire ajout',
+        issues ->> 'proprietaire modification', issues ->> 'proprietaire suppression'), ''),
       'verdict', case
         when exists (
           select 1 from jsonb_each_text(issues) e
@@ -110,5 +118,6 @@ from jsonb_to_recordset(current_setting('immocrm.test_ecriture')::jsonb) as r(
   "table" text,
   sans_session text,
   autre_compte text,
+  proprietaire text,
   verdict text
 );

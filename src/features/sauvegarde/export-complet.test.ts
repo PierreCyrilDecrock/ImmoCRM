@@ -78,7 +78,14 @@ describe('tablesExportees', () => {
     expect(tables).toHaveLength(Object.keys(TABLES).length - TABLES_NON_EXPORTEES.length)
     // Le jeton secret du flux d'agenda ne part jamais dans un fichier.
     expect(tables).not.toContain('agenda_flux')
-    for (const essentielle of ['contacts', 'biens', 'projets_vendeurs', 'taches', 'activites']) {
+    for (const essentielle of [
+      'contacts',
+      'biens',
+      'projets_vendeurs',
+      'taches',
+      'activites',
+      'historique',
+    ]) {
       expect(tables).toContain(essentielle)
     }
     for (const table of tables) expect(LIBELLES_TABLES[table]).not.toBe('')

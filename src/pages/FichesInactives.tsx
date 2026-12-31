@@ -416,7 +416,8 @@ export default function FichesInactives() {
           <p>
             {demande !== null && <span className="font-semibold">{nomFiche(demande.fiche)}</span>}{' '}
             deviendra « Fiche anonymisée ». Effacés pour de bon : nom, coordonnées, adresse, notes,
-            comptes rendus et titres de tâches. Les relances prévues sont annulées.
+            comptes rendus et titres de tâches ; dans ses projets, motif de la vente, agences
+            consultées et critères écrits. Les relances prévues sont annulées.
           </p>
           <p>
             Gardés pour les statistiques : le type de fiche, les rôles, la source, les dates des

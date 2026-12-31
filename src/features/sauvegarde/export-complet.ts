@@ -83,6 +83,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   depenses: 'dépenses',
   echeances_pro: 'échéances professionnelles',
   formations: 'formations suivies',
+  historique: 'historique des changements',
   mandats: 'mandats',
   mandats_avenants: 'avenants des mandats',
   mandats_checklist: 'checklists de mise en vente',
