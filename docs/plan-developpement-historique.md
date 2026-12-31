@@ -1,6 +1,6 @@
 # Plan de développement : historique et listes de propositions (phase J)
 
-Version du 31/12/2026. Le lot comprend les 46 lignes de l'[inventaire](inventaire-historique.md), toutes priorités, et les quatre listes de la [maquette](maquettes/listes-de-propositions.html).
+Version du 31/12/2026. Le lot comprend les 57 lignes de l'[inventaire](inventaire-historique.md), toutes priorités (dont 11 ajoutées à l'étape J.0), et les quatre listes de la [maquette](maquettes/listes-de-propositions.html).
 
 ## Résumé
 
@@ -20,15 +20,15 @@ Le travail se fait en **13 étapes, de J.0 à J.12**. Chacune correspond à un p
 | Étape | Contenu | Lignes de l'inventaire | Dépend de |
 | --- | --- | --- | --- |
 | J.0 | Référence, sans code | Toutes | Rien |
-| J.1 | Socle de l'historique et contacts | 1 à 5 | J.0 |
-| J.2 | Biens et projets | 6, 9 à 19 | J.1 |
-| J.3 | Mandats, ventes, tâches, prospection, gestion | 21 à 33, 35, 37, 44 à 46 | J.1 |
-| J.4 | Listes de propositions | 7 et les trois listes ajoutées | J.2 |
+| J.1 | Socle de l'historique et contacts | 1 à 5, 47, 48 | J.0 |
+| J.2 | Biens et projets | 6, 9 à 19, 50 à 52 | J.1 |
+| J.3 | Mandats, ventes, tâches, prospection, gestion | 21 à 33, 35, 37, 44 à 46, 49, 53 à 55, 57 | J.1 |
+| J.4 | Listes de propositions | 7, 56 et les trois listes ajoutées | J.2 |
 | J.5 | Tours de négociation d'une offre | 20 | J.1 |
 | J.6 | Photos régulières des chiffres | 34, 39 à 41 | J.1 |
 | J.7 | Maquette des écrans, sans code | Toutes celles à afficher | J.0 |
-| J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 1 à 7 et 9 à 19 | J.2, J.4, J.7 |
-| J.9 | Affichage : mandats, ventes, tâches, prospection, gestion | 43, et affichage de 20 à 33, 35, 44 à 46 | J.3, J.5, J.7 |
+| J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 1 à 7, 9 à 19, 47, 48, 50 à 52, 56 | J.2, J.4, J.7 |
+| J.9 | Affichage : mandats, ventes, tâches, prospection, gestion | 43, et affichage de 20 à 33, 35, 44 à 46, 49, 53 à 55, 57 | J.3, J.5, J.7 |
 | J.10 | Tableau de bord et zones | 36, 38, et affichage de 34, 37, 39 à 41 | J.2, J.3, J.6, J.7 |
 | J.11 | Carte du secteur à une date passée | 8 | J.2, J.7 |
 | J.12 | Recette et version 4.3.0 | Toutes | Tout le reste |
@@ -88,15 +88,16 @@ Applique la procédure de fin d'étape. Étape suivante : J.1.
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md, docs/plan-developpement-historique.md, docs/donnees.md, .claude/skills/supabase/SKILL.md et docs/avancement-historique.md. Vérifie que J.0 est fusionnée, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.1 Socle de l'historique et contacts (lignes 1 à 5)
+ÉTAPE EN COURS : J.1 Socle de l'historique et contacts (lignes 1 à 5, 47 et 48)
 Objectif : la base note seule les changements des contacts. Rien ne change à l'écran.
 - Nouvelle migration, au prochain numéro libre (0060 à la date du plan) :
   - table historique : propriétaire, date et heure, jour (Europe/Paris), objet, identifiant de l'objet, champ, ancienne et nouvelle valeur, origine (fiche, échange, automatisation), contact concerné s'il y en a un. Règles d'accès par ligne ; lecture seule pour le compte connecté ; aucun droit pour un visiteur ;
   - une fonction de déclencheur commune, réutilisable par J.2 et J.3, qui reçoit les colonnes à suivre et leur genre. Elle seule écrit dans la table, au nom du propriétaire de la ligne modifiée, avec un search_path vide, et n'est pas appelable par l'application ;
   - genre « valeur » : une seule ligne par champ et par jour, avec la première ancienne valeur et la dernière nouvelle ; si la valeur revient au point de départ dans la journée, la ligne disparaît. Genre « événement » : une ligne par changement ;
   - la valeur initiale est notée à la création de la fiche. Pour les fiches déjà présentes, aucun passé n'est inventé ;
-  - contacts suivis : température ; accord d'appel, date, preuve et opposition ; prochaine action et période sans suite ; rôles et étiquettes ; archivage et restauration.
+  - contacts suivis : température ; accord d'appel, date, preuve et opposition ; prochaine action et période sans suite ; rôles et étiquettes ; archivage et restauration ; source et son détail, campagne d'origine, « recommandé par » ; client existant.
 - Vie privée : la suppression définitive emporte l'historique de la fiche et de tout ce qui part avec elle ; l'anonymisation en efface les textes libres ; la fusion de deux contacts rattache l'historique à la fiche gardée. Un déclenchement en cascade ne doit rien réécrire après l'effacement.
+- Anonymisation complétée (décision D12 de docs/historique.md) : anonymiser_contact efface aussi le motif de la vente, les agences consultées et les critères écrits des projets. La base refuse un motif vide à partir de l'étape Estimation : remplace-le alors par « Effacé (fiche anonymisée) ». Ajoute ces effacements au message de confirmation des fiches inactives, seul changement à l'écran.
 - Ajoute la table à TABLES, à l'export complet, à la remise à zéro du projet de test et à la sauvegarde ou restauration si elles listent les tables. La restauration ne doit créer aucune ligne d'historique.
 - Adapte supabase/tests/securite-acces.sql et securite-ecriture.sql, et écris supabase/tests/historique.sql : règle du jour, événements multiples, origine, suppression, anonymisation, fusion, essai d'écriture directe refusé.
 - Applique sur le projet de TEST seulement, lance les tests, régénère les types. Mesure le temps d'enregistrement d'un contact avant et après.
@@ -105,6 +106,7 @@ Objectif : la base note seule les changements des contacts. Rien ne change à l'
 - Changer une température trois fois dans la journée laisse trois lignes.
 - Repasser un accord d'appel à « inconnu » garde l'ancien accord et sa preuve dans l'historique.
 - Supprimer définitivement un contact fictif ne laisse aucune ligne.
+- Anonymiser un contact fictif efface le motif de vente, les agences consultées et les critères écrits de ses projets.
 
 Demande mon accord explicite avant toute migration sur le projet réel, sans jamais y lire de fiche. Applique la procédure de fin d'étape. Étape suivante : J.2.
 ```
@@ -114,13 +116,13 @@ Demande mon accord explicite avant toute migration sur le projet réel, sans jam
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md, docs/donnees.md, .claude/skills/supabase/SKILL.md et docs/avancement-historique.md. Vérifie que J.1 est fusionnée, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.2 Biens et projets (lignes 6 et 9 à 19)
+ÉTAPE EN COURS : J.2 Biens et projets (lignes 6, 9 à 19 et 50 à 52)
 Objectif : étendre le déclencheur commun de J.1. Rien ne change à l'écran.
 - Nouvelle migration, au prochain numéro libre, qui suit :
   - biens : statut (événement), DPE et GES avec valeur et date (valeur), archivage. Le prix reste dans biens_prix : ne le note pas deux fois ;
-  - projets_vendeurs : étape, état, motif de perte, date de rappel (événements) ; estimations basse et haute, prix espéré, motif de vente, échéance souhaitée, agences consultées, mandat ailleurs et sa fin (valeurs) ; archivage ;
-  - projets_acquereurs : étape, état, motif de perte, date de rappel, offre acceptée (événements) ; budget, secteurs, types, catégories, surface, pièces, urgence, financement, accord de principe, apport (valeurs) ; archivage ;
-  - biens_proposes : réaction et raison du refus (événements).
+  - projets_vendeurs : étape, état, motif de perte, date de rappel (événements) ; estimations basse et haute avec leur date, date de remise de l'avis de valeur, prix espéré, motif de vente, échéance souhaitée, agences consultées, mandat ailleurs et sa fin (valeurs) ; archivage ;
+  - projets_acquereurs : étape, état, motif de perte, date de rappel, offre acceptée (événements) ; budget, secteurs, types, catégories, surface, pièces, urgence, financement, accord de principe, apport, « doit vendre avant d'acheter » (valeurs) ; archivage ;
+  - biens_proposes : réaction et raison du refus, date et prix de la proposition (événements).
 - Une sortie ou une reprise doit garder ensemble l'état, le motif et l'étape atteinte à ce moment-là.
 - Vérifie les changements faits par la base elle-même (mandat signé, offre acceptée, vente annulée, automatisations) : ils sont notés avec l'origine « automatisation », une seule fois.
 - Écris des fonctions pures et testées dans src/features/historique : passages d'étape, durée de chaque étape, aller-retour du même jour ignoré, étape encore en cours, historique commencé après la création du projet. Elles serviront à J.8 et J.10.
@@ -139,15 +141,15 @@ Demande mon accord explicite avant toute migration sur le projet réel, sans jam
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md, docs/donnees.md, .claude/skills/supabase/SKILL.md et docs/avancement-historique.md. Vérifie que J.1 est fusionnée, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.3 Mandats, ventes, tâches, prospection, gestion (lignes 21 à 33, 35, 37, 44 à 46)
+ÉTAPE EN COURS : J.3 Mandats, ventes, tâches, prospection, gestion (lignes 21 à 33, 35, 37, 44 à 46, 49, 53 à 55 et 57)
 Objectif : terminer le suivi automatique. Rien ne change à l'écran.
 - Nouvelle migration, au prochain numéro libre, qui étend le déclencheur commun à :
-  - mandats : honoraires (montant, pourcentage, payeur), type, dates, durée, reconduction, demande expresse. Un changement déjà porté par un avenant n'est pas noté deux fois ; mandats_checklist : échéance et date faite ;
-  - transactions : étape et retours en arrière, prix, honoraires prévus, votre part, dates prévues, encaissement et ses corrections ; transactions_echeances : date et date faite. La même date recopiée entre la vente et son échéancier n'est notée qu'une fois ; transactions_pieces : date de réception ;
+  - mandats : honoraires (montant, pourcentage, payeur), type, dates (signature comprise), durée, reconduction, signé hors établissement, demande expresse et sa date. Un changement déjà porté par un avenant n'est pas noté deux fois ; mandats_checklist : échéance et date faite ;
+  - transactions : étape et retours en arrière, prix, honoraires prévus, votre part, dates prévues, dates du compromis et de sa notification, case « sans prêt », date de la vigilance sur l'origine des fonds (jamais sa note), encaissement et ses corrections ; transactions_echeances : date et date faite. La même date recopiée entre la vente et son échéancier n'est notée qu'une fois ; transactions_pieces : date de réception ;
   - taches : échéance (événement, avec la date d'origine retrouvable), état et réouverture ; alertes_reportees : chaque traitement ou report ;
   - annonces_pige : prix, date de rappel, et réponse précise de chaque appel ; pour la réponse, une réponse identique à la précédente doit aussi être gardée, donc relie-la à l'appel du journal ;
-  - zones : contour ; campagnes : dates, exemplaires, objectif ;
-  - objectifs : toutes les valeurs ; echeances_pro : date de fin ; reglages : délais de relance et automatisations seulement, jamais l'apparence ;
+  - zones : contour ; campagnes : dates, exemplaires, objectif ; retrait et retour des campagnes, des annonces de pige et des zones ;
+  - objectifs : toutes les valeurs ; echeances_pro : date de fin ; reglages : délais de relance, automatisations, durée d'inactivité et objectif annuel d'heures de formation seulement, jamais l'apparence ;
   - fiches inactives : chaque tri, avec le nombre de fiches anonymisées depuis le tri précédent et le nombre restant.
 - Une tâche repoussée par la base (échéance de vente déplacée, compte rendu suivant) porte l'origine « automatisation » : elle ne compte pas comme un report de ma part.
 - Un report annulé tout de suite par « Annuler » ne compte pas comme deux reports : écris la règle dans une fonction pure testée.
@@ -167,7 +169,7 @@ Demande mon accord explicite avant toute migration sur le projet réel, sans jam
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md, docs/maquettes/listes-de-propositions.html, docs/design.md, docs/donnees.md, .claude/skills/supabase/SKILL.md et docs/avancement-historique.md. Vérifie que J.2 est fusionnée, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.4 Listes de propositions (ligne 7 et les trois listes ajoutées)
+ÉTAPE EN COURS : J.4 Listes de propositions (lignes 7 et 56, et les trois listes ajoutées)
 Reprends exactement les libellés, les groupes et l'ordre de la maquette.
 - Motif de vente, un seul choix : Mutation, Agrandissement, Achat d'un autre bien, Séparation, Succession, Retraite, Investissement, Logement trop grand, Raison financière, Charges ou travaux trop lourds, Autre. Il est demandé partout où le motif l'est aujourd'hui (formulaire du projet et passage d'étape).
 - Points négatifs d'une visite, plusieurs choix, et raison du refus d'un bien, la même liste :
@@ -178,8 +180,9 @@ Reprends exactement les libellés, les groupes et l'ordre de la maquette.
   - Autre.
   Après une visite, les points négatifs cochés préremplissent la raison du refus, modifiable.
 - Changement de prix, un seul choix, facultatif : Retours des visites, Bien sans offre depuis longtemps, Nouvelle estimation, Demande du vendeur, Correction d'une erreur, Autre. Proposé dans l'avenant de prix et dans la modification du prix d'un bien. biens_prix garde aussi l'origine (bien, mandat, avenant). Une « Correction d'une erreur » n'est jamais comptée comme une baisse.
+- Prix effacé d'un bien (ligne 56) : la table historique note l'effacement et sa date. biens_prix ne change pas, car elle exige un prix.
 - Chaque liste garde une précision libre facultative, dans les champs texte actuels. « Autre » demande une précision sans la rendre obligatoire.
-- Nouvelle migration, au prochain numéro libre : valeurs bornées par la base. Reprise des textes existants : un texte identique à un raccourci devient ce choix ; tout autre texte devient « Autre » et reste en précision. Aucun texte n'est perdu. L'ancienne version du site doit continuer à enregistrer entre la migration et la fusion : la règle d'étape accepte l'ancien texte ou le nouveau choix.
+- Nouvelle migration, au prochain numéro libre : valeurs bornées par la base. Reprise des textes existants : un texte identique à un raccourci devient ce choix ; tout autre texte devient « Autre » et reste en précision. Aucun texte n'est perdu. Un motif effacé par l'anonymisation devient « Autre » sans précision, et anonymiser_contact fait désormais de même. L'ancienne version du site doit continuer à enregistrer entre la migration et la fusion : la règle d'étape accepte l'ancien texte ou le nouveau choix.
 - Adapte tout ce qui lit ces champs : fonctions SQL de clôture de tâche et de visite, compte rendu au vendeur, journal, fiches, export d'un contact, anonymisation, données fictives, déclencheur de J.2 (il suit le nouveau choix).
 - Un seul composant de choix, réutilisé quatre fois, avec les pastilles existantes. Cibles de 44 px, clavier, thème sombre, téléphone.
 
@@ -267,7 +270,7 @@ Vérifie le rendu et les interactions, puis demande-moi ce que je garde, retire 
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md (dont mes choix de J.7), la maquette de J.7 dans docs/maquettes/, docs/design.md, docs/nouvelle-interface.md et docs/avancement-historique.md. Vérifie que J.2, J.4 et J.7 sont fusionnées, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.8 Affichage dans les fiches et le Journal (ligne 42, et affichage des lignes 1 à 7 et 9 à 19)
+ÉTAPE EN COURS : J.8 Affichage dans les fiches et le Journal (ligne 42, et affichage des lignes 1 à 7, 9 à 19, 47, 48, 50 à 52 et 56)
 - Construis les écrans validés : fiche contact, fiche bien, fiche projet de vente, fiche projet d'achat.
 - Journal et onglet Activité des fiches : ajoute les changements aux échanges, regroupés par jour, avec un filtre pour les masquer, mémorisé. Un changement n'est jamais compté comme un échange : ni dans « dernier contact », ni dans l'effort, ni dans les relances.
 - Chaque changement se lit en français simple : « Température : tiède, puis chaud ». Jamais un nom de colonne.
@@ -289,7 +292,7 @@ Applique la procédure de fin d'étape, avec des captures au téléphone et à l
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md (dont mes choix de J.7), la maquette de J.7 dans docs/maquettes/, docs/design.md et docs/avancement-historique.md. Vérifie que J.3, J.5, J.7 et J.8 sont fusionnées, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.9 Affichage dans les dossiers et la gestion (ligne 43, et affichage des lignes 20 à 33, 35 et 44 à 46)
+ÉTAPE EN COURS : J.9 Affichage dans les dossiers et la gestion (ligne 43, et affichage des lignes 20 à 33, 35, 44 à 46, 49, 53 à 55 et 57)
 Réutilise les composants de J.8.
 - Fiche mandat : honoraires successifs, corrections du contrat, étapes de mise en vente retardées.
 - Offres : reprends l'affichage des tours fait en J.5, ajuste-le à la maquette si besoin.
@@ -359,7 +362,7 @@ Applique la procédure de fin d'étape, avec des captures au téléphone et à l
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md, docs/plan-developpement-historique.md, docs/avancement-historique.md, docs/recette-zones-dessinees.md (pour la forme) et .claude/skills/supabase/SKILL.md. Vérifie que J.0 à J.11 sont fusionnées, sinon arrête-toi.
 
 ÉTAPE EN COURS : J.12 Recette de la phase J et version 4.3.0
-- Écris docs/recette-historique.md. Reprends les 46 lignes et les listes une par une : enregistré, affiché, vérifié, ou écarté par mon choix de J.7.
+- Écris docs/recette-historique.md. Reprends les 57 lignes et les listes une par une : enregistré, affiché, vérifié, ou écarté par mon choix de J.7.
 - Déroule un dossier fictif complet au navigateur sur le projet de test : contact, bien, estimation, projet perdu puis repris, mandat, baisse de prix motivée, visites, refus, offre à plusieurs tours, vente avec date repoussée, encaissement. Compare chaque écran d'historique à ce qui a été saisi.
 - Vie privée : suppression définitive, anonymisation et fusion d'un contact fictif avec un historique complet. Cherche ensuite son nom et ses textes dans toutes les tables et dans l'export : rien ne doit rester.
 - Sécurité : tests d'accès et d'écriture sur toutes les tables, alertes Supabase. Sauvegarde puis restauration sur le projet de test : même nombre de lignes d'historique, aucune en double.

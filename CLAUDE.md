@@ -18,8 +18,10 @@ Documents de référence :
 - [docs/zones-dessinees.md](docs/zones-dessinees.md) — la référence de la phase I (deux types de zone seulement, `rue` et `zone`, depuis la migration 0050) : les règles, l'inventaire complet, le modèle de données (contour, `zone_biens`, règle des bords), les écrans cibles, le téléphone et la tablette, ce qu'on ne construit pas et les sources de données de la couche des découpages.
 - [docs/carte-deux-onglets.md](docs/carte-deux-onglets.md) — la page « Carte du secteur » en deux onglets (Prospection ; Données et statistiques) : ce que fait chaque onglet, où est le code, comment ajouter une couche, et la proposition pour les parcelles cadastrales.
 - [docs/avancement-zones.md](docs/avancement-zones.md) — où en est la phase I, étape par étape.
-- [docs/plan-developpement-historique.md](docs/plan-developpement-historique.md) — l'historique et les listes de propositions (phase J, étapes J.0 à J.12, pas encore commencée) : décisions, étapes et prompts.
-- [docs/inventaire-historique.md](docs/inventaire-historique.md) — l'inventaire de la phase J : les 46 endroits du CRM où garder un historique, avec l'existant et l'évolution, et les listes ajoutées au lot.
+- [docs/plan-developpement-historique.md](docs/plan-developpement-historique.md) — l'historique et les listes de propositions (phase J, étapes J.0 à J.12) : décisions, étapes et prompts.
+- [docs/inventaire-historique.md](docs/inventaire-historique.md) — l'inventaire de la phase J : les 57 endroits du CRM où garder un historique, avec l'existant et l'évolution, et les listes ajoutées au lot.
+- [docs/historique.md](docs/historique.md) — la référence de la phase J : les règles, les 57 lignes et leurs étapes, les tables et colonnes suivies, le modèle de la table `historique`, ce qu'on n'enregistre pas, les écarts relevés et les décisions à confirmer.
+- [docs/avancement-historique.md](docs/avancement-historique.md) — où en est la phase J, étape par étape.
 - [docs/maquettes/README.md](docs/maquettes/README.md) — les maquettes « ImmoCRM, nouvelles maquettes » copiées dans le dépôt (53 écrans, variantes Forêt) : la liste des écrans et le texte visible de chacun, lisibles sans ouvrir l'artefact.
 - [docs/design.md](docs/design.md) — les composants d'interface disponibles, à réutiliser dans chaque écran.
 - [docs/revue-design.md](docs/revue-design.md) — la revue de design du 23/11/2026 : ses 19 corrections (phase E) et les règles d'interface 1 à 8 qui en découlent.
@@ -119,7 +121,7 @@ Principes qui en découlent :
 À appliquer à la fin de chaque étape du plan, dans cet ordre :
 
 1. Lancer `npm run lint`, `npm run test` et `npm run build`. Les trois doivent passer sans erreur ; sinon, corriger avant d'aller plus loin.
-2. Mettre à jour `docs/avancement.md` : état de l'étape, date, une ligne de notes. Pour une étape de la phase H (nouvelle interface), c'est `docs/avancement-design.md`, avec aussi le numéro de la pull request. Pour une étape de la phase I (zones dessinées), c'est `docs/avancement-zones.md`, avec aussi le numéro de la pull request.
+2. Mettre à jour `docs/avancement.md` : état de l'étape, date, une ligne de notes. Pour une étape de la phase H (nouvelle interface), c'est `docs/avancement-design.md`, avec aussi le numéro de la pull request. Pour une étape de la phase I (zones dessinées), c'est `docs/avancement-zones.md`, avec aussi le numéro de la pull request. Pour une étape de la phase J (historique), c'est `docs/avancement-historique.md`, avec aussi le numéro de la pull request.
 3. Faire un commit avec un message clair en français.
 4. Pousser la branche de travail (`git push`).
 5. Ouvrir une pull request vers `main`, qui résume ce qui a été fait.
