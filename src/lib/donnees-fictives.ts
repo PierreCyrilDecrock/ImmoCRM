@@ -1,6 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ajouterJours, ajouterMois, dateDuJour } from './dates'
-import { compter, creer, listerPage, modifier, type Creation, type Resultat } from './donnees'
+import {
+  appeler,
+  compter,
+  creer,
+  listerPage,
+  modifier,
+  type Creation,
+  type Resultat,
+} from './donnees'
 import type { Environnement } from './environnement'
 import type { Json } from './types-base'
 
@@ -1318,6 +1326,100 @@ export const JEU_ZONES_OULLINS: JeuFictif = {
   },
 }
 
+/** Lignes ajoutées par le lot « Parcours de projets ». */
+export const NOMBRE_LIGNES_PARCOURS_FICTIF = 6
+
+/**
+ * Des projets qui ont vécu, pour l'historique que la base note elle-même : un projet de vente
+ * passé de Découverte à Estimation puis Suivi, perdu et repris ; un projet d'achat de la même
+ * personne, avec un bien « intéressé » puis « refusé ». Tout est daté du jour : l'application
+ * ne peut pas écrire l'historique, donc pas l'antidater.
+ */
+export const JEU_PARCOURS_PROJETS: JeuFictif = {
+  libelle: 'Parcours de projets',
+  async inserer(client) {
+    const aujourdhui = dateDuJour()
+    const contact = await creer(client, 'contacts', {
+      ...contactFictif(NOMBRE_CONTACTS_FICTIFS + 1),
+      roles: ['vendeur', 'acquereur'],
+    })
+    if (!contact.ok) return contact
+    const vendu = await creer(client, 'biens', {
+      ...bienFictif(NOMBRE_BIENS_FICTIFS + 1),
+      statut: 'en_estimation',
+    })
+    if (!vendu.ok) return vendu
+    const visite = await creer(client, 'biens', {
+      ...bienFictif(NOMBRE_BIENS_FICTIFS + 2),
+      statut: 'repere',
+    })
+    if (!visite.ok) return visite
+
+    const vente = await creer(client, 'projets_vendeurs', {
+      contact_id: contact.donnees.id,
+      bien_id: vendu.donnees.id,
+      etape: 'decouverte',
+      motif_vente: 'Mutation fictive',
+      echeance_souhaitee: ajouterJours(aujourdhui, 120),
+      prix_espere: 330000,
+      notes: 'Projet fictif : son historique montre deux passages, une perte et une reprise.',
+    })
+    if (!vente.ok) return vente
+    const etapes = [
+      { etape: 'estimation' },
+      {
+        etape: 'suivi',
+        estimation_basse: 295000,
+        estimation_haute: 310000,
+        estimation_le: aujourdhui,
+        avis_remis_le: aujourdhui,
+      },
+    ]
+    for (const valeurs of etapes) {
+      const passage = await modifier(client, 'projets_vendeurs', vente.donnees.id, valeurs)
+      if (!passage.ok) return passage
+    }
+    const perte = await appeler(client, 'sortir_projet_vendeur', {
+      p_id: vente.donnees.id,
+      p_etat: 'perdu',
+      p_motif_perte: 'abandon',
+      p_motif_perte_detail: 'Préfère attendre (fictif)',
+    })
+    if (!perte.ok) return perte
+    const reprise = await modifier(client, 'projets_vendeurs', vente.donnees.id, {
+      etat: 'actif',
+      motif_perte: null,
+      motif_perte_detail: '',
+    })
+    if (!reprise.ok) return reprise
+
+    const achat = await creer(client, 'projets_acquereurs', {
+      contact_id: contact.donnees.id,
+      etape: 'selection',
+      origine: 'recommandation',
+      types_biens: ['maison'],
+      secteurs: [VILLE_FICTIVE],
+      budget_max: 340000,
+      financement: 'pret',
+      bien_a_vendre: true,
+      notes: 'Projet fictif : une réaction qui change.',
+    })
+    if (!achat.ok) return achat
+    const propose = await creer(client, 'biens_proposes', {
+      projet_acquereur_id: achat.donnees.id,
+      bien_id: visite.donnees.id,
+      reaction: 'interesse',
+    })
+    if (!propose.ok) return propose
+    const refus = await modifier(client, 'biens_proposes', propose.donnees.id, {
+      reaction: 'refuse',
+      raison_refus: 'Trop de travaux (fictif)',
+    })
+    if (!refus.ok) return refus
+    return { ok: true, donnees: NOMBRE_LIGNES_PARCOURS_FICTIF }
+  },
+}
+
 /** Les lots disponibles. Chaque étape qui crée une table y ajoute le sien. */
 export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_CONTACTS,
@@ -1328,6 +1430,7 @@ export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_PROJETS_VENDEURS,
   JEU_PROJETS_ACQUEREURS,
   JEU_JOURNEE,
+  JEU_PARCOURS_PROJETS,
   JEU_ZONES_OULLINS,
 ]
 

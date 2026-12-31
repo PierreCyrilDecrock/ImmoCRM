@@ -17,12 +17,14 @@ import {
   insererDonneesFictives,
   JEU_ZONES_OULLINS,
   JEUX_FICTIFS,
+  JEU_PARCOURS_PROJETS,
   NOMBRE_ZONES_FICTIVES_OULLINS,
   ZONES_FICTIVES_OULLINS,
   NOMBRE_ACTIVITES_FICTIVES,
   NOMBRE_BIENS_FICTIFS,
   NOMBRE_CONTACTS_FICTIFS,
   NOMBRE_LIGNES_JOURNEE_FICTIVE,
+  NOMBRE_LIGNES_PARCOURS_FICTIF,
   NOMBRE_TACHES_FICTIVES,
   NOMBRE_PROJETS_VENDEURS_FICTIFS,
   NOMBRE_PROJETS_ACQUEREURS_FICTIFS,
@@ -173,6 +175,7 @@ describe('contacts fictifs', () => {
       NOMBRE_TACHES_FICTIVES +
       NOMBRE_ACTIVITES_FICTIVES +
       NOMBRE_LIGNES_JOURNEE_FICTIVE +
+      NOMBRE_LIGNES_PARCOURS_FICTIF +
       NOMBRE_ZONES_FICTIVES_OULLINS
     expect(bilan).toEqual({ ok: true, lignes: attendues })
     expect(appels.filter((appel) => appel[0] === 'insert')).toHaveLength(attendues)
@@ -470,6 +473,27 @@ describe("cas d'essai « Aujourd'hui chargé »", () => {
       false,
     )
     expect(reel.appels).toEqual([])
+  })
+})
+
+describe('Lot « Parcours de projets »', () => {
+  it('passe les étapes, perd et reprend le projet, change une réaction', async () => {
+    const { client, appels } = fauxClient({ data: { id: 'x' }, error: null })
+    const bilan = await insererDonneesFictives(client, 'test', [JEU_PARCOURS_PROJETS])
+    expect(bilan).toEqual({ ok: true, lignes: NOMBRE_LIGNES_PARCOURS_FICTIF })
+    const changements = appels
+      .filter(([nom]) => nom === 'update')
+      .map(([, valeurs]) => valeurs as Record<string, unknown>)
+    expect(changements.flatMap(({ etape }) => (etape === undefined ? [] : [etape]))).toEqual([
+      'estimation',
+      'suivi',
+    ])
+    expect(appels.find(([nom]) => nom === 'rpc')?.slice(0, 2)).toEqual([
+      'rpc',
+      'sortir_projet_vendeur',
+    ])
+    expect(changements).toContainEqual({ etat: 'actif', motif_perte: null, motif_perte_detail: '' })
+    expect(changements.flatMap(({ reaction }) => (reaction ? [reaction] : []))).toEqual(['refuse'])
   })
 })
 
