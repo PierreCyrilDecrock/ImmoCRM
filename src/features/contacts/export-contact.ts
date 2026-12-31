@@ -159,7 +159,10 @@ export type DonneesContact = {
   /** Les trajets liés à ses rendez-vous. */
   trajets: Pick<Trajet, 'trajet_le' | 'motif' | 'distance'>[]
   /** Les changements notés par la base, toutes fiches confondues, les plus anciens d'abord. */
-  historique: Pick<LigneHistorique, 'jour' | 'champ' | 'ancienne' | 'nouvelle' | 'origine'>[]
+  historique: Pick<
+    LigneHistorique,
+    'objet' | 'jour' | 'champ' | 'ancienne' | 'nouvelle' | 'origine'
+  >[]
 }
 
 /** La personne est-elle vendeur ou acquéreur de la vente (et pas seulement notaire) ? */

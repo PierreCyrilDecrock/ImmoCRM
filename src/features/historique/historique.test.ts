@@ -1,6 +1,13 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { fauxClient } from '../../lib/faux-client'
-import { listerHistoriqueContact, resumeChangement, texteValeur } from './historique'
+import { formaterPrix } from '../../lib/nombres'
+import {
+  LIBELLES_CHAMPS,
+  listerHistoriqueContact,
+  resumeChangement,
+  texteValeur,
+} from './historique'
 
 describe('texteValeur', () => {
   it('écrit les valeurs comme à l’écran', () => {
@@ -33,8 +40,64 @@ describe('texteValeur', () => {
   })
 })
 
+describe('texteValeur, pour les projets', () => {
+  it('écrit une perte : état, motif, puis étape atteinte', () => {
+    expect(
+      texteValeur('sortie', {
+        etat: 'perdu',
+        etape: 'suivi',
+        motif_perte: 'abandon',
+        recontacter_le: null,
+        motif_perte_detail: 'Détail fictif',
+      }),
+    ).toBe('perdu, projet abandonné, Détail fictif, étape suivi')
+  })
+
+  it('écrit une offre acceptée sans l’identifiant du bien', () => {
+    expect(
+      texteValeur('sortie', {
+        etat: 'gagne',
+        etape: 'visites',
+        offre_le: '2026-12-31',
+        offre_bien_id: '00000000-0000-4000-8000-000000000001',
+      }),
+    ).toBe('gagné, offre du 31 décembre 2026, étape visites')
+  })
+
+  it('écrit les montants, les dates et les listes', () => {
+    expect(texteValeur('budget', { budget_max: 280000, budget_min: 200000 })).toBe(
+      `au moins ${formaterPrix(200000)}, au plus ${formaterPrix(280000)}`,
+    )
+    expect(
+      texteValeur('estimation', {
+        estimation_le: '2026-12-31',
+        estimation_basse: 280000,
+        estimation_haute: 300000,
+      }),
+    ).toBe(`${formaterPrix(280000)}, ${formaterPrix(300000)}, le 31 décembre 2026`)
+    expect(texteValeur('echeance_souhaitee', '2027-06-30')).toBe('30 juin 2027')
+    expect(texteValeur('types_biens', ['maison', 'commerce'])).toBe('maison, commerce ou local')
+    expect(texteValeur('urgence', 'moins_3_mois')).toBe('moins de 3 mois')
+    expect(texteValeur('financement', 'pret')).toBe('prêt')
+    expect(texteValeur('surface_min', 80)).toBe('80 m²')
+    expect(texteValeur('pieces_min', 4)).toBe('4')
+  })
+
+  it('écrit une réaction et sa raison', () => {
+    expect(texteValeur('reaction', { reaction: 'refuse', raison_refus: 'Trop petit' })).toBe(
+      'refusé, Trop petit',
+    )
+  })
+})
+
 describe('resumeChangement', () => {
-  const ligne = { jour: '2026-12-31', champ: 'temperature', nouvelle: 'chaud', origine: 'echange' }
+  const ligne = {
+    objet: 'contacts',
+    jour: '2026-12-31',
+    champ: 'temperature',
+    nouvelle: 'chaud',
+    origine: 'echange',
+  }
 
   it('donne le jour, l’avant et l’après, et l’origine', () => {
     expect(resumeChangement({ ...ligne, ancienne: 'froid' })).toBe(
@@ -46,6 +109,46 @@ describe('resumeChangement', () => {
     expect(resumeChangement({ ...ligne, ancienne: null, origine: 'fiche' })).toBe(
       '31 décembre 2026 — température : chaud',
     )
+  })
+})
+
+describe('resumeChangement, pour les projets', () => {
+  it('dit de quel dossier il s’agit', () => {
+    const ligne = { jour: '2026-12-31', origine: 'fiche' }
+    expect(
+      resumeChangement({
+        ...ligne,
+        objet: 'projets_vendeurs',
+        champ: 'etape',
+        ancienne: 'decouverte',
+        nouvelle: 'estimation',
+      }),
+    ).toBe('31 décembre 2026 — projet de vente, étape : découverte → estimation')
+    expect(
+      resumeChangement({
+        ...ligne,
+        objet: 'projets_acquereurs',
+        champ: 'archived_at',
+        ancienne: null,
+        nouvelle: '2026-12-31T10:00:00+00:00',
+      }),
+    ).toBe('31 décembre 2026 — projet d’achat, archivé : 31 décembre 2026')
+  })
+})
+
+/** Les champs suivis, lus dans les migrations de l'historique. */
+const MIGRATIONS = ['0060_historique_contacts', '0061_historique_biens_projets']
+const SQL_HISTORIQUE = MIGRATIONS.map((nom) =>
+  readFileSync(new URL(`../../../supabase/migrations/${nom}.sql`, import.meta.url), 'utf8'),
+).join('\n')
+
+describe('les champs suivis', () => {
+  it('ont tous un nom en clair', () => {
+    const champs = [...SQL_HISTORIQUE.matchAll(/^\s+'(?:valeur|evenement):(\w+)/gm)].map(
+      (m) => m[1],
+    )
+    expect(champs.length).toBeGreaterThan(30)
+    expect(champs.filter((champ) => LIBELLES_CHAMPS[champ ?? ''] === undefined)).toEqual([])
   })
 })
 

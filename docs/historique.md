@@ -362,6 +362,35 @@ create trigger a_historique
 - Une colonne mal écrite provoque une erreur dès le premier enregistrement, plutôt qu'un oubli silencieux.
 - Une nouvelle colonne de texte libre doit entrer dans la liste de `prive.historique_sans_texte`, sinon l'anonymisation la laisserait.
 
+### Noms des groupes de J.2
+
+| Table | Champ noté | Colonnes gardées ensemble |
+| --- | --- | --- |
+| `biens` | `dpe`, `ges` | Classe, valeur, date |
+| `projets_vendeurs` | `sortie` | État, motif, précision, date de rappel, et l'étape atteinte |
+| `projets_vendeurs` | `estimation` ; `mandat_ailleurs` | Basse, haute, date ; oui ou non, fin |
+| `projets_acquereurs` | `sortie` | État, motif, précision, date de rappel, bien et date de l'offre acceptée, et l'étape atteinte |
+| `projets_acquereurs` | `budget` | Minimum, maximum |
+| `biens_proposes` | `reaction` ; `proposition` | Réaction, raison du refus ; date, prix |
+
+Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne valeur porte la perte et son motif. À la création, `sortie` note l'état de départ (« actif ») ; ce n'est ni une sortie ni une reprise.
+
+### Lire la vie d'un projet
+
+`src/features/historique/passages.ts` (fonctions pures, testées) sert à J.8 et J.10. Les fonctions reçoivent les lignes d'un seul projet, de vente ou d'achat.
+
+| Fonction | Donne |
+| --- | --- |
+| `passagesEtape` | Les passages datés, retours en arrière compris |
+| `changementsEtat` | Les pertes, mises en attente, réussites et reprises, avec le motif et l'étape. Un motif ou un rappel corrigé n'en est pas un |
+| `sejoursEtapes` | Les périodes passées dans chaque étape, et si l'historique est complet |
+| `dureesEtapes` | La durée totale par étape, terminée ou non |
+
+- **Aller-retour du même jour** : ignoré, pour une étape comme pour une perte. Le détour seul disparaît : Découverte, Estimation, Suivi, Estimation dans la journée laisse le passage à Estimation.
+- **Étape encore en cours** : comptée jusqu'à aujourd'hui, et signalée (`en_cours`, `terminee: false`).
+- **Projet sorti du pipeline** : le temps s'arrête à la sortie et reprend à la reprise.
+- **Historique commencé après la création** : le début de la première étape est inconnu (`null`), donc sa durée aussi. Si l'étape n'a jamais bougé depuis, la date gardée sur le projet (`etape_le`) sert de début.
+
 ### L'origine
 
 | Origine | Comment la base la reconnaît |
@@ -372,6 +401,8 @@ create trigger a_historique
 | `fiche` | Tous les autres cas |
 
 Une fonction « se déclare » par un réglage limité à son opération, posé à son début et vidé à sa fin (`set_config('immocrm.origine', 'echange', true)`, puis `''`). L'application ne peut pas le poser elle-même. De même, `immocrm.historique` à `suspendu` arrête l'enregistrement (`anonymiser_contact`, `vider_donnees_test`). La forme `set immocrm…` dans l'en-tête d'une fonction est refusée par Supabase (droit absent du compte `postgres`).
+
+`signer_mandat` et `accepter_offre` (depuis `0061`) ne se déclarent que le temps de modifier le projet : le mandat et la vente qu'elles créent restent un geste de votre part. J.3 en tiendra compte en suivant ces tables.
 
 **À retenir pour les étapes suivantes :** une migration qui recrée une de ces fonctions doit reprendre ses deux lignes `set_config`, sinon elles se perdent sans erreur. `supabase/tests/historique.sql` le détecte.
 

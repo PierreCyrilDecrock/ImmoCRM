@@ -535,6 +535,7 @@ describe('annonces de pige et trajets dans l’export', () => {
       ...vide,
       historique: [
         {
+          objet: 'contacts',
           jour: '2026-12-31',
           champ: 'temperature',
           ancienne: 'froid',
