@@ -510,6 +510,7 @@ describe('Lot « Suivi des dossiers »', () => {
       projets_acquereurs: une,
       activites: une,
       offres: une,
+      offres_tours: une,
       accepter_offre: { data: [{ id: 'vente' }], error: null },
       transactions: une,
       taches: une,

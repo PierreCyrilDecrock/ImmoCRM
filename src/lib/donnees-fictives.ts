@@ -1425,11 +1425,11 @@ export const JEU_PARCOURS_PROJETS: JeuFictif = {
 }
 
 /** Lignes ajoutées par le lot « Suivi des dossiers », sans la vente, ouverte par la base. */
-export const NOMBRE_LIGNES_SUIVI_FICTIF = 9
+export const NOMBRE_LIGNES_SUIVI_FICTIF = 12
 
 /**
  * Lot « Suivi des dossiers » (étape J.3) : de quoi lire un historique de vente, de tâche et de
- * pige. L'acte est repoussé deux fois, une tâche aussi, et une annonce reçoit deux appels sans
+ * pige. L'offre passe par quatre tours de négociation (étape J.5), l'acte est repoussé deux fois, une tâche aussi, et une annonce reçoit deux appels sans
  * réponse. Leur historique est daté du jour.
  */
 export const JEU_SUIVI_DOSSIERS: JeuFictif = {
@@ -1490,10 +1490,20 @@ export const JEU_SUIVI_DOSSIERS: JeuFictif = {
     const offre = await creer(client, 'offres', {
       projet_acquereur_id: achat.donnees.id,
       bien_id: bien.donnees.id,
-      montant: 255000,
-      offre_le: jour(-30),
+      montant: 240000,
+      offre_le: jour(-33),
+      conditions: 'Sous condition de prêt (fictif).',
     })
     if (!offre.ok) return offre
+    const tours = [
+      { auteur: 'vendeur', montant: 258000, tour_le: jour(-32) },
+      { auteur: 'acquereur', montant: 250000, tour_le: jour(-31) },
+      { auteur: 'vendeur', montant: 255000, tour_le: jour(-30) },
+    ]
+    for (const tour of tours) {
+      const note = await creer(client, 'offres_tours', { ...tour, offre_id: offre.donnees.id })
+      if (!note.ok) return note
+    }
     const acceptee = await appeler(client, 'accepter_offre', {
       p_offre: offre.donnees.id,
       p_accepte_le: jour(-28),

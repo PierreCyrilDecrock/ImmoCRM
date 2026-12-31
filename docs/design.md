@@ -227,6 +227,8 @@ Un formulaire long (la modification d'un contact) est découpé en `Carte`, une 
 
 Un formulaire est une colonne `flex flex-col gap-4` ; sur grand écran, une grille `grid gap-4 md:grid-cols-2`. Le bouton d'envoi est en bas, en `pleineLargeur` sur téléphone. Renseigner `type`, `inputMode` et `autoComplete` pour que le téléphone propose le bon clavier.
 
+**Offres et tours de négociation** (étape J.5, `src/features/transactions/`) : `SectionOffres` montre, pour chaque offre, le dernier montant en grand, qui l'a proposé et quand, l'écart au prix affiché, puis `ListeTours` (du plus récent au plus ancien ; rien de plus quand l'offre n'a qu'un tour, hors conditions et précisions). `FenetreTour` ajoute un tour ou corrige un tour du jour : « qui » est écrit, pas demandé, car les parties alternent. `FenetreRefusOffre` note le refus. Un seul bouton bleu : accepter.
+
 ### Gestes rapides
 
 Trois gestes communs, construits à l'étape D.1 et réutilisés par les écrans de la phase D. **Règle : chaque geste rapide a un équivalent visible** ; le glisser n'est jamais le seul chemin.

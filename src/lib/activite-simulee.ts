@@ -1640,10 +1640,11 @@ export async function enregistrerActiviteSimulee(
       conditions: 'Achat comptant, sans condition de prêt.',
     })
     if (!nouvelle.ok) return nouvelle
-    const contre = await modifier(client, 'offres', nouvelle.donnees.id, {
-      etat: 'contre_proposition',
-      contre_montant: offre.contre.montant,
-      contre_le: offre.contre.le,
+    const contre = await creer(client, 'offres_tours', {
+      offre_id: nouvelle.donnees.id,
+      auteur: 'vendeur',
+      montant: offre.contre.montant,
+      tour_le: offre.contre.le,
     })
     if (!contre.ok) return contre
     const ouverte = await appeler(client, 'accepter_offre', {

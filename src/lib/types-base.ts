@@ -1608,6 +1608,57 @@ export type Database = {
           },
         ]
       }
+      offres_tours: {
+        Row: {
+          auteur: string
+          conditions: string
+          created_at: string
+          details: string
+          id: string
+          montant: number
+          offre_id: string
+          rang: number
+          tour_le: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auteur: string
+          conditions?: string
+          created_at?: string
+          details?: string
+          id?: string
+          montant: number
+          offre_id: string
+          rang?: number
+          tour_le: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          auteur?: string
+          conditions?: string
+          created_at?: string
+          details?: string
+          id?: string
+          montant?: number
+          offre_id?: string
+          rang?: number
+          tour_le?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'offres_tours_offre_fk'
+            columns: ['user_id', 'offre_id']
+            isOneToOne: false
+            referencedRelation: 'offres'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       priorites_du_jour: {
         Row: {
           action_1: string

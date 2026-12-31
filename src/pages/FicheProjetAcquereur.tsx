@@ -58,12 +58,12 @@ import SelecteurContact from '../features/contacts/SelecteurContact'
 import FenetreAcceptation from '../features/transactions/FenetreAcceptation'
 import FenetreOffre from '../features/transactions/FenetreOffre'
 import SectionOffres from '../features/transactions/SectionOffres'
+import { offreOuverte, type Transaction } from '../features/transactions/regles-transaction'
 import {
-  offreOuverte,
-  type Offre,
-  type Transaction,
-} from '../features/transactions/regles-transaction'
-import { listerOffres, listerTransactionsLiees } from '../features/transactions/transactions'
+  listerOffres,
+  listerTransactionsLiees,
+  type OffreAffichee,
+} from '../features/transactions/transactions'
 import { mentionOpposition } from '../features/contacts/consentement'
 import { estPortable, lienSms } from '../features/contacts/telephone'
 import { appelFiche } from '../features/liens/appel-fiche'
@@ -117,7 +117,7 @@ type Etat =
       /** La vente ouverte par l'offre acceptée (la plus récente), s'il y en a une. */
       transaction: Transaction | null
       /** Les offres qui attendent une réponse (« Offre acceptée… » de la frise). */
-      offresOuvertes: Offre[]
+      offresOuvertes: OffreAffichee[]
     }
 
 const RETOUR = { vers: '/projets?onglet=acquereurs', libelle: 'Projets' }
@@ -162,7 +162,7 @@ export default function FicheProjetAcquereur() {
   const [sortie, setSortie] = useState<'a_recontacter' | 'perdu' | null>(null)
   const [offre, setOffre] = useState(false)
   /** L'offre à accepter, ouverte par « Offre acceptée… » de la frise. */
-  const [acceptation, setAcceptation] = useState<Offre | null>(null)
+  const [acceptation, setAcceptation] = useState<OffreAffichee | null>(null)
   const [archivage, setArchivage] = useState(false)
   const [coAcquereur, setCoAcquereur] = useState(false)
   const [envoi, setEnvoi] = useState(false)
@@ -215,9 +215,7 @@ export default function FicheProjetAcquereur() {
         proposes: proposes.donnees,
         nbVisites: visites.ok ? visites.donnees : 0,
         transaction: transactions.ok ? (transactions.donnees[0] ?? null) : null,
-        offresOuvertes: offres.ok
-          ? offres.donnees.map((lue) => lue.offre).filter((lue) => offreOuverte(lue))
-          : [],
+        offresOuvertes: offres.ok ? offres.donnees.filter((lue) => offreOuverte(lue.offre)) : [],
       }
     }
     void charger().then((suivant) => {
@@ -805,7 +803,8 @@ export default function FicheProjetAcquereur() {
       {acceptation !== null && (
         // Comme depuis la rubrique Offres : la vente s'ouvre, puis sa fiche.
         <FenetreAcceptation
-          offre={acceptation}
+          offre={acceptation.offre}
+          tours={acceptation.tours}
           onFermer={() => setAcceptation(null)}
           onFait={() => {
             setAcceptation(null)

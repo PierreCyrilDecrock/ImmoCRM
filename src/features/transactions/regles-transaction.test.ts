@@ -22,12 +22,11 @@ import {
   resumeEncaissement,
   preparerOffre,
   preparerPassage,
-  preparerReponse,
+  preparerRefus,
   prixOffre,
   prochaineEcheance,
   repereEtapeFrise,
   resumeHonorairesTransaction,
-  resumeOffre,
   resumeParties,
   retractationPurgee,
   titreLienProjet,
@@ -103,33 +102,6 @@ describe('offres', () => {
     )
   })
 
-  it('se résument en une ligne', () => {
-    expect(
-      resumeOffre({
-        etat: 'contre_proposition',
-        montant: 230000,
-        offre_le: '2026-12-01',
-        validite_le: '2026-12-08',
-        contre_montant: 238000,
-        contre_le: '2026-12-02',
-        reponse_le: null,
-      }),
-    ).toBe(
-      '230 000 € le 1 décembre 2026 · contre-proposition 238 000 € · valable jusqu’au 8 décembre 2026',
-    )
-    expect(
-      resumeOffre({
-        etat: 'refusee',
-        montant: 220000,
-        offre_le: '2026-12-01',
-        validite_le: null,
-        contre_montant: null,
-        contre_le: null,
-        reponse_le: '2026-12-02',
-      }),
-    ).toBe('220 000 € le 1 décembre 2026 · refusée le 2 décembre 2026')
-  })
-
   it('expirent après leur validité tant qu’elles sont sans réponse', () => {
     expect(
       offreExpiree({ etat: 'en_cours', validite_le: '2026-12-09', archived_at: null }, AUJOURDHUI),
@@ -184,46 +156,17 @@ describe('offres', () => {
     })
   })
 
-  it('reçoivent un refus ou une contre-proposition', () => {
-    const offre = { etat: 'en_cours', offre_le: '2026-12-01', montant: 230000 }
+  it('se refusent, au plus tôt le jour du dernier tour', () => {
     expect(
-      preparerReponse(
-        offre,
-        { reponse: 'refus', le: AUJOURDHUI, contreMontant: '', details: '' },
-        AUJOURDHUI,
-      ),
-    ).toEqual({ ok: true, valeurs: { etat: 'refusee', reponse_le: AUJOURDHUI, details: '' } })
-    expect(
-      preparerReponse(
-        offre,
-        { reponse: 'contre', le: AUJOURDHUI, contreMontant: '238000', details: '' },
-        AUJOURDHUI,
-      ),
+      preparerRefus('2026-12-01', { le: AUJOURDHUI, details: ' Trop bas ' }, AUJOURDHUI),
     ).toEqual({
       ok: true,
-      valeurs: {
-        etat: 'contre_proposition',
-        contre_montant: 238000,
-        contre_le: AUJOURDHUI,
-        details: '',
-      },
+      valeurs: { etat: 'refusee', reponse_le: AUJOURDHUI, details: 'Trop bas' },
     })
-    // Une contre-proposition ne répond qu'à une offre en attente, et demande son montant.
-    const deja = preparerReponse(
-      { ...offre, etat: 'contre_proposition' },
-      { reponse: 'contre', le: AUJOURDHUI, contreMontant: '', details: '' },
-      AUJOURDHUI,
-    )
-    expect(deja.ok).toBe(false)
-    if (!deja.ok) expect(Object.keys(deja.erreurs).sort()).toEqual(['contreMontant', 'reponse'])
-    // La réponse suit l'offre.
-    expect(
-      preparerReponse(
-        offre,
-        { reponse: 'refus', le: '2026-11-30', contreMontant: '', details: '' },
-        AUJOURDHUI,
-      ).ok,
-    ).toBe(false)
+    for (const le of ['', '2026-11-30', '2026-12-11']) {
+      const refus = preparerRefus('2026-12-01', { le, details: '' }, AUJOURDHUI)
+      expect(refus.ok ? [] : Object.keys(refus.erreurs)).toEqual(['le'])
+    }
   })
 })
 
@@ -239,9 +182,9 @@ describe('acceptation', () => {
   })
 
   it('vérifie la date, la part et les notaires', () => {
-    const offre = { offre_le: '2026-12-01' }
+    const dernierLe = '2026-12-01'
     const ok = preparerAcceptation(
-      offre,
+      dernierLe,
       {
         accepteLe: AUJOURDHUI,
         honoraires: '12 050',
@@ -264,7 +207,7 @@ describe('acceptation', () => {
       },
     })
     const refus = preparerAcceptation(
-      offre,
+      dernierLe,
       {
         accepteLe: '2026-11-30',
         honoraires: '5000',
@@ -809,15 +752,6 @@ describe('corrections des tests « biens et ventes » : vente', () => {
   it('ne garde pas de date de prêt pour un achat sans prêt', () => {
     const preparation = compromis({ pretLimiteLe: '2027-01-30' }, true)
     expect(preparation.ok && preparation.valeurs.pret_limite_le).toBeNull()
-  })
-
-  it('refuse une contre-proposition inférieure à l’offre', () => {
-    const preparation = preparerReponse(
-      { etat: 'en_cours', offre_le: '2026-12-01', montant: 230000 },
-      { reponse: 'contre', le: AUJOURDHUI, contreMontant: '220000', details: '' },
-      AUJOURDHUI,
-    )
-    expect(preparation.ok).toBe(false)
   })
 
   it('signale une acceptation après la fin de validité de l’offre', () => {

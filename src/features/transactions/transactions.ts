@@ -21,8 +21,9 @@ import type {
   ValeursEncaissement,
   ValeursOffre,
   ValeursPassage,
-  ValeursReponse,
+  ValeursRefus,
 } from './regles-transaction'
+import { toursDuPlusRecent, type AuteurTour, type TourOffre, type ValeursTour } from './tours-offre'
 
 /**
  * Offres et transactions : lecture et écriture. Les règles (étapes, délais, saisies) sont dans
@@ -51,6 +52,8 @@ export type TransactionAffichee = {
 export type OffreAffichee = {
   id: string
   offre: Offre
+  /** Ses tours de négociation, du plus récent au plus ancien ; le dernier est l'offre. */
+  tours: TourOffre[]
   bien: Bien | null
   acquereur: Contact | null
   /** La transaction ouverte par l'offre acceptée, s'il y en a une. */
@@ -296,7 +299,13 @@ export async function listerTransactionsLiees(
 // Offres
 // ---------------------------------------------------------------------------
 
-/** Les offres d'un projet d'achat ou d'un bien, la plus récente d'abord, avec leur transaction. */
+/** Au plus autant de tours lus pour les offres d'une fiche. */
+const MAX_TOURS = 2000
+
+/**
+ * Les offres d'un projet d'achat ou d'un bien, la plus récente d'abord, avec leurs tours
+ * et leur transaction.
+ */
 export async function listerOffres(
   client: SupabaseClient,
   lien: { projetAcquereurIds: string[] } | { bienId: string },
@@ -323,13 +332,23 @@ export async function listerOffres(
   if (!page.ok) return page
   const offres = page.donnees.lignes
   const idsBiens = distincts(offres.map((offre) => offre.bien_id))
-  const [biens, projets, transactions] = await Promise.all([
+  const [biens, projets, tours, transactions] = await Promise.all([
     parIdentifiants(client, 'biens', idsBiens),
     parIdentifiants(
       client,
       'projets_acquereurs',
       distincts(offres.map((offre) => offre.projet_acquereur_id)),
     ),
+    offres.length === 0
+      ? { ok: true as const, donnees: { lignes: [] as TourOffre[], total: null } }
+      : listerPage(client, 'offres_tours', {
+          filtres: [
+            { colonne: 'offre_id', genre: 'parmi', valeur: offres.map((offre) => offre.id) },
+          ],
+          tri: [{ colonne: 'rang', croissant: false }, { colonne: 'id' }],
+          debut: 0,
+          taille: MAX_TOURS,
+        }),
     // Les ventes de ces biens : celle de chaque offre acceptée, et une vente en cours.
     idsBiens.length === 0
       ? { ok: true as const, donnees: { lignes: [] as Transaction[], total: null } }
@@ -343,6 +362,7 @@ export async function listerOffres(
   ])
   if (!biens.ok) return biens
   if (!projets.ok) return projets
+  if (!tours.ok) return tours
   if (!transactions.ok) return transactions
   const contacts = await parIdentifiants(
     client,
@@ -366,6 +386,7 @@ export async function listerOffres(
       return {
         id: offre.id,
         offre,
+        tours: toursDuPlusRecent(tours.donnees.lignes.filter((t) => t.offre_id === offre.id)),
         bien: parBien.get(offre.bien_id) ?? null,
         acquereur: projet === undefined ? null : (parContact.get(projet.contact_id) ?? null),
         transaction: parOffre.get(offre.id) ?? null,
@@ -384,18 +405,36 @@ export function creerOffre(
   return creer(client, 'offres', { ...valeurs, projet_acquereur_id: projetAcquereurId })
 }
 
-/** Note la réponse du vendeur : un refus ou une contre-proposition. */
-export function repondreOffre(
+/** Refuse une offre : la réponse est définitive. */
+export function refuserOffre(
   client: SupabaseClient,
   id: string,
-  valeurs: ValeursReponse,
+  valeurs: ValeursRefus,
 ): Promise<Resultat<Offre>> {
   return modifier(client, 'offres', id, valeurs)
 }
 
+/** Ajoute un tour à une offre. La base lui donne son rang et met l'offre à jour. */
+export function ajouterTour(
+  client: SupabaseClient,
+  offreId: string,
+  auteur: AuteurTour,
+  valeurs: ValeursTour,
+): Promise<Resultat<TourOffre>> {
+  return creer(client, 'offres_tours', { ...valeurs, offre_id: offreId, auteur })
+}
+
+/** Corrige un tour, le jour de sa saisie seulement (la base le vérifie). */
+export function corrigerTour(
+  client: SupabaseClient,
+  id: string,
+  valeurs: ValeursTour,
+): Promise<Resultat<TourOffre>> {
+  return modifier(client, 'offres_tours', id, valeurs)
+}
+
 /**
- * Accepte une offre : la transaction est créée (au prix de l'offre, ou de la
- * contre-proposition), le bien passe « sous offre » et le projet acquéreur est gagné, en une
+ * Accepte une offre : la transaction est créée (au montant du dernier tour), le bien passe « sous offre » et le projet acquéreur est gagné, en une
  * seule opération. Renvoie la transaction.
  */
 export async function accepterOffre(

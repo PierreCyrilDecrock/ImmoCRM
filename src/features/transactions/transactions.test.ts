@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { fauxClientTables } from '../../lib/faux-client'
-import { transactionEssai, offreEssai } from './transaction-essai'
+import { transactionEssai, offreEssai, tourEssai } from './transaction-essai'
 import {
   accepterOffre,
+  ajouterTour,
   annulerTransaction,
   compterTransactionsParEtat,
   completerTransactions,
@@ -124,6 +125,11 @@ describe('listerOffres', () => {
     const refusee = offreEssai({ id: 'o2', etat: 'refusee', projet_acquereur_id: 'pa1' })
     const { client } = fauxClientTables({
       offres: lignes([acceptee, refusee]),
+      offres_tours: lignes([
+        tourEssai({ id: 't2', offre_id: 'o1', rang: 2, auteur: 'vendeur' }),
+        tourEssai({ id: 't0', offre_id: 'o2' }),
+        tourEssai({ id: 't1', offre_id: 'o1' }),
+      ]),
       biens: lignes([{ id: acceptee.bien_id }]),
       projets_acquereurs: lignes([{ id: 'pa1', contact_id: 'c1' }]),
       transactions: lignes([{ id: 'tr1', offre_id: 'o1' }]),
@@ -135,6 +141,11 @@ describe('listerOffres', () => {
       null,
     ])
     expect(resultat.ok && resultat.donnees[0]?.acquereur?.id).toBe('c1')
+    // Chaque offre porte ses tours, le dernier d'abord.
+    expect(resultat.ok && resultat.donnees.map((o) => o.tours.map((t) => t.id))).toEqual([
+      ['t2', 't1'],
+      ['t0'],
+    ])
   })
 })
 
@@ -143,6 +154,7 @@ describe('listerOffres : vente déjà en cours', () => {
     const attente = offreEssai({ id: 'o2', etat: 'en_cours', bien_id: 'b1' })
     const { client } = fauxClientTables({
       offres: lignes([attente]),
+      offres_tours: lignes([]),
       biens: lignes([{ id: 'b1' }]),
       projets_acquereurs: lignes([{ id: attente.projet_acquereur_id, contact_id: 'c1' }]),
       transactions: lignes([{ id: 'tr1', offre_id: 'o1', bien_id: 'b1', etat: 'en_cours' }]),
@@ -150,6 +162,20 @@ describe('listerOffres : vente déjà en cours', () => {
     })
     const resultat = await listerOffres(client, { bienId: 'b1' })
     expect(resultat.ok && resultat.donnees[0]?.venteEnCours).toBe(true)
+  })
+})
+
+describe('ajouterTour', () => {
+  it('envoie l’auteur et le montant, et laisse le rang à la base', async () => {
+    const { client, demandes } = fauxClientTables({
+      offres_tours: { data: { id: 't2' }, error: null },
+    })
+    const valeurs = { montant: 241000, tour_le: '2026-11-17', conditions: '', details: '' }
+    await ajouterTour(client, 'o1', 'vendeur', valeurs)
+    expect(demandes[0]?.appels).toContainEqual([
+      'insert',
+      { ...valeurs, offre_id: 'o1', auteur: 'vendeur' },
+    ])
   })
 })
 

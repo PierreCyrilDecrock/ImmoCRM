@@ -303,7 +303,7 @@ Règles propres à J.3 :
 | 7 | `biens_prix` (existe) | En plus du prix : l'origine (bien, mandat, avenant), le motif choisi et sa précision | J.4 |
 | 56 | `historique` : seule exception de ce tableau | Le prix effacé d'un bien (`biens.prix` devenu vide), en événement. `biens_prix` ne change pas, car elle exige un prix | J.4 |
 | Listes | `projets_vendeurs.motif_vente`, `activites.visite_points_negatifs`, `biens_proposes.raison_refus` (existent) | Le choix entre dans de nouvelles colonnes ; le texte actuel devient la précision | J.4 |
-| 20 | Nouvelle table des tours d'une offre, à partir de `offres` (`montant`, `offre_le`, `contre_montant`, `contre_le`, `conditions`, `details`) | Une ligne par tour : rang, auteur, montant, date | J.5 |
+| 20 | Table `offres_tours` (migration `0064`), remplie à partir de `offres` | Une ligne par tour : rang, auteur, montant, date, conditions, détail. Règles dans [donnees.md](donnees.md), « Tours de négociation » | J.5 |
 | 34 | Nouvelle table des photos | Chaque mois, par zone : biens, contacts, mandats, ventes | J.6 |
 | 39 | Nouvelle table des photos | Chaque semaine : prévision de revenu par mois, signé et potentiel séparés | J.6 |
 | 40 | Nouvelle table des photos | Chaque semaine : les trois compteurs d'hygiène | J.6 |

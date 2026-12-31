@@ -19,19 +19,25 @@ import {
   type ErreursAcceptation,
   type Offre,
 } from './regles-transaction'
+import { dernierTourLe, validiteOffre, type TourOffre } from './tours-offre'
 import { accepterOffre } from './transactions'
 
-type Props = { offre: Offre; onFermer: () => void; onFait: () => void }
+type Props = {
+  offre: Offre
+  /** Ses tours, du plus récent au plus ancien. */
+  tours: readonly TourOffre[]
+  onFermer: () => void
+  onFait: () => void
+}
 
 type Notaire = { id: string; nom: string } | null
 
 /**
- * Accepter une offre (ou la contre-proposition du vendeur) : la transaction est créée au prix
- * convenu, le bien passe « sous offre » et le projet d'achat est gagné. Les honoraires sont
+ * Accepter une offre : la transaction est créée au montant du dernier tour, le bien passe « sous offre » et le projet d'achat est gagné. Les honoraires sont
  * proposés d'après le mandat ; la part, les notaires et le compromis prévu se notent ici ou
  * plus tard. La fiche de la transaction s'ouvre ensuite.
  */
-export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
+export default function FenetreAcceptation({ offre, tours, onFermer, onFait }: Props) {
   const { notifier } = useNotifications()
   const naviguer = useNavigate()
   const aujourdhui = dateDuJour()
@@ -53,7 +59,8 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
   const [echec, setEchec] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // Offre expirée à la date d'acceptation : on le dit, et le bouton demande de confirmer.
-  const horsValidite = acceptationHorsValidite(offre, saisie.accepteLe)
+  const validite = validiteOffre(offre, tours)
+  const horsValidite = acceptationHorsValidite({ validite_le: validite }, saisie.accepteLe)
   const changer = (cle: 'accepteLe' | 'honoraires' | 'part' | 'compromisPrevuLe', valeur: string) =>
     setSaisie((actuelle) => ({ ...actuelle, [cle]: valeur }))
 
@@ -82,7 +89,7 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
     const preparation = preparerAcceptation(
-      offre,
+      dernierTourLe(offre, tours),
       {
         ...saisie,
         notaireVendeurId: notaires.vendeur?.id ?? null,
@@ -144,7 +151,7 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
         )}
         <p className="text-base text-encre">
           Prix de vente : <strong>{formaterPrix(prix)}</strong>
-          {offre.etat === 'contre_proposition' && ' (contre-proposition du vendeur)'}
+          {offre.etat === 'contre_proposition' && ' (dernière demande du vendeur)'}
         </p>
         <ChampSaisie
           libelle="Acceptée le"
@@ -154,10 +161,10 @@ export default function FenetreAcceptation({ offre, onFermer, onFait }: Props) {
           onChange={(evenement) => changer('accepteLe', evenement.target.value)}
           erreur={erreurs.accepteLe}
         />
-        {horsValidite && offre.validite_le !== null && (
+        {horsValidite && validite !== null && (
           <p role="status" className="text-base text-alerte">
-            Cette offre n’était valable que jusqu’au {formaterDate(offre.validite_le)}. Acceptez-la
-            seulement si l’acquéreur la maintient.
+            Cette offre n’était valable que jusqu’au {formaterDate(validite)}. Acceptez-la seulement
+            si l’acquéreur la maintient.
           </p>
         )}
         <ChampSaisie
