@@ -2838,6 +2838,12 @@ export type Database = {
           ville: string
           zone_id: string | null
         }
+        SetofOptions: {
+          from: '*'
+          to: 'biens'
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       changer_temperature_echange: {
         Args: { p_id: string; p_temperature: string }
