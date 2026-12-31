@@ -1420,6 +1420,128 @@ export const JEU_PARCOURS_PROJETS: JeuFictif = {
   },
 }
 
+/** Lignes ajoutées par le lot « Suivi des dossiers », sans la vente, ouverte par la base. */
+export const NOMBRE_LIGNES_SUIVI_FICTIF = 9
+
+/**
+ * Lot « Suivi des dossiers » (étape J.3) : de quoi lire un historique de vente, de tâche et de
+ * pige. L'acte est repoussé deux fois, une tâche aussi, et une annonce reçoit deux appels sans
+ * réponse. Leur historique est daté du jour.
+ */
+export const JEU_SUIVI_DOSSIERS: JeuFictif = {
+  libelle: 'Suivi des dossiers',
+  async inserer(client) {
+    const aujourdhui = dateDuJour()
+    const jour = (ecart: number) => ajouterJours(aujourdhui, ecart)
+    const vendeur = await creer(client, 'contacts', {
+      ...contactFictif(NOMBRE_CONTACTS_FICTIFS + 2),
+      roles: ['vendeur'],
+      // La pige n'appelle que les personnes d'accord.
+      accord_appel: 'oui',
+      accord_appel_date: aujourdhui,
+      accord_appel_preuve: 'Accord fictif, donné de vive voix',
+      opposition_demarchage: false,
+      opposition_demarchage_date: null,
+    })
+    if (!vendeur.ok) return vendeur
+    const acheteur = await creer(client, 'contacts', {
+      ...contactFictif(NOMBRE_CONTACTS_FICTIFS + 3),
+      roles: ['acquereur'],
+    })
+    if (!acheteur.ok) return acheteur
+    const bien = await creer(client, 'biens', {
+      ...bienFictif(NOMBRE_BIENS_FICTIFS + 3),
+      statut: 'repere',
+    })
+    if (!bien.ok) return bien
+    const mandat = await creer(client, 'mandats', {
+      bien_id: bien.donnees.id,
+      type: 'simple',
+      numero: `FICTIF-${bien.donnees.id.slice(0, 6).toUpperCase()}`,
+      date_signature: jour(-60),
+      date_debut: jour(-60),
+      duree_mois: 6,
+      date_fin: ajouterMois(jour(-60), 6),
+      prix_vente: 260000,
+      honoraires_montant: 12000,
+      honoraires_pourcentage: 4.62,
+      notes: 'Mandat fictif, avec une vente en cours.',
+    })
+    if (!mandat.ok) return mandat
+
+    const achat = await creer(client, 'projets_acquereurs', {
+      contact_id: acheteur.donnees.id,
+      notes: "Projet fictif : l'acte de sa vente est repoussé deux fois.",
+    })
+    if (!achat.ok) return achat
+    const visite = await creer(client, 'activites', {
+      type: 'visite',
+      date_activite: jour(-35),
+      contact_id: acheteur.donnees.id,
+      bien_id: bien.donnees.id,
+      projet_acquereur_id: achat.donnees.id,
+      compte_rendu: 'Visite fictive, inventée pour les essais.',
+    })
+    if (!visite.ok) return visite
+    const offre = await creer(client, 'offres', {
+      projet_acquereur_id: achat.donnees.id,
+      bien_id: bien.donnees.id,
+      montant: 255000,
+      offre_le: jour(-30),
+    })
+    if (!offre.ok) return offre
+    const acceptee = await appeler(client, 'accepter_offre', {
+      p_offre: offre.donnees.id,
+      p_accepte_le: jour(-28),
+    })
+    if (!acceptee.ok) return acceptee
+    const vente = acceptee.donnees[0]
+    if (vente !== undefined) {
+      const etapes = [
+        { etape: 'compromis', compromis_le: jour(-20), acte_prevu_le: jour(60) },
+        { acte_prevu_le: jour(75) },
+        { acte_prevu_le: jour(90) },
+      ]
+      for (const valeurs of etapes) {
+        const suite = await modifier(client, 'transactions', vente.id, valeurs)
+        if (!suite.ok) return suite
+      }
+    }
+
+    const tache = await creer(client, 'taches', {
+      titre: 'Relance souvent repoussée',
+      motif: 'Tâche fictive, reportée deux fois.',
+      categorie: 'relance',
+      echeance: jour(-3),
+      contact_id: vendeur.donnees.id,
+    })
+    if (!tache.ok) return tache
+    for (const echeance of [aujourdhui, jour(2)]) {
+      const report = await modifier(client, 'taches', tache.donnees.id, { echeance })
+      if (!report.ok) return report
+    }
+
+    const annonce = await creer(client, 'annonces_pige', {
+      adresse: "9 rue de l'Exemple",
+      ville: VILLE_FICTIVE,
+      type_bien: 'Maison',
+      prix: 275000,
+      contact_id: vendeur.donnees.id,
+      notes: 'Annonce fictive, créée pour les essais.',
+    })
+    if (!annonce.ok) return annonce
+    for (let appel = 0; appel < 2; appel += 1) {
+      const note = await appeler(client, 'pige_noter_appel', {
+        p_annonce: annonce.donnees.id,
+        p_reponse: 'sans_reponse',
+        p_rappel_le: jour(2),
+      })
+      if (!note.ok) return note
+    }
+    return { ok: true, donnees: NOMBRE_LIGNES_SUIVI_FICTIF }
+  },
+}
+
 /** Les lots disponibles. Chaque étape qui crée une table y ajoute le sien. */
 export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_CONTACTS,
@@ -1431,6 +1553,7 @@ export const JEUX_FICTIFS: readonly JeuFictif[] = [
   JEU_PROJETS_ACQUEREURS,
   JEU_JOURNEE,
   JEU_PARCOURS_PROJETS,
+  JEU_SUIVI_DOSSIERS,
   JEU_ZONES_OULLINS,
 ]
 

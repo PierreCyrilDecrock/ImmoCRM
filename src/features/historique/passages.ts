@@ -59,30 +59,40 @@ function parMoment(a: { moment: string }, b: { moment: string }): number {
   return a.moment < b.moment ? -1 : a.moment > b.moment ? 1 : 0
 }
 
-function lignesDuChamp(lignes: readonly LigneProjet[], champ: string) {
+/** Les lignes d'un champ, du plus ancien changement au plus récent. */
+export function lignesDuChamp<L extends { champ: string; change_le: string }>(
+  lignes: readonly L[],
+  champ: string,
+) {
   return lignes
     .filter((ligne) => ligne.champ === champ)
     .map((ligne) => ({ ...ligne, moment: ligne.change_le }))
     .sort(parMoment)
 }
 
-function texte(valeur: Json | undefined): string | null {
+export function texte(valeur: Json | undefined): string | null {
   return typeof valeur === 'string' && valeur !== '' ? valeur : null
 }
 
 /** Une colonne d'un groupe (« etat » dans le groupe « sortie »). */
-function partie(groupe: Json, colonne: string): string | null {
+export function partie(groupe: Json, colonne: string): string | null {
   return groupe !== null && typeof groupe === 'object' && !Array.isArray(groupe)
     ? texte(groupe[colonne])
     : null
 }
 
-/** Retire les détours : revenir le jour même à un point de départ efface ce qui a suivi. */
-function sansAllerRetour<C extends Changement>(changements: readonly C[]): C[] {
+/**
+ * Retire les détours : revenir à un point de départ efface ce qui a suivi. `defait` dit si le
+ * retour annule bien ce départ ; à défaut, s'il a lieu le même jour.
+ */
+export function sansAllerRetour<C extends Changement>(
+  changements: readonly C[],
+  defait: (depart: C, retour: C) => boolean = (depart, retour) => depart.jour === retour.jour,
+): C[] {
   const gardes: C[] = []
   for (const changement of changements) {
     const depart = gardes.findIndex(
-      (garde) => garde.jour === changement.jour && garde.de === changement.vers,
+      (garde) => garde.de === changement.vers && defait(garde, changement),
     )
     if (depart === -1) gardes.push(changement)
     else gardes.splice(depart)

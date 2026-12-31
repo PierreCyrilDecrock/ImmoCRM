@@ -18,6 +18,7 @@ import {
   JEU_ZONES_OULLINS,
   JEUX_FICTIFS,
   JEU_PARCOURS_PROJETS,
+  JEU_SUIVI_DOSSIERS,
   NOMBRE_ZONES_FICTIVES_OULLINS,
   ZONES_FICTIVES_OULLINS,
   NOMBRE_ACTIVITES_FICTIVES,
@@ -25,6 +26,7 @@ import {
   NOMBRE_CONTACTS_FICTIFS,
   NOMBRE_LIGNES_JOURNEE_FICTIVE,
   NOMBRE_LIGNES_PARCOURS_FICTIF,
+  NOMBRE_LIGNES_SUIVI_FICTIF,
   NOMBRE_TACHES_FICTIVES,
   NOMBRE_PROJETS_VENDEURS_FICTIFS,
   NOMBRE_PROJETS_ACQUEREURS_FICTIFS,
@@ -51,7 +53,7 @@ import {
 import { blocDeTache } from '../features/aujourdhui/journee'
 import { CATEGORIES_TACHE, brouillonTacheVide, preparerTache } from '../features/taches/taches'
 import { trancheDe } from '../features/taches/echeances'
-import { fauxClient } from './faux-client'
+import { fauxClient, fauxClientTables } from './faux-client'
 
 describe('personnes fictives', () => {
   it('sont clairement fausses : téléphone réservé, courriel en .invalid, ville inexistante', () => {
@@ -176,6 +178,7 @@ describe('contacts fictifs', () => {
       NOMBRE_ACTIVITES_FICTIVES +
       NOMBRE_LIGNES_JOURNEE_FICTIVE +
       NOMBRE_LIGNES_PARCOURS_FICTIF +
+      NOMBRE_LIGNES_SUIVI_FICTIF +
       NOMBRE_ZONES_FICTIVES_OULLINS
     expect(bilan).toEqual({ ok: true, lignes: attendues })
     expect(appels.filter((appel) => appel[0] === 'insert')).toHaveLength(attendues)
@@ -494,6 +497,46 @@ describe('Lot « Parcours de projets »', () => {
     ])
     expect(changements).toContainEqual({ etat: 'actif', motif_perte: null, motif_perte_detail: '' })
     expect(changements.flatMap(({ reaction }) => (reaction ? [reaction] : []))).toEqual(['refuse'])
+  })
+})
+
+describe('Lot « Suivi des dossiers »', () => {
+  it('repousse deux fois l’acte et une tâche, et note deux appels de pige identiques', async () => {
+    const une = { data: { id: 'x' }, error: null }
+    const { client, demandes } = fauxClientTables({
+      contacts: une,
+      biens: une,
+      mandats: une,
+      projets_acquereurs: une,
+      activites: une,
+      offres: une,
+      accepter_offre: { data: [{ id: 'vente' }], error: null },
+      transactions: une,
+      taches: une,
+      annonces_pige: une,
+      pige_noter_appel: une,
+    })
+    const bilan = await insererDonneesFictives(client, 'test', [JEU_SUIVI_DOSSIERS])
+    expect(bilan).toEqual({ ok: true, lignes: NOMBRE_LIGNES_SUIVI_FICTIF })
+    const appels = demandes.flatMap((demande) => demande.appels)
+    const crees = appels.filter(([nom]) => nom === 'insert')
+    expect(crees).toHaveLength(NOMBRE_LIGNES_SUIVI_FICTIF)
+    const changements = appels
+      .filter(([nom]) => nom === 'update')
+      .map(([, valeurs]) => valeurs as Record<string, unknown>)
+    const dates = (colonne: string) =>
+      changements.flatMap((valeurs) => (valeurs[colonne] ? [valeurs[colonne]] : []))
+    expect(new Set(dates('acte_prevu_le')).size).toBe(3)
+    expect(new Set(dates('echeance')).size).toBe(2)
+    const appelsPige = appels.filter(
+      ([nom, fonction]) => nom === 'rpc' && fonction === 'pige_noter_appel',
+    )
+    expect(appelsPige).toHaveLength(2)
+    expect(appelsPige[0]).toEqual(appelsPige[1])
+  })
+
+  it('est dans la liste du bouton « Ajouter des données fictives »', () => {
+    expect(JEUX_FICTIFS).toContain(JEU_SUIVI_DOSSIERS)
   })
 })
 

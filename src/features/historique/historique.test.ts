@@ -136,8 +136,63 @@ describe('resumeChangement, pour les projets', () => {
   })
 })
 
+describe('resumeChangement, pour les tâches, les alertes et la pige', () => {
+  const ligne = { jour: '2026-12-31', origine: 'fiche' }
+
+  it('écrit un report et une clôture de tâche', () => {
+    expect(
+      resumeChangement({
+        ...ligne,
+        objet: 'taches',
+        champ: 'echeance',
+        ancienne: '2026-12-31',
+        nouvelle: '2027-01-04',
+      }),
+    ).toBe('31 décembre 2026 — tâche, échéance : 31 décembre 2026 → 4 janvier 2027')
+    expect(
+      resumeChangement({
+        ...ligne,
+        objet: 'taches',
+        champ: 'etat',
+        ancienne: { etat: 'a_faire', cloturee_le: null },
+        nouvelle: { etat: 'faite', cloturee_le: '2026-12-31T10:00:00+00:00' },
+      }),
+    ).toBe('31 décembre 2026 — tâche, état : à faire → faite, le 31 décembre 2026')
+  })
+
+  it('écrit une alerte sans sa clé', () => {
+    expect(
+      resumeChangement({
+        ...ligne,
+        objet: 'alertes_reportees',
+        champ: 'report',
+        ancienne: null,
+        nouvelle: { cle: 'contact-x', jusqu_au: '2027-01-04', motif: 'reportee' },
+      }),
+    ).toBe('31 décembre 2026 — alerte, report : reportée, jusqu’au 4 janvier 2027')
+  })
+
+  it('écrit la réponse d’un appel de pige', () => {
+    expect(
+      resumeChangement({
+        ...ligne,
+        objet: 'annonces_pige',
+        champ: 'appel',
+        ancienne: { appels: 0, reponse: '', rappel_le: null },
+        nouvelle: { appels: 1, reponse: 'a_rappeler', rappel_le: '2027-01-04' },
+      }),
+    ).toBe(
+      '31 décembre 2026 — annonce de pige, appel : 0 appel → 1 appel, à rappeler, rappel le 4 janvier 2027',
+    )
+  })
+})
+
 /** Les champs suivis, lus dans les migrations de l'historique. */
-const MIGRATIONS = ['0060_historique_contacts', '0061_historique_biens_projets']
+const MIGRATIONS = [
+  '0060_historique_contacts',
+  '0061_historique_biens_projets',
+  '0062_historique_mandats_ventes',
+]
 const SQL_HISTORIQUE = MIGRATIONS.map((nom) =>
   readFileSync(new URL(`../../../supabase/migrations/${nom}.sql`, import.meta.url), 'utf8'),
 ).join('\n')
@@ -147,7 +202,7 @@ describe('les champs suivis', () => {
     const champs = [...SQL_HISTORIQUE.matchAll(/^\s+'(?:valeur|evenement):(\w+)/gm)].map(
       (m) => m[1],
     )
-    expect(champs.length).toBeGreaterThan(30)
+    expect(champs.length).toBeGreaterThan(70)
     expect(champs.filter((champ) => LIBELLES_CHAMPS[champ ?? ''] === undefined)).toEqual([])
   })
 })

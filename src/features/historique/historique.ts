@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { formaterDate } from '../../lib/dates'
 import { listerPage, type Ligne, type Resultat } from '../../lib/donnees'
-import { formaterPrix, formaterSurface } from '../../lib/nombres'
+import { accorder, formaterPrix, formaterSurface } from '../../lib/nombres'
 import type { Json } from '../../lib/types-base'
 import { lireToutesLesPages } from '../sauvegarde/export-complet'
 import { libelleReaction } from '../acquereurs/biens-proposes'
@@ -11,6 +11,7 @@ import {
   libelleMotifPerteAcquereur,
   libelleUrgence,
 } from '../acquereurs/pipeline-acquereur'
+import { libelleReponsePige } from '../campagnes/campagnes'
 import { libelleCategorie, libelleType, statutAffiche } from '../biens/biens'
 import { ACCORDS_APPEL, libelleRole, libelleSource, libelleTemperature } from '../contacts/contacts'
 import { libelleEtape, libelleEtatProjet, libelleMotifPerte } from '../projets/pipeline-vendeur'
@@ -60,6 +61,53 @@ export const LIBELLES_CHAMPS: Record<string, string> = {
   bien_a_vendre: "doit vendre avant d'acheter",
   reaction: 'réaction',
   proposition: 'proposition',
+  honoraires: 'honoraires',
+  type: 'type de mandat',
+  date_signature: 'date de signature',
+  dates: 'dates',
+  reconduction: 'reconduction',
+  hors_etablissement: 'signé hors établissement',
+  demande_expresse: 'demande expresse',
+  echeance_le: 'échéance',
+  faite_le: 'fait le',
+  compromis_prevu_le: 'compromis prévu',
+  pret_limite_le: 'limite du prêt',
+  acte_prevu_le: 'acte prévu',
+  compromis: 'compromis et notification',
+  sans_pret: 'sans prêt',
+  vigilance_fonds_le: "contrôle de l'origine des fonds",
+  prix_vente: 'prix de vente',
+  honoraires_prevus: 'honoraires prévus',
+  honoraires_part: 'votre part',
+  honoraires_encaissement_prevu_le: 'encaissement prévu',
+  encaissement: 'encaissement',
+  recue_le: 'pièce reçue',
+  echeance: 'échéance',
+  etat: 'état',
+  report: 'report',
+  appel: 'appel',
+  prix: 'prix',
+  contour: 'contour',
+  exemplaires: 'exemplaires',
+  objectif: 'objectif',
+  honoraires_vises: 'honoraires visés',
+  honoraire_moyen: 'honoraires moyens par vente',
+  taux_contacts_estimations: 'taux de contacts en estimations',
+  taux_estimations_mandats: "taux d'estimations en mandats",
+  taux_mandats_ventes: 'taux de mandats en ventes',
+  effort_contacts: 'contacts par semaine',
+  effort_appels: 'appels par semaine',
+  effort_portes: 'portes par semaine',
+  effort_estimations: 'estimations par semaine',
+  fin_le: 'date de fin',
+  relance_chaud: 'relance des contacts chauds',
+  relance_tiede: 'relance des contacts tièdes',
+  relance_froid: 'relance des contacts froids',
+  relance_veille: 'relance des contacts en veille',
+  automatisations: 'automatisations',
+  inactives_mois: "durée d'inactivité",
+  formation_heures_objectif: 'heures de formation visées par an',
+  tri: 'tri des fiches inactives',
 }
 
 /** Le dossier concerné, quand ce n'est pas la fiche du contact elle-même. */
@@ -68,6 +116,20 @@ const LIBELLES_OBJETS: Record<string, string> = {
   projets_vendeurs: 'projet de vente',
   projets_acquereurs: 'projet d’achat',
   biens_proposes: 'bien proposé',
+  taches: 'tâche',
+  alertes_reportees: 'alerte',
+  annonces_pige: 'annonce de pige',
+}
+
+/** États d'une tâche et gestes sur une alerte : leurs noms ne servent qu'ici. */
+const LIBELLES_ETATS_TACHE: Record<string, string> = {
+  a_faire: 'à faire',
+  faite: 'faite',
+  annulee: 'annulée',
+}
+const LIBELLES_GESTES_ALERTE: Record<string, string> = {
+  traitee: 'traitée',
+  reportee: 'reportée',
 }
 
 /** Ordre de lecture des groupes : la base range leurs colonnes par longueur de nom. */
@@ -78,6 +140,10 @@ const ORDRES_GROUPES: Record<string, readonly string[]> = {
   dpe: ['dpe_classe', 'dpe_valeur', 'dpe_date'],
   ges: ['ges_classe', 'ges_valeur', 'ges_date'],
   proposition: ['prix_propose', 'propose_le'],
+  etat: ['etat', 'cloturee_le'],
+  // La clé de l'alerte n'est pas montrée : elle contient un identifiant.
+  report: ['motif', 'jusqu_au'],
+  appel: ['appels', 'reponse', 'rappel_le'],
 }
 
 /** Ce qui précède une valeur dans un groupe, quand elle ne se comprend pas seule. */
@@ -89,6 +155,9 @@ const PREFIXES_GROUPES: Record<string, string> = {
   propose_le: 'le ',
   budget_min: 'au moins ',
   budget_max: 'au plus ',
+  cloturee_le: 'le ',
+  rappel_le: 'rappel le ',
+  jusqu_au: 'jusqu’au ',
 }
 
 const COLONNES_PRIX = new Set([
@@ -101,7 +170,12 @@ const COLONNES_PRIX = new Set([
   'prix_propose',
 ])
 
-const COLONNES_DATES = new Set(['echeance_souhaitee', 'mandat_ailleurs_fin'])
+const COLONNES_DATES = new Set([
+  'echeance_souhaitee',
+  'mandat_ailleurs_fin',
+  'echeance',
+  'jusqu_au',
+])
 
 const LIBELLES_ORIGINES: Record<string, string> = {
   echange: 'lors d’un échange',
@@ -119,6 +193,7 @@ function valeurSimple(champ: string, valeur: Json | undefined): string | null {
   }
   if (typeof valeur === 'number') {
     if (COLONNES_PRIX.has(champ)) return formaterPrix(valeur)
+    if (champ === 'appels') return accorder(valeur, 'appel', 'appels')
     return champ === 'surface_min' ? formaterSurface(valeur) : String(valeur)
   }
   if (typeof valeur !== 'string') return JSON.stringify(valeur)
@@ -142,6 +217,7 @@ function valeurSimple(champ: string, valeur: Json | undefined): string | null {
     case 'etape':
       return libelleEtapeAcquereur(libelleEtape(valeur)).toLowerCase()
     case 'etat':
+      if (LIBELLES_ETATS_TACHE[valeur] !== undefined) return LIBELLES_ETATS_TACHE[valeur]
       return valeur === 'gagne' ? 'gagné' : libelleEtatProjet(valeur).toLowerCase()
     case 'motif_perte':
       return libelleMotifPerteAcquereur(libelleMotifPerte(valeur)).toLowerCase()
@@ -155,6 +231,10 @@ function valeurSimple(champ: string, valeur: Json | undefined): string | null {
       return libelleFinancement(valeur).toLowerCase()
     case 'reaction':
       return libelleReaction(valeur).toLowerCase()
+    case 'reponse':
+      return libelleReponsePige(valeur).toLowerCase()
+    case 'motif':
+      return LIBELLES_GESTES_ALERTE[valeur] ?? valeur
     default:
       return valeur
   }
