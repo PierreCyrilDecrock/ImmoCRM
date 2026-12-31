@@ -371,9 +371,9 @@ create trigger a_historique
 | `echange` | Les fonctions `boucler_tache` et `changer_temperature_echange` se déclarent |
 | `fiche` | Tous les autres cas |
 
-Une fonction « se déclare » par une ligne de son en-tête, `set immocrm.origine = 'echange'` : PostgreSQL pose le réglage à l'entrée et le retire à la sortie, et l'application ne peut pas le poser elle-même. De même, `set immocrm.historique = 'suspendu'` arrête l'enregistrement (`anonymiser_contact`, `vider_donnees_test`).
+Une fonction « se déclare » par un réglage limité à son opération, posé à son début et vidé à sa fin (`set_config('immocrm.origine', 'echange', true)`, puis `''`). L'application ne peut pas le poser elle-même. De même, `immocrm.historique` à `suspendu` arrête l'enregistrement (`anonymiser_contact`, `vider_donnees_test`). La forme `set immocrm…` dans l'en-tête d'une fonction est refusée par Supabase (droit absent du compte `postgres`).
 
-**À retenir pour les étapes suivantes :** une migration qui recrée une de ces fonctions (`create or replace`) doit reprendre sa ligne `set immocrm…`, sinon elle se perd sans erreur. `supabase/tests/historique.sql` le détecte.
+**À retenir pour les étapes suivantes :** une migration qui recrée une de ces fonctions doit reprendre ses deux lignes `set_config`, sinon elles se perdent sans erreur. `supabase/tests/historique.sql` le détecte.
 
 ### Suppression, anonymisation, fusion
 

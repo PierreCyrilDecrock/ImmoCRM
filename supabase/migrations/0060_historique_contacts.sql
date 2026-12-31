@@ -5,12 +5,15 @@
 -- déclencheur commune (réutilisée par les étapes J.2 et J.3) et le suivi des contacts. Aucun
 -- passé n'est inventé : une fiche déjà présente n'a pas de valeur de départ.
 --
--- Deux réglages limités à une opération, posés dans l'en-tête des fonctions de la base (donc
--- rétablis d'eux-mêmes à leur sortie). L'application ne peut pas les poser :
+-- Deux réglages limités à une opération, posés par les fonctions de la base à leur début et
+-- vidés à leur fin (une erreur annule tout, réglage compris). L'application ne peut pas les
+-- poser :
 --   immocrm.origine    : « echange », « automatisation » ou « fusion » ;
 --   immocrm.historique : « suspendu », plus rien n'est noté (anonymisation, remise à zéro).
--- ATTENTION : toute migration qui recrée une de ces fonctions doit reprendre sa ligne
--- « set immocrm… », sinon l'origine se perd ou l'anonymisation recopie ce qu'elle efface.
+-- ATTENTION : toute migration qui recrée une de ces fonctions doit reprendre ses deux lignes
+-- « set_config('immocrm… », sinon l'origine se perd ou l'anonymisation recopie ce qu'elle efface.
+-- (Supabase refuse la forme « set immocrm… » dans l'en-tête d'une fonction : elle demande un
+-- droit que le compte postgres n'a pas.)
 -- supabase/tests/historique.sql le vérifie.
 
 -- ---------------------------------------------------------------------------
@@ -384,12 +387,273 @@ create trigger a_historique_suppression
 -- ---------------------------------------------------------------------------
 -- 6. L'origine
 -- ---------------------------------------------------------------------------
-alter function public.boucler_tache(
-  uuid, text, text, text, date, integer, text, text, date, time without time zone, text, text,
-  boolean, text, text, text, text, text, text, text
-) set immocrm.origine = 'echange';
+-- Boucle de relance (texte de la migration 0025) : ce qu'elle change vient d'un échange.
+create or replace function public.boucler_tache(
+  p_id uuid,
+  p_type text,
+  p_resultat text default null,
+  p_compte_rendu text default '',
+  p_suivante_echeance date default null,
+  p_suivante_rang integer default null,
+  p_prochaine_titre text default null,
+  p_prochaine_categorie text default 'relance',
+  p_prochaine_echeance date default null,
+  p_prochaine_heure time default null,
+  p_prochaine_motif text default '',
+  p_temperature text default null,
+  p_sans_prochaine_action boolean default false,
+  p_visite_points_positifs text default '',
+  p_visite_points_negatifs text default '',
+  p_visite_interet text default null,
+  p_visite_suite text default null,
+  p_reaction_bien text default null,
+  p_raison_refus text default '',
+  p_prochaine_automatisation text default null
+)
+returns setof public.taches
+language plpgsql
+set search_path = ''
+as $$
+declare
+  t public.taches;
+  visite boolean := p_type = 'visite';
+begin
+  perform set_config('immocrm.origine', 'echange', true);
+  select * into t
+  from public.taches
+  where id = p_id and archived_at is null;
+  if not found then
+    raise exception 'Tâche introuvable.' using errcode = 'P0002';
+  end if;
+  if t.contact_id is null then
+    raise exception 'Cette tâche n''est liée à aucun contact.' using errcode = '22023';
+  end if;
+  if p_prochaine_titre is not null and coalesce(p_sans_prochaine_action, false) then
+    raise exception 'Choix contradictoire : une prochaine action et son refus.'
+      using errcode = '22023';
+  end if;
+  if p_prochaine_titre is not null and p_prochaine_echeance is null then
+    raise exception 'La prochaine action n''a pas de date.' using errcode = '22023';
+  end if;
+  if p_prochaine_automatisation is not null
+     and not public.regle_automatisation_connue(p_prochaine_automatisation) then
+    raise exception 'Règle d''automatisation inconnue.' using errcode = '22023';
+  end if;
 
-alter function public.fusionner_contacts(uuid, uuid, jsonb) set immocrm.origine = 'fusion';
+  -- 1. La tâche est faite (refusée si elle est déjà close : pas de double boucle). Les
+  -- règles qui suivent une tâche faite (estimation, visite) créent leurs tâches ici.
+  return query
+    select * from public.cloturer_tache(p_id, 'faite', p_suivante_echeance, p_suivante_rang);
+
+  -- 2. Ce qui s'est passé entre dans le journal, daté de maintenant ; pour une visite, avec
+  -- son compte rendu structuré.
+  insert into public.activites (
+    user_id, type, resultat, compte_rendu, contact_id, bien_id, projet_vendeur_id,
+    projet_acquereur_id, visite_points_positifs, visite_points_negatifs, visite_interet,
+    visite_suite
+  )
+  values (
+    t.user_id, p_type, p_resultat, coalesce(p_compte_rendu, ''), t.contact_id, t.bien_id,
+    t.projet_vendeur_id, t.projet_acquereur_id,
+    case when visite then coalesce(p_visite_points_positifs, '') else '' end,
+    case when visite then coalesce(p_visite_points_negatifs, '') else '' end,
+    case when visite then p_visite_interet end,
+    case when visite then p_visite_suite end
+  );
+
+  -- 2 bis. Après une visite d'un projet d'achat : la réaction de l'acquéreur au bien visité,
+  -- dans sa sélection (vide : inchangée). Le bien y entre s'il n'y était pas.
+  if visite and p_reaction_bien is not null
+     and t.projet_acquereur_id is not null and t.bien_id is not null then
+    update public.biens_proposes
+      set reaction = p_reaction_bien,
+          raison_refus = case when p_reaction_bien = 'refuse' then coalesce(p_raison_refus, '') else '' end
+      where projet_acquereur_id = t.projet_acquereur_id and bien_id = t.bien_id
+        and archived_at is null;
+    if not found then
+      insert into public.biens_proposes (
+        user_id, projet_acquereur_id, bien_id, reaction, raison_refus
+      )
+      values (
+        t.user_id, t.projet_acquereur_id, t.bien_id, p_reaction_bien,
+        case when p_reaction_bien = 'refuse' then coalesce(p_raison_refus, '') else '' end
+      );
+    end if;
+  end if;
+
+  -- 3. La température, si elle a changé pendant l'échange.
+  if p_temperature is not null then
+    update public.contacts
+      set temperature = p_temperature
+      where id = t.contact_id and temperature is distinct from p_temperature;
+  end if;
+
+  -- 4. La suite.
+  if p_prochaine_titre is not null then
+    return query
+      insert into public.taches (
+        user_id, titre, motif, categorie, echeance, heure, contact_id, bien_id,
+        projet_vendeur_id, projet_acquereur_id, automatisation
+      )
+      values (
+        t.user_id, p_prochaine_titre, coalesce(p_prochaine_motif, ''), p_prochaine_categorie,
+        p_prochaine_echeance, p_prochaine_heure, t.contact_id, t.bien_id,
+        t.projet_vendeur_id, t.projet_acquereur_id,
+        -- Une relance voulue n'est jamais retenue par la garde : la mention ne compte que si
+        -- la règle est active.
+        case
+          when p_prochaine_automatisation is not null
+               and public.automatisation_active(t.user_id, p_prochaine_automatisation)
+          then p_prochaine_automatisation
+        end
+      )
+      returning *;
+  elsif coalesce(p_sans_prochaine_action, false) then
+    -- Le refus n'est noté que si plus rien n'est prévu pour ce contact.
+    update public.contacts
+      set sans_prochaine_action_le = now()
+      where id = t.contact_id and prochaine_action_le is null;
+  elsif not exists (
+    select 1 from public.taches
+    where contact_id = t.contact_id and etat = 'a_faire' and archived_at is null
+  ) then
+    raise exception 'Prévoyez la prochaine action, ou confirmez qu''il n''y en aura pas.'
+      using errcode = '22023';
+  end if;
+  perform set_config('immocrm.origine', '', true);
+end;
+$$;
+
+-- Fusion (texte de la migration 0022) : ne passe pas pour un contact qui se réchauffe.
+create or replace function public.fusionner_contacts(
+  p_garde uuid,
+  p_absorbe uuid,
+  p_valeurs jsonb
+)
+returns public.contacts
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v public.contacts;
+  resultat public.contacts;
+  nb integer;
+begin
+  perform set_config('immocrm.origine', 'fusion', true);
+  if p_garde is null or p_absorbe is null or p_garde = p_absorbe then
+    raise exception 'Fusion impossible : il faut deux fiches différentes.' using errcode = '22023';
+  end if;
+
+  -- Verrouille les deux fiches le temps de la fusion.
+  select count(*) into nb
+  from (
+    select 1 from public.contacts
+    where id in (p_garde, p_absorbe) and fusionne_dans_id is null
+    for update
+  ) fiches;
+  if nb <> 2 then
+    raise exception 'Fusion impossible : fiche introuvable ou déjà fusionnée.' using errcode = '22023';
+  end if;
+
+  v := jsonb_populate_record(null::public.contacts, p_valeurs);
+
+  update public.contacts
+    set recommande_par_id = p_garde
+    where recommande_par_id = p_absorbe and id <> p_garde;
+
+  -- Les appels sans accord de la fiche absorbée suivent la personne.
+  update public.appels_sans_accord
+    set contact_id = p_garde
+    where contact_id = p_absorbe;
+
+  -- Les biens de la fiche absorbée suivent la personne. Bien déjà possédé par la fiche
+  -- gardée : le lien en double est archivé.
+  update public.biens_proprietaires a
+    set archived_at = now()
+    where a.contact_id = p_absorbe
+      and a.archived_at is null
+      and exists (
+        select 1 from public.biens_proprietaires g
+        where g.contact_id = p_garde and g.bien_id = a.bien_id and g.archived_at is null
+      );
+  update public.biens_proprietaires
+    set contact_id = p_garde
+    where contact_id = p_absorbe;
+
+  -- Les tâches de la fiche absorbée suivent la personne.
+  update public.taches
+    set contact_id = p_garde
+    where contact_id = p_absorbe;
+
+  -- Le journal de la fiche absorbée suit la personne (la date du dernier contact de la
+  -- fiche gardée est recalculée en même temps).
+  update public.activites
+    set contact_id = p_garde
+    where contact_id = p_absorbe;
+
+  -- Les projets vendeurs de la fiche absorbée suivent la personne.
+  update public.projets_vendeurs
+    set contact_id = p_garde
+    where contact_id = p_absorbe;
+
+  -- Les projets acquéreurs aussi, comme acquéreur principal ou comme co-acquéreur.
+  update public.projets_acquereurs
+    set contact_id = p_garde,
+        co_acquereur_id = nullif(co_acquereur_id, p_garde)
+    where contact_id = p_absorbe;
+  update public.projets_acquereurs
+    set co_acquereur_id = nullif(p_garde, contact_id)
+    where co_acquereur_id = p_absorbe;
+
+  -- Les rôles de notaire dans les transactions. Si la fiche gardée était déjà le notaire de
+  -- l'autre partie, le notaire absorbé est retiré plutôt que doublé.
+  update public.transactions
+    set notaire_vendeur_id = nullif(p_garde, notaire_acquereur_id)
+    where notaire_vendeur_id = p_absorbe;
+  update public.transactions
+    set notaire_acquereur_id = nullif(p_garde, notaire_vendeur_id)
+    where notaire_acquereur_id = p_absorbe;
+
+  update public.contacts
+    set archived_at = coalesce(archived_at, now()),
+        fusionne_dans_id = p_garde
+    where id = p_absorbe;
+
+  update public.contacts
+    set type = v.type,
+        civilite = v.civilite,
+        prenom = v.prenom,
+        nom = v.nom,
+        raison_sociale = v.raison_sociale,
+        telephones = v.telephones,
+        courriels = v.courriels,
+        adresse = v.adresse,
+        code_postal = v.code_postal,
+        ville = v.ville,
+        notes = v.notes,
+        roles = v.roles,
+        etiquettes = v.etiquettes,
+        source = v.source,
+        source_detail = v.source_detail,
+        -- Une fiche ne peut être recommandée ni par elle-même, ni par celle qu'elle absorbe.
+        recommande_par_id = nullif(nullif(v.recommande_par_id, p_garde), p_absorbe),
+        temperature = v.temperature,
+        -- Consentement : ce que l'application n'envoie pas reste tel quel sur la fiche gardée.
+        collecte_origine = coalesce(v.collecte_origine, collecte_origine),
+        collecte_date = coalesce(v.collecte_date, collecte_date),
+        accord_appel = coalesce(v.accord_appel, accord_appel),
+        accord_appel_date = case when v.accord_appel is null then accord_appel_date else v.accord_appel_date end,
+        accord_appel_preuve = case when v.accord_appel is null then accord_appel_preuve else coalesce(v.accord_appel_preuve, '') end,
+        client_existant = coalesce(v.client_existant, client_existant),
+        opposition_demarchage = coalesce(v.opposition_demarchage, opposition_demarchage),
+        opposition_demarchage_date = case when v.opposition_demarchage is null then opposition_demarchage_date else v.opposition_demarchage_date end
+    where id = p_garde
+    returning * into resultat;
+
+  perform set_config('immocrm.origine', '', true);
+  return resultat;
+end;
+$$;
 
 -- Un échange saisi sans tâche à clore change la température par une demande à part : cette
 -- fonction garde son origine.
@@ -397,11 +661,11 @@ create function public.changer_temperature_echange(p_id uuid, p_temperature text
 returns public.contacts
 language plpgsql
 set search_path = ''
-set immocrm.origine = 'echange'
 as $$
 declare
   resultat public.contacts;
 begin
+  perform set_config('immocrm.origine', 'echange', true);
   update public.contacts
     set temperature = p_temperature
     where id = p_id
@@ -409,6 +673,7 @@ begin
   if not found then
     raise exception 'Fiche introuvable.' using errcode = 'P0002';
   end if;
+  perform set_config('immocrm.origine', '', true);
   return resultat;
 end;
 $$;
@@ -426,7 +691,6 @@ create or replace function public.anonymiser_contact(p_id uuid)
 returns public.contacts
 language plpgsql
 set search_path = ''
-set immocrm.historique = 'suspendu'
 as $$
 declare
   v record;
@@ -437,6 +701,7 @@ declare
   ventes uuid[];
   resultat public.contacts;
 begin
+  perform set_config('immocrm.historique', 'suspendu', true);
   if not exists (select 1 from public.contacts where id = p_id and fusionne_dans_id is null) then
     raise exception 'Fiche introuvable.' using errcode = 'P0002';
   end if;
@@ -573,6 +838,7 @@ begin
     where id = any (fiches);
 
   select * into resultat from public.contacts where id = p_id;
+  perform set_config('immocrm.historique', '', true);
   return resultat;
 end;
 $$;
@@ -585,13 +851,13 @@ returns integer
 language plpgsql
 security definer
 set search_path = ''
-set immocrm.historique = 'suspendu'
 as $$
 declare
   compte uuid := auth.uid();
   nb integer;
   total integer := 0;
 begin
+  perform set_config('immocrm.historique', 'suspendu', true);
   if compte is null then
     raise exception 'Connectez-vous pour vider les données.' using errcode = '42501';
   end if;
@@ -652,6 +918,7 @@ begin
   delete from public.zones where user_id = compte;
   get diagnostics nb = row_count; total := total + nb;
 
+  perform set_config('immocrm.historique', '', true);
   -- L'historique en dernier : celui des contacts est déjà parti avec eux. Ses lignes ne sont
   -- pas des fiches : elles n'entrent pas dans le total affiché.
   delete from public.historique where user_id = compte;
