@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listes de propositions ImmoCRM</title>
+<meta name="claude:search" content="Maquette interactive de quatre listes de propositions pour un CRM immobilier : motif de vente, points négatifs d'une visite, raison d'un refus, motif d'un changement de prix. On touche les pastilles pour essayer chaque fenêtre et voir ce qui serait enregistré.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#f3f4f6,#0e1015);--surface:light-dark(#fff,#181b22);--creux:light-dark(#eef0f3,#232731);--bord:light-dark(#e3e5ea,#2b303b);--fort:light-dark(#868b98,#6c7282);--encre:light-dark(#151821,#eef0f3);--doux:light-dark(#5b6170,#a7adba);--accent:light-dark(#2a44d4,#8fa0ff);--adoux:light-dark(#eef1fd,#1f2750);--plein:light-dark(#fff,#0e1015)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1060px;margin:auto;padding:24px 16px 48px}
+h1,h2{font-family:Manrope,Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.12}
+.intro{color:var(--doux);margin:8px 0 20px;max-width:62ch}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--creux);border-radius:12px;padding:4px;margin-bottom:20px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button{min-height:44px;border-radius:9px;font-size:14px;font-weight:500;color:var(--doux);padding:4px}
+nav [aria-selected=true]{background:var(--surface);color:var(--encre);font-weight:600;box-shadow:0 1px 3px #0002}
+.vue{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:32px;align-items:start}
+.fenetre{background:var(--surface);border-radius:16px;border:1px solid var(--bord);box-shadow:0 12px 32px #0000001a;overflow:hidden}
+.tete{padding:14px 16px;border-bottom:1px solid var(--bord)}
+.tete h2{font-size:18px}.tete p{margin:2px 0 0;font-size:14px;color:var(--doux)}
+.corps{padding:16px;display:grid;gap:18px}
+.nom{font-size:14px;font-weight:500;margin:0 0 8px}.nom i{font-style:normal;color:var(--doux);font-weight:400}
+.groupe{font-size:13px;color:var(--doux);margin:12px 0 6px}.nom+.groupe{margin-top:0}
+.past{display:flex;flex-wrap:wrap;gap:8px}
+.past button{min-height:44px;border-radius:99px;padding:0 14px;font-size:14px;font-weight:500;background:var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fort) 45%,transparent)}
+.past [aria-pressed=true]{background:var(--encre);color:var(--fond);font-weight:600;box-shadow:none}
+label{display:block;font-size:14px;font-weight:500}
+input,textarea{display:block;width:100%;margin-top:4px;min-height:44px;border:1px solid var(--fort);border-radius:8px;background:var(--surface);color:var(--encre);font:16px/1.4 Inter,sans-serif;padding:10px 12px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--doux);opacity:1}
+.info{background:var(--adoux);border-radius:10px;padding:10px 12px;font-size:14px;margin:0}
+.pied{padding:16px;border-top:1px solid var(--bord)}
+.pied button{width:100%;min-height:44px;border-radius:8px;background:var(--accent);color:var(--plein);font-weight:600}
+.notes{display:grid;gap:22px}.notes h2{font-size:17px;margin-bottom:4px}.notes p{margin:0}
+.garde{font-weight:600;overflow-wrap:anywhere}
+.barre{display:grid;grid-template-columns:9.5em 1fr 1.5em;gap:10px;align-items:center;font-size:14px;margin-top:8px}
+.barre b{height:14px;border-radius:4px;background:var(--accent)}.barre span:last-child{font-weight:600;text-align:right}
+small{display:block;font-size:13px;color:var(--doux);margin-top:10px}
+@media(max-width:800px){.vue{grid-template-columns:minmax(0,1fr);gap:24px}nav{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><main>
+<h1>Les listes de propositions</h1>
+<p class="intro">Touchez les propositions pour essayer. Les adresses, noms et chiffres sont fictifs.</p>
+<nav role="tablist" aria-label="Listes" id="nav"></nav>
+<div class="vue"><section class="fenetre" id="fenetre" aria-live="off"></section><aside class="notes" id="notes"></aside></div>
+</main><script>{
+const RAISONS=[['Prix',['Prix trop élevé','Charges ou taxe foncière']],['Le bien',['Travaux à prévoir','Trop petit','Agencement','Manque de lumière','Performance énergétique']],['Extérieur et immeuble',['Pas d’extérieur','Pas de stationnement','Étage ou ascenseur','Copropriété']],['Environnement',['Bruit','Vis-à-vis','Quartier','Trop loin']],['',['Autre']]];
+const V=[
+{id:'vente',onglet:'Motif de vente',titre:'Modifier le projet',sous:'12 rue des Exemples, Oullins',nom:'Motif principal de la vente',multi:false,
+ groupes:[['',['Mutation','Agrandissement','Achat d’un autre bien','Séparation','Succession','Retraite','Investissement','Logement trop grand','Raison financière','Charges ou travaux trop lourds','Autre']]],ex:'Départ prévu à Nantes en juin',
+ avant:'Un champ libre, avec sept raccourcis qui le remplissent. Une faute ou une variante compte comme un autre motif.',
+ apres:'Un seul choix dans la liste, et la précision à part. Trois motifs s’ajoutent aux sept raccourcis : Logement trop grand, Raison financière, Charges ou travaux trop lourds.'},
+{id:'visite',onglet:'Visite',titre:'Compte rendu de visite',sous:'Camille Exemple, Route du Belvédère',nom:'Points négatifs',multi:true,groupes:RAISONS,ex:'La chambre donne sur la rue',
+ avant:'Un champ libre : « Ce qui a déplu, les objections ».',
+ apres:'Autant de choix que nécessaire. L’intérêt, les points positifs et la suite envisagée ne changent pas.',graphe:1},
+{id:'refus',onglet:'Refus d’un bien',titre:'Bien refusé',sous:'Route du Belvédère',nom:'Pourquoi ?',multi:true,groupes:RAISONS,ex:'Veut un jardin d’au moins 200 m²',
+ avant:'Un champ libre facultatif : « Trop de travaux, pas de jardin, quartier… ».',
+ apres:'La même liste que pour la visite. Après une visite, les points négatifs seront déjà cochés : rien à saisir deux fois.'},
+{id:'prix',onglet:'Prix',titre:'Avenant de prix',sous:'Route du Belvédère',nom:'Motif du changement',multi:false,groupes:[['',['Retours des visites','Bien sans offre depuis longtemps','Nouvelle estimation','Demande du vendeur','Correction d’une erreur','Autre']]],ex:'Trois visiteurs ont cité le prix',
+ avant:'Le prix et sa date sont gardés, sans la raison. Cette fenêtre sert d’exemple : la liste apparaîtrait aussi en modifiant le prix sur la fiche du bien.',
+ apres:'Un seul choix. « Correction d’une erreur » ne sera pas compté comme une baisse dans les graphiques.'}];
+let e={v:'vente',c:{vente:['Mutation'],visite:['Prix trop élevé','Bruit'],refus:['Prix trop élevé','Bruit'],prix:['Retours des visites']},p:{}};
+const $=i=>document.getElementById(i),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const past=(l,s,k)=>`<div class="past">${l.map(x=>`<button type="button" data-${k}="${h(x)}" aria-pressed="${s.includes(x)}">${h(x)}</button>`).join('')}</div>`;
+function garde(){const v=V.find(x=>x.id===e.v),c=e.c[v.id],p=(e.p[v.id]||'').trim();$('garde').textContent=(c.length?c.join(', '):'Aucun choix')+(p?' · Précision : '+p:'')}
+function rendre(){const v=V.find(x=>x.id===e.v),c=e.c[v.id];
+$('nav').innerHTML=V.map(x=>`<button role="tab" data-v="${x.id}" aria-selected="${x.id===e.v}">${x.onglet}</button>`).join('');
+$('fenetre').innerHTML=`<div class="tete"><h2>${v.titre}</h2><p>${v.sous}</p></div><div class="corps">
+${v.id==='prix'?'<label>Nouveau prix (€)<input id="montant" inputmode="numeric" value="315 000"></label>':''}
+${v.id==='visite'?'<label>Points positifs<textarea id="positifs" rows="2" placeholder="Ce qui a plu"></textarea></label>':''}
+${v.id==='refus'?'<p class="info">Déjà coché d’après la visite du 12 décembre. Vous pouvez corriger.</p>':''}
+<div role="group" aria-label="${v.nom}"><p class="nom">${v.nom} <i>${v.multi?'(plusieurs choix possibles)':v.id==='prix'?'(facultatif)':'(un seul choix)'}</i></p>
+${v.groupes.map(([g,l])=>(g?`<p class="groupe">${g}</p>`:v.multi?'<p class="groupe"></p>':'')+past(l,c,'c')).join('')}</div>
+<label>${c.includes('Autre')?'Précisez':'Précision (facultatif)'}<input id="precision" autocomplete="off" placeholder="${h(v.ex)}" value="${h(e.p[v.id])}"></label>
+</div><div class="pied"><button type="button" id="ok">Enregistrer</button></div>`;
+$('notes').innerHTML=`<div><h2>Ce qui sera enregistré</h2><p class="garde" id="garde"></p></div>
+<div><h2>Aujourd’hui</h2><p>${v.avant}</p></div><div><h2>Avec la liste</h2><p>${v.apres}</p></div>
+${v.graphe?`<div><h2>Ce que vous pourrez voir ensuite</h2><p>6 visiteurs sur 10 trouvent ce bien trop cher.</p>${[['Prix trop élevé',6],['Bruit',4],['Travaux à prévoir',3],['Pas de stationnement',1]].map(([n,k])=>`<div class="barre"><span>${n}</span><b style="width:${k*10}%"></b><span>${k}</span></div>`).join('')}<small>Exemple fictif : points négatifs cités lors de 10 visites.</small></div>`:''}`;garde()}
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+if(b.dataset.v){e.v=b.dataset.v;rendre();document.querySelector(`[data-v=${e.v}]`).focus();return}
+if(b.dataset.c){const v=V.find(x=>x.id===e.v),c=e.c[v.id],x=b.dataset.c;e.c[v.id]=c.includes(x)?c.filter(y=>y!==x):v.multi?[...c,x]:[x];
+ for(const o of document.querySelectorAll('[data-c]'))o.setAttribute('aria-pressed',e.c[v.id].includes(o.dataset.c));
+ $('precision').parentNode.firstChild.textContent=e.c[v.id].includes('Autre')?'Précisez':'Précision (facultatif)';garde()}
+if(b.id==='ok'){b.textContent='Enregistré (démonstration)';setTimeout(()=>{b.textContent='Enregistrer'},1500)}});
+document.addEventListener('input',ev=>{if(ev.target.id==='precision'){e.p[e.v]=ev.target.value;garde()}});
+window.claude?.hot?.snapshot?.(()=>e);
+const go=d=>{if(d?.v&&d.c)e=d;rendre()};
+window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
+}</script></body></html>
