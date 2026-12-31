@@ -19,8 +19,8 @@ Documents de référence :
 - [docs/carte-deux-onglets.md](docs/carte-deux-onglets.md) — la page « Carte du secteur » en deux onglets (Prospection ; Données et statistiques) : ce que fait chaque onglet, où est le code, comment ajouter une couche, et la proposition pour les parcelles cadastrales.
 - [docs/avancement-zones.md](docs/avancement-zones.md) — où en est la phase I, étape par étape.
 - [docs/plan-developpement-historique.md](docs/plan-developpement-historique.md) — l'historique et les listes de propositions (phase J, étapes J.0 à J.12) : décisions, étapes et prompts.
-- [docs/inventaire-historique.md](docs/inventaire-historique.md) — l'inventaire de la phase J : les 46 endroits du CRM où garder un historique, avec l'existant et l'évolution, et les listes ajoutées au lot.
-- [docs/historique.md](docs/historique.md) — la référence de la phase J : les règles, les 46 lignes et leurs étapes, les tables et colonnes suivies, le modèle de la table `historique`, ce qu'on n'enregistre pas, les oublis relevés et les décisions à confirmer.
+- [docs/inventaire-historique.md](docs/inventaire-historique.md) — l'inventaire de la phase J : les 57 endroits du CRM où garder un historique, avec l'existant et l'évolution, et les listes ajoutées au lot.
+- [docs/historique.md](docs/historique.md) — la référence de la phase J : les règles, les 57 lignes et leurs étapes, les tables et colonnes suivies, le modèle de la table `historique`, ce qu'on n'enregistre pas, les écarts relevés et les décisions à confirmer.
 - [docs/avancement-historique.md](docs/avancement-historique.md) — où en est la phase J, étape par étape.
 - [docs/maquettes/README.md](docs/maquettes/README.md) — les maquettes « ImmoCRM, nouvelles maquettes » copiées dans le dépôt (53 écrans, variantes Forêt) : la liste des écrans et le texte visible de chacun, lisibles sans ouvrir l'artefact.
 - [docs/design.md](docs/design.md) — les composants d'interface disponibles, à réutiliser dans chaque écran.

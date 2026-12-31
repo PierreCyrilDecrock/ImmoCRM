@@ -41,7 +41,7 @@ Un projet passé mardi de Découverte à Estimation, puis à Suivi, laisse deux 
 | Photo | Relevé de chiffres à une date (rien à voir avec les photos d'un bien) |
 | Déclencheur | Petit programme de la base, lancé tout seul quand une ligne change |
 
-## Inventaire : les 46 lignes et leurs étapes
+## Inventaire : les 57 lignes et leurs étapes
 
 Repris de l'[inventaire](inventaire-historique.md). Chaque ligne apparaît une seule fois dans cette partie. « Rien à noter » veut dire que l'écran se construit avec ce que d'autres lignes enregistrent.
 
@@ -141,6 +141,24 @@ Repris de l'[inventaire](inventaire-historique.md). Chaque ligne apparaît une s
 | 45 | Réglages, délais de relance et automatisations | Seul le réglage actuel est gardé. | Dater chaque changement. Permet de voir si un nouveau rythme donne de meilleurs résultats. | J.3 | J.9 |
 | 46 | Fiches inactives, « J’ai fait le tri » | Seule la date du dernier tri est gardée. | Garder chaque tri et le nombre de fiches traitées. | J.3 | J.9 |
 
+### Lignes ajoutées après la relecture du code
+
+Oubliées par le premier inventaire, relevées à l'étape J.0 et ajoutées avec votre accord du 31/12/2026.
+
+| N° | Page et élément | Aujourd’hui | Évolution | Étape qui enregistre | Étape qui affiche |
+| --- | --- | --- | --- | --- | --- |
+| 47 | Fiche contact, source, détail, campagne d’origine et « recommandé par » (aussi « Rattacher un contact » sur la fiche campagne) | La nouvelle valeur remplace l’ancienne. Rattacher un contact à une autre campagne change le bilan des deux. | Garder chaque changement et sa date. | J.1 | J.8 |
+| 48 | Fiche contact, « client existant » | Une case sans date, qui sert pourtant de motif pour appeler sans accord enregistré. | Dater chaque changement. | J.1 | J.8 |
+| 49 | Campagnes, annonces de pige et zones retirées puis remises | La date de retrait s’efface quand on les remet. | Garder les retraits et les retours, comme à la ligne 5. | J.3 | J.9 |
+| 50 | Fiche projet de vente, date de l’estimation et date de remise de l’avis de valeur | Une nouvelle date remplace l’ancienne. | Garder les dates successives, à côté des montants de la ligne 12. | J.2 | J.8 |
+| 51 | Fiche projet d’achat, « doit vendre avant d’acheter » | Une case sans date. | Dater chaque changement. Montre combien de temps ce point bloque un achat. | J.2 | J.8 |
+| 52 | Fiche projet d’achat, Biens proposés, date et prix de la proposition | Reproposer un bien après une baisse remplace les deux. | Garder chaque proposition, avec son prix. | J.2 | J.8 |
+| 53 | Fiche vente, dates du compromis et de sa notification, case « sans prêt » | Une correction remplace l’ancienne valeur, alors que ces dates fixent le délai de rétractation. | Garder chaque changement. | J.3 | J.9 |
+| 54 | Fiche vente, vigilance sur l’origine des fonds | Décocher la case efface la date du contrôle. | Garder les dates de contrôle et les retours en arrière, sans la note. | J.3 | J.9 |
+| 55 | Fiche mandat, date de signature, « signé hors établissement » et demande expresse | La nouvelle valeur remplace l’ancienne. Décocher la demande expresse efface sa date. | Garder chaque changement : ces informations fixent le délai de rétractation du vendeur. | J.3 | J.9 |
+| 56 | Fiche bien, prix effacé | Vider le prix ne laisse aucune trace dans l’historique des prix. | Dater l’effacement. | J.4 | J.8 |
+| 57 | Réglages, durée d’inactivité, et Formation et échéances, objectif annuel d’heures | Seul le réglage actuel est gardé. | Dater chaque changement. | J.3 | J.9 |
+
 ### Les trois listes ajoutées
 
 Trois textes libres deviennent des choix, chacun avec une précision facultative. Les ajouter permet de compter les réponses.
@@ -187,6 +205,8 @@ Tables et colonnes vérifiées dans les migrations et dans `src/lib/types-base.t
 | 3 | `contacts` | `prochaine_action_le` ; `sans_prochaine_action_le` | valeur |
 | 4 | `contacts` | `roles` ; `etiquettes` | valeur |
 | 5 | `contacts` | `archived_at` | événement |
+| 47 | `contacts` | `source` + `source_detail` ; `campagne_id` ; `recommande_par_id` | valeur |
+| 48 | `contacts` | `client_existant` | événement |
 
 Ligne 3 : la base recalcule la prochaine action à chaque tâche faite ou créée. Le genre « valeur » évite de noter une fausse période sans suite entre la tâche close et la suivante, créée dans le même geste. Une période sans suite va du jour où `prochaine_action_le` se vide au jour où elle se remplit ; `sans_prochaine_action_le` dit si vous l'aviez confirmée.
 
@@ -200,7 +220,7 @@ Ligne 3 : la base recalcule la prochaine action à chaque tâche faite ou créé
 | 9 | `biens` | `ges_classe` + `ges_valeur` + `ges_date` | valeur |
 | 10 | `projets_vendeurs` | `etape` | événement |
 | 11 | `projets_vendeurs` | `etat` + `motif_perte` + `motif_perte_detail` + `recontacter_le`, avec l'`etape` atteinte | événement |
-| 12 | `projets_vendeurs` | `estimation_basse` + `estimation_haute` ; `prix_espere` | valeur |
+| 12 | `projets_vendeurs` | `estimation_basse` + `estimation_haute`, avec `estimation_le` (ligne 50) ; `prix_espere` | valeur |
 | 13 | `projets_vendeurs` | `motif_vente` ; `echeance_souhaitee` | valeur |
 | 14 | `projets_vendeurs` | `agences_consultees` ; `mandat_ailleurs` + `mandat_ailleurs_fin` | valeur |
 | 15 | `projets_acquereurs` | `etape` | événement |
@@ -208,15 +228,18 @@ Ligne 3 : la base recalcule la prochaine action à chaque tâche faite ou créé
 | 17 | `projets_acquereurs` | `budget_min` + `budget_max` ; `secteurs` ; `types_biens` ; `categories_biens` ; `surface_min` ; `pieces_min` ; `urgence` | valeur |
 | 18 | `projets_acquereurs` | `financement` ; `accord_principe` ; `apport` | valeur |
 | 19 | `biens_proposes` | `reaction` + `raison_refus` | événement |
+| 50 | `projets_vendeurs` | `estimation_le`, dans le groupe de la ligne 12 ; `avis_remis_le` | valeur |
+| 51 | `projets_acquereurs` | `bien_a_vendre` | valeur |
+| 52 | `biens_proposes` | `propose_le` + `prix_propose` | événement |
 
-L'étape accompagne la sortie pour la lecture, mais un simple changement d'étape ne crée pas de ligne de sortie. Le prix d'un bien (`biens.prix`) reste dans `biens_prix`. Le suivi de `motif_vente` et de `raison_refus` passe au nouveau choix à l'étape J.4.
+L'étape accompagne la sortie pour la lecture, mais un simple changement d'étape ne crée pas de ligne de sortie. Le prix d'un bien (`biens.prix`) reste dans `biens_prix` ; seul son effacement est noté ici, à l'étape J.4 (ligne 56). Le suivi de `motif_vente` et de `raison_refus` passe au nouveau choix à l'étape J.4.
 
 ### J.3 : mandats, ventes, tâches, prospection, gestion
 
 | Ligne | Table | Colonnes | Genre |
 | --- | --- | --- | --- |
 | 21 | `mandats` | `honoraires_montant` + `honoraires_pourcentage` + `honoraires_charge` | valeur |
-| 22 | `mandats` | `type` ; `date_debut` + `duree_mois` + `date_fin` ; `reconduction` ; `demande_expresse` + `demande_expresse_le` | valeur |
+| 22 | `mandats` | `type` ; `date_debut` + `duree_mois` + `date_fin` ; `reconduction` | valeur |
 | 23 | `mandats_checklist` | `echeance_le` | valeur |
 | 23 | `mandats_checklist` | `faite_le` | événement |
 | 24 | `transactions_echeances` | `echeance_le` ; `faite_le` | événement |
@@ -236,6 +259,11 @@ L'étape accompagne la sortie pour la lecture, mais un simple changement d'étap
 | 44 | `echeances_pro` | `fin_le` | valeur |
 | 45 | `reglages` | `relance_chaud` ; `relance_tiede` ; `relance_froid` ; `relance_veille` ; `automatisations` | valeur |
 | 46 | `reglages` | `tri_inactives_le`, avec le nombre de fiches anonymisées depuis le tri précédent et le nombre restant | événement |
+| 49 | `campagnes`, `annonces_pige`, `zones` | `archived_at` | événement |
+| 53 | `transactions` | `compromis_le` + `notification_le` ; `sans_pret` | événement |
+| 54 | `transactions` | `vigilance_fonds_le` | événement |
+| 55 | `mandats` | `date_signature` ; `hors_etablissement` ; `demande_expresse` + `demande_expresse_le` | valeur |
+| 57 | `reglages` | `inactives_mois` ; `formation_heures_objectif` | valeur |
 
 Règles propres à J.3 :
 
@@ -246,11 +274,14 @@ Règles propres à J.3 :
 - **Alertes sur un contact (30).** La clé d'une alerte peut contenir l'identifiant d'un contact (`contact-…`). Dans ce cas, `contact_id` est rempli, pour que la ligne parte avec la personne.
 - **Appels de pige (32).** Le compteur `appels` augmente à chaque appel : deux réponses identiques de suite laissent donc deux lignes.
 
+- **Vigilance (54).** La note de vigilance n'est pas gardée. La date ne figure jamais dans l'export remis à une personne, comme aujourd'hui.
+
 ### J.4 à J.6 : ce qui ne passe pas par la table `historique`
 
 | Ligne | Où | Contenu | Étape |
 | --- | --- | --- | --- |
 | 7 | `biens_prix` (existe) | En plus du prix : l'origine (bien, mandat, avenant), le motif choisi et sa précision | J.4 |
+| 56 | `historique` : seule exception de ce tableau | Le prix effacé d'un bien (`biens.prix` devenu vide), en événement. `biens_prix` ne change pas, car elle exige un prix | J.4 |
 | Listes | `projets_vendeurs.motif_vente`, `activites.visite_points_negatifs`, `biens_proposes.raison_refus` (existent) | Le choix entre dans de nouvelles colonnes ; le texte actuel devient la précision | J.4 |
 | 20 | Nouvelle table des tours d'une offre, à partir de `offres` (`montant`, `offre_le`, `contre_montant`, `contre_le`, `conditions`, `details`) | Une ligne par tour : rang, auteur, montant, date | J.5 |
 | 34 | Nouvelle table des photos | Chaque mois, par zone : biens, contacts, mandats, ventes | J.6 |
@@ -328,7 +359,9 @@ Une fonction « se déclare » par un réglage limité à son opération (`set_c
 | Anonymisation (`anonymiser_contact`) | L'enregistrement est **suspendu** pendant l'opération, puis les textes sont vidés dans les lignes de la personne et de ses fiches fusionnées. Sans cette suspension, passer l'accord à « inconnu » recopierait la preuve dans l'historique |
 | Fusion de deux contacts (`fusionner_contacts`) | `contact_id` passe à la fiche gardée. `objet_id` ne change pas : les températures des deux fiches restent deux suites distinctes |
 
-Textes à vider lors d'une anonymisation : `accord_appel_preuve`, `etiquettes`, `motif_perte_detail`, `motif_vente` (puis sa précision après J.4), `agences_consultees`, `raison_refus` (puis sa précision). Les choix faits dans une liste, les dates et les montants restent.
+Textes à vider lors d'une anonymisation : `accord_appel_preuve`, `etiquettes`, `source_detail`, `motif_perte_detail`, `motif_vente` (puis sa précision après J.4), `agences_consultees`, `raison_refus` (puis sa précision). Le lien `recommande_par_id` est vidé aussi, comme sur la fiche. Le motif de la vente s'efface en entier, choix compris. Les autres choix faits dans une liste, les dates et les montants restent.
+
+**Sur les fiches elles-mêmes (décision D12).** `anonymiser_contact` efface aussi, dès J.1, `motif_vente` et `agences_consultees` des projets de vente, `criteres_indispensables` et `criteres_souhaites` des projets d'achat. Un point à respecter : la base refuse un motif vide à partir de l'étape Estimation (contrainte `projets_vendeurs_critere_decouverte`). Un motif rempli est donc remplacé par « Effacé (fiche anonymisée) », puis, après J.4, par le choix « Autre » sans précision.
 
 L'effacement et le rattachement sont eux aussi des déclencheurs, posés sur `contacts` (`anonymise_le`, `fusionne_dans_id`) : l'application n'a aucune fonction à appeler.
 
@@ -342,42 +375,31 @@ L'effacement et le rattachement sont eux aussi des déclencheurs, posés sur `co
 | Restauration | Rien : elle suspend les déclencheurs (`session_replication_role = replica`), donc ne crée aucune ligne. À vérifier par un essai |
 | Remise à zéro du projet de test | Vider `historique` **en dernier** dans `vider_donnees_test` : supprimer une tâche recalcule la fiche du contact, ce qui peut écrire une ligne |
 
-## Informations écrasées absentes de l'inventaire
+## Informations écrasées laissées de côté
 
-Relevées en relisant le code qui modifie ces tables. **Elles ne sont pas ajoutées à l'inventaire** : à vous de choisir. Sans réponse, rien n'est ajouté.
+La relecture du code a relevé 16 informations écrasées absentes du premier inventaire. Les 11 premières (O1 à O11) ont été ajoutées le 31/12/2026, dans le même ordre : ce sont les lignes 47 à 57. Les cinq autres ne seront pas enregistrées, sauf avis contraire de votre part.
 
-| N° | Information | Ce qui se perd | Conseil |
+| N° | Information | Ce qui se perd | Raison |
 | --- | --- | --- | --- |
-| O1 | Contact : source, détail, campagne d'origine, « recommandé par » | L'ancienne valeur est remplacée. Rattacher un contact à une campagne remplace la précédente, ce qui change le bilan des deux campagnes | Ajouter, J.1 |
-| O2 | Contact : case « client existant » | Aucune date. La case sert pourtant de motif pour appeler sans accord | Ajouter, J.1 |
-| O3 | Campagnes, annonces de pige et zones retirées puis remises | La date de retrait s'efface. La ligne 5 ne cite que contacts, biens et projets | Ajouter, J.3 |
-| O4 | Projet de vente : date de l'estimation et date de remise de l'avis de valeur | Une nouvelle estimation remplace la date de la précédente, utilisée par Transformation | Ajouter à la ligne 12, J.2 |
-| O5 | Projet d'achat : « doit vendre avant d'acheter » | Case sans date, alors qu'elle bloque souvent un achat | Ajouter à la ligne 18, J.2 |
-| O6 | Bien proposé : date et prix de la proposition | Reproposer un bien après une baisse remplace les deux et efface la réaction (la ligne 19 ne garde que la réaction) | Ajouter à la ligne 19, J.2 |
-| O7 | Vente : dates du compromis et de sa notification, case « sans prêt » | Modifiables après coup. Elles fixent le délai de rétractation | Ajouter à la ligne 24, J.3 |
-| O8 | Vente : vigilance sur l'origine des fonds | Décocher efface la date du contrôle, qui sert de preuve | Ajouter, J.3 |
-| O9 | Mandat : date de signature, « signé hors établissement », demande expresse | Décocher la demande expresse efface sa date. Le plan J.3 suit la demande expresse, que l'inventaire ne cite pas ; il ne précise pas la date de signature, et « hors établissement » n'est nulle part | Ajouter à la ligne 22, J.3 |
-| O10 | Bien : prix effacé | Vider le prix ne laisse aucune trace dans l'historique des prix | Ajouter à la ligne 7, J.4 |
-| O11 | Réglages : durée d'inactivité et objectif annuel d'heures de formation | L'ancienne valeur est remplacée. La ligne 45 ne cite que les relances et les automatisations | Ajouter à la ligne 45, J.3 |
-| O12 | Rendez-vous : heure et durée | Un rendez-vous déplacé dans la même journée n'est pas un report | Laisser de côté |
-| O13 | Échange du journal corrigé ou retiré | L'ancien résultat ou l'ancienne date est remplacé, et l'effort de la semaine passée change | Laisser de côté : c'est une correction |
-| O14 | Revue refaite la même semaine | La note et le plan sont remplacés | Laisser de côté : ce sont des notes |
-| O15 | Projet d'achat : critères écrits, origine de la demande, co-acquéreur ; bien : quote-part d'un propriétaire ; vente : notaires | L'ancienne valeur est remplacée | Laisser de côté |
-| O16 | Dépenses, trajets et formations corrigés ; modèles de checklist ; actions du jour décochées | L'ancienne valeur est remplacée | Laisser de côté |
+| O12 | Rendez-vous : heure et durée | Un rendez-vous déplacé dans la même journée n'est pas un report | Utile à l'agenda, pas aux chiffres |
+| O13 | Échange du journal corrigé ou retiré | L'ancien résultat ou l'ancienne date est remplacé, et l'effort de la semaine passée change | C'est une correction |
+| O14 | Revue refaite la même semaine | La note et le plan sont remplacés | Ce sont des notes |
+| O15 | Projet d'achat : critères écrits, origine de la demande, co-acquéreur ; bien : quote-part d'un propriétaire ; vente : notaires | L'ancienne valeur est remplacée | Peu utile aux chiffres |
+| O16 | Dépenses, trajets et formations corrigés ; modèles de checklist ; actions du jour décochées | L'ancienne valeur est remplacée | Ce sont surtout des corrections |
 
 ## Écarts et points de vigilance relevés dans le plan
 
 1. **Le test des trois dates de l'acte (J.3).** Le plan classe les dates parmi les valeurs, donc un changement par jour. Or le test demande que deux reports de suite gardent trois dates : fait le même jour, il échouerait. D'où la décision D9.
 2. **Le test des honoraires (J.3).** Il se fait sur un mandat créé un jour précédent. Le jour de la création, une baisse est une correction et ne laisse pas de trace.
 3. **La température saisie avec un échange (J.1).** Quand l'échange clôt une tâche, la base sait que la température en vient. Sinon, l'application la change par une demande à part, identique à celle de la fiche. J.1 devra ajouter une petite fonction pour garder l'origine « échange ».
-4. **L'anonymisation actuelle est incomplète.** Elle laisse sur les projets le motif de la vente, les agences consultées, les critères écrits et le nom du portail. Un texte libre peut citer la personne. Voir la décision D12.
+4. **L'anonymisation actuelle est incomplète.** Elle laisse sur les projets le motif de la vente, les agences consultées et les critères écrits. J.1 le corrige (décision D12, confirmée). Le nom du portail d'où vient une demande reste : il ne dit rien de la personne.
 5. **Les projets ne se restaurent pas.** La ligne 5 parle de leur retour d'archive, mais aucun écran ne le propose. L'archivage sera noté ; le retour le serait aussi s'il existait un jour.
 6. **L'export d'un contact.** Le plan de J.1 cite l'export complet, pas celui remis à une personne qui demande ses données. Les deux sont nécessaires.
 7. **Le Journal (J.8) a besoin de J.3 et J.5.** Le plan ne cite que J.2, J.4 et J.7. Suivre l'ordre des numéros suffit.
 
 ## Décisions à confirmer
 
-Les huit premières viennent du plan, les quatre suivantes de cette étape. Sans réponse, la recommandation s'applique, sauf D12, qui change un comportement actuel et attend votre accord.
+Les huit premières viennent du plan, les quatre suivantes de cette étape. D12 est confirmée. Pour les autres, sans réponse, la recommandation s'applique.
 
 | N° | Sujet | Choix proposé | Recommandation |
 | --- | --- | --- | --- |
@@ -389,7 +411,7 @@ Les huit premières viennent du plan, les quatre suivantes de cette étape. Sans
 | D6 | Vie privée | Supprimer efface tout ; anonymiser efface les textes, garde dates et chiffres | **Confirmer** |
 | D7 | Protection | L'application lit l'historique, sans pouvoir l'écrire | **Confirmer** |
 | D8 | Passé | Rien n'est inventé | **Confirmer** |
-| D9 | Reports des dates d'une vente (ligne 24) | Les traiter en événements : chaque report est gardé, même le même jour | **Accepter.** C'est ce que demande le test du plan ; une faute de frappe laissera une trace |
+| D9 | Reports des dates d'une vente (lignes 24 et 53) | Les traiter en événements : chaque report est gardé, même le même jour | **Accepter.** C'est ce que demande le test du plan ; une faute de frappe laissera une trace |
 | D10 | Colonnes qui changent ensemble | Les garder en un groupe, dans une seule ligne | **Accepter.** Une perte reste liée à son motif et à son étape |
 | D11 | Origine d'un changement dû à une fusion de fiches | Ajouter l'origine « fusion » aux trois du plan | **Accepter.** Une fusion ne passera pas pour un contact qui se réchauffe |
-| D12 | Textes oubliés par l'anonymisation actuelle | Les effacer aussi, dans la migration de J.1 | **Accepter.** Sinon l'historique serait plus propre que la fiche |
+| D12 | Textes oubliés par l'anonymisation actuelle | Effacer aussi le motif de la vente, les agences consultées et les critères écrits des projets, dans la migration de J.1 | **Confirmée le 31/12/2026** |

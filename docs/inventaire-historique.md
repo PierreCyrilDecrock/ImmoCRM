@@ -4,7 +4,7 @@ Version du 31/12/2026. Étapes et prompts : [plan de développement de la phase 
 
 ## Synthèse
 
-46 endroits du CRM peuvent gagner un historique : 14 en priorité 1, 16 en priorité 2 et 16 en priorité 3. Aujourd’hui, l’application remplace presque toujours l’ancienne valeur par la nouvelle, sans en garder la trace.
+57 endroits du CRM peuvent gagner un historique. Les 46 premiers sont classés : 14 en priorité 1, 16 en priorité 2 et 16 en priorité 3. Les 11 autres (lignes 47 à 57) viennent de la relecture du code à l’étape J.0. Aujourd’hui, l’application remplace presque toujours l’ancienne valeur par la nouvelle, sans en garder la trace.
 
 - **Priorité 1** : information perdue pour toujours et très utile aux visuels.
 - **Priorité 2** : utile, à enregistrer en même temps si possible.
@@ -108,6 +108,24 @@ Toutes les priorités sont retenues. Le conseil est de les enregistrer avant de 
 | 45 | Réglages, délais de relance et automatisations | Seul le réglage actuel est gardé. | Dater chaque changement. Permet de voir si un nouveau rythme donne de meilleurs résultats. | 3 |
 | 46 | Fiches inactives, « J’ai fait le tri » | Seule la date du dernier tri est gardée. | Garder chaque tri et le nombre de fiches traitées. | 3 |
 
+## Lignes ajoutées après la relecture du code
+
+Relevées à l’étape J.0, ajoutées avec votre accord du 31/12/2026. Elles n’ont pas de priorité : toutes sont retenues.
+
+| N° | Page et élément | Aujourd’hui | Évolution |
+| --- | --- | --- | --- |
+| 47 | Fiche contact, source, détail, campagne d’origine et « recommandé par » (aussi « Rattacher un contact » sur la fiche campagne) | La nouvelle valeur remplace l’ancienne. Rattacher un contact à une autre campagne change le bilan des deux. | Garder chaque changement et sa date. |
+| 48 | Fiche contact, « client existant » | Une case sans date, qui sert pourtant de motif pour appeler sans accord enregistré. | Dater chaque changement. |
+| 49 | Campagnes, annonces de pige et zones retirées puis remises | La date de retrait s’efface quand on les remet. | Garder les retraits et les retours, comme à la ligne 5. |
+| 50 | Fiche projet de vente, date de l’estimation et date de remise de l’avis de valeur | Une nouvelle date remplace l’ancienne. | Garder les dates successives, à côté des montants de la ligne 12. |
+| 51 | Fiche projet d’achat, « doit vendre avant d’acheter » | Une case sans date. | Dater chaque changement. Montre combien de temps ce point bloque un achat. |
+| 52 | Fiche projet d’achat, Biens proposés, date et prix de la proposition | Reproposer un bien après une baisse remplace les deux. | Garder chaque proposition, avec son prix. |
+| 53 | Fiche vente, dates du compromis et de sa notification, case « sans prêt » | Une correction remplace l’ancienne valeur, alors que ces dates fixent le délai de rétractation. | Garder chaque changement. |
+| 54 | Fiche vente, vigilance sur l’origine des fonds | Décocher la case efface la date du contrôle. | Garder les dates de contrôle et les retours en arrière, sans la note. |
+| 55 | Fiche mandat, date de signature, « signé hors établissement » et demande expresse | La nouvelle valeur remplace l’ancienne. Décocher la demande expresse efface sa date. | Garder chaque changement : ces informations fixent le délai de rétractation du vendeur. |
+| 56 | Fiche bien, prix effacé | Vider le prix ne laisse aucune trace dans l’historique des prix. | Dater l’effacement. |
+| 57 | Réglages, durée d’inactivité, et Formation et échéances, objectif annuel d’heures | Seul le réglage actuel est gardé. | Dater chaque changement. |
+
 ## Listes de propositions ajoutées au lot
 
 Trois textes libres deviennent des listes, avec une précision facultative. La [maquette des listes](maquettes/listes-de-propositions.html) les montre, avec celle de la ligne 7.
@@ -134,6 +152,6 @@ Trois textes libres deviennent des listes, avec une précision facultative. La [
 
 ## Décisions à valider
 
-1. **Quelles lignes retenir ?** Validé le 31 décembre 2026 : les 46 lignes, toutes priorités, et les trois listes.
+1. **Quelles lignes retenir ?** Validé le 31 décembre 2026 : les 46 premières lignes, toutes priorités, et les trois listes ; puis, le même jour, les 11 lignes ajoutées (47 à 57).
 2. **Que faire d’une erreur corrigée le jour même ?** Conseil : ne garder que la dernière valeur de la journée, pour ne pas fausser les graphiques.
 3. **Faut-il afficher l’historique tout de suite ?** Conseil : enregistrer d’abord, puis valider une maquette avant de toucher aux écrans.
