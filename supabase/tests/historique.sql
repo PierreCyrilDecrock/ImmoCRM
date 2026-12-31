@@ -1,6 +1,7 @@
--- Test de l'historique (phase J ; migrations 0060 et 0061, étapes J.1 et J.2) : règle du jour,
+-- Test de l'historique (phase J ; migrations 0060 à 0062, étapes J.1 à J.3) : règle du jour,
 -- événements multiples, origine, suppression, anonymisation, fusion, écriture directe refusée,
--- biens, projets de vente et d'achat, biens proposés.
+-- biens, projets de vente et d'achat, biens proposés, mandats, ventes, tâches, alertes, pige,
+-- zones, campagnes, objectifs et réglages.
 --
 -- Mode d'emploi : coller tout ce fichier dans l'éditeur SQL du projet de TEST et lire le
 -- tableau affiché. Toutes les données sont fictives, et tout est annulé à la fin du scénario :
@@ -26,6 +27,10 @@ declare
   v_offre uuid;
   v_vente uuid;
   v_tache uuid;
+  v_ligne uuid;
+  v_zone uuid;
+  v_campagne uuid;
+  v_annonce uuid;
   n integer;
   m integer;
   texte text;
@@ -496,7 +501,377 @@ begin
     verifs := verifs || jsonb_build_object('pas', 'Suppression : le projet part, l''histoire du bien reste',
       'obtenu', n || ' ligne, ' || m || ' pour le bien', 'ok', n = 0 and m = 2);
 
-    -- 18. Restauration d'une sauvegarde : déclencheurs suspendus, rien n'est noté.
+    -- 18. Mandats (étape J.3, migration 0062).
+    insert into public.contacts (nom, telephones) values ('Testvendeurj3', '{06 39 98 00 68}')
+      returning id into c1;
+    insert into public.contacts (nom, telephones) values ('Testacheteurj3', '{06 39 98 00 69}')
+      returning id into c2;
+    insert into public.biens (type, adresse, ville, prix)
+    values ('maison', '4 rue Testhistorique', 'Villefictive', 300000) returning id into v_bien;
+    insert into public.projets_vendeurs (contact_id, bien_id, etape, motif_vente, echeance_souhaitee,
+      estimation_basse, estimation_haute, estimation_le, avis_remis_le)
+    values (c1, v_bien, 'suivi', 'Mutation fictive', j + 90, 290000, 310000, j - 50, j - 45)
+      returning id into v_projet;
+    select id into v_mandat from public.signer_mandat(v_projet, 'simple', j - 40, 300000,
+      p_numero => 'T-J3', p_date_debut => j - 40, p_duree_mois => 6::smallint,
+      p_date_fin => j + 140, p_honoraires_montant => 12000, p_honoraires_pourcentage => 4,
+      p_hors_etablissement => true, p_notes => 'Secret mandat');
+    select string_agg(champ, ', ' order by champ), count(*) filter (where ancienne is not null
+        or genre <> 'valeur' or origine <> 'fiche' or contact_id is not null)
+      into texte, n from public.historique where objet = 'mandats' and objet_id = v_mandat;
+    verifs := verifs || jsonb_build_object('pas', 'Mandat signé : les valeurs de départ, sans personne',
+      'obtenu', texte, 'ok', n = 0
+        and texte = 'date_signature, dates, honoraires, hors_etablissement, type');
+    select count(*) into n from public.historique
+      where objet = 'mandats_checklist' and origine = 'automatisation' and champ = 'echeance_le'
+        and objet_id in (select id from public.mandats_checklist where mandat_id = v_mandat);
+    verifs := verifs || jsonb_build_object('pas', 'Mise en vente : les échéances d''origine',
+      'obtenu', n || ' lignes', 'ok', n > 0);
+    reset role;
+    update public.historique set change_le = change_le - interval '1 day'
+      where objet in ('mandats', 'mandats_checklist');
+    set local role authenticated;
+    update public.mandats set honoraires_montant = 1000, honoraires_pourcentage = 0.33
+      where id = v_mandat;
+    update public.mandats set honoraires_montant = 10000, honoraires_pourcentage = 3.33
+      where id = v_mandat;
+    select count(*), string_agg((ancienne ->> 'honoraires_montant') || ' > '
+        || (nouvelle ->> 'honoraires_montant'), ', ') into n, texte
+      from public.historique where objet_id = v_mandat and champ = 'honoraires' and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Honoraires baissés : l''ancien montant reste',
+      'obtenu', texte, 'ok', n = 1 and texte = '12000 > 10000');
+    update public.mandats set type = 'exclusif', date_signature = j - 39, date_debut = j - 39,
+      duree_mois = 3, date_fin = j + 51, reconduction = true, demande_expresse = true,
+      demande_expresse_le = j where id = v_mandat;
+    select string_agg(champ, ', ' order by champ), max(ancienne ->> 'date_fin') filter (where champ = 'dates')
+      into texte, essai from public.historique where objet_id = v_mandat and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Mandat modifié : type, dates, reconduction, demande expresse',
+      'obtenu', texte, 'ok', essai = (j + 140)::text and texte = 'date_signature, dates, '
+        || 'demande_expresse, honoraires, reconduction, type');
+    reset role;
+    delete from public.historique where objet_id = v_mandat;
+    set local role authenticated;
+    insert into public.mandats_avenants (mandat_id, nature, nouveau_prix, date_avenant)
+      values (v_mandat, 'prix', 290000, j);
+    insert into public.mandats_avenants (mandat_id, nature, nouvelle_date_fin, date_avenant)
+      values (v_mandat, 'prolongation', j + 100, j);
+    select honoraires_pourcentage::text || ', fin ' || date_fin into texte
+      from public.mandats where id = v_mandat;
+    select count(*) into n from public.historique where objet_id = v_mandat;
+    verifs := verifs || jsonb_build_object('pas', 'Avenants : appliqués, mais pas notés une deuxième fois',
+      'obtenu', texte || ' ; ' || n || ' ligne', 'ok', n = 0 and texte = '3.45, fin ' || (j + 100));
+    select id into v_ligne from public.mandats_checklist
+      where mandat_id = v_mandat and controle is null and echeance_le is not null
+      order by rang limit 1;
+    select echeance_le::text into essai from public.mandats_checklist where id = v_ligne;
+    update public.mandats_checklist set echeance_le = j + 20 where id = v_ligne;
+    update public.mandats_checklist set faite_le = j where id = v_ligne;
+    update public.mandats_checklist set faite_le = null, note = 'Secret' where id = v_ligne;
+    select string_agg(champ || ' ' || coalesce(ancienne #>> '{}', 'vide') || '>'
+        || coalesce(nouvelle #>> '{}', 'vide'), ', ' order by change_le) into texte
+      from public.historique where objet_id = v_ligne and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Mise en vente : échéance déplacée, étape cochée puis décochée',
+      'obtenu', texte, 'ok', texte = 'echeance_le ' || essai || '>' || (j + 20)
+        || ', faite_le vide>' || j || ', faite_le ' || j || '>vide');
+
+    -- 19. Ventes : dates de l'acte et du prêt, notées une seule fois entre la vente et son
+    -- échéancier. La suite d'une date se lit sur les deux, dans l'ordre.
+    insert into public.projets_acquereurs (contact_id) values (c2) returning id into v_achat;
+    insert into public.activites (type, contact_id, bien_id, projet_acquereur_id)
+      values ('visite', c2, v_bien, v_achat);
+    insert into public.offres (projet_acquereur_id, bien_id, montant, offre_le)
+      values (v_achat, v_bien, 285000, j - 30) returning id into v_offre;
+    select id into v_vente from public.accepter_offre(v_offre, j - 30, p_honoraires_prevus => 9000,
+      p_honoraires_part => 6000, p_compromis_prevu_le => j - 21);
+    select string_agg(champ || ' ' || genre || ' ' || origine, ', ' order by champ) into texte
+      from public.historique where objet_id = v_vente and ancienne is null and contact_id is null;
+    verifs := verifs || jsonb_build_object('pas', 'Vente ouverte : les valeurs de départ',
+      'obtenu', texte, 'ok', texte = 'compromis_prevu_le evenement fiche, etape evenement fiche, '
+        || 'honoraires_part valeur fiche, honoraires_prevus valeur fiche, prix_vente valeur fiche');
+    update public.transactions set etape = 'compromis', compromis_le = j - 20,
+      notification_le = j - 19, acte_prevu_le = j + 60 where id = v_vente;
+    update public.transactions set acte_prevu_le = j + 70 where id = v_vente;
+    update public.transactions set acte_prevu_le = j + 80 where id = v_vente;
+    select string_agg(coalesce(ancienne #>> '{}', 'vide') || '>' || (nouvelle #>> '{}') || ' ' || origine,
+        ', ' order by change_le) into texte
+      from public.historique where objet_id = v_vente and champ = 'acte_prevu_le'
+        or champ = 'echeance_le' and objet_id in (select id from public.transactions_echeances
+          where transaction_id = v_vente and nature = 'acte');
+    verifs := verifs || jsonb_build_object('pas', 'Acte repoussé deux fois : les trois dates, une fois chacune',
+      'obtenu', texte, 'ok', texte = format('vide>%s fiche, %s>%s fiche, %s>%s fiche',
+        j + 60, j + 60, j + 70, j + 70, j + 80));
+    select string_agg((ancienne #>> '{}') || '>' || (nouvelle #>> '{}') || ' ' || origine, ', '
+        order by change_le) into texte
+      from public.historique where objet = 'taches' and champ = 'echeance' and objet_id in (
+        select t.id from public.taches t join public.transactions_echeances e
+          on e.id = t.transaction_echeance_id
+        where e.transaction_id = v_vente and e.nature = 'acte');
+    verifs := verifs || jsonb_build_object('pas', 'La tâche de l''acte suit : reports « automatisation »',
+      'obtenu', texte, 'ok', texte = format('%s>%s automatisation, %s>%s automatisation',
+        j + 60, j + 70, j + 70, j + 80));
+    select id into v_ligne from public.transactions_echeances
+      where transaction_id = v_vente and nature = 'obtention_pret';
+    select echeance_le::text into essai from public.transactions_echeances where id = v_ligne;
+    update public.transactions_echeances set echeance_le = j + 35 where id = v_ligne;
+    update public.transactions set pret_limite_le = null where id = v_vente;
+    update public.transactions set pret_limite_le = j + 42 where id = v_vente;
+    select string_agg(coalesce(ancienne #>> '{}', 'vide') || '>' || coalesce(nouvelle #>> '{}', 'vide')
+        || ' ' || origine, ', ' order by change_le) into texte
+      from public.historique where objet_id = v_vente and champ = 'pret_limite_le'
+        or champ = 'echeance_le' and objet_id in (select id from public.transactions_echeances
+          where transaction_id = v_vente and nature = 'obtention_pret');
+    verifs := verifs || jsonb_build_object('pas', 'Prêt : date calculée, repoussée, effacée, remise',
+      'obtenu', texte, 'ok', texte = format(
+        'vide>%s automatisation, %s>%s fiche, %s>vide fiche, vide>%s fiche',
+        essai, essai, j + 35, j + 35, j + 42));
+    update public.transactions set notification_le = j - 18 where id = v_vente;
+    select max(origine) filter (where champ = 'echeance_le'),
+        count(*) filter (where champ = 'compromis' and ancienne ->> 'notification_le' = (j - 19)::text)
+      into texte, n from public.historique
+      where objet_id = v_vente or ancienne is not null and objet_id in (
+        select id from public.transactions_echeances
+        where transaction_id = v_vente and nature = 'retractation');
+    verifs := verifs || jsonb_build_object('pas', 'Notification corrigée : notée, et le délai suit tout seul',
+      'obtenu', n || ' ligne, échéance ' || texte, 'ok', n = 1 and texte = 'automatisation');
+
+    update public.transactions set etape = 'offre_acceptee' where id = v_vente;
+    update public.transactions set etape = 'compromis' where id = v_vente;
+    select string_agg(nouvelle ->> 'etape', ' > ' order by change_le) into texte
+      from public.historique where objet_id = v_vente and champ = 'etape';
+    verifs := verifs || jsonb_build_object('pas', 'Étapes : un retour en arrière reste',
+      'obtenu', texte, 'ok', texte = 'offre_acceptee > compromis > offre_acceptee > compromis');
+    reset role;
+    update public.historique set change_le = change_le - interval '1 day' where objet_id = v_vente;
+    set local role authenticated;
+    update public.transactions set prix_vente = 280000, honoraires_prevus = 8000,
+      honoraires_part = 5000, honoraires_encaissement_prevu_le = j + 90, sans_pret = true,
+      vigilance_fonds_le = j, vigilance_fonds_note = 'Secret vigilance' where id = v_vente;
+    update public.transactions set vigilance_fonds_le = null where id = v_vente;
+    select string_agg(champ || ' ' || coalesce(ancienne #>> '{}', 'vide'), ', ' order by champ, change_le),
+        count(*) filter (where h::text ilike '%secret%')
+      into texte, n from public.historique h where objet_id = v_vente and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Vente : prévisions d''origine, sans prêt, vigilance sans sa note',
+      'obtenu', texte, 'ok', n = 0 and texte = 'honoraires_encaissement_prevu_le vide, '
+        || 'honoraires_part 6000, honoraires_prevus 9000, prix_vente 285000, sans_pret false, '
+        || 'vigilance_fonds_le vide, vigilance_fonds_le ' || j);
+    insert into public.transactions_pieces (transaction_id, rang, libelle)
+      values (v_vente, 90, 'Pièce fictive') returning id into v_ligne;
+    update public.transactions_pieces set recue_le = j where id = v_ligne;
+    update public.transactions_pieces set recue_le = null, note = 'Secret' where id = v_ligne;
+    select string_agg(coalesce(nouvelle #>> '{}', 'vide'), ' > ' order by change_le) into texte
+      from public.historique where objet_id = v_ligne;
+    verifs := verifs || jsonb_build_object('pas', 'Pièce reçue puis décochée',
+      'obtenu', texte, 'ok', texte = j || ' > vide');
+    update public.transactions set etape = 'honoraires', acte_le = j where id = v_vente;
+    update public.transactions set etat = 'vendue', honoraires_encaisses = 8000,
+      honoraires_encaisses_le = j where id = v_vente;
+    reset role;
+    update public.historique set change_le = change_le - interval '1 day' where objet_id = v_vente;
+    set local role authenticated;
+    update public.transactions set honoraires_encaisses = 7500 where id = v_vente;
+    select string_agg((ancienne ->> 'honoraires_encaisses') || ' > '
+        || (nouvelle ->> 'honoraires_encaisses'), ', ') into texte
+      from public.historique where objet_id = v_vente and champ = 'encaissement' and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Encaissement corrigé : l''ancien montant reste',
+      'obtenu', texte, 'ok', texte = '8000 > 7500');
+    -- La vente close : une date changée sur elle seule est notée sur elle.
+    update public.transactions set acte_prevu_le = j + 81 where id = v_vente;
+    select count(*) into n from public.historique
+      where objet_id = v_vente and champ = 'acte_prevu_le' and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Échéance déjà tenue : la date de la vente est notée',
+      'obtenu', n || ' ligne', 'ok', n = 1);
+
+    -- 20. Tâches : reports, clôture, réouverture ; ce que la base déplace.
+    insert into public.taches (titre, categorie, echeance, contact_id)
+    values ('Relance fictive', 'relance', j, c1) returning id into v_tache;
+    update public.taches set echeance = j + 1 where id = v_tache;
+    update public.taches set echeance = j + 3 where id = v_tache;
+    update public.taches set echeance = j + 7, motif = 'Secret motif' where id = v_tache;
+    select string_agg((ancienne #>> '{}') || ' ' || origine, ', ' order by change_le),
+        count(*) filter (where contact_id = c1) into texte, n
+      from public.historique where objet = 'taches' and objet_id = v_tache;
+    verifs := verifs || jsonb_build_object('pas', 'Tâche reportée trois fois : la date d''origine et chaque report',
+      'obtenu', texte, 'ok', n = 3
+        and texte = format('%s fiche, %s fiche, %s fiche', j, j + 1, j + 3));
+    perform public.cloturer_tache(v_tache, 'faite');
+    update public.taches set etat = 'a_faire', cloturee_le = null where id = v_tache;
+    perform public.boucler_tache(p_id => v_tache, p_type => 'appel', p_resultat => 'joint',
+      p_sans_prochaine_action => true);
+    select string_agg((nouvelle ->> 'etat') || ' ' || origine, ' > ' order by change_le),
+        count(*) filter (where nouvelle ->> 'etat' = 'a_faire'
+          and ancienne ->> 'cloturee_le' is not null) into texte, n
+      from public.historique where objet_id = v_tache and champ = 'etat';
+    verifs := verifs || jsonb_build_object('pas', 'Tâche faite, rouverte, puis close par un échange',
+      'obtenu', texte, 'ok', n = 1 and texte = 'faite fiche > a_faire fiche > faite echange');
+
+    -- 21. Alertes : une alerte sur une personne part avec elle.
+    insert into public.alertes_reportees (cle, jusqu_au, motif)
+      values ('contact-' || c1, j + 7, 'reportee') returning id into v_ligne;
+    update public.alertes_reportees set jusqu_au = j where id = v_ligne;
+    update public.alertes_reportees set jusqu_au = j + 1, motif = 'traitee' where id = v_ligne;
+    select string_agg((nouvelle ->> 'motif') || ' ' || (nouvelle ->> 'jusqu_au'), ', ' order by change_le),
+        count(*) filter (where contact_id = c1 and nouvelle ->> 'cle' = 'contact-' || c1)
+      into texte, n from public.historique where objet_id = v_ligne;
+    verifs := verifs || jsonb_build_object('pas', 'Alerte reportée, annulée, puis traitée : tout est noté',
+      'obtenu', texte, 'ok', n = 3
+        and texte = format('reportee %s, reportee %s, traitee %s', j + 7, j, j + 1));
+    insert into public.alertes_reportees (cle, jusqu_au, motif)
+      values ('export', j + 7, 'traitee') returning id into v_ligne;
+    select count(*) into n from public.historique where objet_id = v_ligne and contact_id is null;
+    verifs := verifs || jsonb_build_object('pas', 'Alerte sans personne',
+      'obtenu', n || ' ligne', 'ok', n = 1);
+
+    -- 22. Pige : chaque appel garde sa réponse, reliée au journal.
+    insert into public.zones (nom, commune, type, contour) values ('Zone Testhistorique', 'Villefictive',
+      'zone', '{"type":"Polygon","coordinates":[[[4.80,45.70],[4.81,45.70],[4.81,45.71],[4.80,45.70]]]}')
+      returning id into v_zone;
+    insert into public.campagnes (nom, type, date_debut, exemplaires, objectif, zone_id)
+      values ('Campagne Testhistorique', 'pige', j, 500, 'Objectif fictif', v_zone)
+      returning id into v_campagne;
+    update public.contacts set accord_appel = 'oui', accord_appel_date = j,
+      accord_appel_preuve = 'Preuve fictive' where id = c1;
+    insert into public.annonces_pige (adresse, prix, contact_id, campagne_id)
+      values ('5 rue Testhistorique', 250000, c1, v_campagne) returning id into v_annonce;
+    reset role;
+    update public.historique set change_le = change_le - interval '1 day'
+      where objet_id in (v_annonce, v_zone, v_campagne);
+    set local role authenticated;
+    perform public.pige_noter_appel(v_annonce, 'sans_reponse', null, 'Secret appel');
+    perform public.pige_noter_appel(v_annonce, 'sans_reponse');
+    perform public.pige_noter_appel(v_annonce, 'rendez_vous', j + 4);
+    update public.annonces_pige set rappel_le = j + 5 where id = v_annonce;
+    select string_agg((h.nouvelle ->> 'appels') || ' ' || (h.nouvelle ->> 'reponse') || ' '
+        || coalesce(a.resultat, '-'), ', ' order by h.change_le), count(distinct h.activite_id)
+      into texte, n from public.historique h left join public.activites a on a.id = h.activite_id
+      where h.objet_id = v_annonce and h.champ = 'appel' and h.contact_id = c1 and h.jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Pige : deux réponses identiques, un rendez-vous, un rappel déplacé',
+      'obtenu', texte || ' ; ' || n || ' appels du journal', 'ok', n = 3
+        and texte = '1 sans_reponse pas_de_reponse, 2 sans_reponse pas_de_reponse, '
+          || '3 rendez_vous joint, 3 rendez_vous -');
+    update public.annonces_pige set prix = 240000, notes = 'Secret pige' where id = v_annonce;
+    update public.annonces_pige set prix = 235000, archived_at = now() where id = v_annonce;
+    update public.annonces_pige set archived_at = null where id = v_annonce;
+    select string_agg(champ || ' ' || coalesce(ancienne #>> '{}', 'vide'), ', ' order by champ)
+        filter (where champ = 'prix'), count(*) filter (where champ = 'archived_at')
+      into texte, n from public.historique
+      where objet_id = v_annonce and jour = j and contact_id is null;
+    verifs := verifs || jsonb_build_object('pas', 'Pige : prix, retrait et retour, sans la personne',
+      'obtenu', texte || ' ; ' || n || ' retraits et retours', 'ok', texte = 'prix 250000' and n = 2);
+
+    -- 23. Zones et campagnes.
+    update public.zones set contour =
+      '{"type":"Polygon","coordinates":[[[4.80,45.70],[4.82,45.70],[4.82,45.72],[4.80,45.70]]]}'
+      where id = v_zone;
+    update public.zones set notes = 'Secret', archived_at = now() where id = v_zone;
+    update public.zones set archived_at = null where id = v_zone;
+    select string_agg(champ, ', ' order by champ), max(ancienne #>> '{coordinates,0,1,0}')
+      into texte, essai from public.historique where objet_id = v_zone and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Zone : l''ancien contour, retrait et retour',
+      'obtenu', texte || ' ; ' || essai,
+      'ok', texte = 'archived_at, archived_at, contour' and essai::numeric = 4.81);
+    update public.campagnes set date_debut = j + 1, date_fin = j + 10, exemplaires = 800,
+      objectif = 'Autre objectif', archived_at = now() where id = v_campagne;
+    update public.campagnes set archived_at = null where id = v_campagne;
+    select string_agg(champ, ', ' order by champ), max(ancienne #>> '{}') filter (where champ = 'exemplaires')
+      into texte, essai from public.historique where objet_id = v_campagne and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Campagne : dates, exemplaires, objectif, retrait et retour',
+      'obtenu', texte || ' ; ' || essai, 'ok', essai = '500'
+        and texte = 'archived_at, archived_at, dates, exemplaires, objectif');
+
+    -- 24. Gestion : objectifs, échéances, réglages, tri des fiches inactives.
+    insert into public.objectifs (annee, honoraires_vises, honoraire_moyen, taux_contacts_estimations,
+      taux_estimations_mandats, taux_mandats_ventes)
+      values (2099, 50000, 5000, 10, 50, 70) returning id into v_ligne;
+    reset role;
+    update public.historique set change_le = change_le - interval '1 day' where objet_id = v_ligne;
+    set local role authenticated;
+    update public.objectifs set honoraires_vises = 60000, honoraire_moyen = 6000,
+      taux_contacts_estimations = 11, taux_estimations_mandats = 51, taux_mandats_ventes = 71,
+      effort_contacts = 20, effort_appels = 30, effort_portes = 40, effort_estimations = 2
+      where id = v_ligne;
+    select count(*), max(ancienne #>> '{}') filter (where champ = 'honoraires_vises') into n, texte
+      from public.historique where objet_id = v_ligne and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Objectifs : les neuf valeurs',
+      'obtenu', n || ' lignes, honoraires visés avant : ' || texte, 'ok', n = 9 and texte = '50000');
+    insert into public.echeances_pro (nature, libelle, fin_le) values ('rcp', 'Assurance fictive', j + 30)
+      returning id into v_ligne;
+    reset role;
+    update public.historique set change_le = change_le - interval '1 day' where objet_id = v_ligne;
+    set local role authenticated;
+    update public.echeances_pro set fin_le = j + 395, note = 'Secret' where id = v_ligne;
+    select string_agg((ancienne #>> '{}') || '>' || (nouvelle #>> '{}'), ', ') into texte
+      from public.historique where objet_id = v_ligne and jour = j;
+    verifs := verifs || jsonb_build_object('pas', 'Assurance renouvelée : l''ancienne date de fin',
+      'obtenu', texte, 'ok', texte = (j + 30) || '>' || (j + 395));
+
+    insert into public.reglages (user_id) values (compte) on conflict (user_id) do nothing;
+    select id into v_ligne from public.reglages where user_id = compte;
+    update public.reglages set relance_chaud = '3j', relance_tiede = '3s', relance_froid = '3m',
+      relance_veille = '9m', automatisations = '{}', inactives_mois = 36,
+      formation_heures_objectif = 14, tri_inactives_le = j - 100 where id = v_ligne;
+    reset role;
+    delete from public.historique where objet_id = v_ligne;
+    set local role authenticated;
+    update public.reglages set apparence = '{"theme":"foret"}', nom_affiche = 'Nom fictif',
+      dernier_export_le = now() where id = v_ligne;
+    select count(*) into n from public.historique where objet_id = v_ligne;
+    update public.reglages set relance_chaud = '4j', relance_tiede = '4s', relance_froid = '4m',
+      relance_veille = '10m', automatisations = '{"compte_rendu_vendeur":{"active":false}}',
+      inactives_mois = 24, formation_heures_objectif = 20 where id = v_ligne;
+    select string_agg(champ, ', ' order by champ) into texte
+      from public.historique where objet_id = v_ligne;
+    verifs := verifs || jsonb_build_object('pas', 'Réglages : les sept valeurs suivies, jamais l''apparence',
+      'obtenu', n || ' puis ' || texte, 'ok', n = 0 and texte = 'automatisations, '
+        || 'formation_heures_objectif, inactives_mois, relance_chaud, relance_froid, '
+        || 'relance_tiede, relance_veille');
+    insert into public.contacts (nom, telephones, collecte_date)
+      values ('Testinactif', '{06 39 98 00 70}', j - 1500) returning id into c3;
+    insert into public.contacts (nom, telephones, collecte_date)
+      values ('Testinactif', '{06 39 98 00 71}', j - 1500) returning id into v_garde;
+    select count(*) into m from public.fiches_inactives((j - interval '24 months')::date, 500);
+    update public.reglages set tri_inactives_le = j - 1 where id = v_ligne;
+    reset role;
+    update public.historique set change_le = change_le - interval '1 day'
+      where objet_id = v_ligne and champ = 'tri';
+    set local role authenticated;
+    perform public.anonymiser_contact(c3);
+    -- Celles déjà anonymisées plus haut comptent aussi : le tri précédent date d'hier.
+    select count(*)::text into essai from public.contacts
+      where anonymise_le >= now() - interval '1 day' and fusionne_dans_id is null;
+    update public.reglages set tri_inactives_le = j where id = v_ligne;
+    select string_agg((ancienne ->> 'tri_inactives_le') || '>' || (nouvelle ->> 'tri_inactives_le'),
+        ', ' order by change_le),
+        count(*) filter (where nouvelle ->> 'tri_inactives_le' = (j - 1)::text
+          and (nouvelle ->> 'restantes')::integer = m
+          or nouvelle ->> 'tri_inactives_le' = j::text
+          and nouvelle ->> 'anonymisees' = essai
+          and (nouvelle ->> 'restantes')::integer = m - 1)
+      into texte, n from public.historique where objet_id = v_ligne and champ = 'tri';
+    verifs := verifs || jsonb_build_object('pas', 'Fiches inactives : chaque tri, ses fiches anonymisées et restantes',
+      'obtenu', texte || ' ; ' || n || ' justes', 'ok', n = 2
+        and texte = format('%s>%s, %s>%s', j - 100, j - 1, j - 1, j));
+
+    -- 25. Vie privée : ce qui part avec la personne, ce qui reste.
+    select count(*) into n from public.historique h where h::text ilike '%secret%'
+      and objet not in ('contacts', 'projets_vendeurs', 'projets_acquereurs', 'biens_proposes');
+    verifs := verifs || jsonb_build_object('pas', 'Aucune note recopiée dans l''historique',
+      'obtenu', n || ' ligne', 'ok', n = 0);
+    select count(distinct objet) into m from public.historique
+      where contact_id = c1 and objet in ('taches', 'alertes_reportees', 'annonces_pige');
+    -- La vente close protège la fiche : le test la retire d'abord.
+    reset role;
+    delete from public.transactions where id = v_vente;
+    set local role authenticated;
+    perform public.supprimer_contact_definitivement(c1);
+    select count(*), count(*) filter (where objet = 'annonces_pige' and champ = 'prix')
+      into n, texte from public.historique h
+      where h::text like '%' || c1 || '%' or objet_id = v_tache
+        or objet = 'annonces_pige' and objet_id = v_annonce and champ <> 'archived_at';
+    verifs := verifs || jsonb_build_object('pas', 'Suppression : tâches, alertes et réponses partent, le prix de l''annonce reste',
+      'obtenu', m || ' tables avant ; ' || n || ' lignes, dont ' || texte || ' prix',
+      'ok', m = 3 and n = 2 and texte = '2');
+
+    -- 26. Restauration d'une sauvegarde : déclencheurs suspendus, rien n'est noté.
     reset role;
     set local session_replication_role = replica;
     insert into public.contacts (user_id, nom, telephones, temperature)
@@ -507,7 +882,7 @@ begin
     verifs := verifs || jsonb_build_object('pas', 'Restauration : aucune ligne créée',
       'obtenu', n || ' ligne', 'ok', n = 0);
 
-    -- 19. Remise à zéro du projet de test (annulée elle aussi à la fin).
+    -- 27. Remise à zéro du projet de test (annulée elle aussi à la fin).
     set local role authenticated;
     perform public.vider_donnees_test();
     select count(*) into n from public.historique;

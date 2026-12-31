@@ -268,11 +268,16 @@ L'étape accompagne la sortie pour la lecture, mais un simple changement d'étap
 Règles propres à J.3 :
 
 - **Avenants (21, 22).** Un avenant change la date de fin, ou le prix et le pourcentage des honoraires. Ces changements ne sont pas notés : l'avenant les porte déjà.
-- **Dates en double (24).** La limite du prêt et la date de l'acte existent sur la vente et dans son échéancier, qui se recopient. La ligne de l'échéancier fait foi dès qu'elle existe ; la date de la vente n'est notée qu'avant. Raison : la date calculée au compromis (45 ou 90 jours) n'est inscrite que dans l'échéancier.
+- **Dates en double (24).** La limite du prêt et la date de l'acte existent sur la vente et dans son échéancier, qui se recopient. Chaque date est notée une seule fois : sur la vente tant que l'échéancier ne la porte pas, puis sur l'échéancier. Raison : la date calculée au compromis (45 ou 90 jours) n'est inscrite que dans l'échéancier. **Pour lire la suite complète, mettez bout à bout, par `change_le`, le champ `pret_limite_le` ou `acte_prevu_le` de la vente et le champ `echeance_le` de son échéance de même nature.**
+- **Deux exceptions (24).** Une date effacée sur la vente y est notée, car l'échéancier ne le dit pas. Une date changée après que l'échéance est tenue aussi, car l'échéancier ne suit plus.
+- **Origine d'un report de vente (24).** Une date changée sur la fiche vente garde l'origine « fiche », même si c'est la base qui la recopie dans l'échéancier. La fin du délai de rétractation, recalculée, porte « automatisation ».
 - **Tâches (28, 29).** La création d'une tâche n'est pas notée : la date d'origine est l'ancienne valeur du premier report. Une date déplacée par la base ne compte pas comme un report de votre part.
 - **« Annuler » (28, 30).** Annuler un report remet l'ancienne date, donc écrit une deuxième ligne. Une fonction testée reconnaît la paire et ne compte aucun report. Même règle pour une alerte.
 - **Alertes sur un contact (30).** La clé d'une alerte peut contenir l'identifiant d'un contact (`contact-…`). Dans ce cas, `contact_id` est rempli, pour que la ligne parte avec la personne.
-- **Appels de pige (32).** Le compteur `appels` augmente à chaque appel : deux réponses identiques de suite laissent donc deux lignes.
+- **Appels de pige (32).** Le compteur `appels` augmente à chaque appel : deux réponses identiques de suite laissent donc deux lignes, chacune reliée à son appel du journal (`activite_id`). Un rappel déplacé sans appel laisse une ligne où `appels` ne bouge pas et `activite_id` est vide.
+- **Annonce et personne (31, 49).** Le prix et le retrait d'une annonce restent quand la personne est supprimée ; ses réponses partent avec elle.
+- **Tri des fiches inactives (46).** Le champ `tri` garde la date, `anonymisees` (depuis le tri précédent) et `restantes`. Deux clics le même jour comptent pour un seul tri.
+- **Contours (33).** Un tracé de 500 points, le maximum, pèse au plus 20 Ko dans la base ; un tracé courant de 40 points, moins de 2 Ko. Une ligne en garde deux, l'ancien et le nouveau : aucun réglage particulier n'est nécessaire.
 
 - **Vigilance (54).** La note de vigilance n'est pas gardée. La date ne figure jamais dans l'export remis à une personne, comme aujourd'hui.
 
@@ -356,7 +361,7 @@ create trigger a_historique
   );
 ```
 
-- **Personne** : `''` (aucune), une colonne (`contact_id`), ou `projet_acquereur_id>projets_acquereurs` quand elle se lit dans une autre table.
+- **Personne** : `''` (aucune), une colonne (`contact_id`), `cle` pour une alerte (seule une clé `contact-…` désigne une personne), ou `projet_acquereur_id>projets_acquereurs` quand elle se lit dans une autre table.
 - **Accompagnement** : gardé avec le groupe, mais son seul changement ne crée pas de ligne (l'étape atteinte lors d'une perte).
 - **Valeur de départ** : vide, « non » et « inconnu » ne sont pas notés à la création.
 - Une colonne mal écrite provoque une erreur dès le premier enregistrement, plutôt qu'un oubli silencieux.
@@ -372,6 +377,19 @@ create trigger a_historique
 | `projets_acquereurs` | `sortie` | État, motif, précision, date de rappel, bien et date de l'offre acceptée, et l'étape atteinte |
 | `projets_acquereurs` | `budget` | Minimum, maximum |
 | `biens_proposes` | `reaction` ; `proposition` | Réaction, raison du refus ; date, prix |
+
+### Noms des groupes de J.3
+
+| Table | Champ noté | Colonnes gardées ensemble |
+| --- | --- | --- |
+| `mandats` | `honoraires` ; `dates` ; `demande_expresse` | Montant, pourcentage, payeur ; début, durée, fin ; oui ou non, date |
+| `transactions` | `etape` | Étape et état (en cours, vendue, annulée) |
+| `transactions` | `compromis` ; `encaissement` | Signature, notification ; montant, date |
+| `taches` | `etat` | État, moment de la clôture |
+| `alertes_reportees` | `report` | Date de retour, geste (traitée ou reportée), et la clé de l'alerte |
+| `annonces_pige` | `appel` | Nombre d'appels, réponse, date de rappel |
+| `campagnes` | `dates` | Début, fin |
+| `reglages` | `tri` | Date, fiches anonymisées, fiches restantes |
 
 Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne valeur porte la perte et son motif. À la création, `sortie` note l'état de départ (« actif ») ; ce n'est ni une sortie ni une reprise.
 
@@ -391,6 +409,18 @@ Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne v
 - **Projet sorti du pipeline** : le temps s'arrête à la sortie et reprend à la reprise.
 - **Historique commencé après la création** : le début de la première étape est inconnu (`null`), donc sa durée aussi. Si l'étape n'a jamais bougé depuis, la date gardée sur le projet (`etape_le`) sert de début.
 
+### Lire les reports
+
+`src/features/historique/reports.ts` (fonctions pures, testées) sert à J.9. Les fonctions reçoivent les lignes d'une seule tâche, ou d'une seule alerte.
+
+| Fonction | Donne |
+| --- | --- |
+| `reportsTache` | Vos reports, dans l'ordre. Ne comptent pas : une tâche déplacée par la base, une date avancée, un report annulé |
+| `dateOrigineTache` | La date prévue au départ |
+| `reportsAlerte` | Les traitements et les reports d'une alerte, sans ceux que vous avez annulés |
+
+« Annuler » écrit une deuxième ligne, qui rend l'ancienne date. La paire est reconnue si le retour a lieu le même jour (décision D3), ou moins d'une minute après, pour un geste à cheval sur minuit. Pour une alerte, un retour prévu le jour même est toujours un « Annuler ».
+
 ### L'origine
 
 | Origine | Comment la base la reconnaît |
@@ -402,9 +432,11 @@ Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne v
 
 Une fonction « se déclare » par un réglage limité à son opération, posé à son début et vidé à sa fin (`set_config('immocrm.origine', 'echange', true)`, puis `''`). L'application ne peut pas le poser elle-même. De même, `immocrm.historique` à `suspendu` arrête l'enregistrement (`anonymiser_contact`, `vider_donnees_test`). La forme `set immocrm…` dans l'en-tête d'une fonction est refusée par Supabase (droit absent du compte `postgres`).
 
-`signer_mandat` et `accepter_offre` (depuis `0061`) ne se déclarent que le temps de modifier le projet : le mandat et la vente qu'elles créent restent un geste de votre part. J.3 en tiendra compte en suivant ces tables.
+`signer_mandat` et `accepter_offre` (depuis `0061`) ne se déclarent que le temps de modifier le projet : le mandat et la vente qu'elles créent restent un geste de votre part.
 
-**À retenir pour les étapes suivantes :** une migration qui recrée une de ces fonctions doit reprendre ses deux lignes `set_config`, sinon elles se perdent sans erreur. `supabase/tests/historique.sql` le détecte.
+`pige_noter_appel` (depuis `0062`) pose de la même façon `immocrm.activite`, l'identifiant de l'appel du journal, le temps d'enregistrer la réponse.
+
+**À retenir pour les étapes suivantes :** une migration qui recrée une de ces fonctions doit reprendre ses lignes `set_config`, sinon elles se perdent sans erreur. `supabase/tests/historique.sql` le détecte.
 
 ### Suppression, anonymisation, fusion
 
