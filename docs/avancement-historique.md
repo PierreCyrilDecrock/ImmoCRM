@@ -19,7 +19,7 @@ Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède tout
 
 | Étape | Intitulé | Lignes de l'inventaire | État | Date | Pull request | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| J.0 | Référence de la phase J | Toutes | terminée | 31/12/2026 | à venir | Référence [historique.md](historique.md) : règles, 46 lignes et trois listes avec leurs étapes, tables et colonnes suivies (vérifiées dans les migrations et les types), modèle de la table `historique`, ce qu'on n'enregistre pas. 16 informations écrasées absentes de l'inventaire signalées, sans ajout ; 7 écarts du plan relevés ; 12 décisions à confirmer. Aucune migration, aucun code. |
+| J.0 | Référence de la phase J | Toutes | terminée | 31/12/2026 | [#159](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/159) | Référence [historique.md](historique.md) : règles, 46 lignes et trois listes avec leurs étapes, tables et colonnes suivies (vérifiées dans les migrations et les types), modèle de la table `historique`, ce qu'on n'enregistre pas. 16 informations écrasées absentes de l'inventaire signalées, sans ajout ; 7 écarts du plan relevés ; 12 décisions à confirmer. Aucune migration, aucun code. |
 | J.1 | Socle de l'historique et contacts | 1 à 5 | à faire | | | |
 | J.2 | Biens et projets | 6, 9 à 19 | à faire | | | |
 | J.3 | Mandats, ventes, tâches, prospection, gestion | 21 à 33, 35, 37, 44 à 46 | à faire | | | |
