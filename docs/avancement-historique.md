@@ -9,7 +9,7 @@ Ce tableau suit les 13 étapes du [plan de développement de l'historique](plan-
 | Partie | Étapes | Terminées | État |
 | --- | --- | --- | --- |
 | Préparer | J.0 | 1 sur 1 | terminée |
-| Enregistrer | J.1 à J.6 | 0 sur 6 | à faire |
+| Enregistrer | J.1 à J.6 | 1 sur 6 | en cours |
 | Montrer | J.7 à J.11 | 0 sur 5 | à faire |
 | Vérifier | J.12 | 0 sur 1 | à faire |
 
@@ -20,7 +20,7 @@ Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède tout
 | Étape | Intitulé | Lignes de l'inventaire | État | Date | Pull request | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | J.0 | Référence de la phase J | Toutes | terminée | 31/12/2026 | [#159](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/159) | Référence [historique.md](historique.md) : règles, 57 lignes et trois listes avec leurs étapes, tables et colonnes suivies (vérifiées dans les migrations et les types), modèle de la table `historique`, ce qu'on n'enregistre pas. 16 informations écrasées absentes de l'inventaire relevées, dont 11 ajoutées avec l'accord de l'utilisateur (lignes 47 à 57, prompts du plan adaptés) ; 7 écarts du plan relevés ; 12 décisions à confirmer. Aucune migration, aucun code. |
-| J.1 | Socle de l'historique et contacts | 1 à 5, 47, 48 | en cours | 31/12/2026 | [#160](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/160) | Migration `0060_historique_contacts`, appliquée sur le projet de test (à la main dans l'éditeur SQL : la confirmation demandée par Supabase ne s'affichait pas). Table `historique` en lecture seule, déclencheur commun `noter_historique` prêt pour J.2 et J.3, contacts suivis, suppression, anonymisation (D12 comprise) et fusion. Export complet et export d'un contact complétés. `supabase/tests/historique.sql` : 31 vérifications passées sur une base locale aux droits limités ; à confirmer sur le projet de test. Une restauration locale redonne l'historique à l'identique, sans ligne en plus. Temps dans la base du projet de test, avant puis après : créer un contact 0,5 puis 1,5 ms ; changer température et rôles 0,4 puis 1,1 ms ; changer une note 0,4 puis 0,6 ms. |
+| J.1 | Socle de l'historique et contacts | 1 à 5, 47, 48 | terminée | 31/12/2026 | [#160](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/160) | Migration `0060_historique_contacts`, appliquée sur le projet de test (à la main dans l'éditeur SQL : la confirmation demandée par Supabase ne s'affichait pas). Table `historique` en lecture seule, déclencheur commun `noter_historique` prêt pour J.2 et J.3, contacts suivis, suppression, anonymisation (D12 comprise) et fusion. Export complet et export d'un contact complétés. `supabase/tests/historique.sql` : 31 vérifications sur 31, et les deux tests de sécurité « OK » sur chaque table (projet de test, lancés par l'utilisateur). Migration à appliquer sur le projet réel avant la fusion. Une restauration locale redonne l'historique à l'identique, sans ligne en plus. Temps dans la base du projet de test, avant puis après : créer un contact 0,5 puis 1,5 ms ; changer température et rôles 0,4 puis 1,1 ms ; changer une note 0,4 puis 0,6 ms. |
 | J.2 | Biens et projets | 6, 9 à 19, 50 à 52 | à faire | | | |
 | J.3 | Mandats, ventes, tâches, prospection, gestion | 21 à 33, 35, 37, 44 à 46, 49, 53 à 55, 57 | à faire | | | |
 | J.4 | Listes de propositions | 7, 56 et les trois listes ajoutées | à faire | | | |
