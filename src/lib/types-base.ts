@@ -1661,7 +1661,7 @@ export type Database = {
       }
       photos_chiffres: {
         Row: {
-          chiffres: Json
+          chiffres: NonNullable<Json>
           created_at: string
           genre: string
           id: string
@@ -1671,7 +1671,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          chiffres: Json
+          chiffres: NonNullable<Json>
           created_at?: string
           genre: string
           id?: string
@@ -1680,7 +1680,7 @@ export type Database = {
           zone_id?: string | null
         }
         Update: {
-          chiffres?: Json
+          chiffres?: NonNullable<Json>
           created_at?: string
           genre?: string
           id?: string
