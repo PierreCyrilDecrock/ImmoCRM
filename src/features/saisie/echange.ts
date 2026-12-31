@@ -34,7 +34,7 @@ import { reactionApresVisite, type Reaction } from '../acquereurs/biens-proposes
 import type { ReglagesAutomatisations } from '../automatisations/regles'
 import { adresseBien, type Bien } from '../biens/biens'
 import {
-  changerTemperature,
+  changerTemperatureEchange,
   deNom,
   libelleTemperature,
   nomComplet,
@@ -939,7 +939,7 @@ export async function enregistrerEchange(
     }
   }
   if (envoi.temperature !== null) {
-    const temperature = await changerTemperature(
+    const temperature = await changerTemperatureEchange(
       client,
       envoi.temperature.contactId,
       envoi.temperature.valeur,

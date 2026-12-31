@@ -8,7 +8,9 @@
 --   1. d'un visiteur sans session (celui qui n'a que la clé publique du site) ;
 --   2. d'un compte connecté qui n'est pas le vôtre (identifiant tiré au hasard) ;
 -- et compte les lignes que chacun parvient à lire. Les espaces de stockage (photos) passent
--- la même épreuve : leurs lignes s'appellent « stockage : … » dans le tableau.
+-- la même épreuve : leurs lignes s'appellent « stockage : … » dans le tableau. La table
+-- `historique` est en lecture seule : le test vérifie en plus que même le compte connecté n'a
+-- aucun droit d'y écrire.
 --
 -- Résultat attendu : « OK » sur chaque ligne du tableau.
 
@@ -77,6 +79,11 @@ begin
         when not t.rls then 'ÉCHEC : règles d''accès par ligne désactivées'
         when t.nb_regles = 0 then 'ÉCHEC : aucune règle d''accès'
         when t.nb_regles_ouvertes > 0 then 'ÉCHEC : une règle s''applique aux visiteurs sans session'
+        when t.nom = 'historique' and (
+          has_table_privilege('authenticated', t.oid, 'insert, update, delete, truncate')
+          or has_any_column_privilege('authenticated', t.oid, 'insert, update')
+          or has_table_privilege('anon', t.oid, 'select, insert, update, delete, truncate')
+        ) then 'ÉCHEC : l''historique doit rester en lecture seule'
         when vues_anonyme not in ('0', 'refus') then 'ÉCHEC : lignes visibles sans session'
         when vues_autre_compte not in ('0', 'refus') then 'ÉCHEC : lignes visibles par un autre compte'
         when nb = 0 then 'OK (table vide : à refaire après avoir enregistré une ligne)'

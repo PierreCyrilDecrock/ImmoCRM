@@ -1080,6 +1080,58 @@ export type Database = {
         }
         Relationships: []
       }
+      historique: {
+        Row: {
+          activite_id: string | null
+          ancienne: Json | null
+          champ: string
+          change_le: string
+          contact_id: string | null
+          created_at: string
+          genre: string
+          id: string
+          jour: string
+          nouvelle: Json
+          objet: string
+          objet_id: string
+          origine: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          activite_id?: string | null
+          ancienne?: Json | null
+          champ: string
+          change_le?: string
+          contact_id?: string | null
+          created_at?: string
+          genre: string
+          id?: string
+          nouvelle: Json
+          objet: string
+          objet_id: string
+          origine?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          activite_id?: string | null
+          ancienne?: Json | null
+          champ?: string
+          change_le?: string
+          contact_id?: string | null
+          created_at?: string
+          genre?: string
+          id?: string
+          nouvelle?: Json
+          objet?: string
+          objet_id?: string
+          origine?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mandats: {
         Row: {
           archived_at: string | null
@@ -2687,6 +2739,55 @@ export type Database = {
       }
       carte_biens: { Args: Record<PropertyKey, never>; Returns: Json }
       cle_voie: { Args: { p_voie: string }; Returns: string }
+      changer_temperature_echange: {
+        Args: { p_id: string; p_temperature: string }
+        Returns: {
+          accord_appel: string
+          accord_appel_date: string | null
+          accord_appel_preuve: string
+          adresse: string
+          anonymise_le: string | null
+          archived_at: string | null
+          campagne_id: string | null
+          civilite: string | null
+          client_existant: boolean
+          code_postal: string
+          collecte_date: string
+          collecte_origine: string
+          courriels: string[]
+          created_at: string
+          dernier_contact_le: string
+          etiquettes: string[]
+          fusionne_dans_id: string | null
+          id: string
+          nom: string
+          nom_tri: string
+          notes: string
+          opposition_demarchage: boolean
+          opposition_demarchage_date: string | null
+          prenom: string
+          prochaine_action_le: string | null
+          raison_sociale: string
+          recherche: string
+          recommande_par_id: string | null
+          roles: string[]
+          sans_prochaine_action_le: string | null
+          source: string | null
+          source_detail: string
+          telephones: string[]
+          temperature: string | null
+          type: string
+          updated_at: string
+          user_id: string
+          ville: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'contacts'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       cloturer_tache: {
         Args: {
           p_etat: string

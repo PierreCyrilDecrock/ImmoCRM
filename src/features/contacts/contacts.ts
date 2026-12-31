@@ -557,6 +557,21 @@ export function changerTemperature(
   return modifier(client, 'contacts', id, { temperature })
 }
 
+/**
+ * Change la température en consignant un échange sans tâche à clore. Même effet que
+ * `changerTemperature`, mais la base note dans l'historique que l'échange en est l'origine.
+ */
+export function changerTemperatureEchange(
+  client: SupabaseClient,
+  id: string,
+  temperature: Temperature,
+): Promise<Resultat<Contact>> {
+  return appeler(client, 'changer_temperature_echange', {
+    p_id: id,
+    p_temperature: temperature,
+  })
+}
+
 /** Archive la fiche : elle quitte la liste, reste consultable et peut être restaurée. */
 export function archiverContact(client: SupabaseClient, id: string): Promise<Resultat<Contact>> {
   return archiver(client, 'contacts', id)

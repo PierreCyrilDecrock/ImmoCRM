@@ -62,6 +62,7 @@ describe('texteExportContact', () => {
         ventes: [],
         annonces: [],
         trajets: [],
+        historique: [],
       },
       '2026-11-16',
     )
@@ -97,6 +98,7 @@ describe('texteExportContact', () => {
       ventes: [],
       annonces: [],
       trajets: [],
+      historique: [],
     })
     expect(texte).toContain('Adresse : non renseigné')
     expect(texte).toContain('Recommandé par : non renseigné')
@@ -117,6 +119,7 @@ describe('texteExportContact', () => {
       ventes: [],
       annonces: [],
       trajets: [],
+      historique: [],
     })
     expect(texte).toContain('Recommandé par : un autre contact du fichier')
     expect(texte).not.toContain('00000000-0000-4000-8000-000000000009')
@@ -237,6 +240,7 @@ describe('texteExportContact', () => {
       ventes: [],
       annonces: [],
       trajets: [],
+      historique: [],
     })
     expect(texte).toContain('PROJETS DE VENTE\n')
     expect(texte).toContain(
@@ -292,6 +296,7 @@ describe('projets d’achat dans l’export', () => {
     ventes: [],
     annonces: [],
     trajets: [],
+    historique: [],
   }
   const coAcquereur = contactEssai({ id: 'c2', prenom: 'Dominique', nom: 'Exemple' })
 
@@ -487,6 +492,7 @@ describe('annonces de pige et trajets dans l’export', () => {
     ventes: [],
     annonces: [],
     trajets: [],
+    historique: [],
   }
 
   it('écrit les annonces de pige avec leurs notes et leur lien', () => {
@@ -524,6 +530,23 @@ describe('annonces de pige et trajets dans l’export', () => {
     expect(texte).toContain('- 20 novembre 2026 — Visite chez la personne fictive — 12 km')
   })
 
+  it('écrit les changements notés par la base', () => {
+    const texte = texteExportContact({
+      ...vide,
+      historique: [
+        {
+          jour: '2026-12-31',
+          champ: 'temperature',
+          ancienne: 'froid',
+          nouvelle: 'chaud',
+          origine: 'fiche',
+        },
+      ],
+    })
+    expect(texte).toContain('HISTORIQUE DES CHANGEMENTS\n')
+    expect(texte).toContain('- 31 décembre 2026 — température : froid → chaud')
+  })
+
   it('lit aussi les annonces de pige liées à la personne', async () => {
     const { client, appels } = fauxClientSuite([
       { data: contact, error: null },
@@ -532,5 +555,6 @@ describe('annonces de pige et trajets dans l’export', () => {
     const resultat = await rassemblerDonneesContact(client, contact.id)
     expect(resultat.ok).toBe(true)
     expect(appels).toContainEqual(['from', 'annonces_pige'])
+    expect(appels).toContainEqual(['from', 'historique'])
   })
 })
