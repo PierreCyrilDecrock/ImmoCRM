@@ -2806,6 +2806,10 @@ Les autres onglets suivent le même gabarit : une question en titre, 4 chiffres 
 
 **Pour la phase I, cette maquette remplace les écrans r02 (Zones), r03 (Fiche zone) et r04 (Campagnes)**, dans sa variante « Option 1 retenue ». Seule l'« Option 1 » est retenue : l'« Option 2 » (composer une zone en cliquant des unités officielles, « Découper ») n'est pas construite. Les fichiers r02 à r04 ont été déplacés dans `archives/` à l'étape I.7 (ils décrivaient l'arbre secteur, quartier, rue, supprimé) ; r05 (Fiche campagne) reste valable. L'écran r05 (Fiche campagne) reste valable. Le texte et les règles de la nouvelle maquette sont repris dans [zones-dessinees.md](../zones-dessinees.md), qui se lit sans ouvrir la maquette.
 
+## Listes de propositions (phase J)
+
+31/12/2026 : [listes-de-propositions.html](listes-de-propositions.html) est la source de l'artefact claude.ai « Listes de propositions ImmoCRM ». C'est une page interactive autonome, avec des données fictives. Elle montre quatre listes : motif de vente, points négatifs d'une visite, raison du refus d'un bien, motif d'un changement de prix. Elle sert à l'étape J.4 du [plan de la phase J](../plan-developpement-historique.md).
+
 ## Archives
 
 Étape I.7 (21/12/2026) : [archives/](archives/) contient r02-Zones, r03-FicheZone et r04-Campagnes, devenus faux depuis la phase I (zones dessinées, plus de secteur ni de quartier). Ils sont gardés pour l'historique ; la référence est [zones-dessinees.html](zones-dessinees.html).

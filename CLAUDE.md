@@ -18,6 +18,8 @@ Documents de référence :
 - [docs/zones-dessinees.md](docs/zones-dessinees.md) — la référence de la phase I (deux types de zone seulement, `rue` et `zone`, depuis la migration 0050) : les règles, l'inventaire complet, le modèle de données (contour, `zone_biens`, règle des bords), les écrans cibles, le téléphone et la tablette, ce qu'on ne construit pas et les sources de données de la couche des découpages.
 - [docs/carte-deux-onglets.md](docs/carte-deux-onglets.md) — la page « Carte du secteur » en deux onglets (Prospection ; Données et statistiques) : ce que fait chaque onglet, où est le code, comment ajouter une couche, et la proposition pour les parcelles cadastrales.
 - [docs/avancement-zones.md](docs/avancement-zones.md) — où en est la phase I, étape par étape.
+- [docs/plan-developpement-historique.md](docs/plan-developpement-historique.md) — l'historique et les listes de propositions (phase J, étapes J.0 à J.12, pas encore commencée) : décisions, étapes et prompts.
+- [docs/inventaire-historique.md](docs/inventaire-historique.md) — l'inventaire de la phase J : les 46 endroits du CRM où garder un historique, avec l'existant et l'évolution, et les listes ajoutées au lot.
 - [docs/maquettes/README.md](docs/maquettes/README.md) — les maquettes « ImmoCRM, nouvelles maquettes » copiées dans le dépôt (53 écrans, variantes Forêt) : la liste des écrans et le texte visible de chacun, lisibles sans ouvrir l'artefact.
 - [docs/design.md](docs/design.md) — les composants d'interface disponibles, à réutiliser dans chaque écran.
 - [docs/revue-design.md](docs/revue-design.md) — la revue de design du 23/11/2026 : ses 19 corrections (phase E) et les règles d'interface 1 à 8 qui en découlent.
