@@ -10,8 +10,9 @@
 --   1. d'un visiteur sans session (celui qui n'a que la clé publique du site) ;
 --   2. d'un compte connecté qui n'est pas le vôtre (identifiant tiré au hasard) ;
 -- et tente d'ajouter une ligne au nom du vrai propriétaire, de modifier et de supprimer
--- toutes les lignes. La table `historique`, en lecture seule, passe une troisième épreuve : les
--- mêmes essais avec le compte du propriétaire lui-même (colonne « proprietaire »).
+-- toutes les lignes. Les tables `historique`, en lecture seule, et `photos_chiffres`, dont les
+-- lignes ne se modifient plus, passent une troisième épreuve : les mêmes essais avec le compte
+-- du propriétaire lui-même (colonne « proprietaire »).
 --
 -- Résultat attendu : « OK » sur chaque ligne du tableau. « refus » ou « 0 ligne » signifient
 -- que la base a bloqué l'essai.
@@ -44,8 +45,10 @@ begin
   loop
     issues := '{}'::jsonb;
     foreach essai in array array['anon', 'authenticated', 'proprietaire'] loop
-      -- Le propriétaire peut écrire partout, sauf dans l'historique.
-      continue when essai = 'proprietaire' and (t.stockage or t.nom <> 'historique');
+      -- Le propriétaire peut écrire partout, sauf dans l'historique et sur une photo déjà prise.
+      -- (Il peut ajouter une photo complète ; l'ajout essayé ici, vide, est toujours refusé.)
+      continue when essai = 'proprietaire'
+        and (t.stockage or t.nom not in ('historique', 'photos_chiffres'));
       foreach operation in array array['ajout', 'modification', 'suppression'] loop
         if t.stockage then
           instruction := case operation

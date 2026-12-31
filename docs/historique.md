@@ -304,12 +304,29 @@ Règles propres à J.3 :
 | 56 | `historique` : seule exception de ce tableau | Le prix effacé d'un bien (`biens.prix` devenu vide), en événement. `biens_prix` ne change pas, car elle exige un prix | J.4 |
 | Listes | `projets_vendeurs.motif_vente`, `activites.visite_points_negatifs`, `biens_proposes.raison_refus` (existent) | Le choix entre dans de nouvelles colonnes ; le texte actuel devient la précision | J.4 |
 | 20 | Table `offres_tours` (migration `0064`), remplie à partir de `offres` | Une ligne par tour : rang, auteur, montant, date, conditions, détail. Règles dans [donnees.md](donnees.md), « Tours de négociation » | J.5 |
-| 34 | Nouvelle table des photos | Chaque mois, par zone : biens, contacts, mandats, ventes | J.6 |
-| 39 | Nouvelle table des photos | Chaque semaine : prévision de revenu par mois, signé et potentiel séparés | J.6 |
-| 40 | Nouvelle table des photos | Chaque semaine : les trois compteurs d'hygiène | J.6 |
-| 41 | `revues` (existe) | Les chiffres et les objectifs affichés le jour de la revue | J.6 |
+| 34 | Table `photos_chiffres`, genre `zone` | Chaque mois, par zone dessinée : biens, contacts, mandats, ventes | J.6 |
+| 39 | Table `photos_chiffres`, genre `revenu` | Chaque semaine : prévision de revenu par mois, signé et potentiel séparés | J.6 |
+| 40 | Table `photos_chiffres`, genre `hygiene` | Chaque semaine : les trois compteurs d'hygiène | J.6 |
+| 41 | `revues.chiffres` (nouvelle colonne) | L'effort de la semaine, les objectifs et les trois compteurs d'hygiène affichés pendant la revue | J.6 |
 
 Une photo ne contient aucun nom, seulement des nombres et des identifiants. Elle est prise à la première ouverture de la semaine ou du mois ; une période sans ouverture reste vide.
+
+### J.6 : photos régulières des chiffres (migration `0065_photos_chiffres`)
+
+| Genre | Période | Contenu (`chiffres`) | Même calcul que |
+| --- | --- | --- | --- |
+| `revenu` | Le lundi de la semaine | `mois` : une ligne par mois affiché, avec `signe` et `potentiel` | Tableau de bord, onglet Revenu, « Encaissements attendus » |
+| `hygiene` | Le lundi de la semaine | `sans_action`, `en_retard`, `vendeurs` | Tableau de bord, onglet Hygiène |
+| `zone` | Le premier du mois | `biens`, `contacts`, `mandats`, `ventes`, avec l'identifiant de la zone | Page Zones |
+
+- **Jour de la prise.** `periode` dit la semaine ou le mois ; `created_at`, le moment réel. Une semaine ouverte pour la première fois le mercredi a une photo du mercredi.
+- **Une ouverture** est un lancement de l'application ou son retour au premier plan. La prise commence cinq secondes après, et seulement si l'application est restée à l'écran.
+- **Tout ou rien, genre par genre.** Si une lecture manque, ce genre n'est pas enregistré ; les autres le sont. L'ouverture suivante réessaie.
+- **Zones photographiées.** Les zones dessinées actives, pas les rues. Une zone créée après la photo du mois attend le mois suivant ; la toute première zone, elle, est prise à l'ouverture qui suit. Une zone archivée garde ses photos passées, mais n'en reçoit plus.
+- **Potentiel à zéro.** Sans objectif ni assez de ventes pour mesurer un taux, l'écran ne compte aucun potentiel : la photo non plus.
+- **Passé.** La base refuse une photo d'une autre période que celle en cours. Pour essayer les courbes (J.10), il faudra un script SQL réservé au projet de test.
+- **Revue.** `chiffres` vaut `{effort, objectifs, hygiene}` ; un objectif vide veut dire « aucun objectif fixé ». Refaire la revue la même semaine remplace ces chiffres. Si l'un d'eux n'a pas pu être lu, la revue s'enregistre sans, et ceux déjà figés restent. Les revues d'avant `0065` ont `chiffres` vide.
+
 
 ## Annexe technique : la table `historique`
 

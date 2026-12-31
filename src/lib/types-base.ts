@@ -1659,6 +1659,45 @@ export type Database = {
           },
         ]
       }
+      photos_chiffres: {
+        Row: {
+          chiffres: Json
+          created_at: string
+          genre: string
+          id: string
+          periode: string
+          user_id: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chiffres: Json
+          created_at?: string
+          genre: string
+          id?: string
+          periode: string
+          user_id?: string
+          zone_id?: string | null
+        }
+        Update: {
+          chiffres?: Json
+          created_at?: string
+          genre?: string
+          id?: string
+          periode?: string
+          user_id?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'photos_chiffres_zone_fk'
+            columns: ['user_id', 'zone_id']
+            isOneToOne: false
+            referencedRelation: 'zones'
+            referencedColumns: ['user_id', 'id']
+          },
+        ]
+      }
       priorites_du_jour: {
         Row: {
           action_1: string
@@ -2013,6 +2052,7 @@ export type Database = {
       revues: {
         Row: {
           archived_at: string | null
+          chiffres: Json | null
           created_at: string
           creneaux: number
           id: string
@@ -2026,6 +2066,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          chiffres?: Json | null
           created_at?: string
           creneaux?: number
           id?: string
@@ -2038,6 +2079,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          chiffres?: Json | null
           created_at?: string
           creneaux?: number
           id?: string

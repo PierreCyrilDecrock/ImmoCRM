@@ -34,7 +34,7 @@ La procédure pas à pas est dans `.claude/skills/supabase/SKILL.md`.
 
 L'application n'envoie jamais ces cinq colonnes : la base les remplit. `archived_at` ne change que par les fonctions `archiver` et `restaurer`.
 
-Exceptions : une table qui n'a qu'une ligne par utilisateur (`reglages`, `agenda_flux`), ou par utilisateur et par jour (`priorites_du_jour`), et ne s'archive pas n'a pas de colonne `archived_at` ; les photos (`biens_photos`) non plus, car elles se suppriment vraiment pour libérer la place ; les tours d'une offre (`offres_tours`) non plus, car ils suivent leur offre.
+Exceptions : une table qui n'a qu'une ligne par utilisateur (`reglages`, `agenda_flux`), ou par utilisateur et par jour (`priorites_du_jour`), et ne s'archive pas n'a pas de colonne `archived_at` ; les photos (`biens_photos`) non plus, car elles se suppriment vraiment pour libérer la place ; les tours d'une offre (`offres_tours`) non plus, car ils suivent leur offre. Une photo des chiffres (`photos_chiffres`) n'a ni `archived_at` ni `updated_at` : elle ne change jamais.
 
 Nommage : tables et colonnes en français, sans accent, en minuscules avec des tirets bas (`projets_vendeurs`, `date_naissance`). Tables au pluriel. Les cinq colonnes communes gardent leur nom anglais, par habitude de l'outil.
 
@@ -81,7 +81,7 @@ create policy exemples_modification_proprietaire on public.exemples
 
 Une table liée à une autre (un bien et son propriétaire) porte elle aussi son `user_id` et ses propres règles : on ne compte jamais sur la table voisine pour la protéger. Toute fonction SQL fixe son `search_path` (`set search_path = ''`).
 
-Exception : la table `historique` est en **lecture seule**. Le compte connecté n'a que le droit de lire, avec une seule règle ; la base seule y écrit, par des déclencheurs.
+Exception : la table `historique` est en **lecture seule**. Le compte connecté n'a que le droit de lire, avec une seule règle ; la base seule y écrit, par des déclencheurs. La table `photos_chiffres` se lit et se complète, sans droit de modification : une photo prise ne change plus.
 
 ## Archivage et suppression
 
@@ -109,6 +109,7 @@ Toutes les pages passent par `src/lib/donnees.ts`. Aucune page n'appelle Supabas
 | `archiver` / `restaurer(client, table, id)` | Archive une ligne, ou annule l'archivage |
 | `supprimer(client, table, id)` | Supprime une ligne pour de bon. Réservé aux photos (`biens_photos`) : voir « Photos des biens » |
 | `enregistrerUnique(client, table, valeurs, colonne)` | Crée ou met à jour la ligne unique (réglages ; colonne, ou liste de colonnes : `['user_id', 'jour']` pour une ligne par jour) |
+| `ajouterSiAbsentes(client, table, lignes, colonnes)` | Ajoute les lignes qui manquent ; celles qui existent déjà restent telles quelles. Réservé aux relevés pris en coulisse (`photos_chiffres`) : n'affiche pas « Enregistrement… » |
 | `appeler(client, fonction, parametres)` | Appelle une fonction de la base (doublons, fusion, étiquettes, suppression définitive, clôture d'une tâche, remise à zéro du projet de test, boucle de relance, sortie d'un projet du pipeline, planification d'une visite) |
 
 Chaque fonction renvoie soit `{ ok: true, donnees }`, soit `{ ok: false, erreur }`, sans jamais lever d'erreur. `erreur.message` est une phrase en français, affichable telle quelle ; `erreur.genre` permet à un écran de réagir (`reseau`, `session`, `droits`, `doublon`, `lien`, `invalide`, `introuvable`, `inconnue`). La traduction est dans `src/lib/erreurs-donnees.ts`.
@@ -656,7 +657,7 @@ Quatrième et cinquième volets du tableau de bord, et le rituel du vendredi (é
 | Fonction `recommandations()` | Une ligne par contact recommandé (« Recommandé par » renseigné) : prescripteur, jour de la recommandation (création de la fiche), mandats et ventes issus de ses projets de vente, `remercie` : le prescripteur a eu un échange au journal (notes exclues) depuis |
 | Fonction `vendeurs_sans_compte_rendu(p_jours default 15)` | Mandats actifs dont le dernier compte rendu envoyé (ou à défaut le début du mandat) date d'au moins `p_jours` jours |
 | Fonction `revue_dossiers()` | Les dossiers en cours des trois pipelines (projets de vente et d'achat actifs, ventes en cours), avec leur dernier échange (notes exclues) et leur prochaine tâche à faire, liés au projet ou à son contact (pour une vente : au bien ou à ses deux projets). 300 par pipeline au plus |
-| Table `revues` | Une revue terminée par semaine (`semaine` : le lundi, contrainte unique `user_id, semaine`) : `terminee_le`, `note` (5 000 caractères), `plan_prospection` (2 000), `creneaux` (créneaux de prospection bloqués sur la semaine suivante). Enregistrée par `enregistrerUnique(…, ['user_id', 'semaine'])` : refaire la revue la même semaine la met à jour. Règles d'accès habituelles |
+| Table `revues` | Une revue terminée par semaine (`semaine` : le lundi, contrainte unique `user_id, semaine`) : `terminee_le`, `note` (5 000 caractères), `plan_prospection` (2 000), `creneaux` (créneaux de prospection bloqués sur la semaine suivante), `chiffres` (figés à la validation, depuis `0065`). Enregistrée par `enregistrerUnique(…, ['user_id', 'semaine'])` : refaire la revue la même semaine la met à jour. Règles d'accès habituelles |
 | Colonne `taches.revue_semaine` | La tâche hebdomadaire « Revue de la semaine » : la cocher ou l'ouvrir mène au parcours de la revue. Une seule à faire à la fois (index unique partiel) ; `cloturer_tache` la recopie sur l'occurrence suivante |
 
 Toutes les fonctions s'exécutent avec les droits du compte connecté (règles d'accès par ligne) et ne renvoient que des nombres ou des lignes allégées ; fiches archivées écartées.
@@ -856,6 +857,19 @@ Phase J, migrations `0060_historique_contacts` (socle et contacts), `0061_histor
 
 Ces fonctions de déclencheur s'exécutent avec les droits de leur propriétaire (`security definer`), fixent leur `search_path` et ne sont pas appelables par l'application. Une restauration ne crée aucune ligne : elle suspend les déclencheurs.
 
+### Photos régulières des chiffres
+
+Étape J.6, migration `0065_photos_chiffres`. Une « photo » est un relevé de chiffres à une date, sans aucun nom (rien à voir avec les photos d'un bien). Contenu et règles : [historique.md](historique.md), « J.6 ». Test : `supabase/tests/photos-chiffres.sql`, projet de test seulement, annulé à la fin.
+
+| Élément | Rôle |
+| --- | --- |
+| Table `photos_chiffres` | `genre` (`revenu`, `hygiene`, `zone`), `periode` (lundi, ou premier du mois pour une zone), `zone_id`, `chiffres` (JSON). Une seule par compte, genre, période et zone. Lecture et ajout seulement ; supprimée avec sa zone ou son compte |
+| Déclencheur `photos_chiffres_verifier` | Refuse une photo d'une autre période que celle en cours à Paris, et fixe le moment de la prise. Suspendu pendant une restauration |
+| Colonne `revues.chiffres` | Effort, objectifs et hygiène figés à la validation de la revue ; vide pour les revues d'avant |
+| `src/features/photos-chiffres/ouvertures.ts` | Quand prendre : cinq secondes après chaque ouverture, une fois par période, jamais hors connexion, sans rien afficher |
+| `src/features/photos-chiffres/photos-chiffres.ts` | Quoi prendre : ce qui manque, avec `calculerRevenu`, `lireHygiene` et `lireEtatZones`. Chargé à la demande |
+| `chiffresDeRevue` (`src/features/revue/revue.ts`) | Les chiffres à figer avec la revue, ou rien si l'un manque |
+
 ### Sauvegardes et export complet
 
 L'offre gratuite de Supabase ne sauvegarde rien. Deux mécanismes s'en chargent (guide pour l'utilisateur : [sauvegarde.md](sauvegarde.md)) :
@@ -908,7 +922,7 @@ Un troisième bouton, **« Simuler une activité »**, remplit le projet comme s
 
 ### Remise à zéro du projet de test
 
-**« Vider le projet de test… »** (même carte, partie « Repartir de zéro ») efface **toutes** les données du compte connecté, fictives ou non, essai de volume compris : contacts, biens, photos, prix, projets, mandats, avenants et comptes rendus, offres et leurs tours, ventes, biens proposés, journal, tâches, appels sans accord, priorités du jour, historique. Les réglages (seuils, couleur, apparence) restent. Deux confirmations, dont la saisie du mot VIDER.
+**« Vider le projet de test… »** (même carte, partie « Repartir de zéro ») efface **toutes** les données du compte connecté, fictives ou non, essai de volume compris : contacts, biens, photos, prix, projets, mandats, avenants et comptes rendus, offres et leurs tours, ventes, biens proposés, journal, tâches, appels sans accord, priorités du jour, historique, photos régulières des chiffres. Les réglages (seuils, couleur, apparence) restent. Deux confirmations, dont la saisie du mot VIDER.
 
 Déroulement (`src/lib/remise-a-zero.ts`) :
 
@@ -942,7 +956,7 @@ Cette protection est un garde-fou contre une fausse manœuvre, pas une barrière
 | Colonne | Valeur attendue |
 | --- | --- |
 | `regles_activees` | `true` |
-| `nb_regles` | 3 ou plus (4 pour `contacts` et `biens_photos`, qui ont une règle de suppression ; 1 pour `historique` et `zone_biens`, en lecture seule) |
+| `nb_regles` | 3 ou plus (4 pour `contacts` et `biens_photos`, qui ont une règle de suppression ; 2 pour `photos_chiffres`, sans modification ; 1 pour `historique` et `zone_biens`, en lecture seule) |
 | `vues_sans_session` | `refus` (ou `0`) |
 | `vues_par_un_autre_compte` | `0` |
 | `verdict` | `OK` |
@@ -961,7 +975,7 @@ Second volet, ajouté à la recette de la version 1 (étape 1.14) : `supabase/te
 | --- | --- |
 | `sans_session` | `refus` partout (`0 ligne` possible pour la modification d'un fichier) |
 | `autre_compte` | `refus` ou `0 ligne` partout |
-| `proprietaire` | Pour `historique` seulement : `refus` partout, même avec votre compte |
+| `proprietaire` | Pour `historique` et `photos_chiffres` seulement : `refus` partout, même avec votre compte |
 | `verdict` | `OK` |
 
 ### Dans l'application (contrôle rapide)

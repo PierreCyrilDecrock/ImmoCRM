@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { fauxClient } from '../../lib/faux-client'
+import { compteursHygiene } from '../tableau-de-bord/hygiene'
 import {
   brouillonRevueVide,
+  chiffresDeRevue,
   constatDossier,
+  enregistrerRevue,
   creneauxParRevue,
   detailConstat,
   dossiersAReprendre,
@@ -315,5 +319,49 @@ describe('créneaux d’une revue passée (étape H.15, maquette t04)', () => {
     const parRevue = creneauxParRevue([appels, pige, { ...pige, motif: 'Sans revue' }])
     expect(parRevue.get('2026-12-07')).toEqual(['Lun. 9 h · Pige 1 h', 'Jeu. 10 h · Appels 1 h 30'])
     expect(parRevue.size).toBe(1)
+  })
+})
+
+describe('chiffres figés avec la revue', () => {
+  const LUNDI = '2026-12-07'
+  const SEMAINE = {
+    semaine: LUNDI,
+    appels: 12,
+    portes: 30,
+    contacts: 4,
+    estimations: 1,
+    temps: { prospection: 60, rendezVous: 0, visites: 0, suivi: 0, administratif: 0 },
+    sansDuree: 2,
+  }
+  const OBJECTIFS = { appels: 40, portes: null, contacts: 10, estimations: 1 }
+  const HYGIENE = compteursHygiene({ sansAction: 3, enRetard: 2, vendeurs: 1 })
+  const FIGES = {
+    effort: { appels: 12, portes: 30, contacts: 4, estimations: 1 },
+    objectifs: OBJECTIFS,
+    hygiene: { sans_action: 3, en_retard: 2, vendeurs: 1 },
+  }
+
+  it('reprend l’effort, les objectifs et l’hygiène affichés', () => {
+    expect(chiffresDeRevue(LUNDI, SEMAINE, OBJECTIFS, HYGIENE)).toEqual(FIGES)
+  })
+
+  it('ne fige rien si une partie manque ou date d’une autre semaine', () => {
+    expect(chiffresDeRevue(LUNDI, null, OBJECTIFS, HYGIENE)).toBeNull()
+    expect(chiffresDeRevue(LUNDI, SEMAINE, null, HYGIENE)).toBeNull()
+    expect(chiffresDeRevue(LUNDI, SEMAINE, OBJECTIFS, null)).toBeNull()
+    expect(chiffresDeRevue('2026-12-14', SEMAINE, OBJECTIFS, HYGIENE)).toBeNull()
+    const illisible = compteursHygiene({ sansAction: 3, enRetard: null, vendeurs: 1 })
+    expect(chiffresDeRevue(LUNDI, SEMAINE, OBJECTIFS, illisible)).toBeNull()
+  })
+
+  it('enregistre les chiffres avec la revue ; sans eux, ceux déjà figés ne sont pas touchés', async () => {
+    const valeurs = { semaine: LUNDI, note: ' Bien ', plan: '', creneaux: 2 }
+    const envoye = async (chiffres: typeof FIGES | null) => {
+      const { client, appels } = fauxClient({ data: { id: 'r' }, error: null })
+      await enregistrerRevue(client, { ...valeurs, chiffres })
+      return appels.find(([nom]) => nom === 'upsert')?.[1]
+    }
+    expect(await envoye(FIGES)).toMatchObject({ semaine: LUNDI, note: 'Bien', chiffres: FIGES })
+    expect(await envoye(null)).not.toHaveProperty('chiffres')
   })
 })

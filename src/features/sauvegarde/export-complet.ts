@@ -92,6 +92,7 @@ export const LIBELLES_TABLES: Record<NomTable, string> = {
   objectifs: 'objectifs',
   offres: "offres d'achat",
   offres_tours: 'tours de négociation des offres',
+  photos_chiffres: 'photos régulières des chiffres',
   priorites_du_jour: 'trois actions du jour',
   projets_acquereurs: "projets d'achat",
   projets_vendeurs: 'projets de vente',

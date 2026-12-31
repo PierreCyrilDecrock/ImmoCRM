@@ -25,6 +25,8 @@ import {
 } from '../../lib/donnees'
 import { accorder } from '../../lib/nombres'
 import { libelleEtape } from '../projets/pipeline-vendeur'
+import type { CleIndicateur, ObjectifsEffort, SemaineEffort } from '../tableau-de-bord/effort'
+import { nombresHygiene, type CleHygiene, type CompteurHygiene } from '../tableau-de-bord/hygiene'
 import type { Tache, ValeursTache } from '../taches/taches'
 import { libelleEtapeTransaction } from '../transactions/regles-transaction'
 
@@ -708,10 +710,54 @@ export function creerTacheRevue(client: SupabaseClient, vendredi: string) {
   return creer(client, 'taches', tacheRevue(vendredi))
 }
 
-/** Enregistre la revue terminée de la semaine (la refaire la même semaine la met à jour). */
+/** Les chiffres figés avec une revue (`revues.chiffres`, étape J.6) : des nombres, aucun texte. */
+export type ChiffresRevue = {
+  effort: Record<CleIndicateur, number>
+  /** L'objectif de la semaine à ce moment-là ; `null` : aucun objectif fixé. */
+  objectifs: ObjectifsEffort
+  hygiene: Record<CleHygiene, number>
+}
+
+/**
+ * Les chiffres affichés pendant la revue de la semaine du `lundi`, prêts à être figés avec
+ * elle. `null` si une partie n'a pas pu être lue ou date d'une autre semaine : on ne fige pas
+ * un relevé incomplet. `objectifs` : `null` si leur lecture a échoué, `SANS_OBJECTIF` si aucun
+ * n'est fixé.
+ */
+export function chiffresDeRevue(
+  lundi: string,
+  semaine: SemaineEffort | null,
+  objectifs: ObjectifsEffort | null,
+  compteurs: readonly CompteurHygiene[] | null,
+): ChiffresRevue | null {
+  if (semaine === null || semaine.semaine !== lundi || objectifs === null) return null
+  const hygiene = compteurs === null ? null : nombresHygiene(compteurs)
+  if (hygiene === null) return null
+  return {
+    effort: {
+      appels: semaine.appels,
+      portes: semaine.portes,
+      contacts: semaine.contacts,
+      estimations: semaine.estimations,
+    },
+    objectifs,
+    hygiene,
+  }
+}
+
+/**
+ * Enregistre la revue terminée de la semaine (la refaire la même semaine la met à jour, ses
+ * chiffres compris). Sans chiffres (`null`), ceux déjà figés restent.
+ */
 export function enregistrerRevue(
   client: SupabaseClient,
-  valeurs: { semaine: string; note: string; plan: string; creneaux: number },
+  valeurs: {
+    semaine: string
+    note: string
+    plan: string
+    creneaux: number
+    chiffres: ChiffresRevue | null
+  },
 ): Promise<Resultat<Revue>> {
   return enregistrerUnique(
     client,
@@ -722,6 +768,7 @@ export function enregistrerRevue(
       plan_prospection: valeurs.plan.trim().slice(0, LONGUEURS_REVUE.plan),
       creneaux: Math.min(100, Math.max(0, valeurs.creneaux)),
       terminee_le: new Date().toISOString(),
+      ...(valeurs.chiffres === null ? {} : { chiffres: valeurs.chiffres }),
     },
     ['user_id', 'semaine'],
   )
