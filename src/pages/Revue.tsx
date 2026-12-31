@@ -16,6 +16,7 @@ import EtapePlan from '../features/revue/EtapePlan'
 import EtapeRetards from '../features/revue/EtapeRetards'
 import {
   brouillonRevueMemorise,
+  chiffresDeRevue,
   creerTacheRevue,
   enregistrerRevue,
   ETAPES_REVUE,
@@ -54,6 +55,8 @@ import { exigerSupabase } from '../lib/supabase'
 type Contexte = {
   semaine: SemaineEffort | null
   objectifs: ObjectifsEffort
+  /** Faux si les objectifs n'ont pas pu être lus : à ne pas confondre avec « aucun objectif ». */
+  objectifsLus: boolean
   avecObjectif: boolean
   revues: RevueEnregistree[]
   tache: Tache | null
@@ -71,7 +74,7 @@ type Lecture =
  * 1) les chiffres de la semaine face aux objectifs ; 2) les trois pipelines, dossier par
  * dossier ; 3) les tâches en retard ; 4) l'hygiène ; 5) le plan de prospection de la semaine
  * suivante, avec ses créneaux bloqués dans l'agenda. La revue terminée est enregistrée avec sa
- * date et une note libre ; la tâche « Revue de la semaine » est faite et revient vendredi
+ * date, une note libre et les chiffres affichés (étape J.6) ; la tâche « Revue de la semaine » est faite et revient vendredi
  * prochain. La revue en cours est gardée dans le navigateur : on peut ouvrir une fiche et
  * revenir où on en était.
  */
@@ -107,6 +110,7 @@ export default function Revue() {
         contexte: {
           semaine: effort.ok ? semaineCourante(effort.donnees) : null,
           objectifs: objectif === null ? SANS_OBJECTIF : objectifsEffort(objectif),
+          objectifsLus: objectifs.ok,
           avecObjectif: objectif !== null,
           revues: revues.donnees,
           tache: tache.ok ? tache.donnees : null,
@@ -156,11 +160,24 @@ export default function Revue() {
   async function terminer(contexte: Contexte) {
     setEnvoi(true)
     const client = exigerSupabase()
+    // Les chiffres affichés pendant la revue se figent avec elle. L'étape Hygiène a pu être
+    // passée : ses compteurs se lisent alors ici.
+    let compteurs = hygiene
+    if (compteurs === null) {
+      const lue = await lireHygiene(client, aujourdhui)
+      if (lue.ok) compteurs = lue.donnees.compteurs
+    }
     const revue = await enregistrerRevue(client, {
       semaine: lundi,
       note: brouillon.note,
       plan: brouillon.plan,
       creneaux: bloques,
+      chiffres: chiffresDeRevue(
+        lundi,
+        contexte.semaine,
+        contexte.objectifsLus ? contexte.objectifs : null,
+        compteurs,
+      ),
     })
     if (!revue.ok) {
       setEnvoi(false)
@@ -288,7 +305,7 @@ export default function Revue() {
         <Message genre="info">
           Revue de cette semaine déjà terminée le{' '}
           {formaterDateCourte(derniere.terminee_le.slice(0, 10), aujourdhui).replace(/\.$/, '')}. La
-          refaire met à jour sa note et son plan.
+          refaire met à jour sa note, son plan et ses chiffres.
         </Message>
       )}
 

@@ -64,6 +64,8 @@ export const TABLES: Record<NomTable, { archivable: boolean }> = {
   offres: { archivable: true },
   // Un tour suit son offre : il ne s'archive pas seul.
   offres_tours: { archivable: false },
+  // Une photo des chiffres ne se modifie ni ne s'archive : lecture et ajout seulement.
+  photos_chiffres: { archivable: false },
   priorites_du_jour: { archivable: false },
   projets_acquereurs: { archivable: true },
   projets_vendeurs: { archivable: true },
@@ -647,6 +649,28 @@ export function enregistrerUnique<T extends NomTable>(
   const onConflict = typeof colonneUnique === 'string' ? colonneUnique : colonneUnique.join(',')
   return pendantEcriture(() =>
     executer<Ligne<T>>(client.from(table).upsert(valeurs, { onConflict }).select().single(), true),
+  )
+}
+
+/**
+ * Ajoute les lignes qui manquent, en une seule demande ; celles qui existent déjà pour les
+ * colonnes uniques indiquées restent telles quelles. Réservé aux relevés pris en coulisse
+ * (`photos_chiffres`) : contrairement aux autres écritures, l'ajout n'affiche pas
+ * « Enregistrement… » et ne fait relire aucun compteur.
+ */
+export function ajouterSiAbsentes<T extends NomTable>(
+  client: SupabaseClient,
+  table: T,
+  lignes: readonly Creation<T>[],
+  colonnesUniques: readonly (keyof Ligne<T> & string)[],
+): Promise<Resultat<null>> {
+  if (lignes.length === 0) return Promise.resolve({ ok: true, donnees: null })
+  return executer<null>(
+    client.from(table).upsert([...lignes], {
+      onConflict: colonnesUniques.join(','),
+      ignoreDuplicates: true,
+    }),
+    false,
   )
 }
 

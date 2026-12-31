@@ -83,6 +83,18 @@ export function totalHygiene(compteurs: readonly CompteurHygiene[]): number {
   return compteurs.reduce((total, c) => total + (c.nombre ?? 0), 0)
 }
 
+/** Les trois nombres seuls, pour les garder (photo, revue) ; `null` si l'un n'a pas été lu. */
+export function nombresHygiene(
+  compteurs: readonly CompteurHygiene[],
+): Record<CleHygiene, number> | null {
+  const nombre = (cle: CleHygiene) => compteurs.find((c) => c.cle === cle)?.nombre ?? null
+  const sansAction = nombre('sans_action')
+  const enRetard = nombre('en_retard')
+  const vendeurs = nombre('vendeurs')
+  if (sansAction === null || enRetard === null || vendeurs === null) return null
+  return { sans_action: sansAction, en_retard: enRetard, vendeurs }
+}
+
 type LigneVendeur = {
   mandat_id: string
   bien_id: string | null

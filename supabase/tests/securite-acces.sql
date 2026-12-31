@@ -10,7 +10,8 @@
 -- et compte les lignes que chacun parvient à lire. Les espaces de stockage (photos) passent
 -- la même épreuve : leurs lignes s'appellent « stockage : … » dans le tableau. La table
 -- `historique` est en lecture seule : le test vérifie en plus que même le compte connecté n'a
--- aucun droit d'y écrire.
+-- aucun droit d'y écrire. Une photo des chiffres (`photos_chiffres`) s'ajoute, sans jamais se
+-- modifier ni se supprimer : le test le vérifie aussi.
 --
 -- Résultat attendu : « OK » sur chaque ligne du tableau.
 
@@ -84,6 +85,10 @@ begin
           or has_any_column_privilege('authenticated', t.oid, 'insert, update')
           or has_table_privilege('anon', t.oid, 'select, insert, update, delete, truncate')
         ) then 'ÉCHEC : l''historique doit rester en lecture seule'
+        when t.nom = 'photos_chiffres' and (
+          has_table_privilege('authenticated', t.oid, 'update, delete, truncate')
+          or has_any_column_privilege('authenticated', t.oid, 'update')
+        ) then 'ÉCHEC : une photo des chiffres ne doit pas pouvoir être modifiée'
         when vues_anonyme not in ('0', 'refus') then 'ÉCHEC : lignes visibles sans session'
         when vues_autre_compte not in ('0', 'refus') then 'ÉCHEC : lignes visibles par un autre compte'
         when nb = 0 then 'OK (table vide : à refaire après avoir enregistré une ligne)'

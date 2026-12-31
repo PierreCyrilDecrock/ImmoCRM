@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
+  ajouterSiAbsentes,
   appeler,
   appelerTout,
   archiver,
@@ -137,6 +138,38 @@ describe('creer, modifier, enregistrerUnique', () => {
     const valeurs = { jour: '2026-11-17', action_1: 'Appeler Camille Fictif' }
     await enregistrerUnique(client, 'priorites_du_jour', valeurs, ['user_id', 'jour'])
     expect(appels).toContainEqual(['upsert', valeurs, { onConflict: 'user_id,jour' }])
+  })
+})
+
+describe('ajouterSiAbsentes', () => {
+  const LIGNES = [{ genre: 'hygiene', periode: '2026-12-28', chiffres: { vendeurs: 1 } }]
+  const UNIQUE = ['user_id', 'genre', 'periode', 'zone_id'] as const
+
+  it('laisse intactes les lignes déjà là et n’en relit aucune', async () => {
+    const { client, appels } = fauxClient({ data: null, error: null })
+    expect(await ajouterSiAbsentes(client, 'photos_chiffres', LIGNES, UNIQUE)).toEqual({
+      ok: true,
+      donnees: null,
+    })
+    expect(appels).toEqual([
+      ['from', 'photos_chiffres'],
+      ['upsert', LIGNES, { onConflict: 'user_id,genre,periode,zone_id', ignoreDuplicates: true }],
+    ])
+  })
+
+  it('n’affiche pas « Enregistrement… » : l’ajout se fait en coulisse', async () => {
+    const { client } = fauxClient({ data: null, error: null })
+    const prevenir = vi.fn()
+    const arreter = suivreEcritures(prevenir)
+    await ajouterSiAbsentes(client, 'photos_chiffres', LIGNES, UNIQUE)
+    arreter()
+    expect(prevenir).not.toHaveBeenCalled()
+  })
+
+  it('n’envoie rien sans ligne', async () => {
+    const { client, appels } = fauxClient({ data: null, error: null })
+    expect((await ajouterSiAbsentes(client, 'photos_chiffres', [], UNIQUE)).ok).toBe(true)
+    expect(appels).toEqual([])
   })
 })
 

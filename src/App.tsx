@@ -19,6 +19,7 @@ import ColonneApp from './features/navigation/ColonneApp'
 import SaisieRapide from './features/saisie/SaisieRapide'
 import { pastilleAlertes } from './features/aujourdhui/alertes'
 import { useAlertesEnRetard } from './features/aujourdhui/reports-alertes'
+import { prendrePhotosDuJour, suivreOuvertures } from './features/photos-chiffres/ouvertures'
 import { pastilleRetards } from './features/taches/retards'
 import { useTachesEnRetard } from './features/taches/suivi-retards'
 import { adresseRedirigee } from './lib/redirections'
@@ -43,6 +44,8 @@ function Coquille() {
   // Une fois l'écran ouvert, les autres pages se chargent en coulisse : elles restent
   // disponibles si le réseau faiblit (mode terrain) ou si une nouvelle version est publiée.
   useEffect(() => prechargerPages(), [])
+  // Les photos régulières des chiffres (étape J.6) : en coulisse, une fois l'écran ouvert.
+  useEffect(() => suivreOuvertures(prendrePhotosDuJour), [])
   const retards = pastilleRetards(useTachesEnRetard())
   // Seconde pastille (étape 2.10) : les alertes en retard, sur l'entrée Aujourd'hui.
   const alertes = pastilleAlertes(useAlertesEnRetard())
