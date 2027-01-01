@@ -2810,6 +2810,10 @@ Les autres onglets suivent le même gabarit : une question en titre, 4 chiffres 
 
 31/12/2026 : [listes-de-propositions.html](listes-de-propositions.html) est la source de l'artefact claude.ai « Listes de propositions ImmoCRM ». C'est une page interactive autonome, avec des données fictives. Elle montre quatre listes : motif de vente, points négatifs d'une visite, raison du refus d'un bien, motif d'un changement de prix. Elle sert à l'étape J.4 du [plan de la phase J](../plan-developpement-historique.md).
 
+## Écrans de l'historique (phase J)
+
+01/01/2027 : [historique.html](historique.html) est la source de l'artefact claude.ai « Maquette de l'historique » (étape J.7). C'est une page interactive autonome, avec des données fictives : elle s'ouvre telle quelle dans un navigateur, polices comprises. Elle commence par la liste de ce qui s'affiche ou non, puis montre 24 écrans. La vue « Tri en couleurs » marque chaque bloc (vert : affiché ; violet : en graphique ; orange : en réserve ; gris : non affiché) ; la vue « Résultat », dans les options, montre les pages à construire. Les choix validés sont repris dans [historique.md](../historique.md), « Choix de l'étape J.7 », qui se lit sans ouvrir la maquette.
+
 ## Archives
 
 Étape I.7 (21/12/2026) : [archives/](archives/) contient r02-Zones, r03-FicheZone et r04-Campagnes, devenus faux depuis la phase I (zones dessinées, plus de secteur ni de quartier). Ils sont gardés pour l'historique ; la référence est [zones-dessinees.html](zones-dessinees.html).
