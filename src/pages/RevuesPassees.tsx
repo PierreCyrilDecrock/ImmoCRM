@@ -6,6 +6,8 @@ import LienBouton from '../components/LienBouton'
 import Message from '../components/Message'
 import Page from '../components/Page'
 import SuiteListe from '../components/SuiteListe'
+import { lireChiffresRevue } from '../features/revue/chiffres-figes'
+import ChiffresRevuePassee from '../features/revue/ChiffresRevuePassee'
 import {
   creneauxParRevue,
   libelleCreneauxRevue,
@@ -25,7 +27,8 @@ const lirePage: LecteurPage<Revue> = (_cle, debut, compter, taille) =>
 
 /**
  * Une revue terminée (maquette t04) : « Semaine 50 », faite le ven. 11 déc., sa note entre
- * guillemets, le plan écrit s'il y en a un, et les créneaux bloqués (« Lun. 9 h · Pige 1 h »).
+ * guillemets, le plan écrit s'il y en a un, les créneaux bloqués (« Lun. 9 h · Pige 1 h ») et
+ * les chiffres figés ce jour-là (étape J.10).
  */
 function CarteRevue({
   revue,
@@ -79,6 +82,7 @@ function CarteRevue({
           ) : (
             <p className="text-sm text-encre-douce">{libelleCreneauxRevue(revue.creneaux)}</p>
           )}
+          <ChiffresRevuePassee chiffres={lireChiffresRevue(revue.chiffres)} />
         </div>
       </article>
     </li>
@@ -133,7 +137,8 @@ export default function RevuesPassees() {
             </LienBouton>
           }
         >
-          Chaque revue terminée s’enregistre ici avec sa note et ses créneaux de prospection.
+          Chaque revue terminée s’enregistre ici avec sa note, ses créneaux de prospection et les
+          chiffres de la semaine.
         </EtatVide>
       ) : (
         <>

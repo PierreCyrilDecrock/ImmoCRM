@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import LienBouton from '../../components/LienBouton'
 import Tuile from '../../components/Tuile'
@@ -10,6 +11,8 @@ import { hygieneParfaite, JOURS_COMPTE_RENDU, LISTES_HYGIENE, type Hygiene } fro
 type Props = {
   hygiene: Hygiene
   aujourdhui: string
+  /** Les trois compteurs semaine après semaine (étape J.10). */
+  suite: ReactNode
 }
 
 /** Vendeurs montrés dans l'onglet ; les autres sont dans leur liste. */
@@ -21,7 +24,7 @@ const VENDEURS_MONTRES = 4
  * action, tâches en retard, vendeurs sans compte rendu), puis les vendeurs qui attendent leur
  * compte rendu et le geste qui ramène chaque compteur à zéro.
  */
-export default function OngletHygiene({ hygiene, aujourdhui }: Props) {
+export default function OngletHygiene({ hygiene, aujourdhui, suite }: Props) {
   const { compteurs, vendeurs } = hygiene
   const parfaite = hygieneParfaite(compteurs)
 
@@ -112,6 +115,7 @@ export default function OngletHygiene({ hygiene, aujourdhui }: Props) {
           </ul>
         ),
       }}
+      suite={suite}
     />
   )
 }

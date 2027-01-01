@@ -34,6 +34,7 @@ import AnneauProgression from '../features/aujourdhui/AnneauProgression'
 import PanneauJournee from '../features/aujourdhui/PanneauJournee'
 import ExemplesHistorique from '../features/activites/ExemplesHistorique'
 import ExemplesAnimations from '../features/design/ExemplesAnimations'
+import ExemplesGraphiques from '../features/design/ExemplesGraphiques'
 import ExemplesNavigation from '../features/design/ExemplesNavigation'
 import ExemplesNouvelleInterface from '../features/design/ExemplesNouvelleInterface'
 import ExemplesVieHistorique from '../features/historique/ExemplesVieHistorique'
@@ -630,6 +631,10 @@ export default function Composants() {
 
       <Carte titre="Changements au fil du temps">
         <ExemplesVieHistorique />
+      </Carte>
+
+      <Carte titre="Graphiques et leur tableau">
+        <ExemplesGraphiques />
       </Carte>
 
       <Carte titre="Fiche Projet : rien de prévu">

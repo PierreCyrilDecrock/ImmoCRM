@@ -566,6 +566,22 @@ Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne v
 - **Début de l'historique** : `DEBUT_HISTORIQUE` (31/12/2026). Une fiche plus ancienne le dit dans son détail, et sa première durée devient « au moins 35 j ».
 - **Fiche anonymisée** : les étapes et les durées restent ; les textes ont déjà été vidés par la base.
 
+### Les graphiques (J.10)
+
+Calculs purs et testés ; les jours sont ceux de Paris.
+
+| Écran | Fichier | Règle |
+| --- | --- | --- |
+| Effort | `tableau-de-bord/objectifs-en-vigueur.ts` | Une semaine prend l'objectif en vigueur à sa fin (ou aujourd'hui, si elle n'est pas finie). Avant le 31/12/2026 : le plus ancien objectif connu, avec une mention |
+| Transformation | `tableau-de-bord/parcours-projets.ts` | Douze mois civils, celui-ci compris, quelle que soit la période choisie. Une étape compte quand elle est finie (passage ou perte) ; un projet encore dedans, ou mis de côté, n'y entre pas. Le temps s'arrête entre une perte et une reprise. Un début inconnu n'est pas compté, et c'est dit. Les projets archivés sont écartés |
+| Revenu | `tableau-de-bord/previsions.ts` | Le relevé le plus proche du 1er du mois, moins un mois (ou trois), à quinze jours près ; sinon « Pas de relevé ». Le bilan ne compte que les mois finis |
+| Hygiène | `tableau-de-bord/courbes-hygiene.ts` | Douze semaines au plus, à partir du premier relevé |
+| Revues passées | `revue/chiffres-figes.ts` | Les chiffres gardés avec la revue, sans recalcul |
+| Fiche zone | `zones/progression.ts` | Un relevé par mois. Le repère est posé sur le premier relevé qui suit le nouveau tracé ; « modifié » si la surface change de moins de 5 % |
+
+- **Lire** : `lireParcours` (`lecture-parcours.ts`), `lirePhotos` (`photos-chiffres/lecture-photos.ts`), `listerColonnes` (`src/lib/donnees.ts`, quelques colonnes de toutes les lignes). `useLectureGardee` lit à l'ouverture de l'onglet, une seule fois.
+- **Listes** : `/tableau-de-bord/durees-vendeurs?etape=suivi`, `pertes-acquereurs?mois=2027-05`, `reprises-vendeurs`, `encaisse-mois?mois=2027-05` (`listes-parcours.ts`).
+
 ### L'origine
 
 | Origine | Comment la base la reconnaît |

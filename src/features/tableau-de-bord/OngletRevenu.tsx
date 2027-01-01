@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Tuile from '../../components/Tuile'
 import { formaterDateCourte } from '../../lib/dates'
@@ -14,6 +15,8 @@ type Props = {
   revenu: Revenu
   periode: ClePeriode
   aujourdhui: string
+  /** Les prévisions passées face à l'encaissé (étape J.10). */
+  suite: ReactNode
 }
 
 /** Ventes montrées dans la liste « Prochains actes ». */
@@ -25,7 +28,7 @@ const ACTES_MONTRES = 6
  * trésorerie à 3 mois), les encaissements attendus mois par mois et les prochains actes. Ces
  * chiffres ne dépendent pas de la période. Mêmes calculs qu'avant (`calculerRevenu`).
  */
-export default function OngletRevenu({ revenu, periode, aujourdhui }: Props) {
+export default function OngletRevenu({ revenu, periode, aujourdhui, suite }: Props) {
   const { enAttente, aEncaisser, encaisse, portefeuille, projection } = revenu
   const { delais } = projection
   const trois = projection.horizons.find((h) => h.mois === 3)
@@ -81,7 +84,17 @@ export default function OngletRevenu({ revenu, periode, aujourdhui }: Props) {
               D’ici 6 mois : {formaterPrix(six.signe + six.potentiel)}
             </Link>
           ),
-        contenu: <ProjectionTresorerie mois={projection.mois} />,
+        contenu: (
+          <>
+            <ProjectionTresorerie mois={projection.mois} />
+            {projection.mois.every((mois) => mois.signe + mois.potentiel === 0) && (
+              <p className="text-sm text-encre-douce">
+                Rien d’attendu pour l’instant : vos mandats et vos ventes en cours s’ajouteront au
+                mois prévu de leur acte.
+              </p>
+            )}
+          </>
+        ),
       }}
       liste={{
         titre: 'Prochains actes',
@@ -134,6 +147,7 @@ export default function OngletRevenu({ revenu, periode, aujourdhui }: Props) {
             </div>
           ),
       }}
+      suite={suite}
       pied={`Les montants sont votre part des honoraires quand elle est saisie sur la vente, sinon les honoraires de la vente. Signé : les ventes en cours, à la date d’acte prévue, et les actes signés pas encore encaissés. Potentiel : les mandats du portefeuille, pondérés, à la date estimée de leur acte. Délais retenus : ${delais.mandatOffre} jours du mandat à l’offre${
         delais.mandatOffreMesure ? ' (votre moyenne)' : ' (repère par défaut)'
       }, ${delais.offreActe} jours de l’offre à l’acte${delais.offreActeMesure ? ' (votre moyenne)' : ' (repère par défaut)'}.`}

@@ -28,6 +28,8 @@ export type CibleHistorique = {
     | 'transactions_echeances'
     | 'taches'
     | 'annonces_pige'
+    | 'zones'
+    | 'objectifs'
   ids: readonly string[]
   champs: readonly string[]
 }

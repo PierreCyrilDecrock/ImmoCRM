@@ -1,11 +1,5 @@
 import type { ReactNode } from 'react'
-
-type Bloc = {
-  titre: string
-  /** À droite du titre : un repère gris (« objectif 40 par semaine ») ou un lien. */
-  meta?: ReactNode
-  contenu: ReactNode
-}
+import CarteOnglet, { type Bloc } from './CarteOnglet'
 
 type Props = {
   /** L'identifiant du titre de l'onglet (unique dans la page). */
@@ -20,26 +14,10 @@ type Props = {
   tuiles: ReactNode
   graphique: Bloc
   liste: Bloc
+  /** Sous les deux cartes, sur toute la largeur : ce que raconte l'historique (étape J.10). */
+  suite?: ReactNode
   /** Une note en bas de l'onglet (d'où viennent les chiffres). */
   pied?: ReactNode
-}
-
-/** Un bloc blanc titré, comme une carte de la maquette (`card`, `ch`). */
-function Carte({ id, bloc }: { id: string; bloc: Bloc }) {
-  return (
-    <section
-      aria-labelledby={id}
-      className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-4 ring-1 ring-bord md:p-5"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 id={id} className="font-titre text-base font-bold text-encre">
-          {bloc.titre}
-        </h3>
-        {bloc.meta !== undefined && <div className="text-sm text-encre-douce">{bloc.meta}</div>}
-      </div>
-      {bloc.contenu}
-    </section>
-  )
 }
 
 /**
@@ -56,6 +34,7 @@ export default function GabaritOnglet({
   tuiles,
   graphique,
   liste,
+  suite,
   pied,
 }: Props) {
   return (
@@ -69,9 +48,10 @@ export default function GabaritOnglet({
       {avertissement}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{tuiles}</div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
-        <Carte id={`${id}-graphique`} bloc={graphique} />
-        <Carte id={`${id}-liste`} bloc={liste} />
+        <CarteOnglet id={`${id}-graphique`} bloc={graphique} />
+        <CarteOnglet id={`${id}-liste`} bloc={liste} />
       </div>
+      {suite}
       {pied !== undefined && <div className="text-xs text-encre-douce">{pied}</div>}
     </section>
   )

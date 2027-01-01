@@ -300,6 +300,23 @@ export function rectangleDuContour(contour: unknown): Rectangle | null {
   return { minLat, maxLat, minLon, maxLon }
 }
 
+/**
+ * La surface d'un contour, pour comparer deux tracés du même endroit : les degrés de longitude
+ * sont ramenés à la latitude, l'unité importe peu. `null` si le contour est illisible.
+ */
+export function surfaceContour(contour: unknown): number | null {
+  const trace = contourVersTrace(contour)
+  const premier = trace?.[0]
+  if (trace === null || premier === undefined) return null
+  const echelle = Math.cos((premier[0] * Math.PI) / 180)
+  let double = 0
+  trace.forEach(([lat, lon], rang) => {
+    const [latSuivante, lonSuivante] = trace[(rang + 1) % trace.length] ?? premier
+    double += lon * latSuivante - lonSuivante * lat
+  })
+  return (Math.abs(double) / 2) * echelle
+}
+
 // ---------------------------------------------------------------------------
 // Ce que contient un contour
 // ---------------------------------------------------------------------------
