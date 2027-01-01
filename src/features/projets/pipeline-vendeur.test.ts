@@ -472,13 +472,14 @@ describe('ancienneteCourte', () => {
 })
 
 describe('ancienneteFrise', () => {
-  it('compte une étape reprise sans sa pause, et garde l’alerte du pipeline', () => {
+  it('compte une étape reprise sans sa pause, dans la durée comme dans l’alerte', () => {
     expect(ancienneteFrise('2026-10-01', '2026-11-24', 9)).toEqual({
       court: '9 j',
       texte: '9 jours dans cette étape, pauses déduites',
-      alerte: true,
+      alerte: false,
       cumul: true,
     })
+    expect(ancienneteFrise('2026-10-01', '2026-11-24', 31).alerte).toBe(true)
     expect(ancienneteFrise('2026-11-12', '2026-11-24', null)).toEqual({
       court: '12 j',
       texte: 'Depuis 12 jours',

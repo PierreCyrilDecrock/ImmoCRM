@@ -8,8 +8,10 @@ import {
   type PageLignes,
   type Resultat,
 } from '../../lib/donnees'
+import { dateDuJour } from '../../lib/dates'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
+import { lireJoursEtape } from '../historique/jours-etape'
 import type { Passage, ProjetVendeur } from '../projets/pipeline-vendeur'
 import type { Avenant, EtatTermine, Mandat, ValeursAvenant, ValeursMandat } from './regles-mandat'
 
@@ -27,6 +29,8 @@ export type MandatAffiche = {
   projet: ProjetVendeur | null
   /** Le vendeur : le contact principal du projet. */
   contact: Contact | null
+  /** Les jours du projet dans son étape, pauses déduites, si elle a été coupée (`lireJoursEtape`). */
+  joursEnCours: number | null
 }
 
 /** Au plus autant de mandats actifs sur la page Mandats (bien au-delà d'une activité seule). */
@@ -69,16 +73,18 @@ export async function completerMandats(
   if (projets !== null && !projets.ok) return projets
   const lesProjets = projets?.donnees.lignes ?? []
   const idsContacts = distincts(lesProjets.map((projet) => projet.contact_id))
-  const contacts =
+  const [contacts, joursEtape] = await Promise.all([
     idsContacts.length === 0
       ? null
-      : await listerPage(client, 'contacts', {
+      : listerPage(client, 'contacts', {
           archives: 'avec',
           filtres: [{ colonne: 'id', genre: 'parmi', valeur: idsContacts }],
           tri: [{ colonne: 'id' }],
           debut: 0,
           taille: idsContacts.length,
-        })
+        }),
+    lireJoursEtape(client, 'projets_vendeurs', lesProjets, dateDuJour()),
+  ])
   if (contacts !== null && !contacts.ok) return contacts
 
   const parBien = new Map((biens?.donnees.lignes ?? []).map((bien) => [bien.id, bien]))
@@ -97,6 +103,7 @@ export async function completerMandats(
         bien: parBien.get(mandat.bien_id) ?? null,
         projet,
         contact: projet === null ? null : (parContact.get(projet.contact_id) ?? null),
+        joursEnCours: projet === null ? null : (joursEtape.get(projet.id) ?? null),
       }
     }),
   }

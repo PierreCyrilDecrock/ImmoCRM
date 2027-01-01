@@ -18,7 +18,7 @@ import { listerProjetsAcquereursDuContact } from '../acquereurs/projets-acquereu
 import { adresseBien } from '../biens/biens'
 import {
   aideEtapeSuivante,
-  ancienneteCourte,
+  ancienneteFrise,
   ETAPES_VENDEUR,
   libelleEtape,
 } from '../projets/pipeline-vendeur'
@@ -82,7 +82,7 @@ export default function ProjetsEnCours({ contact, version, onToutVoir }: Props) 
       const projets: ProjetResume[] = [
         ...ventes.donnees
           .filter(({ projet }) => projet.archived_at === null && projet.etat === 'actif')
-          .map(({ id, projet, contact: vendeur, bien }): ProjetResume => {
+          .map(({ id, projet, contact: vendeur, bien, joursEnCours }): ProjetResume => {
             const aide = aideEtapeSuivante(projet, vendeur?.source ?? contact.source)
             return {
               id,
@@ -92,7 +92,7 @@ export default function ProjetsEnCours({ contact, version, onToutVoir }: Props) 
               etapes: etatsEtapes(ETAPES_VENDEUR, projet.etape, false),
               ligne: ligneProjetEnCours({
                 etape: libelleEtape(projet.etape),
-                anciennete: ancienneteCourte(projet.etape_le, aujourdhui),
+                anciennete: ancienneteFrise(projet.etape_le, aujourdhui, joursEnCours).court,
                 passage:
                   aide === null
                     ? null
@@ -102,7 +102,7 @@ export default function ProjetsEnCours({ contact, version, onToutVoir }: Props) 
           }),
         ...achats.donnees
           .filter(({ projet }) => projet.archived_at === null && projet.etat === 'actif')
-          .map(({ id, projet, nbProposes }): ProjetResume => {
+          .map(({ id, projet, nbProposes, joursEnCours }): ProjetResume => {
             const aide = aideEtapeSuivanteAcquereur(projet, nbProposes)
             const recherche = resumeRecherche(projet)
             return {
@@ -116,7 +116,7 @@ export default function ProjetsEnCours({ contact, version, onToutVoir }: Props) 
               etapes: etatsEtapes(ETAPES_ACQUEREUR, projet.etape, false),
               ligne: ligneProjetEnCours({
                 etape: libelleEtapeAcquereur(projet.etape),
-                anciennete: ancienneteCourte(projet.etape_le, aujourdhui),
+                anciennete: ancienneteFrise(projet.etape_le, aujourdhui, joursEnCours).court,
                 passage:
                   aide === null
                     ? null

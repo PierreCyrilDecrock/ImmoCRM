@@ -130,7 +130,7 @@ export default function SectionProjetsVendeurs(props: Props) {
                       etapes={etatsEtapes(ETAPES_VENDEUR, projet.etape, projet.etat === 'gagne')}
                       anciennete={
                         projet.etat === 'actif'
-                          ? ancienneteFrise(projet.etape_le, aujourdhui)
+                          ? ancienneteFrise(projet.etape_le, aujourdhui, affiche.joursEnCours)
                           : undefined
                       }
                       passage={
