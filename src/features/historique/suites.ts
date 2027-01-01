@@ -15,9 +15,11 @@ export type ChangementDate = {
   texte: string
   detail?: string
   valeur?: string
+  /** Sous la valeur, en gris. */
+  sousValeur?: string
 }
 
-const fois = (nombre: number) => (nombre === 1 ? 'une fois' : `${nombre} fois`)
+export const fois = (nombre: number) => (nombre === 1 ? 'une fois' : `${nombre} fois`)
 
 /** Les valeurs de texte d'un champ qui ont vraiment changé, l'ancienne et la nouvelle. */
 function changementsDeTexte(lignes: readonly LigneProjet[], champ: string) {

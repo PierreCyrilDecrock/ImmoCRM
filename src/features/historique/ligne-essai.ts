@@ -93,3 +93,34 @@ export const BIEN_ESSAI: readonly LigneHistorique[] = (
     ['2027-06-04', 'en_mandat', 'sous_offre'],
   ] as const
 ).map(([jour, de, vers]) => ligneEssai(jour, 'statut', de, vers, { objet: 'biens' }))
+
+/** L'acte d'une vente inventée, repoussé deux fois : sur la vente, puis sur son échéance. */
+export const ACTE_ESSAI: readonly LigneHistorique[] = [
+  ligneEssai('2027-02-08', 'acte_prevu_le', null, '2027-05-07', { objet: 'transactions' }),
+  ligneEssai('2027-05-03', 'echeance_le', '2027-05-07', '2027-05-28', {
+    objet: 'transactions_echeances',
+    objet_id: 'e1',
+  }),
+  ligneEssai('2027-05-25', 'echeance_le', '2027-05-28', '2027-06-11', {
+    objet: 'transactions_echeances',
+    objet_id: 'e1',
+  }),
+]
+
+/** Une relance inventée, reportée trois fois. */
+export const TACHE_ESSAI: readonly LigneHistorique[] = (
+  [
+    ['2027-06-01', '2027-06-01', '2027-06-04'],
+    ['2027-06-04', '2027-06-04', '2027-06-09'],
+    ['2027-06-09', '2027-06-09', '2027-06-18'],
+  ] as const
+).map(([jour, de, vers]) => ligneEssai(jour, 'echeance', de, vers, { objet: 'taches' }))
+
+/** Une annonce inventée, dont le prix a baissé deux fois. */
+export const ANNONCE_ESSAI: readonly LigneHistorique[] = (
+  [
+    ['2027-03-02', null, 249000],
+    ['2027-04-06', 249000, 239000],
+    ['2027-06-11', 239000, 229000],
+  ] as const
+).map(([jour, de, vers]) => ligneEssai(jour, 'prix', de, vers, { objet: 'annonces_pige' }))

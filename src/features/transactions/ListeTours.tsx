@@ -1,9 +1,12 @@
-import { formaterDate } from '../../lib/dates'
+import ResumeHistorique from '../../components/ResumeHistorique'
+import { formaterJourMois } from '../../lib/dates'
 import { formaterPrix } from '../../lib/nombres'
 import { evolutionPrix } from '../biens/biens'
 import { libelleAuteur, type TourOffre } from './tours-offre'
 
 type Props = {
+  /** « 4 tours en 4 jours : … » (`resumeTours`) ; `null` pour un seul tour. */
+  resume: string | null
   /** Du plus récent au plus ancien. */
   tours: readonly TourOffre[]
   /** Le prix affiché du bien ; `null` s'il n'en a pas. */
@@ -13,11 +16,11 @@ type Props = {
 }
 
 /**
- * Les tours de négociation d'une offre, du plus récent au plus ancien : qui, quand, combien, et
- * l'écart au prix affiché. Une offre sans réponse n'a qu'un tour, déjà en évidence au-dessus :
- * seuls ses conditions, ses précisions et « Corriger » s'écrivent.
+ * Les tours de négociation d'une offre : une phrase, et au toucher chaque tour, du plus récent
+ * au plus ancien (étape J.9, maquette J.7). Le dernier tour est déjà en évidence au-dessus :
+ * ses conditions, ses précisions et « Corriger » restent visibles sans ouvrir le détail.
  */
-export default function ListeTours({ tours, prixAffiche, corrigeable, onCorriger }: Props) {
+export default function ListeTours({ resume, tours, prixAffiche, corrigeable, onCorriger }: Props) {
   const textes = (tour: TourOffre) => (
     <>
       {tour.conditions !== '' && (
@@ -41,43 +44,50 @@ export default function ListeTours({ tours, prixAffiche, corrigeable, onCorriger
         Corriger
       </button>
     )
-  const premier = tours[0]
-  if (premier === undefined) return null
-  if (tours.length === 1) {
-    return (
-      <div className="flex flex-col">
-        {textes(premier)}
-        {corriger(premier)}
-      </div>
-    )
-  }
+  const dernier = tours[0]
+  if (dernier === undefined) return null
   return (
-    <ol
-      aria-label="Tours de négociation, du plus récent au plus ancien"
-      className="mt-1 divide-y divide-bord border-l-2 border-bord pl-3"
-    >
-      {tours.map((tour) => {
-        const ecart = prixAffiche === null ? '' : evolutionPrix(tour.montant, prixAffiche)
-        return (
-          <li key={tour.id} className="flex flex-col py-2">
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <span className="text-sm text-encre-douce">
-                {tour.rang}. {libelleAuteur(tour.auteur)}, {formaterDate(tour.tour_le)}
-              </span>
-              <span className="ml-auto text-base font-semibold text-encre tabular-nums">
-                {formaterPrix(tour.montant)}
-              </span>
-            </div>
-            <div className="flex items-center gap-x-3">
-              {corriger(tour)}
-              {ecart !== '' && (
-                <span className="ml-auto text-sm text-encre-douce tabular-nums">{ecart}</span>
-              )}
-            </div>
-            {textes(tour)}
-          </li>
-        )
-      })}
-    </ol>
+    <div className="flex flex-col">
+      {textes(dernier)}
+      {corriger(dernier)}
+      {resume !== null && (
+        <ResumeHistorique phrase={resume}>
+          <ol
+            aria-label="Tours de négociation, du plus récent au plus ancien"
+            className="divide-y divide-bord"
+          >
+            {tours.map((tour) => {
+              const ecart = prixAffiche === null ? '' : evolutionPrix(tour.montant, prixAffiche)
+              return (
+                <li key={tour.id} className="flex flex-col py-2 text-sm">
+                  <div className="flex items-baseline gap-3">
+                    <span className="min-w-0 flex-1 text-encre">
+                      {tour.rang}. {libelleAuteur(tour.auteur)}, {formaterJourMois(tour.tour_le)}
+                    </span>
+                    <span className="text-right font-semibold whitespace-nowrap text-encre tabular-nums">
+                      {formaterPrix(tour.montant)}
+                      {ecart !== '' && (
+                        <span className="block font-normal text-encre-douce">{ecart}</span>
+                      )}
+                    </span>
+                  </div>
+                  {tour.id !== dernier.id && (
+                    <>
+                      {textes(tour)}
+                      {corriger(tour)}
+                    </>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+          {prixAffiche !== null && (
+            <p className="pb-2 text-sm text-encre-douce">
+              Écarts comptés depuis le prix affiché, {formaterPrix(prixAffiche)}.
+            </p>
+          )}
+        </ResumeHistorique>
+      )}
+    </div>
   )
 }

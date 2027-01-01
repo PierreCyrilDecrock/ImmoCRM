@@ -10,6 +10,8 @@ export type LigneSuite = {
   detail?: string
   /** À droite, en chiffres alignés : « + 61 j ». */
   valeur?: string
+  /** Sous la valeur, en gris : « − 10 000 € » sous le prix. */
+  sousValeur?: string
 }
 
 const CLASSES_SUITE =
@@ -45,8 +47,11 @@ export default function SuiteChangements({ lignes, aujourdhui, mention = null }:
               )}
             </span>
             {ligne.valeur !== undefined && (
-              <span className="shrink-0 font-semibold whitespace-nowrap text-encre tabular-nums">
+              <span className="shrink-0 text-right font-semibold whitespace-nowrap text-encre tabular-nums">
                 {ligne.valeur}
+                {ligne.sousValeur !== undefined && (
+                  <span className="block font-normal text-encre-douce">{ligne.sousValeur}</span>
+                )}
               </span>
             )}
           </li>

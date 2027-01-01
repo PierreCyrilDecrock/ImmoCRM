@@ -1,6 +1,6 @@
-import { dateDuJour, estDateValide, formaterDate } from '../../lib/dates'
+import { dateDuJour, ecartJours, estDateValide, formaterDate } from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
-import { formaterPrix } from '../../lib/nombres'
+import { accorder, formaterPrix } from '../../lib/nombres'
 import { lireMontant } from '../projets/pipeline-vendeur'
 import { LONGUEURS_MAX_TRANSACTION, offreOuverte, type Offre } from './regles-transaction'
 
@@ -75,6 +75,28 @@ export function resumeOffre(
     morceaux.push(`valable jusqu’au ${formaterDate(validite)}`)
   }
   return morceaux.join(' · ')
+}
+
+/** Où en est la négociation, selon l'état de l'offre. */
+const ARRIVEES: Record<string, string> = { acceptee: 'conclu à', refusee: 'arrêté à' }
+
+/**
+ * La négociation en une phrase (ligne 20) : « 4 tours en 4 jours : parti de 270 000 €, conclu
+ * à 278 000 € ». Le premier et le dernier jour comptent. `null` pour une offre à un seul tour.
+ * `tours` : du plus récent au plus ancien.
+ */
+export function resumeTours(
+  offre: Pick<Offre, 'etat'>,
+  tours: readonly Pick<TourOffre, 'montant' | 'tour_le'>[],
+): string | null {
+  const dernier = tours[0]
+  const premier = tours.at(-1)
+  if (dernier === undefined || premier === undefined || tours.length < 2) return null
+  const jours = ecartJours(premier.tour_le, dernier.tour_le) + 1
+  const duree = jours === 1 ? 'le même jour' : `en ${accorder(jours, 'jour')}`
+  return `${accorder(tours.length, 'tour')} ${duree} : parti de ${formaterPrix(premier.montant)}, ${
+    ARRIVEES[offre.etat] ?? 'maintenant à'
+  } ${formaterPrix(dernier.montant)}`
 }
 
 export type BrouillonTour = { montant: string; le: string; conditions: string; details: string }

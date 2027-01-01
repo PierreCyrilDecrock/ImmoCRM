@@ -4,6 +4,7 @@ import {
   auteurSuivant,
   preparerTour,
   resumeOffre,
+  resumeTours,
   tourCorrigeable,
   toursDuPlusRecent,
   validiteOffre,
@@ -131,5 +132,27 @@ describe('resumeOffre', () => {
     expect(resumeOffre({ ...offre, etat: 'acceptee', reponse_le: '2026-12-06' }, [t1])).toBe(
       '230\u202f000 € le 1 décembre 2026 · acceptée le 6 décembre 2026',
     )
+  })
+})
+
+describe('resumeTours', () => {
+  const simple = (texte: string | null) => texte?.replace(/[\u00a0\u202f]/g, ' ')
+  const tours = toursDuPlusRecent([t1, t2, t3])
+
+  it('dit le nombre de tours, la durée, le départ et l’arrivée', () => {
+    expect(simple(resumeTours({ etat: 'acceptee' }, tours))).toBe(
+      '3 tours en 5 jours : parti de 230 000 €, conclu à 238 000 €',
+    )
+    expect(simple(resumeTours({ etat: 'refusee' }, tours))).toContain('arrêté à 238 000 €')
+    expect(simple(resumeTours({ etat: 'contre_proposition' }, tours.slice(1)))).toBe(
+      '2 tours en 3 jours : parti de 230 000 €, maintenant à 246 000 €',
+    )
+  })
+
+  it('le même jour, ou un seul tour', () => {
+    expect(resumeTours({ etat: 'en_cours' }, [{ ...t2, tour_le: t1.tour_le }, t1])).toMatch(
+      /^2 tours le même jour : /,
+    )
+    expect(resumeTours({ etat: 'en_cours' }, [t1])).toBeNull()
   })
 })

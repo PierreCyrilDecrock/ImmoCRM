@@ -2,9 +2,18 @@ import ResumeHistorique from '../../components/ResumeHistorique'
 import SuiteChangements from '../../components/SuiteChangements'
 import FiltreChangements from './FiltreChangements'
 import HistoriqueIllisible from './HistoriqueIllisible'
-import { BIEN_ESSAI, ligneEssai, VENTE_ESSAI } from './ligne-essai'
+import {
+  ACTE_ESSAI,
+  ANNONCE_ESSAI,
+  BIEN_ESSAI,
+  ligneEssai,
+  TACHE_ESSAI,
+  VENTE_ESSAI,
+} from './ligne-essai'
 import LigneChangement from './LigneChangement'
 import ResumeVie from './ResumeVie'
+import { dateVenteRepoussee, tacheReportee } from './dates-repoussees'
+import { baissesAnnonce } from './prix-annonce'
 import { reportsEcheance } from './suites'
 import { vieBien, vieProjet } from './vie'
 
@@ -25,8 +34,25 @@ const VIE_ANCIENNE = vieBien(
 )
 const ECHEANCE = reportsEcheance(VENTE_ESSAI, true, JOUR)
 
+/** Étape J.9 : l'acte d'une vente, une tâche et une annonce. */
+const GESTION = [
+  {
+    titre: "La signature de l'acte d'une vente, dans l'échéancier.",
+    histoire: dateVenteRepoussee(ACTE_ESSAI, JOUR),
+  },
+  {
+    titre: 'Une tâche, à partir de deux reports.',
+    histoire: tacheReportee(
+      TACHE_ESSAI,
+      { echeance: '2027-06-18', created_at: '2027-05-28T08:00:00+00:00' },
+      JOUR,
+    ),
+  },
+  { titre: "Le prix d'une annonce de pige.", histoire: baissesAnnonce(ANNONCE_ESSAI, JOUR) },
+]
+
 /**
- * Vitrine de l'étape J.8 (maquette J.7) : les résumés d'historique des fiches et les
+ * Vitrine des étapes J.8 et J.9 (maquette J.7) : les résumés d'historique des fiches et les
  * changements du Journal. Données inventées, arrêtées au 18 juin 2027.
  */
 export default function ExemplesVieHistorique() {
@@ -45,6 +71,17 @@ export default function ExemplesVieHistorique() {
         <ResumeHistorique phrase={ECHEANCE.resume}>
           <SuiteChangements lignes={ECHEANCE.suite} aujourdhui={JOUR} />
         </ResumeHistorique>
+      )}
+      {GESTION.map(
+        ({ titre, histoire }) =>
+          histoire !== null && (
+            <div key={titre} className="flex flex-col gap-4">
+              <p className="text-sm text-encre-douce">{titre}</p>
+              <ResumeHistorique phrase={histoire.resume}>
+                <SuiteChangements lignes={histoire.suite} aujourdhui={JOUR} />
+              </ResumeHistorique>
+            </div>
+          ),
       )}
       <p className="text-sm text-encre-douce">
         La pastille du Journal et de l'onglet Activité, et les lignes qu'elle ajoute.

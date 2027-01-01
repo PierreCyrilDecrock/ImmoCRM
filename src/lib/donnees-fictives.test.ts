@@ -528,7 +528,7 @@ describe('Lot « Suivi des dossiers »', () => {
     const dates = (colonne: string) =>
       changements.flatMap((valeurs) => (valeurs[colonne] ? [valeurs[colonne]] : []))
     expect(new Set(dates('acte_prevu_le')).size).toBe(3)
-    expect(new Set(dates('echeance')).size).toBe(2)
+    expect(new Set(dates('echeance')).size).toBe(3)
     const appelsPige = appels.filter(
       ([nom, fonction]) => nom === 'rpc' && fonction === 'pige_noter_appel',
     )
