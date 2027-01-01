@@ -19,6 +19,7 @@ import OngletDonnees, { type DemandeContour } from '../features/carte/OngletDonn
 import OngletProspection from '../features/carte/OngletProspection'
 import { libellePlacer, usePlacementBiens } from '../features/carte/placement-biens'
 import { lireZones, type Zone } from '../features/zones/zones'
+import { formaterDate } from '../lib/dates'
 import { exigerSupabase } from '../lib/supabase'
 
 type Lecture =
@@ -45,6 +46,8 @@ export default function CarteProspection() {
   const [tour, setTour] = useState(0)
   const [index, setIndex] = useState<IndexTerritoire | null | undefined>(undefined)
   const [demandeContour, setDemandeContour] = useState<DemandeContour | null>(null)
+  // La date passée montrée dans l'onglet Prospection (étape J.11) ; `null` : aujourd'hui.
+  const [jour, setJour] = useState<string | null>(null)
   const placement = usePlacementBiens(() => setTour((t) => t + 1))
   const onglet: OngletCarte = ongletDeLAdresse(
     parametres.get(PARAMETRE_ONGLET),
@@ -82,10 +85,12 @@ export default function CarteProspection() {
   }, [])
 
   const choisirOnglet = useCallback(
-    (valeur: OngletCarte) =>
+    (valeur: OngletCarte) => {
+      setJour(null)
       setParametres((actuels) => parametresAvecOnglet(actuels, valeur, 'prospection'), {
         replace: true,
-      }),
+      })
+    },
     [setParametres],
   )
   const relire = useCallback(() => setTour((t) => t + 1), [])
@@ -98,9 +103,15 @@ export default function CarteProspection() {
   const enTete = (
     <EnTetePage
       titre="Carte du secteur"
-      sousTitre={lecture.phase === 'pret' ? resumePlacement(total, aPlacer) : undefined}
+      sousTitre={
+        lecture.phase !== 'pret'
+          ? undefined
+          : jour === null
+            ? resumePlacement(total, aPlacer)
+            : `Carte au ${formaterDate(jour)}`
+      }
       autresActions={
-        aPlacer > 0 ? (
+        aPlacer > 0 && jour === null ? (
           <Bouton
             variante="secondaire"
             icone="lieu"
@@ -134,7 +145,9 @@ export default function CarteProspection() {
       )}
       {lecture.phase === 'pret' && (
         <>
-          <MessagePlacement placement={placement} aPlacer={aPlacer} />
+          {(jour === null || placementEnCours) && (
+            <MessagePlacement placement={placement} aPlacer={aPlacer} />
+          )}
           {lecture.erreurZones !== null && (
             <Message genre="erreur">
               Les zones n’ont pas pu être lues. {lecture.erreurZones}
@@ -154,6 +167,8 @@ export default function CarteProspection() {
                 demandeContour={demandeContour}
                 onDemandeTraitee={traitee}
                 onOuvrirDonnees={() => choisirOnglet('donnees')}
+                jour={jour}
+                onJour={setJour}
               />
             ) : (
               <OngletDonnees

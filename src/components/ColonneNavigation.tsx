@@ -20,6 +20,7 @@ import Compteur from './Compteur'
 import { useGlissementActif } from './glissement-actif'
 import Icone, { type NomIcone } from './Icone'
 import { basculerFavoriColonne, changerTailleColonne, useMemoireColonne } from './memoire-colonne'
+import { MASQUE_EN_LECTURE_SEULE } from './lecture-seule'
 import type { PastilleEntree } from './Navigation'
 
 /** Une fiche consultée récemment, telle que la colonne la montre. */
@@ -330,7 +331,7 @@ function Actions({
       aria-keyshortcuts="E A"
       aria-label={taille === 'ouvert' ? undefined : 'Consigner un échange'}
       title="Consigner un échange (E)"
-      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent text-sm font-semibold text-sur-plein hover:bg-accent-fort pointer-fine:min-h-8 ${CONTOUR} ${
+      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent text-sm font-semibold text-sur-plein hover:bg-accent-fort pointer-fine:min-h-8 ${CONTOUR} ${MASQUE_EN_LECTURE_SEULE} ${
         taille === 'ouvert' ? 'flex-1 px-3' : ''
       }`}
     >
@@ -346,7 +347,7 @@ function Actions({
       aria-keyshortcuts="N"
       aria-label={taille === 'ouvert' ? undefined : 'Créer'}
       title="Créer un contact, une tâche, un bien… (N)"
-      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-sur-inverse ring-1 ring-sur-inverse-doux/40 hover:bg-inverse-creux pointer-fine:min-h-8 ${CONTOUR} ${
+      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-sur-inverse ring-1 ring-sur-inverse-doux/40 hover:bg-inverse-creux pointer-fine:min-h-8 ${CONTOUR} ${MASQUE_EN_LECTURE_SEULE} ${
         taille === 'ouvert' ? 'px-3' : ''
       }`}
     >
@@ -397,7 +398,7 @@ function Actions({
         aria-keyshortcuts="N"
         aria-label="Ajouter"
         title="Ajouter un contact, une tâche, un bien… (N)"
-        className={`col-span-2 flex min-h-11 items-center justify-center rounded-lg text-sur-inverse ring-1 ring-sur-inverse-doux/40 ring-inset hover:bg-inverse-creux pointer-fine:min-h-8 ${CONTOUR}`}
+        className={`col-span-2 flex min-h-11 items-center justify-center rounded-lg text-sur-inverse ring-1 ring-sur-inverse-doux/40 ring-inset hover:bg-inverse-creux pointer-fine:min-h-8 ${CONTOUR} ${MASQUE_EN_LECTURE_SEULE}`}
       >
         <Icone nom="ajouter" className="size-4" />
       </button>

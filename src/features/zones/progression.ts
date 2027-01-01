@@ -52,7 +52,7 @@ function lireValeurs(chiffres: Json): Record<CompteurZone, number> | null {
 /** Sous cinq pour cent d'écart, le contour a surtout changé de forme. */
 const ECART_DE_SURFACE = 0.05
 
-function sensDuChangement(avant: Json, apres: Json): ChangementContour['sens'] {
+export function sensDuChangement(avant: Json, apres: Json): ChangementContour['sens'] {
   const de = surfaceContour(avant)
   const vers = surfaceContour(apres)
   if (de === null || vers === null || de === 0) return 'modifié'

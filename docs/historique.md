@@ -240,7 +240,7 @@ La page Objectifs ne montre pas ses révisions : elles servent seulement au grap
 
 ### J.11 : carte du secteur
 
-Onglet Prospection : curseur de date, derrière le bouton « À une date » (ligne 8, d'après la ligne 6).
+Onglet Prospection : curseur de date, derrière le bouton « À une date » (ligne 8, d'après la ligne 6). Le fonctionnement est décrit plus bas, « La carte à une date passée ».
 
 ### En réserve, pour de futurs graphiques
 
@@ -581,6 +581,23 @@ Calculs purs et testés ; les jours sont ceux de Paris.
 
 - **Lire** : `lireParcours` (`lecture-parcours.ts`), `lirePhotos` (`photos-chiffres/lecture-photos.ts`), `listerColonnes` (`src/lib/donnees.ts`, quelques colonnes de toutes les lignes). `useLectureGardee` lit à l'ouverture de l'onglet, une seule fois.
 - **Listes** : `/tableau-de-bord/durees-vendeurs?etape=suivi`, `pertes-acquereurs?mois=2027-05`, `reprises-vendeurs`, `encaisse-mois?mois=2027-05` (`listes-parcours.ts`).
+
+### La carte à une date passée (J.11)
+
+Aucune migration. Tout est lu une fois, à la première ouverture de « À une date » (`src/features/carte/lecture-passe.ts`) ; ensuite, chaque pas du curseur est un calcul (`carte-passee.ts`, fonctions pures testées). Une date vaut pour la fin de la journée, à Paris.
+
+| Élément | Règle |
+| --- | --- |
+| Dates proposées | `DEBUT_HISTORIQUE`, chaque fin de mois, puis aujourd'hui |
+| Statut | Le dernier changement connu à cette date. Avant le premier changement : ce que le bien valait avant lui. Sans changement : le statut d'aujourd'hui |
+| Bien absent | Pas encore enregistré, ou déjà archivé à cette date. Un bien archivé depuis réapparaît |
+| « Jamais contacté » | Mêmes échanges que `carte_biens` (sur le bien, avec un propriétaire, à sa porte), jusqu'à cette date. C'est la date de l'échange qui compte, pas celle de sa saisie |
+| Propriétaire | Compte seulement s'il était relié au bien à cette date, avec sa température d'alors |
+| Position, type, rue, contours | Ceux d'aujourd'hui. Le bandeau le dit quand un contour affiché a changé depuis |
+
+À la date d'aujourd'hui, le calcul redonne `carte_biens`, bien par bien. Une migration qui changerait les règles de `carte_biens` doit donc changer aussi `carte-passee.ts`.
+
+`data-lecture-seule`, posé par `BandeauDate`, masque « Consigner » et « Créer » et arrête les raccourcis (`src/components/lecture-seule.ts`).
 
 ### L'origine
 

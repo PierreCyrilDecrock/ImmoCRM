@@ -30,6 +30,8 @@ type Props = {
   zoneChoisie: string | null
   onChoisirZone: (id: string | null) => void
   onOuvrirDonnees: () => void
+  /** À une date passée (étape J.11) : rien pour créer une zone ni ouvrir sa fiche. */
+  lectureSeule: boolean
 }
 
 function LigneDeZone({
@@ -99,13 +101,16 @@ export default function PanneauProspection({
   zoneChoisie,
   onChoisirZone,
   onOuvrirDonnees,
+  lectureSeule,
 }: Props) {
   const recherchee = recherche.trim() !== ''
   return (
     <div className="flex flex-col gap-3.5">
-      <Bouton pleineLargeur icone="ajouter" onClick={onNouvelleZone}>
-        Nouvelle zone sur la carte
-      </Bouton>
+      {!lectureSeule && (
+        <Bouton pleineLargeur icone="ajouter" onClick={onNouvelleZone}>
+          Nouvelle zone sur la carte
+        </Bouton>
+      )}
       <ChampRecherche
         libelle="Rechercher une zone ou une rue"
         placeholder="Rechercher une zone ou une rue"
@@ -145,7 +150,9 @@ export default function PanneauProspection({
           <p className="text-[13px] text-encre-douce">
             {recherchee
               ? 'Aucune zone ni rue ne correspond.'
-              : 'Aucune zone pour l’instant. Dessinez-en une sur la carte.'}
+              : lectureSeule
+                ? 'Aucune zone pour l’instant.'
+                : 'Aucune zone pour l’instant. Dessinez-en une sur la carte.'}
           </p>
         ) : (
           <ul className="flex flex-col">
@@ -155,7 +162,7 @@ export default function PanneauProspection({
                 ligne={ligne}
                 choisie={zoneChoisie === ligne.id}
                 onChoisir={onChoisirZone}
-                fiche
+                fiche={!lectureSeule}
               />
             ))}
           </ul>
