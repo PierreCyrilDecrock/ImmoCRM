@@ -1,4 +1,4 @@
-import { dateDuJour, finDeSemaine } from '../../lib/dates'
+import { dateDuJour, finDeSemaine, formaterDateCourte, terminerPhrase } from '../../lib/dates'
 import type { LigneHistorique } from '../historique/historique'
 import { DEBUT_HISTORIQUE } from '../historique/lecture'
 import type { Objectif } from '../objectifs/objectifs'
@@ -107,4 +107,15 @@ export function passageObjectif(
     return { de, vers, semaine }
   }
   return null
+}
+
+/** « Il est passé de 30 à 40 appels la semaine du 23 nov. », avec un seul point à la fin. */
+export function phrasePassage(
+  { de, vers, semaine }: { de: number; vers: number; semaine: string },
+  pluriel: string,
+  aujourdhui: string,
+): string {
+  return terminerPhrase(
+    `Il est passé de ${de} à ${vers} ${pluriel} la semaine du ${formaterDateCourte(semaine, aujourdhui)}`,
+  )
 }

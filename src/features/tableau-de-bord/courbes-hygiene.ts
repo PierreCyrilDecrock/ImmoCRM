@@ -1,4 +1,10 @@
-import { ajouterJours, jourDeSemaine } from '../../lib/dates'
+import {
+  ajouterJours,
+  formaterDateCourte,
+  jourDeSemaine,
+  numeroSemaine,
+  terminerPhrase,
+} from '../../lib/dates'
 import { accorder } from '../../lib/nombres'
 import type { Json } from '../../lib/types-base'
 import { SEMAINES_HISTORIQUE } from './effort'
@@ -89,4 +95,12 @@ export function phraseTendance(serie: Serie): string | null {
         ecart === 1 ? 'une semaine' : accorder(ecart, 'semaine')
       } : ${apres}.`
     : `Les contacts sans prochaine action sont passés de ${avant} à ${apres} en ${accorder(ecart, 'semaine')}.`
+}
+
+/** « Semaine 53, du 28 déc. » : la semaine lue sur les courbes, avec un seul point à la fin. */
+export function phraseSemaineLue(semaine: string, sansReleve: boolean, aujourdhui: string): string {
+  const jour = formaterDateCourte(semaine, aujourdhui)
+  return terminerPhrase(
+    `Semaine ${numeroSemaine(semaine)}, du ${jour}${sansReleve ? ' : pas de relevé' : ''}`,
+  )
 }

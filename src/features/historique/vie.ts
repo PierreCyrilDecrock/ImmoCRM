@@ -42,7 +42,15 @@ export type Vie = {
 }
 
 /** Ce que la fiche du projet montre : la frise, et la durée de chaque étape passée. */
-export type VieProjet = Vie & { durees: Record<string, number> }
+export type VieProjet = Vie & {
+  durees: Record<string, number>
+  /**
+   * Les jours passés dans l'étape en cours, quand une sortie du pipeline ou un retour en arrière
+   * l'a coupée en plusieurs périodes : le temps passé hors de l'étape ne compte pas. `null`
+   * sinon : la date d'entrée dans l'étape suffit.
+   */
+  joursEnCours: number | null
+}
 
 const jours = (nombre: number) => accorder(nombre, 'jour')
 
@@ -104,7 +112,11 @@ export function vieProjet(
   const periodes = enPeriodes(morceaux, aujourdhui, debutHistorique)
 
   const durees: Record<string, number> = {}
+  let joursEnCours: number | null = null
   for (const duree of dureesEtapes(sejours)) {
+    if (!duree.terminee && sejours.filter(({ etape }) => etape === duree.etape).length > 1) {
+      joursEnCours = duree.jours
+    }
     if (duree.jours !== null && duree.jours > 0 && duree.terminee) {
       durees[duree.etape] = duree.jours
     }
@@ -113,6 +125,7 @@ export function vieProjet(
   return {
     periodes,
     durees,
+    joursEnCours,
     resume: complet
       ? resumeProjet(genre, periodes, etats.at(-1)?.vers ?? 'actif')
       : `Durées connues depuis le ${formaterDate(debutHistorique)} seulement`,

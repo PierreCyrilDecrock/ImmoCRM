@@ -531,7 +531,7 @@ Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne v
 
 - **Aller-retour du même jour** : ignoré, pour une étape comme pour une perte. Le détour seul disparaît : Découverte, Estimation, Suivi, Estimation dans la journée laisse le passage à Estimation.
 - **Étape encore en cours** : comptée jusqu'à aujourd'hui, et signalée (`en_cours`, `terminee: false`).
-- **Projet sorti du pipeline** : le temps s'arrête à la sortie et reprend à la reprise.
+- **Projet sorti du pipeline** : le temps s'arrête à la sortie et reprend à la reprise. Dans la frise de la fiche, l'étape en cours d'un projet repris suit la même règle (`joursEnCours`, étape J.12) ; l'alerte « l'étape traîne » et le pipeline comptent toujours depuis l'entrée dans l'étape.
 - **Historique commencé après la création** : le début de la première étape est inconnu (`null`), donc sa durée aussi. Si l'étape n'a jamais bougé depuis, la date gardée sur le projet (`etape_le`) sert de début.
 
 ### Lire les reports
@@ -608,7 +608,7 @@ Aucune migration. Tout est lu une fois, à la première ouverture de « À une d
 | `echange` | Les fonctions `boucler_tache` et `changer_temperature_echange` se déclarent |
 | `fiche` | Tous les autres cas |
 
-Une fonction « se déclare » par un réglage limité à son opération, posé à son début et vidé à sa fin (`set_config('immocrm.origine', 'echange', true)`, puis `''`). L'application ne peut pas le poser elle-même. De même, `immocrm.historique` à `suspendu` arrête l'enregistrement (`anonymiser_contact`, `vider_donnees_test`). La forme `set immocrm…` dans l'en-tête d'une fonction est refusée par Supabase (droit absent du compte `postgres`).
+Une fonction « se déclare » par un réglage limité à son opération, posé à son début et vidé à sa fin (`set_config('immocrm.origine', 'echange', true)`, puis `''`). L'application ne peut pas le poser elle-même. De même, `immocrm.historique` à `suspendu` arrête l'enregistrement (`anonymiser_contact`, `supprimer_contact_definitivement` depuis `0066`, `vider_donnees_test`). La forme `set immocrm…` dans l'en-tête d'une fonction est refusée par Supabase (droit absent du compte `postgres`).
 
 `signer_mandat` et `accepter_offre` (depuis `0061`) ne se déclarent que le temps de modifier le projet : le mandat et la vente qu'elles créent restent un geste de votre part.
 
@@ -622,7 +622,7 @@ Depuis `0063`, `mandats_avenants_appliquer` et `changer_prix_bien` posent `immoc
 
 | Geste | Effet sur l'historique |
 | --- | --- |
-| Suppression définitive d'un contact (`supprimer_contact_definitivement`) | Son identifiant disparaît aussi des lignes « recommandé par » des autres contacts. Les lignes de la personne, de ses fiches fusionnées, de ses projets, de leurs biens proposés et de ses tâches partent par la clé `contact_id`. L'historique d'un bien ou d'un mandat reste : il ne contient aucun texte sur la personne |
+| Suppression définitive d'un contact (`supprimer_contact_definitivement`) | Son identifiant disparaît aussi des lignes « recommandé par » des autres contacts. Les lignes de la personne, de ses fiches fusionnées, de ses projets, de leurs biens proposés et de ses tâches partent par la clé `contact_id`. L'historique d'un bien ou d'un mandat reste : il ne contient aucun texte sur la personne. Depuis `0066`, l'enregistrement est suspendu le temps de vider les textes des dossiers, puis reprend avant la suppression |
 | Anonymisation (`anonymiser_contact`) | L'enregistrement est **suspendu** pendant l'opération, puis les textes sont vidés dans les lignes de la personne et de ses fiches fusionnées. Sans cette suspension, passer l'accord à « inconnu » recopierait la preuve dans l'historique |
 | Fusion de deux contacts (`fusionner_contacts`) | `contact_id` passe à la fiche gardée. `objet_id` ne change pas : les températures des deux fiches restent deux suites distinctes |
 

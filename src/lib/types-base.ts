@@ -3186,6 +3186,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      effacer_textes_contact: {
+        Args: { p_fiches: string[] }
+        Returns: undefined
+      }
       effort_hebdomadaire: {
         Args: { p_semaines?: number }
         Returns: {

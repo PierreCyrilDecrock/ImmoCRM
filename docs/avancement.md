@@ -21,6 +21,7 @@ Ce tableau suit les 73 étapes du [plan de développement](plan-developpement.md
 | Version 4 — Le confort | 4 sur 4 (4.1, 4.2 et 4.3 annulées) | livrée (version 4.2.0, 23/12/2026) |
 | Nouvelle interface (phase H) | suivie dans [avancement-design.md](avancement-design.md) | livrée (version 4.0.0, 19/12/2026) |
 | Zones dessinées (phase I) | suivie dans [avancement-zones.md](avancement-zones.md) | livrée (version 4.1.0, 21/12/2026) |
+| Historique (phase J) | suivie dans [avancement-historique.md](avancement-historique.md) | terminée (version 4.3.0, 01/01/2027) |
 
 ## Phase 0 — Fondations
 
