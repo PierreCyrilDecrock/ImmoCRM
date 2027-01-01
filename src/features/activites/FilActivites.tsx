@@ -2,19 +2,23 @@ import { useState } from 'react'
 import Icone from '../../components/Icone'
 import { adresseBien } from '../biens/biens'
 import { nomComplet } from '../contacts/contacts'
+import type { Changement } from '../historique/fil-changements'
+import LigneChangement from '../historique/LigneChangement'
 import {
   horaireActivite,
   iconeTypeActivite,
   lignesCompteRenduVisite,
-  parJour,
   titreActivite,
   type ActiviteAffichee,
 } from './activites'
+import { parJourMele } from './fil-mele'
 import FormulaireActivite from './FormulaireActivite'
 import { libelleJourActivite } from './periodes'
 
 type Props = {
   activites: readonly ActiviteAffichee[]
+  /** Les changements à mêler aux échanges, à leur jour (filtre « Changements » allumé). */
+  changements?: readonly Changement[]
   aujourdhui: string
   /** Lien à ne pas répéter sur chaque ligne, et à ne pas changer (fiche Contact ou Bien). */
   masquer?: 'contact' | 'bien'
@@ -26,19 +30,31 @@ type Props = {
  * Fil chronologique du journal, du plus récent au plus ancien, jour par jour. Toucher une
  * activité l'ouvre pour la corriger. Sert aux fiches Contact et Bien et à la page Journal.
  */
-export default function FilActivites({ activites, aujourdhui, masquer, onChangement }: Props) {
+export default function FilActivites({
+  activites,
+  changements = [],
+  aujourdhui,
+  masquer,
+  onChangement,
+}: Props) {
   const [ouverte, setOuverte] = useState<ActiviteAffichee | null>(null)
 
   return (
     <>
       <ol className="flex flex-col gap-3">
-        {parJour(activites).map((jour) => (
+        {parJourMele(activites, changements).map((jour) => (
           <li key={jour.date}>
             <h3 className="px-4 pb-1 text-sm font-semibold text-encre-douce">
               {libelleJourActivite(jour.date, aujourdhui)}
             </h3>
             <ul className="divide-y divide-bord">
-              {jour.activites.map((affichee) => {
+              {jour.elements.map((element) => {
+                if (element.genre === 'changement') {
+                  return (
+                    <LigneChangement key={element.changement.id} changement={element.changement} />
+                  )
+                }
+                const affichee = element.echange
                 const { activite, contact, bien } = affichee
                 const liens = [
                   masquer === 'contact' || contact === null ? null : nomComplet(contact),

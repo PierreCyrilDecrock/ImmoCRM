@@ -14,6 +14,8 @@ import EnTetePage from '../components/EnTetePage'
 import type { ElementMenu } from '../components/MenuActions'
 import Onglets from '../components/Onglets'
 import Message from '../components/Message'
+import ResumeHistorique from '../components/ResumeHistorique'
+import SuiteChangements from '../components/SuiteChangements'
 import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
 import BiensProposes from '../features/acquereurs/BiensProposes'
@@ -83,6 +85,14 @@ import {
 } from '../features/liens/fiche-projet'
 import { useSuiteProjet } from '../features/liens/suite-projet'
 import { ancienneteFrise } from '../features/projets/pipeline-vendeur'
+import EtapesVecues from '../features/historique/EtapesVecues'
+import { DEBUT_HISTORIQUE } from '../features/historique/lecture'
+import { suiviDepuisCreation } from '../features/historique/passages'
+import { mentionDebut } from '../features/historique/phrases'
+import { CHAMPS_RECHERCHE, versionsRecherche } from '../features/historique/recherche'
+import { suiteSorties } from '../features/historique/suites'
+import { useHistorique } from '../features/historique/use-historique'
+import { avecDurees, vieProjet } from '../features/historique/vie'
 import { lienDeFiche } from '../features/liens/fiche-origine'
 import InviteEchange from '../features/saisie/InviteEchange'
 import { useFenetreEchange } from '../features/saisie/fenetre-echange'
@@ -127,6 +137,8 @@ const TACHES_DANS_ACTIVITE = 3
 
 const ONGLETS = ongletsProjet('acquereur')
 const ANCIENS_ONGLETS = anciensOngletsProjet('acquereur')
+
+const CHAMPS_HISTORIQUE = ['etape', 'sortie', ...CHAMPS_RECHERCHE]
 
 /** « mar. 17 nov. 2026 à 14 h 30 » : l'instant de réception, à l'heure de Paris. */
 function momentReception(instant: string): string {
@@ -183,6 +195,13 @@ export default function FicheProjetAcquereur() {
     pret: etat.phase === 'pret',
   })
   useConsultation(etat.phase === 'pret' ? ficheDeProjetAcquereur(etat.affiche) : null)
+  // Ses étapes et ses critères d'hier : lus après la fiche, qui ne les attend pas.
+  const historique = useHistorique(
+    projetLu === null
+      ? null
+      : { objet: 'projets_acquereurs', ids: [id], champs: CHAMPS_HISTORIQUE },
+    version,
+  )
 
   const location = useLocation()
   const [onglet, choisirOnglet] = useOngletFiche(ONGLETS, ANCIENS_ONGLETS)
@@ -297,6 +316,18 @@ export default function FicheProjetAcquereur() {
   )
   const appel = appelFiche(personnes, 'contact introuvable')
   const portable = contact?.telephones.find(estPortable) ?? contact?.telephones[0]
+  const lignes = historique.phase === 'pret' ? historique.lignes : []
+  const vie = vieProjet('achat', lignes, projet, aujourdhui)
+  const etapesVecues = (
+    <EtapesVecues
+      key={projet.id}
+      etat={historique}
+      vie={vie}
+      aujourdhui={aujourdhui}
+      suite={suiteSorties(lignes, aujourdhui)}
+    />
+  )
+  const versions = versionsRecherche(lignes, aujourdhui)
   const horsDuPipeline = (projet.etat === 'a_recontacter' || projet.etat === 'perdu') && !archive
   // « 2 sur 5 dans « Visites » » : la colonne du pipeline d'où l'on vient.
   const colonne = cleDeLEtat(location.state)
@@ -430,7 +461,10 @@ export default function FicheProjetAcquereur() {
   const etapes = dansLePipeline && (
     <div className="rounded-2xl bg-creux/60 p-4 ring-1 ring-bord md:p-5">
       <BarreEtapes
-        etapes={etatsEtapes(ETAPES_ACQUEREUR, projet.etape, projet.etat === 'gagne')}
+        etapes={avecDurees(
+          etatsEtapes(ETAPES_ACQUEREUR, projet.etape, projet.etat === 'gagne'),
+          vie?.durees,
+        )}
         anciennete={
           projet.etat === 'actif' ? ancienneteFrise(projet.etape_le, aujourdhui) : undefined
         }
@@ -478,6 +512,7 @@ export default function FicheProjetAcquereur() {
           modifier(info)
         }}
       />
+      {etapesVecues}
       {offrePossible && (
         <div className="mt-3">
           <Bouton onClick={offreAcceptee}>Offre acceptée…</Bouton>
@@ -520,6 +555,7 @@ export default function FicheProjetAcquereur() {
           </Information>
         )}
       </dl>
+      {etapesVecues}
       <div className="mt-4">
         <Bouton variante="secondaire" disabled={envoi} onClick={reprendre}>
           {envoi ? 'Reprise…' : 'Remettre dans le pipeline'}
@@ -751,6 +787,15 @@ export default function FicheProjetAcquereur() {
                     </Information>
                   )}
                 </dl>
+              )}
+              {versions !== null && (
+                <ResumeHistorique key={projet.id} phrase={versions.resume}>
+                  <SuiteChangements
+                    lignes={versions.suite}
+                    aujourdhui={aujourdhui}
+                    mention={suiviDepuisCreation(lignes) ? null : mentionDebut(DEBUT_HISTORIQUE)}
+                  />
+                </ResumeHistorique>
               )}
             </Carte>
             {ligneDates}

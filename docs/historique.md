@@ -546,6 +546,22 @@ Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne v
 
 « Annuler » écrit une deuxième ligne, qui rend l'ancienne date. La paire est reconnue si le retour a lieu le même jour (décision D3), ou moins d'une minute après, pour un geste à cheval sur minuit. Pour une alerte, un retour prévu le jour même est toujours un « Annuler ».
 
+### Montrer l'historique dans une fiche (J.8, à reprendre en J.9)
+
+| Besoin | Fichier de `src/features/historique/` |
+| --- | --- |
+| Lire l'historique d'une fiche, par pages de 200 lignes | `useHistorique({ objet, ids, champs }, version)` ; `null` ne lit rien, pour attendre l'ouverture d'un détail |
+| Mettre un changement en français | `phraseChangement`, `phrasePrix`, `avantPuisApres` (`phrases.ts`) |
+| Raconter une vie en périodes | `vieBien`, `vieProjet` (`vie.ts`), puis `ResumeVie` |
+| Raconter une date qui glisse, des pertes, des accords | `reportsEcheance`, `suiteSorties`, `phrasePerte`, `suiteAccords` (`suites.ts`), puis `ResumeHistorique` et `SuiteChangements` |
+| Estimation et prix espéré, critères de recherche | `estimation.ts`, `recherche.ts` |
+| Mêler les changements aux échanges | `useFilChangements` (pages de 50, seulement si la pastille est allumée) et `parJourMele` (`src/features/activites/fil-mele.ts`) |
+
+- **Ce que montre la pastille « Changements »** : étapes, pertes, mises de côté et reprises, statuts, prix, températures et diagnostics. Le Journal y ajoute les étapes des ventes et le prix des annonces, avec le nom de la personne ou du bien.
+- **Aucun échange de plus** : « dernier contact », effort, relances et compteurs lisent toujours la table `activites` seule.
+- **Début de l'historique** : `DEBUT_HISTORIQUE` (31/12/2026). Une fiche plus ancienne le dit dans son détail, et sa première durée devient « au moins 35 j ».
+- **Fiche anonymisée** : les étapes et les durées restent ; les textes ont déjà été vidés par la base.
+
 ### L'origine
 
 | Origine | Comment la base la reconnaît |

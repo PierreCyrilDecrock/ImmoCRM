@@ -3,9 +3,14 @@ import { Link } from 'react-router-dom'
 import Carte from '../../components/Carte'
 import Etiquette from '../../components/Etiquette'
 import Icone from '../../components/Icone'
+import SuiteChangements from '../../components/SuiteChangements'
 import { dateDuJour } from '../../lib/dates'
 import { ligneDatesFiche } from '../../lib/fiche'
 import { lienItineraire, type Cartes } from '../aujourdhui/journee'
+import HistoriqueIllisible from '../historique/HistoriqueIllisible'
+import { mentionSuivi } from '../historique/phrases'
+import { suiteAccords } from '../historique/suites'
+import { useHistorique } from '../historique/use-historique'
 import ProchaineAction from '../relances/ProchaineAction'
 import type { AppelSansAccord } from './consentement'
 import ConsentementContact from './ConsentementContact'
@@ -36,6 +41,8 @@ type Props = {
   onOnglet: (onglet: OngletContact) => void
 }
 
+const CHAMPS_ACCORD = ['accord_appel', 'opposition_demarchage', 'client_existant']
+
 const CLASSES_LIEN_CARTE =
   'inline-flex min-h-11 items-center text-sm font-medium text-accent-texte hover:underline focus-visible:outline-2 focus-visible:outline-accent-texte'
 
@@ -62,6 +69,12 @@ export default function VueEnsembleContact({
   const [detail, setDetail] = useState(false)
   const idDetail = useId()
   const aujourdhui = dateDuJour()
+  // La suite des accords ne se lit qu'au toucher de « Détail ».
+  const historique = useHistorique(
+    detail ? { objet: 'contacts', ids: [contact.id], champs: CHAMPS_ACCORD } : null,
+    version,
+  )
+  const accords = historique.phase === 'pret' ? suiteAccords(historique.lignes) : []
   const accord = ligneAccordFiche(contact, aujourdhui)
   const adresse = adresseComplete(contact)
 
@@ -150,6 +163,19 @@ export default function VueEnsembleContact({
                 <dl className="divide-y divide-bord">
                   <ConsentementContact contact={contact} appels={appels} empilee />
                 </dl>
+                {historique.phase === 'erreur' && (
+                  <HistoriqueIllisible reessayer={historique.reessayer} />
+                )}
+                {accords.length > 0 && (
+                  <section>
+                    <h3 className="text-sm font-semibold text-encre">Suite des accords</h3>
+                    <SuiteChangements
+                      lignes={accords}
+                      aujourdhui={aujourdhui}
+                      mention={mentionSuivi(contact)}
+                    />
+                  </section>
+                )}
                 <p className="text-sm text-encre-douce">
                   Dans le menu « … » : « Exporter la fiche » produit un fichier texte avec tout ce
                   qui est enregistré sur cette personne, à lui remettre si elle le demande ; «

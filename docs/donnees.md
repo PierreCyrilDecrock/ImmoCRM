@@ -853,6 +853,7 @@ Phase J, migrations `0060_historique_contacts` (socle et contacts), `0061_histor
 | `src/features/historique/historique.ts` | Lecture et mise en phrase, pour l'export d'un contact (ses projets, biens proposés, tâches, alertes et appels de pige compris) |
 | `src/features/historique/passages.ts` | Passages d'étape, sorties et reprises, durée de chaque étape d'un projet : fonctions pures |
 | `src/features/historique/reports.ts` | Reports d'une tâche ou d'une alerte, sans ceux qui ont été annulés ; date d'origine : fonctions pures |
+| `src/features/historique/lecture.ts`, `fil-changements.ts` | Lecture pour l'écran : par fiche (200 lignes par page) et pour le Journal (50 par page) ; voir [historique.md](historique.md), « Montrer l'historique dans une fiche » |
 | Fonctions `prive.historique_deja_note` et `prive.historique_tri` | Écartent un changement déjà gardé ailleurs (avenant, date recopiée entre la vente et son échéancier) ; comptent les fiches d'un tri |
 
 Ces fonctions de déclencheur s'exécutent avec les droits de leur propriétaire (`security definer`), fixent leur `search_path` et ne sont pas appelables par l'application. Une restauration ne crée aucune ligne : elle suspend les déclencheurs.

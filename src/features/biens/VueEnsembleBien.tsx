@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { exigerSupabase } from '../../lib/supabase'
 import { lireDerniersEchanges } from '../activites/activites'
 import { nomComplet } from '../contacts/contacts'
+import { useHistorique } from '../historique/use-historique'
 import CarteMiseEnVente from '../mandats/CarteMiseEnVente'
 import type { Mandat } from '../mandats/regles-mandat'
 import SectionProjetsVendeurs from '../projets/SectionProjetsVendeurs'
@@ -14,8 +15,10 @@ import {
   PRIX_DANS_LA_VUE,
   type OngletBien,
 } from './fiche-bien'
+import { prixEffaces } from './historique-prix'
 import HistoriquePrix from './HistoriquePrix'
 import ProprietairesBien, { type EtatProprietaires } from './ProprietairesBien'
+import VieDuBien from './VieDuBien'
 
 type Props = {
   bien: Bien
@@ -90,6 +93,11 @@ export default function VueEnsembleBien({
   onProprietaires,
   onOnglet,
 }: Props) {
+  // Lu à l'ouverture de cet onglet seulement ; les cartes n'attendent pas.
+  const historique = useHistorique(
+    { objet: 'biens', ids: [bien.id], champs: ['statut', 'prix'] },
+    version,
+  )
   const dernierEchange = useDernierEchange(bien.id, version, aujourdhui)
 
   const prochaineTache = (
@@ -107,6 +115,7 @@ export default function VueEnsembleBien({
   return (
     <>
       {telephone && prochaineTache}
+      <VieDuBien key={bien.id} historique={historique} aujourdhui={aujourdhui} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <ProprietairesBien
@@ -132,7 +141,11 @@ export default function VueEnsembleBien({
               onVoirTout: () => onOnglet('acquereurs'),
             }}
           />
-          <HistoriquePrix prix={prix} limite={PRIX_DANS_LA_VUE} />
+          <HistoriquePrix
+            prix={prix}
+            limite={PRIX_DANS_LA_VUE}
+            effaces={historique.phase === 'pret' ? prixEffaces(historique.lignes) : []}
+          />
         </div>
       </div>
       {dernierEchange !== null && (

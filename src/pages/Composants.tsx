@@ -36,6 +36,7 @@ import ExemplesHistorique from '../features/activites/ExemplesHistorique'
 import ExemplesAnimations from '../features/design/ExemplesAnimations'
 import ExemplesNavigation from '../features/design/ExemplesNavigation'
 import ExemplesNouvelleInterface from '../features/design/ExemplesNouvelleInterface'
+import ExemplesVieHistorique from '../features/historique/ExemplesVieHistorique'
 import ExemplesEchange from '../features/saisie/ExemplesEchange'
 import { jaugeTemperature, TEMPERATURES_FICHE } from '../features/contacts/fiche-contact'
 import JaugeTemperature from '../features/contacts/JaugeTemperature'
@@ -625,6 +626,10 @@ export default function Composants() {
 
       <Carte titre="Historique et journal">
         <ExemplesHistorique aujourdhui={aujourdhui} />
+      </Carte>
+
+      <Carte titre="Changements au fil du temps">
+        <ExemplesVieHistorique />
       </Carte>
 
       <Carte titre="Fiche Projet : rien de prévu">

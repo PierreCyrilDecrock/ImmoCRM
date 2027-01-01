@@ -9,6 +9,11 @@ import { useListePaginee, type LecteurPage } from '../../lib/liste-paginee'
 import { exigerSupabase } from '../../lib/supabase'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
+import { critereDeFiche } from '../historique/critere-fiche'
+import FiltreChangements from '../historique/FiltreChangements'
+import { useFiltreChangements } from '../historique/filtre-changements'
+import { mentionSuivi } from '../historique/phrases'
+import { useExisteChangement, useFilChangements } from '../historique/use-fil-changements'
 import {
   lienDeFiche,
   liensDeFiche,
@@ -80,6 +85,7 @@ export default function SectionJournal(props: Props) {
   const [version, setVersion] = useState(0)
   const [saisie, setSaisie] = useState<TypeActivite | null>(null)
   const aujourdhui = dateDuJour()
+  const historique = props.historique === true
   const masquer = masqueDeFiche(props)
   const lecture = version + (props.version ?? 0)
   const critereTout: CritereJournal = { lien: lienDeFiche(props), type: '' }
@@ -96,10 +102,17 @@ export default function SectionJournal(props: Props) {
     lireTypes,
   )
   const pastilles = filtreTypes(comptes, type)
+  // Les changements (étapes, prix, statuts…) : seulement si le filtre est allumé.
+  const [allume] = useFiltreChangements()
+  const critereChangements = critereDeFiche(props, props.lies?.biens)
+  const aDesChangements = useExisteChangement(critereChangements, lecture, historique)
+  const mele = useFilChangements(historique && allume ? critereChangements : null, lecture, fil)
   const vide = type === '' && !fil.chargement && fil.erreur === null && fil.lignes.length === 0
+  const suivie = props.contact ?? props.bien ?? props.projet.contact ?? props.projet.bien
+  const mention = suivie === null ? null : mentionSuivi(suivie)
+  const rienAMontrer = fil.lignes.length === 0 && mele.changements.length === 0
 
   const relire = props.onChangement ?? (() => setVersion((v) => v + 1))
-  const historique = props.historique === true
   // Le Journal garde toutes ses lignes ; l'historique ne répète pas le bien de la fiche.
   const fiche = liensDeLaFiche(props, props.lies)
   const liens = historique
@@ -141,26 +154,35 @@ export default function SectionJournal(props: Props) {
         {pastilles !== null && (
           <FiltreTypes pastilles={pastilles} valeur={type} onChange={setType} />
         )}
+        {aDesChangements === true && <FiltreChangements />}
+        {mele.erreur !== null && (
+          <Message genre="erreur">Les changements n'ont pas pu être lus. {mele.erreur}</Message>
+        )}
 
         {fil.chargement ? (
           <p className="text-sm text-encre-douce">Chargement…</p>
         ) : fil.erreur !== null ? (
           <Message genre="erreur">Le journal n'a pas pu être lu. {fil.erreur}</Message>
-        ) : fil.lignes.length === 0 ? (
-          <p className="text-sm text-encre-douce">
-            {type === ''
-              ? historique
-                ? 'Aucun échange pour l’instant. Ce que vous consignez au-dessus s’affichera ici, jour par jour, le plus récent en haut.'
-                : 'Aucune activité pour l’instant. Les appels, messages, visites et notes consignés ici s’afficheront du plus récent au plus ancien.'
-              : 'Aucune activité de ce type.'}
-          </p>
+        ) : rienAMontrer ? (
+          mele.enAttente ? (
+            <p className="text-sm text-encre-douce">Chargement…</p>
+          ) : (
+            <p className="text-sm text-encre-douce">
+              {type === ''
+                ? historique
+                  ? 'Aucun échange pour l’instant. Ce que vous consignez au-dessus s’affichera ici, jour par jour, le plus récent en haut.'
+                  : 'Aucune activité pour l’instant. Les appels, messages, visites et notes consignés ici s’afficheront du plus récent au plus ancien.'
+                : 'Aucune activité de ce type.'}
+            </p>
+          )
         ) : (
           <div
             className={`${historique ? '' : '-mx-4'} ${fil.rafraichissement ? 'opacity-60' : ''}`}
           >
             {historique ? (
               <HistoriqueParJour
-                activites={fil.lignes}
+                activites={mele.echanges}
+                changements={mele.changements}
                 aujourdhui={aujourdhui}
                 masquer={masquer}
                 propre={fiche.propre}
@@ -177,16 +199,21 @@ export default function SectionJournal(props: Props) {
             )}
             <div className={historique ? '' : 'px-4'}>
               <SuiteListe
-                resteALire={fil.resteALire}
-                suiteEnCours={fil.suiteEnCours}
-                erreurSuite={fil.erreurSuite}
-                chargerSuite={fil.chargerSuite}
+                resteALire={mele.resteALire}
+                suiteEnCours={mele.suiteEnCours}
+                erreurSuite={mele.erreurSuite}
+                chargerSuite={mele.chargerSuite}
                 {...(historique
                   ? { libelle: 'Afficher les échanges plus anciens', automatique: false }
                   : {})}
               />
             </div>
           </div>
+        )}
+
+        {/* Le fil est lu jusqu'au bout : ce qu'il ne peut pas dire de plus ancien. */}
+        {mele.changements.length > 0 && !mele.resteALire && mention !== null && (
+          <p className="text-sm text-encre-douce">{mention}</p>
         )}
 
         {!vide && !fil.chargement && (
