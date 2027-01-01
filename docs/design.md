@@ -688,6 +688,19 @@ Les composants montrés par les maquettes de la version 3 (canevas « ImmoCRM �
 
 Il n'y a **pas de mode hors réseau** (aucun fichier n'est mis en réserve dans l'appareil) : sans réseau, l'application affiche le bandeau et les enregistrements échouent.
 
+## Graphiques (étape J.10)
+
+Le dessin d'un graphique est toujours caché aux lecteurs d'écran (`aria-hidden`) : un `TableauChiffres` placé dessous dit les mêmes chiffres, s'ouvre au clavier et porte les liens vers les listes. Un mois ou une semaine sans relevé est un trou, jamais un zéro ; zéro garde sa place, marqué d'un trait gris.
+
+| Composant | Rôle |
+| --- | --- |
+| `GraphiqueColonnes` | Une colonne par semaine ou par mois. Chacune peut avoir son `objectif` (tirets), une colonne `prevu` en contour, un `repere` pointillé et sa `phrase`, affichée au-dessus au toucher |
+| `TableauChiffres` | Le tableau replié sous un graphique (« Voir les chiffres par mois »). La première cellule nomme la ligne |
+| `CourbeReleves` (`src/features/tableau-de-bord/`) | Une petite courbe de relevés, coupée aux trous ; plusieurs courbes voisines partagent la semaine choisie |
+| `VientBientot` | Dans une carte sans données : ce qui viendra, et quand |
+
+Sous cinq dossiers (`DOSSIERS_MINIMUM`), une carte montre les dossiers, pas une médiane. Exemples dans la page Composants (`ExemplesGraphiques`).
+
 ## Composants retirés de la phase H
 
 Relevés à la recette de l'étape H.19 (`docs/recette-nouvelle-interface.md`). Aucun de ces noms n'existe plus dans `src` ; les paragraphes historiques des phases D à G qui les citent sont à lire comme tels.

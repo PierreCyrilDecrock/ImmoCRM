@@ -10,7 +10,7 @@ Ce tableau suit les 13 étapes du [plan de développement de l'historique](plan-
 | --- | --- | --- | --- |
 | Préparer | J.0 | 1 sur 1 | terminée |
 | Enregistrer | J.1 à J.6 | 6 sur 6 | terminée |
-| Montrer | J.7 à J.11 | 3 sur 5 | en cours |
+| Montrer | J.7 à J.11 | 4 sur 5 | en cours |
 | Vérifier | J.12 | 0 sur 1 | à faire |
 
 Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède toutes les étapes qui enregistrent ; J.7 (maquette validée par vous) précède tous les écrans. Les premiers vrais dossiers se saisissent après J.6, une fois les migrations appliquées sur le projet réel.
@@ -29,7 +29,7 @@ Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède tout
 | J.7 | Maquette des écrans, sans code | Toutes celles à afficher | terminée | 01/01/2027 | [#166](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/166) | Maquette interactive [historique.html](maquettes/historique.html) : 24 écrans et la liste du tri, téléphone et ordinateur, clair et sombre, trois états de données. Les 57 lignes et les 3 listes sont classées. Choix validés par l'utilisateur : 19 lignes affichées sur une page, 8 en graphique, 15 et les 3 listes en réserve pour de futurs graphiques, 15 non affichées. Détail par étape dans [historique.md](historique.md), « Choix de l'étape J.7 » ; prompts J.8 à J.10 du plan adaptés. Aucun code applicatif. |
 | J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 2, 6, 7, 10 à 13, 15 à 17, 48, 50, 56 | terminée | 01/01/2027 | [#167](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/167) | Les dix affichages retenus en J.7, sans migration. Sept composants communs, prêts pour J.9, avec leurs exemples. Essais sur une base de données locale et des données fictives (ni le projet de test ni le projet réel n'ont été touchés). Avec 500 changements, la fiche s'ouvre dans le même temps qu'avant (voir « Étape J.8 »). Pastille éteinte, le contenu du Journal et de l'onglet Activité est identique à celui d'avant. |
 | J.9 | Affichage : mandats, ventes, tâches, prospection, gestion | Affichage de 20, 24, 28, 31 | terminée | 01/01/2027 | [#168](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/168) | Les quatre affichages retenus en J.7, sans migration, avec les composants de J.8. Essais dans le navigateur sur une base locale montée avec les 65 migrations et des données fictives (ni le projet de test ni le projet réel n'ont été touchés) : acte repoussé deux fois, tâche reportée trois fois, prix baissé deux fois, offre en quatre tours, report puis « Annuler », lecture en échec. |
-| J.10 | Tableau de bord et zones | 36, 38, et affichage de 33, 34, 37, 39 à 41 | à faire | | | |
+| J.10 | Tableau de bord et zones | 36, 38, et affichage de 33, 34, 37, 39 à 41 | terminée | 01/01/2027 | [#169](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/169) | Les six affichages retenus en J.7, sans migration. Essais dans le navigateur sur une base locale montée avec les 65 migrations, où six mois fictifs ont été rejoués jour par jour (ni le projet de test ni le projet réel n'ont été touchés) : durées de trois projets égales au calcul à la main, objectif passé de 30 à 40 sans changer les onze semaines passées, base vide, clavier, clair et sombre. Mesures avec 30 000 contacts, 1 200 projets de vente et 1 050 d’achat : voir « Étape J.10 ». |
 | J.11 | Carte du secteur à une date passée | 8 | à faire | | | |
 | J.12 | Recette et version 4.3.0 | Toutes | à faire | | | |
 
@@ -124,5 +124,16 @@ Recommandations de l'étape J.0 ; sans réponse, la recommandation s'applique. D
 - Les tours d'une offre tiennent maintenant en une phrase, comme sur la maquette ; en J.5, ils étaient tous affichés.
 - Deux prix notés le même jour n'en font qu'un : deux baisses ne se voient qu'à partir de deux jours différents. Les exemples de la page Composants les montrent tout de suite.
 - La tâche fictive du lot « Suivi des dossiers » est maintenant reportée trois fois.
+
+**Étape J.10 (01/01/2027).**
+
+- Les cartes de l'historique viennent sous le contenu existant de chaque onglet, qui ne change pas. Les durées et les pertes portent sur douze mois, quelle que soit la période choisie en haut.
+- Les tuiles de l'onglet Effort additionnent l'objectif de chaque semaine, et non plus celui du jour multiplié.
+- Une perte termine l'étape : sa durée compte. Un projet mis de côté n'y compte pas.
+- La maquette disait combien de biens viennent d'un contour agrandi. Les relevés ne le savent pas : la fiche dit seulement qu'une partie de l'écart vient du nouveau tracé.
+- Les nombres passés d'une zone ou de l'hygiène n'ont pas de liste : une photo ne garde que le nombre. Les titres des courbes d'hygiène mènent aux listes du jour.
+- L'ancien graphique de l'effort n'avait pas de tableau ; il en a un.
+- Une base de test ne montre rien de tout cela avant plusieurs semaines : la base refuse une photo d'une période passée.
+- **Mesures** (téléphone simulé, processeur quatre fois plus lent, réseau de 60 ms ; médiane de trois ouvertures), contenu existant avant puis après : Effort 1,4 s et 1,4 s ; Transformation 1,4 s et 1,9 s, ses nouvelles cartes à 2,9 s ; Revenu 1,4 s et 1,4 s ; Hygiène 0,3 s et 0,4 s ; fiche zone 0,9 s et 0,9 s ; listes des durées et des pertes 2 s. Transformation lit tous les changements d'étape : 5 700 lignes ici, pour 1 200 projets de vente en un an.
 
 Les 7 écarts relevés à l'étape J.0 (31/12/2026) sont détaillés dans [historique.md](historique.md), « Écarts et points de vigilance relevés dans le plan ».

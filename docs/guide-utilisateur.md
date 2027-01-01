@@ -80,6 +80,8 @@ Les revues terminées se relisent dans **Revues passées** (bouton en haut de la
 
 **Le tableau de bord** (Pilotage → Tableau de bord, ou les chiffres de l'étape 1) répond aux trois questions du vendredi. La **période** se choisit en haut (Semaine, 12 semaines, Année ; elle est dans l'adresse) ; cinq onglets, chacun avec sa question, ses tuiles, un graphique et une liste. Chaque tuile ouvre la liste de ses dossiers, avec le même nombre.
 
+**Ce que le temps raconte** (depuis le 31 décembre 2026). *Effort* compare chaque semaine à l'objectif qui valait cette semaine-là. *Transformation* dit combien de temps dure chaque étape et où vous perdez des projets, vendeurs et acquéreurs séparés ; avec moins de cinq projets, il montre les projets. *Revenu* met ce qui était prévu un mois avant à côté de ce que vous avez encaissé (premier mois comparable : février 2027). *Hygiène* trace les trois compteurs semaine après semaine ; une semaine sans ouvrir l'application laisse un trou. Les *Revues passées* gardent leurs chiffres, et la fiche d'une zone montre sa progression mois par mois. Sous chaque graphique, « Voir les chiffres » ouvre le tableau.
+
 - **Effort** : est-ce que je travaille assez ? La semaine en cours face à l'objectif, les 12 dernières semaines et la répartition du temps. La même ligne, en petit, ouvre Aujourd'hui.
 - **Transformation** : est-ce que je transforme bien ? Estimations → mandats → ventes, part d'exclusifs, visites par offre, délai de vente, et l'étape où les dossiers se perdent, avec leurs motifs. Sous cinq dossiers tranchés, « 2 sur 3 » plutôt qu'un pourcentage.
 - **Revenu** : combien vais-je encaisser ? Honoraires en attente d'acte, encaissé de l'année face à l'objectif, portefeuille pondéré, trésorerie à 3 et 6 mois.

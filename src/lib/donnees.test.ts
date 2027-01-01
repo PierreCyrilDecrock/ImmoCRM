@@ -10,6 +10,7 @@ import {
   lire,
   lister,
   listerPage,
+  listerColonnes,
   listerValeurs,
   modifier,
   nombreEcrituresEnCours,
@@ -351,6 +352,24 @@ describe('listerValeurs', () => {
     const { client, appels } = fauxClient({ data: [], error: null })
     await listerValeurs(client, 'activites', 'type', { tri: [{ colonne: 'id' }], limite: 5000 })
     expect(appels).toContainEqual(['limit', 1000])
+  })
+})
+
+describe('listerColonnes', () => {
+  it('ne demande que les colonnes utiles, par tranches', async () => {
+    const pleine = Array.from({ length: 1000 }, (_, rang) => ({ id: `c${rang}`, nom: '' }))
+    const { client, appels } = fauxClientSuite([
+      { data: pleine, error: null },
+      { data: [{ id: 'fin', nom: '' }], error: null },
+    ])
+    const lues = await listerColonnes(client, 'contacts', ['id', 'nom'], {
+      filtres: [{ colonne: 'type', genre: 'egal', valeur: 'personne' }],
+      tri: [{ colonne: 'id' }],
+    })
+    expect(lues.ok && lues.donnees.length).toBe(1001)
+    expect(appels).toContainEqual(['select', 'id,nom'])
+    expect(appels).toContainEqual(['is', 'archived_at', null])
+    expect(appels).toContainEqual(['range', 1000, 1999])
   })
 })
 

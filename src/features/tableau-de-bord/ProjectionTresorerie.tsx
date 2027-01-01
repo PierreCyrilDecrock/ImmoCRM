@@ -1,26 +1,11 @@
 import { useState } from 'react'
+import TableauChiffres from '../../components/TableauChiffres'
 import { formaterPrix, montantCourt } from '../../lib/nombres'
 import { hautDeLAxe } from './effort'
+import { moisCourt, moisLong } from './mois'
 import type { MoisProjection } from './revenu'
 
 type Props = { mois: readonly MoisProjection[] }
-
-const NOM_MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' })
-const NOM_MOIS_LONG = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-/** « déc. », « janv. » */
-function moisCourt(mois: string): string {
-  return NOM_MOIS.format(new Date(`${mois}-01T00:00:00Z`))
-}
-
-/** « décembre 2026 » */
-function moisLong(mois: string): string {
-  return NOM_MOIS_LONG.format(new Date(`${mois}-01T00:00:00Z`))
-}
 
 /**
  * Les encaissements attendus mois par mois (étape 3.3) : une colonne par mois civil, le signé
@@ -111,43 +96,14 @@ export default function ProjectionTresorerie({ mois }: Props) {
           </div>
         </div>
       </div>
-      <details className="group rounded-xl bg-creux/60 ring-1 ring-bord">
-        <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-encre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-texte">
-          Voir les chiffres mois par mois
-        </summary>
-        <div className="overflow-x-auto px-3 pb-3">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-bord text-encre-douce">
-                <th scope="col" className="py-2 pr-2 font-medium">
-                  Mois
-                </th>
-                <th scope="col" className="px-1 py-2 text-right font-medium">
-                  Signé
-                </th>
-                <th scope="col" className="px-1 py-2 text-right font-medium">
-                  Potentiel
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-bord">
-              {mois.map((m) => (
-                <tr key={m.mois}>
-                  <th scope="row" className="py-2 pr-2 font-medium whitespace-nowrap text-encre">
-                    {moisLong(m.mois)}
-                  </th>
-                  <td className="px-1 py-2 text-right text-encre tabular-nums">
-                    {formaterPrix(m.signe)}
-                  </td>
-                  <td className="px-1 py-2 text-right text-encre tabular-nums">
-                    {formaterPrix(m.potentiel)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <TableauChiffres
+        titre="Voir les chiffres mois par mois"
+        entetes={['Mois', 'Signé', 'Potentiel']}
+        lignes={mois.map((m) => ({
+          cle: m.mois,
+          cellules: [moisLong(m.mois), formaterPrix(m.signe), formaterPrix(m.potentiel)],
+        }))}
+      />
     </div>
   )
 }

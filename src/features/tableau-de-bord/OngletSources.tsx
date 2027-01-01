@@ -64,6 +64,14 @@ export default function OngletSources({ donnees, periode, aujourdhui }: Props) {
       id="sources"
       question="Où investir mon temps de prospection ?"
       aide={`Sur ${periode.libelle}, selon l’origine notée sur chaque fiche. Chaque chiffre ouvre la liste de ses dossiers.`}
+      avertissement={
+        bilan.totaux.contacts + bilan.totaux.mandats + bilan.totaux.ventes > 0 ? undefined : (
+          <p className="text-sm text-encre-douce">
+            Rien à compter sur {periode.libelle} : chaque nouvelle fiche dont l’origine est notée
+            s’ajoutera ici, puis ses mandats et ses ventes.
+          </p>
+        )
+      }
       tuiles={
         <>
           <Tuile

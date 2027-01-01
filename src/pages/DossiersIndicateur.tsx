@@ -17,7 +17,9 @@ import {
   objectifDeLAnnee,
   type CleIndicateur as CleEffort,
 } from '../features/tableau-de-bord/effort'
+import { estListeParcours } from '../features/tableau-de-bord/listes-parcours'
 import ListeEffort from '../features/tableau-de-bord/ListeEffort'
+import ListeParcours from '../features/tableau-de-bord/ListeParcours'
 import ListeSources from '../features/tableau-de-bord/ListeSources'
 import PageIndicateur, {
   LigneDossier,
@@ -60,6 +62,8 @@ function ListePilotage({
   onPeriode: (cle: ClePeriodeTableau) => void
 }) {
   const aujourdhui = dateDuJour()
+  const [parametres] = useSearchParams()
+  const mois = parametres.get('mois')
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
 
   useEffect(() => {
@@ -88,8 +92,8 @@ function ListePilotage({
     () =>
       lecture.phase !== 'pret'
         ? null
-        : listeIndicateur(cle, lecture.dossiers, periode, aujourdhui, lecture.objectif),
-    [lecture, cle, periode, aujourdhui],
+        : listeIndicateur(cle, lecture.dossiers, periode, aujourdhui, lecture.objectif, mois),
+    [lecture, cle, periode, aujourdhui, mois],
   )
   const bornes = bornesPeriode(periode, aujourdhui)
   const vide = liste !== null && liste.groupes.every((groupe) => groupe.lignes.length === 0)
@@ -173,5 +177,6 @@ export default function DossiersIndicateur() {
   if (estListeSources(cle)) {
     return <ListeSources key={cle} cle={cle} periode={periode} onPeriode={changerPeriode} />
   }
+  if (estListeParcours(cle)) return <ListeParcours key={cle} cle={cle} periode={periode} />
   return <ListePilotage key={cle} cle={cle} periode={periode} onPeriode={changerPeriode} />
 }

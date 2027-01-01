@@ -10,7 +10,6 @@ import {
   objectifAtteint,
   objectifDeLAnnee,
   objectifsEffort,
-  objectifSurPeriode,
   partObjectif,
   phraseReste,
   pourcent,
@@ -141,8 +140,25 @@ describe('historique', () => {
 
   it('compte les semaines passées qui atteignent l’objectif, et la moyenne', () => {
     // Rangs 0 à 10 : 0, 3, 6 et 9 sont à zéro → 7 semaines à 50 sur 11.
-    expect(regularite(douze, 'appels', 50)).toEqual({ atteintes: 7, total: 11, moyenne: 31.8 })
-    expect(regularite(douze, 'appels', null).atteintes).toBeNull()
+    const toutes = (objectif: number | null) => douze.map(() => objectif)
+    expect(regularite(douze, 'appels', toutes(50))).toEqual({
+      atteintes: 7,
+      total: 11,
+      moyenne: 31.8,
+    })
+    expect(regularite(douze, 'appels', toutes(null)).atteintes).toBeNull()
+  })
+
+  it('compare chaque semaine à son objectif, et laisse de côté celles qui n’en ont pas', () => {
+    const quatre = [20, 20, 20, 5].map((appels, rang) =>
+      semaine(`2027-02-0${rang + 1}`, { appels }),
+    )
+    // 20 sur 20 : atteint ; 20 sur 30 : manqué ; sans objectif ; la dernière est en cours.
+    expect(regularite(quatre, 'appels', [20, 30, null, 5])).toEqual({
+      atteintes: 1,
+      total: 2,
+      moyenne: 20,
+    })
   })
 
   it('arrondit le haut de l’axe à un nombre rond', () => {
@@ -154,8 +170,8 @@ describe('historique', () => {
   })
 
   it('l’axe monte jusqu’à l’objectif, même si aucune semaine ne l’atteint', () => {
-    expect(hautHistorique([semaine('2026-12-07', { portes: 4 })], 'portes', 30)).toBe(50)
-    expect(hautHistorique([semaine('2026-12-07')], 'portes', null)).toBe(1)
+    expect(hautHistorique([semaine('2026-12-07', { portes: 4 })], 'portes', [30])).toBe(50)
+    expect(hautHistorique([semaine('2026-12-07')], 'portes', [null])).toBe(1)
   })
 
   it('une semaine va du lundi au dimanche', () => {
@@ -270,7 +286,7 @@ describe('période du tableau de bord (étape H.15)', () => {
     expect(semainesDeLaPeriode('annee', '2026-01-01').nombre).toBe(1)
   })
 
-  it('additionne les dernières semaines de l’historique, et multiplie l’objectif de la semaine', () => {
+  it('additionne les dernières semaines de l’historique', () => {
     const semaines = [
       semaine('2026-11-30', { appels: 10, portes: 4 }),
       semaine('2026-12-07', { appels: 20, contacts: 2 }),
@@ -284,8 +300,6 @@ describe('période du tableau de bord (étape H.15)', () => {
       contacts: 2,
       estimations: 1,
     })
-    expect(objectifSurPeriode(40, 12)).toBe(480)
-    expect(objectifSurPeriode(null, 12)).toBeNull()
   })
 })
 

@@ -242,7 +242,12 @@ describe('Effort : la semaine face à l’objectif', () => {
   it('montre la semaine en cours et la régularité des semaines passées', () => {
     expect(valeurSurObjectif(SEMAINE_EN_COURS.appels, objectifs.appels)).toBe('1 sur 5')
     expect(phraseReste(SEMAINE_EN_COURS.portes, objectifs.portes)).toBe('encore 3')
-    expect(regularite([SEMAINE_DERNIERE, SEMAINE_EN_COURS], 'appels', objectifs.appels)).toEqual({
+    expect(
+      regularite([SEMAINE_DERNIERE, SEMAINE_EN_COURS], 'appels', [
+        objectifs.appels,
+        objectifs.appels,
+      ]),
+    ).toEqual({
       atteintes: 0,
       total: 1,
       moyenne: 3,

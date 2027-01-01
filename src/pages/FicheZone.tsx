@@ -39,6 +39,7 @@ import {
   sousTitreZone,
   zonesDeLaRue,
 } from '../features/zones/liste-zones'
+import ProgressionZone from '../features/zones/ProgressionZone'
 import {
   cheminZone,
   deduireImbrication,
@@ -584,6 +585,7 @@ export default function FicheZone() {
                       )}
                     </Carte>
                   </div>
+                  <ProgressionZone key={zone.id} zoneId={zone.id} aujourdhui={aujourdhui} />
                   <ReperesInsee
                     habitants={habitantsZone}
                     onVoirSurLaCarte={() => navigate(`/carte?couche=iris&zone=${zone.id}`)}

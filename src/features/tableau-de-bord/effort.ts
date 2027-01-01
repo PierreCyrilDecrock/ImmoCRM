@@ -185,22 +185,27 @@ export function semainesPassees(semaines: readonly SemaineEffort[]): SemaineEffo
 }
 
 /**
- * La régularité sur les semaines passées : combien ont atteint l'objectif, et la moyenne par
- * semaine (à une décimale). `atteintes` est `null` sans objectif.
+ * La régularité sur les semaines passées : combien ont atteint leur objectif, et la moyenne
+ * par semaine (à une décimale). Chaque semaine a le sien (étape J.10) ; `total` compte celles
+ * qui en ont un. `atteintes` est `null` si aucune n'en a.
  */
 export function regularite(
   semaines: readonly SemaineEffort[],
   cle: CleIndicateur,
-  objectif: number | null,
+  objectifs: readonly (number | null)[],
 ): { atteintes: number | null; total: number; moyenne: number } {
   const passees = semainesPassees(semaines)
   const somme = passees.reduce((total, semaine) => total + semaine[cle], 0)
+  const comparees = passees
+    .map((semaine, rang) => ({ semaine, objectif: objectifs[rang] ?? null }))
+    .filter(({ objectif }) => objectif !== null)
   return {
     atteintes:
-      objectif === null
+      comparees.length === 0
         ? null
-        : passees.filter((semaine) => objectifAtteint(semaine[cle], objectif)).length,
-    total: passees.length,
+        : comparees.filter(({ semaine, objectif }) => objectifAtteint(semaine[cle], objectif))
+            .length,
+    total: comparees.length === 0 ? passees.length : comparees.length,
     moyenne: passees.length === 0 ? 0 : Math.round((somme / passees.length) * 10) / 10,
   }
 }
@@ -215,13 +220,17 @@ export function hautDeLAxe(valeur: number): number {
   return 10 * puissance
 }
 
-/** Le haut de l'axe d'un historique : le plus grand nombre de la série ou l'objectif. */
+/** Le haut de l'axe d'un historique : le plus grand nombre de la série ou des objectifs. */
 export function hautHistorique(
   semaines: readonly SemaineEffort[],
   cle: CleIndicateur,
-  objectif: number | null,
+  objectifs: readonly (number | null)[],
 ): number {
-  const plusGrand = Math.max(0, objectif ?? 0, ...semaines.map((semaine) => semaine[cle]))
+  const plusGrand = Math.max(
+    0,
+    ...objectifs.map((o) => o ?? 0),
+    ...semaines.map((semaine) => semaine[cle]),
+  )
   return hautDeLAxe(plusGrand)
 }
 
@@ -268,11 +277,6 @@ export function sommeEffort(
     contacts: somme('contacts'),
     estimations: somme('estimations'),
   }
-}
-
-/** L'objectif d'une période : l'objectif de la semaine, autant de fois qu'il y a de semaines. */
-export function objectifSurPeriode(objectif: number | null, nombre: number): number | null {
-  return objectif === null ? null : objectif * nombre
 }
 
 // ---------------------------------------------------------------------------

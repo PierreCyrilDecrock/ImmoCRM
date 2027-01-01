@@ -481,6 +481,30 @@ export async function listerValeurs<T extends NomTable, C extends keyof Ligne<T>
 }
 
 /**
+ * Lit quelques colonnes de toutes les lignes qui remplissent les conditions. Pour un calcul qui
+ * parcourt une table entière (les durées des projets) sans charger ses textes.
+ */
+export async function listerColonnes<T extends NomTable, C extends keyof Ligne<T> & string>(
+  client: SupabaseClient,
+  table: T,
+  colonnes: readonly C[],
+  options: {
+    archives?: 'sans' | 'avec' | 'seulement'
+    filtres?: readonly Filtre<T>[]
+    tri: readonly { colonne: keyof Ligne<T> & string; croissant?: boolean }[]
+  },
+): Promise<Resultat<Pick<Ligne<T>, C>[]>> {
+  const { archives = 'sans', filtres = [], tri } = options
+  return lireParTranches(0, Number.MAX_SAFE_INTEGER, (de, a) => {
+    let requete = requeteFiltree(client, table, archives, filtres, 'non', colonnes.join(','))
+    for (const { colonne, croissant = true } of tri) {
+      requete = requete.order(colonne, { ascending: croissant })
+    }
+    return executer<Pick<Ligne<T>, C>[]>(requete.range(de, a), false)
+  })
+}
+
+/**
  * Compte les lignes qui remplissent les conditions, sans en lire aucune : une seule requête,
  * légère (le compteur des tâches en retard, par exemple).
  */

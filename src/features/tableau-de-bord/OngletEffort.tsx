@@ -3,22 +3,23 @@ import Tuile from '../../components/Tuile'
 import { CLASSES_LIEN } from '../contacts/coordonnees'
 import {
   INDICATEURS,
-  objectifSurPeriode,
   semainesDeLaPeriode,
   SEMAINES_HISTORIQUE,
   sommeEffort,
-  type ObjectifsEffort,
   type SemaineEffort,
 } from './effort'
 import GabaritOnglet from './GabaritOnglet'
 import GraphiqueEffort from './HistoriqueEffort'
 import { lienIndicateur } from './dossiers-indicateur'
+import { totalObjectif, type ObjectifSemaine } from './objectifs-en-vigueur'
 import type { ClePeriodeTableau } from './pilotage'
 import RepartitionTemps from './RepartitionTemps'
 
 type Props = {
   semaines: readonly SemaineEffort[]
-  objectifs: ObjectifsEffort
+  /** L'objectif en vigueur chaque semaine, dans l'ordre de `semaines` (étape J.10). */
+  objectifs: readonly ObjectifSemaine[]
+  revisionsIllisibles: boolean
   avecObjectif: boolean
   periode: ClePeriodeTableau
   aujourdhui: string
@@ -34,14 +35,15 @@ const LIBELLES = {
 
 /**
  * L'onglet Effort du tableau de bord (étape H.15, maquette t01) : « Est-ce que je travaille
- * assez ? ». Quatre tuiles sur la période choisie, face à l'objectif de la semaine multiplié
- * par le nombre de semaines, chacune ouvrant la liste de ce qu'elle compte ; le graphique des
+ * assez ? ». Quatre tuiles sur la période choisie, face aux objectifs de ses semaines
+ * (celui en vigueur chaque semaine, étape J.10), chacune ouvrant la liste de ce qu'elle compte ; le graphique des
  * douze dernières semaines ; la répartition du temps sur la période. Tout vient de la fonction
  * `effort_hebdomadaire` : rien à saisir de plus.
  */
 export default function OngletEffort({
   semaines,
   objectifs,
+  revisionsIllisibles,
   avecObjectif,
   periode,
   aujourdhui,
@@ -68,7 +70,7 @@ export default function OngletEffort({
         )
       }
       tuiles={INDICATEURS.map(({ cle }) => {
-        const sur = objectifSurPeriode(objectifs[cle], nombre)
+        const sur = totalObjectif(objectifs.slice(-nombre).map((semaine) => semaine.objectifs[cle]))
         return (
           <Tuile
             key={cle}
@@ -82,10 +84,13 @@ export default function OngletEffort({
       })}
       graphique={{
         titre: `Les ${historique.length} dernières semaines`,
-        meta:
-          objectifs.appels === null ? undefined : `objectif ${objectifs.appels} appels par semaine`,
         contenu: (
-          <GraphiqueEffort semaines={historique} objectifs={objectifs} aujourdhui={aujourdhui} />
+          <GraphiqueEffort
+            semaines={historique}
+            objectifs={objectifs.slice(-SEMAINES_HISTORIQUE)}
+            revisionsIllisibles={revisionsIllisibles}
+            aujourdhui={aujourdhui}
+          />
         ),
       }}
       liste={{

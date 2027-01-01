@@ -3,6 +3,8 @@ import { accorder, formaterPrix } from '../../lib/nombres'
 import { libelleTypeMandat } from '../mandats/regles-mandat'
 import type { Objectif } from '../objectifs/objectifs'
 import type { CleIndicateur as CleEffort } from './effort'
+import { CLES_PARCOURS, type CleListeParcours } from './listes-parcours'
+import { moisDe, moisLong } from './mois'
 import {
   bornesPeriode,
   lienDossier,
@@ -38,8 +40,10 @@ export type CleIndicateur =
   | 'attente-acte'
   | 'a-encaisser'
   | 'encaisse'
+  | 'encaisse-mois'
   | 'portefeuille'
   | `projection-${(typeof HORIZONS)[number]}`
+  | CleListeParcours
   | CleListeEffort
   | CleListeSources
 
@@ -67,6 +71,7 @@ export function ongletDeLIndicateur(cle: CleIndicateur): OngletTableau {
     cle === 'attente-acte' ||
     cle === 'a-encaisser' ||
     cle === 'encaisse' ||
+    cle === 'encaisse-mois' ||
     cle === 'portefeuille' ||
     cle.startsWith('projection-')
   )
@@ -108,6 +113,7 @@ const CLES_FIXES: readonly CleIndicateur[] = [
   'attente-acte',
   'a-encaisser',
   'encaisse',
+  'encaisse-mois',
   'portefeuille',
   ...HORIZONS.map((mois): CleIndicateur => `projection-${mois}`),
   ...ETAPES.map(({ cle }): CleIndicateur => `etape-${cle}`),
@@ -115,6 +121,7 @@ const CLES_FIXES: readonly CleIndicateur[] = [
     (cle): CleIndicateur => `effort-${cle}`,
   ),
   ...CLES_SOURCES,
+  ...CLES_PARCOURS,
 ]
 
 /** Lit la clé d'un indicateur écrite dans l'adresse ; `null` si elle est inconnue. */
@@ -221,6 +228,8 @@ export function listeIndicateur(
   clePeriode: ClePeriode,
   aujourdhui: string,
   objectif: Objectif | null,
+  /** `AAAA-MM`, pour les encaissements d'un mois. */
+  mois: string | null = null,
 ): ListeIndicateur {
   const periode = bornesPeriode(clePeriode, aujourdhui)
   const transformation = calculerTransformation(dossiers, periode)
@@ -385,6 +394,39 @@ export function listeIndicateur(
         nombre: formaterPrix(total),
         resume: `${formaterPrix(total)} encaissés en ${annee}, sur ${accorder(ventes.length, 'vente')}.`,
         explication: 'Les honoraires dont l’encaissement est noté cette année.',
+        selonPeriode: false,
+        groupes: [
+          {
+            titre: 'Encaissements',
+            lignes: ventes.map((v) =>
+              ligne(
+                v,
+                avecPersonne(v, `encaissé le ${jour(v.encaisseLe ?? v.le)}`),
+                montant(montantEncaisse(v)),
+              ),
+            ),
+          },
+        ],
+      }
+    }
+    case 'encaisse-mois': {
+      const ventes =
+        mois === null
+          ? []
+          : dossiers.filter(
+              (d) =>
+                d.genre === 'vente' &&
+                d.etat !== 'annulee' &&
+                d.encaisseLe !== null &&
+                moisDe(d.encaisseLe) === mois,
+            )
+      const total = ventes.reduce((somme, v) => somme + (montantEncaisse(v) ?? 0), 0)
+      const nomMois = mois === null ? 'un mois' : moisLong(mois)
+      return {
+        titre: `Encaissé en ${nomMois}`,
+        nombre: formaterPrix(total),
+        resume: `${formaterPrix(total)} encaissés en ${nomMois}, sur ${accorder(ventes.length, 'vente')}.`,
+        explication: 'Les honoraires dont l’encaissement est noté ce mois-là.',
         selonPeriode: false,
         groupes: [
           {

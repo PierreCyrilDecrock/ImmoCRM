@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Message from '../../components/Message'
 import Tuile from '../../components/Tuile'
@@ -12,6 +13,8 @@ import { chiffresTransformation, type Transformation } from './transformation'
 type Props = {
   transformation: Transformation
   periode: Periode
+  /** La durée des étapes et les projets perdus, lus dans l'historique (étape J.10). */
+  suite: ReactNode
 }
 
 /**
@@ -20,7 +23,7 @@ type Props = {
  * offre, délai moyen de vente, dossiers perdus), le parcours d'un dossier étape par étape, et
  * les motifs de perte. Chaque chiffre mène à la liste de ses dossiers.
  */
-export default function OngletTransformation({ transformation, periode }: Props) {
+export default function OngletTransformation({ transformation, periode, suite }: Props) {
   const { etapes, faible, motifs, visites, delai } = transformation
   const chiffres = chiffresTransformation(transformation)
   const aucunTaux = etapes.every((etape) => etape.taux.genre === 'insuffisant')
@@ -108,6 +111,7 @@ export default function OngletTransformation({ transformation, periode }: Props)
             </ol>
           ),
       }}
+      suite={suite}
     />
   )
 }
