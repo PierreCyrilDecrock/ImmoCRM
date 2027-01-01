@@ -5,7 +5,7 @@ Recette du 01/01/2027. Elle vérifie toute la phase J, étapes J.0 à J.11, d'ap
 ## 1. En bref
 
 - **Les 57 lignes et les 3 listes sont enregistrées** comme prévu. 19 lignes s'affichent sur une page et 8 en graphique ; les autres sont gardées sans être montrées, selon vos choix.
-- **Un vrai défaut de vie privée, corrigé.** Après une suppression définitive, des textes de la personne restaient dans 12 tables ; après une anonymisation, dans 5. La migration `0066_effacement_complet` les efface. Appliquée sur le projet de test ; **elle reste à appliquer sur le projet réel** (section 10).
+- **Un vrai défaut de vie privée, corrigé.** Après une suppression définitive, des textes de la personne restaient dans 12 tables ; après une anonymisation, dans 5. La migration `0066_effacement_complet` les efface. Appliquée le 01/01/2027 sur le projet de test, puis sur le projet réel avec votre accord.
 - **Deux défauts d'affichage, corrigés** : la durée d'une étape reprise après une perte, et deux points de suite en fin de phrase.
 - **Aucune migration ne manque sur le projet réel** : sa structure est celle des 65 migrations `0001` à `0065`. Aucune fiche n'a été lue.
 - **Sauvegarde puis restauration du projet de test** : 36 lignes d'historique avant, 36 après, identiques, aucune en double.
@@ -181,7 +181,7 @@ L'offre gratuite de Supabase permet 500 Mo de base par projet, d'après [sa page
 
 ## 10. Ce qui reste
 
-**À appliquer.** La migration `0066` sur le projet réel, avec votre accord. Sur le projet de test, elle est en place depuis le 01/01/2027 : fonctions et droits identiques à ceux de la base locale, aucune alerte nouvelle, et un essai de suppression puis d'anonymisation sur un contact fictif, annulé, n'a laissé aucune trace. Tant qu'elle n'y est pas, une suppression ou une anonymisation y laisse des textes.
+**Migration `0066` : rien à faire.** Elle est en place depuis le 01/01/2027 sur le projet de test, puis sur le projet réel : fonctions et droits identiques à ceux de la base locale, aucune alerte nouvelle. Sur le test, un essai de suppression puis d'anonymisation d'un contact fictif, annulé, n'a laissé aucune trace. Une fiche supprimée ou anonymisée **avant** cette date peut avoir laissé des textes : la migration ne reprend pas le passé.
 
 **À décider.** Rien n'a été changé sur ces points :
 
@@ -189,7 +189,7 @@ L'offre gratuite de Supabase permet 500 Mo de base par projet, d'après [sa page
 2. L'alerte « l'étape traîne » et l'ancienneté dans le pipeline comptent toujours depuis l'entrée dans l'étape, pause comprise. La fiche peut donc dire « 9 j » et signaler une étape qui traîne.
 3. Une tâche « Proposer ce bien » reste à faire quand le bien est vendu.
 
-**Bon à savoir.** Les migrations `0013`, `0014`, `0015`, `0060`, `0063`, `0064` et `0065` ont été passées à la main sur le projet réel : elles y sont, mais pas dans la liste des migrations de Supabase. N'y lancez jamais de mise à jour automatique.
+**Bon à savoir.** Les migrations `0013`, `0014`, `0015`, `0060`, `0063`, `0064`, `0065` et `0066` ont été passées à la main sur le projet réel : elles y sont, mais pas dans la liste des migrations de Supabase. N'y lancez jamais de mise à jour automatique.
 
 ## 11. À vérifier par vous, au téléphone
 
