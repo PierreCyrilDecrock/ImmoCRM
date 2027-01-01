@@ -1429,8 +1429,8 @@ export const NOMBRE_LIGNES_SUIVI_FICTIF = 12
 
 /**
  * Lot « Suivi des dossiers » (étape J.3) : de quoi lire un historique de vente, de tâche et de
- * pige. L'offre passe par quatre tours de négociation (étape J.5), l'acte est repoussé deux fois, une tâche aussi, et une annonce reçoit deux appels sans
- * réponse. Leur historique est daté du jour.
+ * pige. L'offre passe par quatre tours de négociation (étape J.5), l'acte est repoussé deux
+ * fois, une tâche trois fois, et une annonce reçoit deux appels sans réponse. Leur historique est daté du jour.
  */
 export const JEU_SUIVI_DOSSIERS: JeuFictif = {
   libelle: 'Suivi des dossiers',
@@ -1524,13 +1524,13 @@ export const JEU_SUIVI_DOSSIERS: JeuFictif = {
 
     const tache = await creer(client, 'taches', {
       titre: 'Relance souvent repoussée',
-      motif: 'Tâche fictive, reportée deux fois.',
+      motif: 'Tâche fictive, reportée trois fois.',
       categorie: 'relance',
       echeance: jour(-3),
       contact_id: vendeur.donnees.id,
     })
     if (!tache.ok) return tache
-    for (const echeance of [aujourdhui, jour(2)]) {
+    for (const echeance of [aujourdhui, jour(1), jour(2)]) {
       const report = await modifier(client, 'taches', tache.donnees.id, { echeance })
       if (!report.ok) return report
     }

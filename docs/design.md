@@ -374,14 +374,14 @@ La logique est pure et testée (`echange.ts`, qui réunit l'ancien `consigner-ec
 - **« Le dossier » ne garde que ce qui n'est pas une date** : prix, honoraires, financement (« Sans prêt », « Prêt accordé », « Avec prêt, accord attendu »), le motif d'une vente annulée, les notes. Puis les liens, nommés : « Projet de vente de Camille Exemple », « Projet d'achat de Noa Fictif » (`titreLienProjet`), et les notaires.
 - La page « Composants de l'interface » montre l'en-tête, la frise avec le bouton qui dit quand, la même le lendemain du délai, et l'échéancier (`ExemplesVente`).
 
-### Historique dans une fiche (étape J.8)
+### Historique dans une fiche (étapes J.8 et J.9)
 
-D'après la maquette [historique.html](maquettes/historique.html). Une phrase courte, le détail au toucher, dans la page. Sans changement, rien ne s'affiche. L'étape J.9 réutilise ces composants ; leurs exemples sont dans la page Composants, « Changements au fil du temps ».
+D'après la maquette [historique.html](maquettes/historique.html). Une phrase courte, le détail au toucher, dans la page. Sans changement, rien ne s'affiche. Leurs exemples sont dans la page Composants, « Changements au fil du temps ».
 
 | Composant | Rôle | Propriétés principales |
 | --- | --- | --- |
 | `ResumeHistorique` (`src/components/`) | L'horloge, une phrase grise et un chevron ; au toucher (44 px), le détail se déplie dessous. | `phrase`, `onOuvrir?` (première lecture du détail), contenu |
-| `SuiteChangements` (`src/components/`) | La suite datée, la plus récente d'abord, avec un écart facultatif à droite (« + 61 j »). Douze lignes, puis « Afficher les 8 plus anciennes ». | `lignes` (`jour`, `texte`, `detail?`, `valeur?` ; `jour` à `null` s'écrit « Avant »), `aujourdhui`, `mention?` |
+| `SuiteChangements` (`src/components/`) | La suite datée, la plus récente d'abord, avec un écart facultatif à droite (« + 61 j »). Douze lignes, puis « Afficher les 8 plus anciennes ». | `lignes` (`jour`, `texte`, `detail?`, `valeur?`, `sousValeur?` ; `jour` à `null` s'écrit « Avant »), `aujourdhui`, `mention?` |
 | `FriseVie` (`src/components/`) | Une vie en bandes proportionnelles à leur durée, puis la liste des périodes. Une pause est hachurée. | `periodes`, `aujourdhui`, `debutHistorique`, `montrer?` (`bande`, `liste`, `tout`) |
 | `ResumeVie` (`src/features/historique/`) | `ResumeHistorique` et `FriseVie` réunis, pour un bien ou un projet. | `vie` (`vieBien`, `vieProjet`), `aujourdhui`, `sansBande?`, `suite?` |
 | `HistoriqueIllisible` (`src/features/historique/`) | « L'historique n'a pas pu être lu. Réessayer ». Le reste de la fiche ne change pas. | `reessayer` |
@@ -389,6 +389,7 @@ D'après la maquette [historique.html](maquettes/historique.html). Une phrase co
 | `LigneChangement` (`src/features/historique/`) | Un changement dans `HistoriqueParJour` (`changements`) : une ligne grise, sans carte, qui ne se touche pas. Jamais comptée comme un échange. | `changement` |
 
 - `BarreEtapes` accepte `duree` sur une étape passée : « 14 j » près de son nom sur ordinateur, à droite dans la liste au téléphone.
+- `LigneTache` accepte `reports` (« Reportée 3 fois, prévue au départ le… », sous la ligne, aligné sur le titre) ; `ListeTaches` les lit seule. `EcheancierVente` accepte `reports` : « + 35 j » en ambre près de la date, la phrase et les dates dessous. `ListeTours` tient en une phrase, les tours au toucher ; conditions et « Corriger » du dernier tour restent visibles (étape J.9).
 - `Information` accepte `suite` : un `ResumeHistorique` sous la valeur, sur toute la largeur.
 - **Les mots.** « Température : tiède, puis chaud » ; jamais un nom de colonne. Un prix ne se coupe pas en fin de ligne (`prixInsecables`).
 

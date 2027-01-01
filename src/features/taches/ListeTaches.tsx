@@ -1,10 +1,12 @@
 import ListeCascade from '../../components/ListeCascade'
+import HistoriqueIllisible from '../historique/HistoriqueIllisible'
 import ActionsLigneTache from './ActionsLigneTache'
 import type { Vue } from './echeances'
 import { useGestesTache } from './gestes-tache'
 import { jourDeLaVue } from './ligne-tache'
 import LigneTache from './LigneTache'
 import type { TacheAffichee } from './taches'
+import { useReportsTaches } from './use-reports-taches'
 
 type Props = {
   taches: readonly TacheAffichee[]
@@ -44,6 +46,7 @@ export default function ListeTaches({
   onChangement,
 }: Props) {
   const gestes = useGestesTache({ aujourdhui, verrouiller: masquer, onChangement })
+  const { reports, reessayer } = useReportsTaches(taches)
   const jourMasque = jour ?? jourDeLaVue(vue, aujourdhui)
 
   return (
@@ -63,6 +66,7 @@ export default function ListeTaches({
             onOuvrir={() => gestes.ouvrir(affichee)}
             onRouvrir={() => gestes.rouvrir(affichee)}
             onReporterA={(echeance) => gestes.reporterA(affichee, echeance)}
+            reports={reports.get(affichee.id)}
             actions={
               actionsVisibles ? (
                 <ActionsLigneTache
@@ -76,6 +80,11 @@ export default function ListeTaches({
           />
         ))}
       </ListeCascade>
+      {reessayer !== null && (
+        <div className="px-4 md:px-5">
+          <HistoriqueIllisible reessayer={reessayer} />
+        </div>
+      )}
       {gestes.fenetres}
     </>
   )

@@ -3,8 +3,11 @@ import Bouton from '../../components/Bouton'
 import Etiquette from '../../components/Etiquette'
 import Icone from '../../components/Icone'
 import LigneGlissable from '../../components/LigneGlissable'
+import ResumeHistorique from '../../components/ResumeHistorique'
+import SuiteChangements from '../../components/SuiteChangements'
 import { formaterDate } from '../../lib/dates'
 import { useSurvolPossible } from '../../lib/ecran'
+import type { DateRepoussee } from '../historique/dates-repoussees'
 import CaseTache from './CaseTache'
 import { deplierSiRevenue } from './departs'
 import { detailLigneTache, marquesTache } from './ligne-tache'
@@ -53,6 +56,8 @@ type Props = {
    * `ActionsLigneTache`).
    */
   actions?: ReactNode
+  /** « Reportée 3 fois, prévue au départ le… », à partir de deux reports (`useReportsTaches`). */
+  reports?: DateRepoussee
 }
 
 /**
@@ -78,6 +83,7 @@ export default function LigneTache({
   glissable,
   echeanceADroite,
   actions,
+  reports,
 }: Props) {
   const survol = useSurvolPossible()
   const { tache } = affichee
@@ -126,11 +132,8 @@ export default function LigneTache({
     detail.heureEnTete ? null : heure,
   ].filter((morceau) => morceau !== null)
 
-  const contenu = (
-    <div
-      ref={corps}
-      className={`flex items-center gap-1 py-1 pr-4 pl-1.5 md:pr-5 md:pl-2.5 ${survol ? 'group-has-focus-visible/ligne:bg-creux group-hover/ligne:bg-creux' : ''}`}
-    >
+  const ligne = (
+    <div ref={corps} className="flex items-center gap-1 py-1 pr-4 pl-1.5 md:pr-5 md:pl-2.5">
       {aFaire ? (
         <CaseTache titre={tache.titre} occupee={occupee} onCocher={onCocher} />
       ) : (
@@ -263,6 +266,24 @@ export default function LigneTache({
         >
           <span className="hidden sm:inline">Reporter</span>
         </Bouton>
+      )}
+    </div>
+  )
+
+  const contenu = (
+    <div
+      className={
+        survol ? 'group-has-focus-visible/ligne:bg-creux group-hover/ligne:bg-creux' : undefined
+      }
+    >
+      {ligne}
+      {/* Sous la ligne et aligné sur le titre : le détail des reports garde toute la largeur. */}
+      {aFaire && reports !== undefined && (
+        <div className="relative -mt-3 pr-4 pb-1 pl-13.5 md:pr-5 md:pl-14.5">
+          <ResumeHistorique phrase={reports.resume}>
+            <SuiteChangements lignes={reports.suite} aujourdhui={aujourdhui} />
+          </ResumeHistorique>
+        </div>
       )}
     </div>
   )

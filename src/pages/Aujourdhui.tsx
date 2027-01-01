@@ -65,12 +65,14 @@ import FenetreAvenant from '../features/mandats/FenetreAvenant'
 import FenetreClotureMandat from '../features/mandats/FenetreClotureMandat'
 import type { Mandat } from '../features/mandats/regles-mandat'
 import { titreRelance } from '../features/relances/boucle'
+import HistoriqueIllisible from '../features/historique/HistoriqueIllisible'
 import { departReportee } from '../features/taches/departs'
 import FormulaireTache from '../features/taches/FormulaireTache'
 import ReportTache from '../features/taches/ReportTache'
 import { useNotifications } from '../components/notifications-contexte'
 import { useGestesTache } from '../features/taches/gestes-tache'
 import LigneTache from '../features/taches/LigneTache'
+import { useReportsTaches } from '../features/taches/use-reports-taches'
 import {
   dateDuJour,
   formaterJourCourt,
@@ -250,6 +252,7 @@ export default function Aujourdhui() {
   const agenda = journee?.agenda
   const relances = journee?.relances
   const taches = journee?.taches
+  const reportsTaches = useReportsTaches(taches?.ok ? taches.donnees.lignes : [])
   const alertesLues = journee?.alertes
   const alertes: Resultat<ReturnType<typeof sansAlertes>> | undefined =
     alertesLues === undefined || !alertesLues.ok
@@ -523,12 +526,16 @@ export default function Aujourdhui() {
                         onRouvrir={() => gestes.rouvrir(affichee)}
                         onReporterA={(echeance) => gestes.reporterA(affichee, echeance)}
                         echeanceADroite={echeanceADroite(affichee.tache, aujourdhui)}
+                        reports={reportsTaches.reports.get(affichee.id)}
                       />
                     ))}
                   </ul>
                 </section>
               ))}
             </div>
+            {reportsTaches.reessayer !== null && (
+              <HistoriqueIllisible reessayer={reportsTaches.reessayer} />
+            )}
             {compteurTaches !== null && (
               <VoirTout
                 affiches={autresTaches.length}

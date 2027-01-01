@@ -10,6 +10,8 @@ import FenetreConfirmation from '../components/FenetreConfirmation'
 import Etiquette from '../components/Etiquette'
 import Information from '../components/Information'
 import LienBouton from '../components/LienBouton'
+import ResumeHistorique from '../components/ResumeHistorique'
+import SuiteChangements from '../components/SuiteChangements'
 import Message from '../components/Message'
 import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
@@ -36,6 +38,9 @@ import { droitAppel } from '../features/contacts/consentement'
 import { nomComplet, type Contact } from '../features/contacts/contacts'
 import SelecteurContact from '../features/contacts/SelecteurContact'
 import { formaterTelephone, lienAppel } from '../features/contacts/telephone'
+import HistoriqueIllisible from '../features/historique/HistoriqueIllisible'
+import { baissesAnnonce } from '../features/historique/prix-annonce'
+import { useHistorique } from '../features/historique/use-historique'
 import ContactExpress from '../features/saisie/ContactExpress'
 import { useZones } from '../features/zones/lecture-zones'
 import { dateDuJour, formaterDate, formaterDateCourte } from '../lib/dates'
@@ -122,6 +127,13 @@ export default function FicheAnnonce() {
       actif = false
     }
   }, [id, tourAppels])
+
+  // Les prix de l'annonce (étape J.9) : relus quand elle change.
+  const historique = useHistorique(
+    lecture.phase === 'pret' ? { objet: 'annonces_pige', ids: [id], champs: ['prix'] } : null,
+    lecture.phase === 'pret' ? Date.parse(lecture.annonce.updated_at) : 0,
+  )
+  const baisses = historique.phase === 'pret' ? baissesAnnonce(historique.lignes, aujourdhui) : null
 
   const fil = (titre: string) => [{ libelle: 'Pige', vers: '/pige' }, { libelle: titre }]
   if (lecture.phase !== 'pret') {
@@ -237,7 +249,18 @@ export default function FicheAnnonce() {
         <div className="flex flex-col gap-4">
           <Carte titre="L’annonce">
             <dl className="divide-y divide-bord">
-              <Information nom="Prix">
+              <Information
+                nom="Prix"
+                suite={
+                  baisses !== null ? (
+                    <ResumeHistorique phrase={baisses.resume}>
+                      <SuiteChangements lignes={baisses.suite} aujourdhui={aujourdhui} />
+                    </ResumeHistorique>
+                  ) : historique.phase === 'erreur' ? (
+                    <HistoriqueIllisible reessayer={historique.reessayer} />
+                  ) : undefined
+                }
+              >
                 {annonce.prix === null ? '—' : formaterPrix(annonce.prix)}
               </Information>
               {annonce.type_bien !== '' && (

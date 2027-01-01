@@ -21,6 +21,8 @@ import { nomComplet, type Contact } from '../features/contacts/contacts'
 import { CLASSES_LIEN } from '../features/contacts/coordonnees'
 import { appelFiche } from '../features/liens/appel-fiche'
 import { titreFicheMandat, titreMandat } from '../features/mandats/regles-mandat'
+import HistoriqueIllisible from '../features/historique/HistoriqueIllisible'
+import { useHistorique } from '../features/historique/use-historique'
 import { useFenetreEchange } from '../features/saisie/fenetre-echange'
 import { useChangementEtapeTransaction } from '../features/transactions/changement-etape-transaction'
 import CarteVigilance from '../features/transactions/CarteVigilance'
@@ -47,6 +49,7 @@ import {
 } from '../features/transactions/fiche-vente'
 import { partiesCourtes } from '../features/transactions/liste-ventes'
 import PiecesVente from '../features/transactions/PiecesVente'
+import { CHAMPS_DATES_VENTE, reportsVente } from '../features/transactions/reports-vente'
 import {
   attentePassage,
   ETAPES_TRANSACTION,
@@ -124,6 +127,21 @@ export default function FicheTransaction() {
   const echange = useFenetreEchange(toutRelire)
   const dossierVente = useDossierVente(id, version)
   const [onglet, choisirOnglet] = useOngletFiche(ONGLETS_VENTE)
+  // Les dates repoussées (étape J.9) : lues avec l'onglet Échéancier, sans le retarder.
+  const echeanceIds =
+    onglet === 'echeancier' && dossierVente.phase === 'pret'
+      ? dossierVente.dossier.echeances.map((echeance) => echeance.id)
+      : null
+  const datesVente = useHistorique(
+    echeanceIds === null ? null : { objet: 'transactions', ids: [id], champs: CHAMPS_DATES_VENTE },
+    version,
+  )
+  const datesEcheances = useHistorique(
+    echeanceIds === null
+      ? null
+      : { objet: 'transactions_echeances', ids: echeanceIds, champs: ['echeance_le'] },
+    version,
+  )
   useRaccourcisFiche({ onglets: ONGLETS_VENTE, choisir: choisirOnglet, parcours: null })
   const fait = () => {
     setFenetre(null)
@@ -178,6 +196,21 @@ export default function FicheTransaction() {
   const dossier = dossierVente.phase === 'pret' ? dossierVente.dossier : null
   const pieces = dossier === null ? null : avancementPieces(dossier.pieces)
   const honoraires = resumeHonorairesVente(transaction, aujourdhui)
+  const echeancier =
+    dossier === null ? null : echeancierDossier(transaction, dossier.echeances, aujourdhui)
+  // Une seule des deux suites compterait mal les reports : il faut les deux.
+  const reports =
+    dossier !== null &&
+    echeancier !== null &&
+    datesVente.phase === 'pret' &&
+    datesEcheances.phase === 'pret'
+      ? reportsVente(
+          [...echeancier.passe, ...echeancier.aVenir],
+          dossier.echeances,
+          [...datesVente.lignes, ...datesEcheances.lignes],
+          aujourdhui,
+        )
+      : undefined
 
   // Les acquéreurs, à appeler sur un retard ; l'échange se consigne sur le bien de la vente.
   const acquereurs = [acquereur, coAcquereur].filter(
@@ -479,9 +512,10 @@ export default function FicheTransaction() {
             <div className="flex min-w-0 flex-col gap-4">
               {erreurDossier}
               {dossierVente.phase === 'chargement' && <EtatChargement />}
-              {dossier !== null && (
+              {dossier !== null && echeancier !== null && (
                 <EcheancierVente
-                  {...echeancierDossier(transaction, dossier.echeances, aujourdhui)}
+                  {...echeancier}
+                  reports={reports}
                   aujourdhui={aujourdhui}
                   modifiable={enCours}
                   compromisSigne={transaction.compromis_le !== null}
@@ -501,6 +535,14 @@ export default function FicheTransaction() {
                       Appeler l’acquéreur
                     </LienBouton>
                   }
+                />
+              )}
+              {(datesVente.phase === 'erreur' || datesEcheances.phase === 'erreur') && (
+                <HistoriqueIllisible
+                  reessayer={() => {
+                    if (datesVente.phase === 'erreur') datesVente.reessayer()
+                    if (datesEcheances.phase === 'erreur') datesEcheances.reessayer()
+                  }}
                 />
               )}
             </div>

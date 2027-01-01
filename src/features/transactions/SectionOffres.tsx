@@ -15,7 +15,13 @@ import FenetreRefusOffre from './FenetreRefusOffre'
 import FenetreTour from './FenetreTour'
 import { etatOffreAffiche, offreExpiree, offreOuverte } from './regles-transaction'
 import ListeTours from './ListeTours'
-import { auteurSuivant, tourCorrigeable, validiteOffre, type TourOffre } from './tours-offre'
+import {
+  auteurSuivant,
+  resumeTours,
+  tourCorrigeable,
+  validiteOffre,
+  type TourOffre,
+} from './tours-offre'
 import { listerOffres, type OffreAffichee } from './transactions'
 
 type Props = {
@@ -155,6 +161,7 @@ export default function SectionOffres({
                   </p>
                 )}
                 <ListeTours
+                  resume={resumeTours(offre, tours)}
                   tours={tours}
                   prixAffiche={prixAffiche}
                   corrigeable={(tour) => !lectureSeule && tourCorrigeable(offre, tour, aujourdhui)}

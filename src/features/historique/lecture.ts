@@ -19,7 +19,15 @@ export const TAILLE_PAGE_HISTORIQUE = 200
 
 /** Ce qu'on veut lire : une table suivie, une ou plusieurs de ses fiches, quelques champs. */
 export type CibleHistorique = {
-  objet: 'contacts' | 'biens' | 'projets_vendeurs' | 'projets_acquereurs'
+  objet:
+    | 'contacts'
+    | 'biens'
+    | 'projets_vendeurs'
+    | 'projets_acquereurs'
+    | 'transactions'
+    | 'transactions_echeances'
+    | 'taches'
+    | 'annonces_pige'
   ids: readonly string[]
   champs: readonly string[]
 }
