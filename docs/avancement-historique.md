@@ -10,7 +10,7 @@ Ce tableau suit les 13 étapes du [plan de développement de l'historique](plan-
 | --- | --- | --- | --- |
 | Préparer | J.0 | 1 sur 1 | terminée |
 | Enregistrer | J.1 à J.6 | 6 sur 6 | terminée |
-| Montrer | J.7 à J.11 | 4 sur 5 | en cours |
+| Montrer | J.7 à J.11 | 5 sur 5 | terminée |
 | Vérifier | J.12 | 0 sur 1 | à faire |
 
 Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède toutes les étapes qui enregistrent ; J.7 (maquette validée par vous) précède tous les écrans. Les premiers vrais dossiers se saisissent après J.6, une fois les migrations appliquées sur le projet réel.
@@ -30,7 +30,7 @@ Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède tout
 | J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 2, 6, 7, 10 à 13, 15 à 17, 48, 50, 56 | terminée | 01/01/2027 | [#167](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/167) | Les dix affichages retenus en J.7, sans migration. Sept composants communs, prêts pour J.9, avec leurs exemples. Essais sur une base de données locale et des données fictives (ni le projet de test ni le projet réel n'ont été touchés). Avec 500 changements, la fiche s'ouvre dans le même temps qu'avant (voir « Étape J.8 »). Pastille éteinte, le contenu du Journal et de l'onglet Activité est identique à celui d'avant. |
 | J.9 | Affichage : mandats, ventes, tâches, prospection, gestion | Affichage de 20, 24, 28, 31 | terminée | 01/01/2027 | [#168](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/168) | Les quatre affichages retenus en J.7, sans migration, avec les composants de J.8. Essais dans le navigateur sur une base locale montée avec les 65 migrations et des données fictives (ni le projet de test ni le projet réel n'ont été touchés) : acte repoussé deux fois, tâche reportée trois fois, prix baissé deux fois, offre en quatre tours, report puis « Annuler », lecture en échec. |
 | J.10 | Tableau de bord et zones | 36, 38, et affichage de 33, 34, 37, 39 à 41 | terminée | 01/01/2027 | [#169](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/169) | Les six affichages retenus en J.7, sans migration. Essais dans le navigateur sur une base locale montée avec les 65 migrations, où six mois fictifs ont été rejoués jour par jour (ni le projet de test ni le projet réel n'ont été touchés) : durées de trois projets égales au calcul à la main, objectif passé de 30 à 40 sans changer les onze semaines passées, base vide, clavier, clair et sombre. Mesures avec 30 000 contacts, 1 200 projets de vente et 1 050 d’achat : voir « Étape J.10 ». |
-| J.11 | Carte du secteur à une date passée | 8 | à faire | | | |
+| J.11 | Carte du secteur à une date passée | 8 | terminée | 01/01/2027 | [#170](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/170) | Bouton « À une date » dans l'onglet Prospection, sans migration. Essais dans le navigateur sur une base locale montée avec les 65 migrations, 5 018 biens fictifs et six mois de changements antidatés (ni le projet de test ni le projet réel n'ont été touchés) : un bien suivi d'estimation à mandat puis vendu, curseur au doigt, aucune création possible, carte du jour identique à celle d'avant, lecture en échec. À la date du jour, le calcul redonne la carte de la base pour chaque bien. Mesures : voir « Étape J.11 ». |
 | J.12 | Recette et version 4.3.0 | Toutes | à faire | | | |
 
 ## Décisions du plan à confirmer
@@ -135,5 +135,15 @@ Recommandations de l'étape J.0 ; sans réponse, la recommandation s'applique. D
 - L'ancien graphique de l'effort n'avait pas de tableau ; il en a un.
 - Une base de test ne montre rien de tout cela avant plusieurs semaines : la base refuse une photo d'une période passée.
 - **Mesures** (téléphone simulé, processeur quatre fois plus lent, réseau de 60 ms ; médiane de trois ouvertures), contenu existant avant puis après : Effort 1,4 s et 1,4 s ; Transformation 1,4 s et 1,9 s, ses nouvelles cartes à 2,9 s ; Revenu 1,4 s et 1,4 s ; Hygiène 0,3 s et 0,4 s ; fiche zone 0,9 s et 0,9 s ; listes des durées et des pertes 2 s. Transformation lit tous les changements d'étape : 5 700 lignes ici, pour 1 200 projets de vente en un an.
+
+**Étape J.11 (01/01/2027).**
+
+- Le curseur est sous la carte, pas dessus : le doigt ne peut pas la déplacer. Il s'ouvre sur aujourd'hui.
+- En date passée, le résumé d'un bien montre son adresse et sa situation d'alors, comparée à celle d'aujourd'hui. Il ne montre ni prix, ni propriétaires, ni lien vers la fiche, comme sur la maquette. Les liens vers les fiches des zones sont masqués aussi.
+- « Consigner », « Créer », le « + » et les raccourcis clavier s'arrêtent tant que la carte montre une date passée. Le reste du menu fonctionne.
+- Changer d'onglet, commencer un tracé ou quitter la page ramène à aujourd'hui.
+- Une zone dessinée depuis s'affiche aussi aux dates d'avant : les contours sont ceux d'aujourd'hui. Seul un contour modifié est signalé.
+- L'historique commence le 31/12/2026 : le curseur n'a que deux positions en janvier 2027, puis une de plus à chaque fin de mois.
+- **Mesures** avec 5 000 biens (téléphone simulé, processeur quatre fois plus lent, réseau de 60 ms) : première ouverture de « À une date » 1,3 s (environ 300 Ko), puis plus aucune lecture ; un pas du curseur, 45 ms en général, 205 ms au plus. Ouverture de la page inchangée (1,3 s avant et après). Calcul seul, sur l'ordinateur d'essai : 1 ms pour 5 000 biens, 6 ms pour 30 000.
 
 Les 7 écarts relevés à l'étape J.0 (31/12/2026) sont détaillés dans [historique.md](historique.md), « Écarts et points de vigilance relevés dans le plan ».

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useBarreBasOccupee } from '../../components/barre-bas'
+import { useNotifications } from '../../components/notifications-contexte'
 import { useRecherchePage } from '../../components/recherche-page'
 import Icone from '../../components/Icone'
 import { dateDuJour } from '../../lib/dates'
@@ -13,6 +14,7 @@ import ContactExpress from './ContactExpress'
 import FenetreEchange from './FenetreEchange'
 import { actionDuPlus, useCreationPage, type CreationPage } from './creation-page'
 import MenuCreation from './MenuCreation'
+import { creationsSuspendues, MESSAGE_LECTURE_SEULE } from '../../components/lecture-seule'
 import { ecouterOuvertureMenu } from './ouverture'
 import { estUnChamp, raccourciDe } from './raccourcis'
 
@@ -45,11 +47,20 @@ export default function SaisieRapide({ rafraichir }: Props) {
   useEffect(() => {
     ouvrirRecherche.current = ouvrir
   }, [ouvrir])
+  const { notifier } = useNotifications()
+  const prevenir = useRef(notifier)
+  useEffect(() => {
+    prevenir.current = notifier
+  }, [notifier])
   const plus = actionDuPlus(useCreationPage())
   const [ouvert, setOuvertBrut] = useState<Ouvert | null>(null)
   // Ce qui avait le clavier avant l'ouverture (« Créer », « + ») : il le retrouve à la fermeture.
   const retourFocus = useRef<HTMLElement | null>(null)
   const setOuvert = (quoi: Ouvert | null) => {
+    if (quoi !== null && creationsSuspendues()) {
+      prevenir.current('erreur', MESSAGE_LECTURE_SEULE)
+      return
+    }
     if (quoi !== null && retourFocus.current === null && document.activeElement !== document.body) {
       retourFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null

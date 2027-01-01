@@ -13,6 +13,8 @@ Le choix est gardé dans l'adresse (`/carte?onglet=donnees`) ; **Prospection** e
 - **Ce qui se touche** : les biens (leur résumé, « Ouvrir la fiche », « Itinéraire » : à garder pour le terrain). Les contours des zones sont un fond, sans clic ; les découpages officiels ne sont plus dessinés ici (ils sont dans l’onglet Données et statistiques). **Écart avec la maquette**, où rien n'était cliquable : retirer le clic sur les biens supprimerait l'accès à la fiche et à l'itinéraire depuis la carte ; il suffit de passer `interactive: false` aux points de `CarteSecteur.tsx` pour le retirer.
 - « Mes zones » : clic sur une ligne = même geste que l'ancien filtre « Zone » (la zone est surlignée, les biens hors zone sont estompés) ; la flèche ouvre la fiche de la zone.
 
+- **« À une date »** (étape J.11) : un curseur, sous la carte, recolore les biens selon leur situation à une date passée, de fin de mois en fin de mois depuis le 31/12/2026. Un bandeau l'indique et tout ce qui crée ou modifie est masqué ; « Revenir à aujourd'hui » rend la carte du jour. Règles : [historique.md](historique.md), « La carte à une date passée ».
+
 ### Données et statistiques : le seul onglet dont la carte se clique
 
 - À gauche : la **couche** (Communes, IRIS ; « Parcelles cadastrales » est annoncée, pas encore choisissable), l'**indicateur** de coloration (Population, Part de propriétaires, Densité, Mes biens), « Superposer » (Mes zones, Mes biens) et une liste « Choisir dans la liste » (même geste que le clic, au clavier et au doigt).
@@ -28,6 +30,7 @@ Le choix est gardé dans l'adresse (`/carte?onglet=donnees`) ; **Prospection** e
 | `src/pages/CarteProspection.tsx` | La page : chargement des biens et des zones, en-tête, onglets, placement des biens |
 | `src/features/carte/OngletProspection.tsx` | L'onglet Prospection (ancienne page, remise en page) |
 | `src/features/carte/PanneauProspection.tsx` | Le panneau de gauche de l'onglet Prospection |
+| `src/features/carte/carte-passee.ts` (+ test), `lecture-passe.ts`, `use-carte-passee.ts`, `BandeauDate.tsx` | La carte à une date passée : calcul, lecture unique, curseur et bandeau |
 | `src/features/carte/OngletDonnees.tsx` | L'onglet Données et statistiques |
 | `src/features/carte/PanneauDonnees.tsx`, `DetailElement.tsx` | Son panneau de gauche et le détail à droite |
 | `src/features/carte/CarteDonnees.tsx` | La carte cliquable (Leaflet, chargée à la demande) |

@@ -4,7 +4,7 @@ import LienBouton from '../../components/LienBouton'
 import Message from '../../components/Message'
 import { listerPage } from '../../lib/donnees'
 import { dateDuJour, depuisLeMoment, formaterDate } from '../../lib/dates'
-import { formaterPrix } from '../../lib/nombres'
+import { accorder, formaterPrix } from '../../lib/nombres'
 import { exigerSupabase } from '../../lib/supabase'
 import { cartesDeLAppareil, lienItineraire } from '../aujourdhui/journee'
 import {
@@ -19,6 +19,10 @@ import PastilleStatut from '../biens/PastilleStatut'
 import { listerProprietaires } from '../biens/proprietaires'
 import { nomComplet } from '../contacts/contacts'
 import { CATEGORIES_CARTE, libelleCategorie, type PointCarte } from './carte'
+import { phraseSituation } from './carte-passee'
+
+/** La carte montre une date passée : ce jour-là, et les points d'aujourd'hui pour comparer. */
+type PasseMontre = { jour: string; actuels: readonly PointCarte[] }
 
 type Lecture =
   | { phase: 'chargement' }
@@ -36,17 +40,18 @@ export function PuceCategorie({ categorie }: { categorie: PointCarte['categorie'
   )
 }
 
-function phraseEchange(dernierEchange: string | null): string {
+function phraseEchange(dernierEchange: string | null, aujourdhui: string): string {
   if (dernierEchange === null) return 'Aucun échange noté'
-  const aujourdhui = dateDuJour()
   return `Dernier échange ${depuisLeMoment(dernierEchange, aujourdhui)} (${formaterDate(dernierEchange)})`
 }
 
 /**
  * Le résumé d'un bien touché sur la carte : adresse, statut, dernier échange, puis « Ouvrir la
- * fiche » et « Itinéraire » (étape H.14, maquette r01).
+ * fiche » et « Itinéraire » (étape H.14, maquette r01). À une date passée (étape J.11, maquette
+ * K1) : l'adresse et la situation d'alors seulement, sans le prix ni les propriétaires du jour,
+ * et sans lien vers la fiche, qui se modifie.
  */
-function ResumeBien({ point }: { point: PointCarte }) {
+function ResumeBien({ point, passe }: { point: PointCarte; passe: PasseMontre | null }) {
   const [lecture, setLecture] = useState<Lecture>({ phase: 'chargement' })
 
   useEffect(() => {
@@ -94,43 +99,67 @@ function ResumeBien({ point }: { point: PointCarte }) {
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <PastilleStatut statut={bien.statut} />
-        <span className="inline-flex items-center gap-1.5 text-sm text-encre-douce">
-          <PuceCategorie categorie={point.categorie} />
-          {libelleCategorie(point.categorie)}
-        </span>
-      </div>
-      <p className="text-encre">
-        {libelleTypes(bien)}
-        {bien.prix !== null && ` · ${formaterPrix(bien.prix)}`}
-      </p>
-      {proprietaires.length > 0 && (
-        <p className="text-encre">
-          <span className="text-encre-douce">
-            {proprietaires.length > 1 ? 'Propriétaires : ' : 'Propriétaire : '}
-          </span>
-          {proprietaires.join(', ')}
-        </p>
+      {passe !== null ? (
+        <>
+          <p className="flex items-start gap-2 text-encre">
+            <span className="flex h-6 items-center">
+              <PuceCategorie categorie={point.categorie} />
+            </span>
+            {phraseSituation(
+              point,
+              passe.actuels.find((actuel) => actuel.id === point.id),
+              passe.jour,
+            )}
+          </p>
+          <p className="text-sm text-encre-douce">
+            {point.dernierEchange === null
+              ? 'Aucun échange noté à cette date'
+              : `Dernier échange à cette date : ${formaterDate(point.dernierEchange)}`}
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <PastilleStatut statut={bien.statut} />
+            <span className="inline-flex items-center gap-1.5 text-sm text-encre-douce">
+              <PuceCategorie categorie={point.categorie} />
+              {libelleCategorie(point.categorie)}
+            </span>
+          </div>
+          <p className="text-encre">
+            {libelleTypes(bien)}
+            {bien.prix !== null && ` · ${formaterPrix(bien.prix)}`}
+          </p>
+          {proprietaires.length > 0 && (
+            <p className="text-encre">
+              <span className="text-encre-douce">
+                {proprietaires.length > 1 ? 'Propriétaires : ' : 'Propriétaire : '}
+              </span>
+              {proprietaires.join(', ')}
+            </p>
+          )}
+          {opposes.length > 0 && (
+            <Message genre="erreur">S’oppose au démarchage : {opposes.join(', ')}.</Message>
+          )}
+          <p className="text-sm text-encre-douce">
+            {phraseEchange(point.dernierEchange, dateDuJour())}
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <LienBouton icone="chevron" vers={`/biens/${bien.id}`} variante="principal">
+              Ouvrir la fiche
+            </LienBouton>
+            <LienBouton
+              icone="itineraire"
+              variante="secondaire"
+              nouvelOnglet
+              href={lienItineraire(adresseBien(bien), cartesDeLAppareil(navigator.userAgent))}
+              aria-label={`Itinéraire jusqu’au ${bien.adresse}`}
+            >
+              Itinéraire
+            </LienBouton>
+          </div>
+        </>
       )}
-      {opposes.length > 0 && (
-        <Message genre="erreur">S’oppose au démarchage : {opposes.join(', ')}.</Message>
-      )}
-      <p className="text-sm text-encre-douce">{phraseEchange(point.dernierEchange)}</p>
-      <div className="flex flex-wrap gap-2 pt-1">
-        <LienBouton icone="chevron" vers={`/biens/${bien.id}`} variante="principal">
-          Ouvrir la fiche
-        </LienBouton>
-        <LienBouton
-          icone="itineraire"
-          variante="secondaire"
-          nouvelOnglet
-          href={lienItineraire(adresseBien(bien), cartesDeLAppareil(navigator.userAgent))}
-          aria-label={`Itinéraire jusqu’au ${bien.adresse}`}
-        >
-          Itinéraire
-        </LienBouton>
-      </div>
     </div>
   )
 }
@@ -138,18 +167,22 @@ function ResumeBien({ point }: { point: PointCarte }) {
 /** Les biens d'un même endroit (un immeuble) : adresse, complément, étage et statut. */
 function ListeEndroit({
   points,
+  touches,
   onChoisir,
 }: {
   points: readonly PointCarte[]
+  touches: readonly string[]
   onChoisir: (id: string) => void
 }) {
   const [biens, setBiens] = useState<Bien[] | null>(null)
   const [echec, setEchec] = useState<string | null>(null)
-  const ids = points.map((p) => p.id).join(',')
+  // Les biens touchés, même absents à la date montrée : le curseur ne relit pas la liste.
+  const ids = touches.join(',')
 
   useEffect(() => {
     let actif = true
     void listerPage(exigerSupabase(), 'biens', {
+      archives: 'avec',
       filtres: [{ colonne: 'id', genre: 'parmi', valeur: ids.split(',').slice(0, 200) }],
       tri: [
         { colonne: 'adresse', croissant: true },
@@ -175,7 +208,8 @@ function ListeEndroit({
   return (
     <ul className="-mx-2 flex flex-col">
       {biens.map((bien) => {
-        const categorie = categories.get(bien.id) ?? 'retire'
+        const categorie = categories.get(bien.id)
+        if (categorie === undefined) return null
         const precision = [bien.complement, bien.etage === null ? '' : libelleEtage(bien.etage)]
           .filter((m) => m !== '')
           .join(' · ')
@@ -207,19 +241,31 @@ function ListeEndroit({
 type Props = {
   /** Les biens touchés : un seul, ou plusieurs au même endroit. */
   points: readonly PointCarte[]
+  /** Les identifiants touchés, y compris ceux qui n'existaient pas à la date montrée. */
+  touches: readonly string[]
   /** Le bien montré quand il y en a plusieurs. */
   choisi: string | null
   onChoisir: (id: string | null) => void
   onFermer: () => void
+  /** `null` : la carte montre aujourd'hui. */
+  passe: PasseMontre | null
 }
 
 /**
  * Le panneau qui s'ouvre au toucher d'un point : en bas de la carte sur téléphone, à droite
  * sur un grand écran. Plusieurs biens au même endroit (un immeuble) : leur liste d'abord.
  */
-export default function ResumePoint({ points, choisi, onChoisir, onFermer }: Props) {
-  const montre = points.length === 1 ? points[0] : points.find((p) => p.id === choisi)
-  const plusieurs = points.length > 1
+export default function ResumePoint({
+  points,
+  touches,
+  choisi,
+  onChoisir,
+  onFermer,
+  passe,
+}: Props) {
+  const plusieurs = touches.length > 1
+  const montre = plusieurs ? points.find((p) => p.id === choisi) : points[0]
+  const nombre = accorder(points.length, 'bien')
   return (
     // « data-masque-plus » : le « + » flottant ne recouvre pas ce résumé.
     <section
@@ -235,11 +281,11 @@ export default function ResumePoint({ points, choisi, onChoisir, onFermer }: Pro
             className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-encre-douce hover:bg-creux hover:text-encre focus-visible:outline-2 focus-visible:outline-accent-texte"
           >
             <Icone nom="retour" className="size-5" />
-            {points.length} biens à cet endroit
+            {nombre} à cet endroit
           </button>
         ) : (
           <h2 className="font-semibold text-encre">
-            {plusieurs ? `${points.length} biens à cet endroit` : 'Bien'}
+            {plusieurs ? `${nombre} à cet endroit` : 'Bien'}
           </h2>
         )}
         <button
@@ -252,11 +298,12 @@ export default function ResumePoint({ points, choisi, onChoisir, onFermer }: Pro
         </button>
       </div>
       {montre !== undefined ? (
-        <ResumeBien key={montre.id} point={montre} />
+        <ResumeBien key={montre.id} point={montre} passe={passe} />
       ) : (
         <ListeEndroit
-          key={points.map((p) => p.id).join(',')}
+          key={touches.join(',')}
           points={points}
+          touches={touches}
           onChoisir={onChoisir}
         />
       )}

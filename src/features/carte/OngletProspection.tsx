@@ -1,6 +1,15 @@
 import ConfirmationDepart from '../../components/ConfirmationDepart'
 import Depliant from '../../components/Depliant'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Bouton from '../../components/Bouton'
 import EtatChargement from '../../components/EtatChargement'
@@ -12,6 +21,7 @@ import { PARAMETRE_ONGLET } from '../../components/onglets-page'
 import { dateDuJour } from '../../lib/dates'
 import { useSurvolPossible, useTailleEcran } from '../../lib/ecran'
 import { TYPES_BIEN } from '../biens/biens'
+import { DEBUT_HISTORIQUE } from '../historique/lecture'
 import {
   contenuDuContour,
   pointDansContour,
@@ -20,6 +30,7 @@ import {
 } from '../zones/contour'
 import { demandeNouveauTrace, demandeRetourCampagne } from '../zones/trace'
 import { comparerZones, type Zone } from '../zones/zones'
+import BandeauDate from './BandeauDate'
 import BarreTrace from './BarreTrace'
 import BoutonOutilCarte from './BoutonOutilCarte'
 import CadreOutilsCarte from './CadreOutilsCarte'
@@ -35,12 +46,14 @@ import {
   type DonneesCarte,
   type FiltresCarte,
 } from './carte'
+import { contoursChanges, datesCarte, phraseContours, pointsAuJour } from './carte-passee'
 import type { DemandeContour } from './OngletDonnees'
 import { useHauteurRestante } from './hauteur-restante'
 import PanneauProspection, { type LigneZone } from './PanneauProspection'
 import PanneauTrace from './PanneauTrace'
 import ResumePoint from './ResumePoint'
 import { useTracerZone } from './tracer-zone'
+import { useCartePassee } from './use-carte-passee'
 
 // Leaflet (environ 150 Ko) n'est chargé qu'à l'ouverture de la carte.
 const CarteSecteur = lazy(() => import('./CarteSecteur'))
@@ -100,6 +113,9 @@ type Props = {
   demandeContour: DemandeContour | null
   onDemandeTraitee: () => void
   onOuvrirDonnees: () => void
+  /** La date passée montrée (étape J.11) ; `null` : aujourd'hui. Passée, rien ne se modifie. */
+  jour: string | null
+  onJour: (jour: string | null) => void
 }
 
 /** Les rues proposées par la recherche : au plus ce nombre. */
@@ -119,6 +135,8 @@ export default function OngletProspection({
   demandeContour,
   onDemandeTraitee,
   onOuvrirDonnees,
+  jour,
+  onJour,
 }: Props) {
   const { notifier } = useNotifications()
   const [parametres, setParametres] = useSearchParams()
@@ -147,7 +165,24 @@ export default function OngletProspection({
     setChoisi(null)
   }, [])
 
-  const tous = donnees.points
+  // « À une date » (étape J.11) : le passé est lu une fois, puis chaque pas du curseur se calcule.
+  // Le curseur et le bandeau répondent aussitôt ; la carte suit dès qu'elle a fini de dessiner.
+  const [choixDate, setChoixDate] = useState(false)
+  const aujourdhui = dateDuJour()
+  const dates = useMemo(() => datesCarte(DEBUT_HISTORIQUE, aujourdhui), [aujourdhui])
+  const etatPasse = useCartePassee(choixDate, donnees)
+  const passe = etatPasse.phase === 'pret' ? etatPasse.passe : null
+  const jourDessine = useDeferredValue(jour)
+  const tous = useMemo(
+    () =>
+      jourDessine === null
+        ? donnees.points
+        : passe === null
+          ? []
+          : pointsAuJour(passe, jourDessine),
+    [donnees.points, passe, jourDessine],
+  )
+  const jourFiltres = jourDessine ?? aujourdhui
 
   // Une zone gardée qui n'existe plus est oubliée.
   const zoneConnue = filtres.zoneId !== null && zones.some((z) => z.id === filtres.zoneId)
@@ -177,9 +212,9 @@ export default function OngletProspection({
       filtrerPoints(
         tous,
         { ...FILTRES_CARTE_VIDES, types: filtres.types, zoneId, anciennete: filtres.anciennete },
-        { aujourdhui: dateDuJour(), zonesRetenues },
+        { aujourdhui: jourFiltres, zonesRetenues },
       ),
-    [tous, filtres.types, filtres.anciennete, zoneId, zonesRetenues],
+    [tous, jourFiltres, filtres.types, filtres.anciennete, zoneId, zonesRetenues],
   )
   const affiches = useMemo(() => {
     if (filtres.categories.length === 0) return horsCouleurs
@@ -199,12 +234,12 @@ export default function OngletProspection({
     const horsTypes = filtrerPoints(
       tous,
       { ...filtres, types: [], zoneId },
-      { aujourdhui: dateDuJour(), zonesRetenues },
+      { aujourdhui: jourFiltres, zonesRetenues },
     ).filter((p) => !estompes.has(p.id))
     const comptes: Record<string, number> = {}
     for (const p of horsTypes) comptes[p.type] = (comptes[p.type] ?? 0) + 1
     return comptes
-  }, [tous, filtres, zoneId, zonesRetenues, estompes])
+  }, [tous, jourFiltres, filtres, zoneId, zonesRetenues, estompes])
   // Les nombres de la légende suivent la zone dessinée choisie : seuls les biens dedans comptent.
   const comptes = useMemo(
     () =>
@@ -272,7 +307,7 @@ export default function OngletProspection({
   // Vrai dès que le tracé est enregistré ou abandonné : le départ qui suit n'est pas retenu.
   const traceFerme = useRef(false)
   const tracer = useTracerZone({
-    points: tous,
+    points: donnees.points,
     zones: zones as Zone[],
     onEnregistree: (zone) => {
       zoneEnregistree.current = zone.id
@@ -296,6 +331,11 @@ export default function OngletProspection({
   useEffect(() => {
     if (enTrace) traceFerme.current = false
   }, [enTrace])
+  const enPasse = jour !== null
+  // Un tracé se fait toujours sur la carte d'aujourd'hui, d'où que vienne sa demande.
+  useEffect(() => {
+    if (enTrace && enPasse) onJour(null)
+  }, [enTrace, enPasse, onJour])
   // Ce qu'un départ ferait perdre : des points posés, ou une retouche commencée.
   const traceAPerdre =
     enTrace &&
@@ -483,8 +523,27 @@ export default function OngletProspection({
         (c) => comptes[c.valeur] > 0 || filtresEffectifs.categories.includes(c.valeur),
       )
     : []
-  const hauteurCarte = useHauteurRestante(cadreCarte, ecran, [enTrace, noteContour])
+  const hauteurCarte = useHauteurRestante(cadreCarte, ecran, [enTrace, noteContour, enPasse])
   const total = tous.length
+  const mentionContours = useMemo(
+    () =>
+      jour === null || etatPasse.phase !== 'pret' || !afficherZones
+        ? null
+        : phraseContours(contoursChanges(etatPasse.contours, dessinees, jour), aujourdhui),
+    [jour, etatPasse, afficherZones, dessinees, aujourdhui],
+  )
+  // Sans bien placé, ou le premier jour de l'historique, il n'y a pas de passé à montrer.
+  const dateProposee = donnees.points.length > 0 && dates.length > 1
+  function basculerDate() {
+    if (choixDate) onJour(null)
+    setChoixDate(!choixDate)
+  }
+  const boutonDate =
+    dateProposee && !enTrace ? (
+      <BoutonOutilCarte icone="horloge" actif={choixDate} onClick={basculerDate}>
+        À une date
+      </BoutonOutilCarte>
+    ) : null
   const resume =
     affiches.length === total
       ? null
@@ -510,6 +569,7 @@ export default function OngletProspection({
       zoneChoisie={zoneId}
       onChoisirZone={(id) => changerFiltres({ ...filtresEffectifs, zoneId: id })}
       onOuvrirDonnees={onOuvrirDonnees}
+      lectureSeule={enPasse}
     />
   )
 
@@ -541,154 +601,178 @@ export default function OngletProspection({
           </aside>
         )}
 
-        <div className="relative min-h-0 min-w-0">
-          <Suspense fallback={<EtatChargement libelle="Chargement de la carte…" />}>
-            <CarteSecteur
-              points={pointsCarte}
-              selection={choisi}
-              onChoisir={choisir}
-              maPosition={maPosition}
-              tactile={tactile}
-              zones={zonesCarte}
-              zoneSurlignee={contourFiltre === null ? null : zoneId}
-              estompes={estompes}
-              couche={null}
-              mentionCouche=""
-              trace={enTrace ? tracer.trace : null}
-              onPoser={tracer.poser}
-              onFermer={() => {
-                if (tracer.terminer() && !ordinateur) setFeuilleTrace(true)
-              }}
-              onDeplacer={tracer.deplacer}
-              onInserer={tracer.inserer}
-              onSupprimer={tracer.supprimer}
-              cadrage={tracer.cadrage}
-            />
-          </Suspense>
+        <div className="flex min-h-0 min-w-0 flex-col">
+          <div className="relative min-h-0 flex-1">
+            <Suspense fallback={<EtatChargement libelle="Chargement de la carte…" />}>
+              <CarteSecteur
+                points={pointsCarte}
+                selection={choisi}
+                onChoisir={choisir}
+                maPosition={maPosition}
+                tactile={tactile}
+                zones={zonesCarte}
+                zoneSurlignee={contourFiltre === null ? null : zoneId}
+                estompes={estompes}
+                couche={null}
+                mentionCouche=""
+                trace={enTrace ? tracer.trace : null}
+                onPoser={tracer.poser}
+                onFermer={() => {
+                  if (tracer.terminer() && !ordinateur) setFeuilleTrace(true)
+                }}
+                onDeplacer={tracer.deplacer}
+                onInserer={tracer.inserer}
+                onSupprimer={tracer.supprimer}
+                cadrage={tracer.cadrage}
+              />
+            </Suspense>
 
-          {/* Les outils flottants : tracer, filtres (au téléphone), ma position. Pendant un tracé
+            {/* Les outils flottants : tracer, filtres (au téléphone), ma position. Pendant un tracé
               au téléphone, la consigne prend le coin gauche : « Ma position » passe à droite. */}
-          <CadreOutilsCarte coin={enTrace && !ordinateur ? 'droite' : 'gauche'}>
-            {!(enTrace && !ordinateur) && (
+            <CadreOutilsCarte coin={enTrace && !ordinateur ? 'droite' : 'gauche'}>
+              {!(enTrace && !ordinateur) && !enPasse && (
+                <BoutonOutilCarte
+                  icone="modifier"
+                  actif={enTrace}
+                  disabled={enTrace}
+                  onClick={lancerTrace}
+                >
+                  Tracer
+                </BoutonOutilCarte>
+              )}
+              {!ordinateur && !enTrace && (
+                <BoutonOutilCarte icone="filtrer" haspopup onClick={() => setFeuilleFiltres(true)}>
+                  {nbFiltres > 0 ? `Filtres (${nbFiltres})` : 'Filtres'}
+                </BoutonOutilCarte>
+              )}
               <BoutonOutilCarte
-                icone="modifier"
-                actif={enTrace}
-                disabled={enTrace}
-                onClick={lancerTrace}
+                icone="itineraire"
+                onClick={autourDeMoi}
+                disabled={recherchePosition}
               >
-                Tracer
+                {recherchePosition ? 'Recherche…' : 'Ma position'}
               </BoutonOutilCarte>
+              {ecran !== 'telephone' && boutonDate}
+            </CadreOutilsCarte>
+            {ecran === 'telephone' && boutonDate !== null && (
+              <CadreOutilsCarte coin="gauche" rangee={2}>
+                {boutonDate}
+              </CadreOutilsCarte>
             )}
-            {!ordinateur && !enTrace && (
-              <BoutonOutilCarte icone="filtrer" haspopup onClick={() => setFeuilleFiltres(true)}>
-                {nbFiltres > 0 ? `Filtres (${nbFiltres})` : 'Filtres'}
-              </BoutonOutilCarte>
+            {ordinateur && !enTrace && (
+              <p
+                className="absolute top-3 right-3 z-[900] rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] text-encre shadow-md"
+                aria-live="polite"
+              >
+                {resume ??
+                  `${total.toLocaleString('fr-FR')} bien${total > 1 ? 's' : ''} · ${dessinees.length.toLocaleString('fr-FR')} zone${dessinees.length > 1 ? 's' : ''}`}
+              </p>
             )}
-            <BoutonOutilCarte icone="itineraire" onClick={autourDeMoi} disabled={recherchePosition}>
-              {recherchePosition ? 'Recherche…' : 'Ma position'}
-            </BoutonOutilCarte>
-          </CadreOutilsCarte>
-          {ordinateur && !enTrace && (
-            <p
-              className="absolute top-3 right-3 z-[900] rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] text-encre shadow-md"
-              aria-live="polite"
-            >
-              {resume ??
-                `${total.toLocaleString('fr-FR')} bien${total > 1 ? 's' : ''} · ${dessinees.length.toLocaleString('fr-FR')} zone${dessinees.length > 1 ? 's' : ''}`}
-            </p>
-          )}
 
-          {/* Légende sur la carte : seulement les situations visibles, comme la maquette. Sur
+            {/* Légende sur la carte : seulement les situations visibles, comme la maquette. Sur
               ordinateur, une ligne à lire ; au téléphone et à la tablette, un menu dont chaque
               ligne isole sa couleur. */}
-          {ordinateur && !enTrace && categoriesVisibles.length > 0 && (
-            <ul
-              aria-label="Légende des biens"
-              className="absolute bottom-3 left-3 z-[900] flex max-w-[calc(100%-6rem)] flex-wrap gap-x-3 gap-y-1 rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] text-encre shadow-md"
-            >
-              {categoriesVisibles.map((categorie) => (
-                <li key={categorie.valeur} className="flex items-center gap-1">
-                  <span
-                    aria-hidden
-                    className={`size-2.5 shrink-0 rounded-full ${categorie.classe}`}
-                  />
-                  {categorie.libelle}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {/* Légende, au téléphone et à la tablette : chaque ligne isole sa couleur. */}
-          {!ordinateur && !enTrace && categoriesTouches.length > 0 && (
-            <div className="absolute bottom-6 left-2 z-[900] max-w-[calc(100%-1rem)] rounded-2xl bg-surface/95 shadow-md ring-1 ring-bord">
-              <button
-                type="button"
-                aria-expanded={legendeOuverte}
-                onClick={() => setLegendeOuverte((o) => !o)}
-                className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
+            {ordinateur && !enTrace && categoriesVisibles.length > 0 && (
+              <ul
+                aria-label="Légende des biens"
+                className="absolute bottom-3 left-3 z-[900] flex max-w-[calc(100%-6rem)] flex-wrap gap-x-3 gap-y-1 rounded-xl border border-bord bg-surface px-2.5 py-2 text-[12.5px] text-encre shadow-md"
               >
-                <span className="flex -space-x-1" aria-hidden>
-                  {categoriesTouches.slice(0, 5).map((c) => (
+                {categoriesVisibles.map((categorie) => (
+                  <li key={categorie.valeur} className="flex items-center gap-1">
                     <span
-                      key={c.valeur}
-                      className={`size-3 rounded-full ring-2 ring-surface ${c.classe}`}
+                      aria-hidden
+                      className={`size-2.5 shrink-0 rounded-full ${categorie.classe}`}
                     />
-                  ))}
-                </span>
-                Légende
-                <Icone
-                  nom="chevron"
-                  className={`ml-auto size-4 text-encre-douce transition-transform ${legendeOuverte ? '-rotate-90' : 'rotate-90'}`}
-                />
-              </button>
-              <Depliant ouvert={legendeOuverte}>
-                <ul className="flex flex-col px-1 pb-1">
-                  {categoriesTouches.map((categorie) => {
-                    const masquee =
-                      filtresEffectifs.categories.length > 0 &&
-                      !filtresEffectifs.categories.includes(categorie.valeur)
-                    return (
-                      <li key={categorie.valeur}>
-                        <button
-                          type="button"
-                          aria-pressed={filtresEffectifs.categories.includes(categorie.valeur)}
-                          onClick={() => toucher(categorie.valeur)}
-                          title={categorie.detail}
-                          className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-sm hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte ${masquee ? 'text-encre-douce line-through' : 'text-encre'}`}
-                        >
-                          <span
-                            aria-hidden
-                            className={`size-3.5 shrink-0 rounded-full ring-2 ring-carte-contour ${categorie.classe} ${masquee ? 'opacity-30' : ''}`}
-                          />
-                          <span className="flex-1">{categorie.libelle}</span>
-                          <span className="pl-3 text-encre-douce tabular-nums">
-                            {comptes[categorie.valeur].toLocaleString('fr-FR')}
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </Depliant>
-            </div>
-          )}
+                    {categorie.libelle}
+                  </li>
+                ))}
+              </ul>
+            )}
 
-          {!ordinateur && enTrace && (
-            <BarreTrace t={tracer} feuille={feuilleTrace} onFeuille={setFeuilleTrace} />
-          )}
+            {/* Légende, au téléphone et à la tablette : chaque ligne isole sa couleur. */}
+            {!ordinateur && !enTrace && categoriesTouches.length > 0 && (
+              <div className="absolute bottom-6 left-2 z-[900] max-w-[calc(100%-1rem)] rounded-2xl bg-surface/95 shadow-md ring-1 ring-bord">
+                <button
+                  type="button"
+                  aria-expanded={legendeOuverte}
+                  onClick={() => setLegendeOuverte((o) => !o)}
+                  className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-encre hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte"
+                >
+                  <span className="flex -space-x-1" aria-hidden>
+                    {categoriesTouches.slice(0, 5).map((c) => (
+                      <span
+                        key={c.valeur}
+                        className={`size-3 rounded-full ring-2 ring-surface ${c.classe}`}
+                      />
+                    ))}
+                  </span>
+                  Légende
+                  <Icone
+                    nom="chevron"
+                    className={`ml-auto size-4 text-encre-douce transition-transform ${legendeOuverte ? '-rotate-90' : 'rotate-90'}`}
+                  />
+                </button>
+                <Depliant ouvert={legendeOuverte}>
+                  <ul className="flex flex-col px-1 pb-1">
+                    {categoriesTouches.map((categorie) => {
+                      const masquee =
+                        filtresEffectifs.categories.length > 0 &&
+                        !filtresEffectifs.categories.includes(categorie.valeur)
+                      return (
+                        <li key={categorie.valeur}>
+                          <button
+                            type="button"
+                            aria-pressed={filtresEffectifs.categories.includes(categorie.valeur)}
+                            onClick={() => toucher(categorie.valeur)}
+                            title={categorie.detail}
+                            className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-sm hover:bg-creux focus-visible:outline-2 focus-visible:outline-accent-texte ${masquee ? 'text-encre-douce line-through' : 'text-encre'}`}
+                          >
+                            <span
+                              aria-hidden
+                              className={`size-3.5 shrink-0 rounded-full ring-2 ring-carte-contour ${categorie.classe} ${masquee ? 'opacity-30' : ''}`}
+                            />
+                            <span className="flex-1">{categorie.libelle}</span>
+                            <span className="pl-3 text-encre-douce tabular-nums">
+                              {comptes[categorie.valeur].toLocaleString('fr-FR')}
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </Depliant>
+              </div>
+            )}
 
-          {pointsTouches.length > 0 && !enTrace && (
-            <ResumePoint
-              points={pointsTouches}
-              choisi={choisi}
-              onChoisir={setChoisi}
-              onFermer={() => choisir([])}
+            {!ordinateur && enTrace && (
+              <BarreTrace t={tracer} feuille={feuilleTrace} onFeuille={setFeuilleTrace} />
+            )}
+
+            {pointsTouches.length > 0 && !enTrace && (
+              <ResumePoint
+                points={pointsTouches}
+                touches={touches}
+                choisi={choisi}
+                onChoisir={setChoisi}
+                onFermer={() => choisir([])}
+                passe={jourDessine === null ? null : { jour: jourDessine, actuels: donnees.points }}
+              />
+            )}
+          </div>
+          {choixDate && dateProposee && !enTrace && (
+            <BandeauDate
+              etat={etatPasse}
+              dates={dates}
+              jour={jour}
+              onJour={onJour}
+              nombreBiens={tous.length}
+              contours={mentionContours}
             />
           )}
         </div>
       </div>
 
-      {total === 0 && (
+      {donnees.points.length === 0 && (
         <p className="text-encre-douce">
           Aucun bien n'est encore placé. Chaque bien enregistré avec une adresse reconnue apparaît
           ici ; sa position se corrige depuis sa fiche.
