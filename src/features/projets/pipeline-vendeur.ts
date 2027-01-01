@@ -174,7 +174,7 @@ export function ancienneteCourte(etapeLe: string, aujourdhui: string): string {
 /**
  * L'ancienneté pour la frise des étapes (`BarreEtapes`) : en court, en clair, et si elle traîne.
  * `joursVecus` : le temps réel d'une étape reprise après une pause, d'après l'historique ; il
- * remplace l'écart de dates, sans changer l'alerte, la même que dans le pipeline.
+ * remplace l'écart de dates, dans la durée comme dans l'alerte.
  */
 export function ancienneteFrise(
   etapeLe: string,
@@ -185,7 +185,7 @@ export function ancienneteFrise(
     return {
       court: `${joursVecus} j`,
       texte: `${accorder(joursVecus, 'jour')} dans cette étape, pauses déduites`,
-      alerte: etapeQuiTraine(etapeLe, aujourdhui),
+      alerte: etapeQuiTraine(etapeLe, aujourdhui, joursVecus),
       cumul: true,
     }
   }
@@ -196,9 +196,16 @@ export function ancienneteFrise(
   }
 }
 
-/** Le projet stagne : plus de `JOURS_ETAPE_QUI_TRAINE` jours dans la même étape. */
-export function etapeQuiTraine(etapeLe: string, aujourdhui: string): boolean {
-  return ecartJours(etapeLe, aujourdhui) > JOURS_ETAPE_QUI_TRAINE
+/**
+ * Le projet stagne : plus de `JOURS_ETAPE_QUI_TRAINE` jours dans la même étape. Une pause
+ * (perdu, à recontacter) ne compte pas : `joursVecus` la déduit, d'après l'historique.
+ */
+export function etapeQuiTraine(
+  etapeLe: string,
+  aujourdhui: string,
+  joursVecus: number | null = null,
+): boolean {
+  return (joursVecus ?? ecartJours(etapeLe, aujourdhui)) > JOURS_ETAPE_QUI_TRAINE
 }
 
 // ---------------------------------------------------------------------------

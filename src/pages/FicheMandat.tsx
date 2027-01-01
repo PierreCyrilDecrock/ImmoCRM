@@ -445,7 +445,9 @@ export default function FicheMandat() {
               <BarreEtapes
                 etapes={etatsEtapes(ETAPES_VENDEUR, projet.etape, projet.etat === 'gagne')}
                 anciennete={
-                  projet.etat === 'actif' ? ancienneteFrise(projet.etape_le, aujourdhui) : undefined
+                  projet.etat === 'actif'
+                    ? ancienneteFrise(projet.etape_le, aujourdhui, affiche.joursEnCours)
+                    : undefined
                 }
               />
             ) : (

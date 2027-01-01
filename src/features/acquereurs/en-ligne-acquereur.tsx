@@ -41,7 +41,7 @@ export function projetAcquereurEnLigne(
           texte: `Offre acceptée · ${formaterJourCourt(projet.offre_le, aujourdhui)}`,
           alerte: false,
         }
-      : ligneAnciennete(projet.etape_le, aujourdhui)
+      : ligneAnciennete(projet.etape_le, aujourdhui, affiche.joursEnCours)
   const repere = contact === null ? null : repereContact(contact)
   return {
     vers: `/projets/acquereurs/${projet.id}`,

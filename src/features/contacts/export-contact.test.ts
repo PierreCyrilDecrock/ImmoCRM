@@ -233,6 +233,7 @@ describe('texteExportContact', () => {
           contact,
           bien: bienEssai({ adresse: '3 impasse Fictive', ville: 'Villefictive' }),
           prochaine: null,
+          joursEnCours: null,
         },
       ],
       projetsAcquereurs: [],
@@ -325,6 +326,7 @@ describe('projets d’achat dans l’export', () => {
             coAcquereur,
             bienOrigine: null,
             prochaine: null,
+            joursEnCours: null,
             nbProposes: 1,
           },
           proposes: [
@@ -374,6 +376,7 @@ describe('projets d’achat dans l’export', () => {
             coAcquereur: contact,
             bienOrigine: null,
             prochaine: null,
+            joursEnCours: null,
             nbProposes: 0,
           },
           proposes: [],

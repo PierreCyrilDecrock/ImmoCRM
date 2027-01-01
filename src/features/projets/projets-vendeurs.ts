@@ -11,7 +11,7 @@ import {
   type PageLignes,
   type Resultat,
 } from '../../lib/donnees'
-import { estDateValide } from '../../lib/dates'
+import { dateDuJour, estDateValide } from '../../lib/dates'
 import {
   estVide,
   MOTIFS_VENTE,
@@ -21,6 +21,7 @@ import {
 } from '../../lib/propositions'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
+import { lireJoursEtape } from '../historique/jours-etape'
 import { lireFichesLiees } from '../liens/fiches-liees'
 import type { Tache } from '../taches/taches'
 import {
@@ -50,6 +51,11 @@ export type ProjetVendeurAffiche = {
   bien: Bien | null
   /** La plus proche des tâches à faire liées au projet, s'il y en a. */
   prochaine: Tache | null
+  /**
+   * Les jours passés dans l'étape en cours, pauses déduites, quand elle a été coupée ; `null` :
+   * la date d'entrée dans l'étape suffit.
+   */
+  joursEnCours: number | null
 }
 
 // ---------------------------------------------------------------------------
@@ -240,10 +246,13 @@ export async function completerProjets(
 ): Promise<Resultat<ProjetVendeurAffiche[]>> {
   const liees = await lireFichesLiees(client, projets)
   if (!liees.ok) return liees
-  const prochaines = await prochainesTaches(
-    client,
-    projets.map((projet) => projet.id),
-  )
+  const [prochaines, joursEtape] = await Promise.all([
+    prochainesTaches(
+      client,
+      projets.map((projet) => projet.id),
+    ),
+    lireJoursEtape(client, 'projets_vendeurs', projets, dateDuJour()),
+  ])
   if (!prochaines.ok) return prochaines
   return {
     ok: true,
@@ -253,6 +262,7 @@ export async function completerProjets(
       contact,
       bien,
       prochaine: prochaines.donnees.get(ligne.id) ?? null,
+      joursEnCours: joursEtape.get(ligne.id) ?? null,
     })),
   }
 }

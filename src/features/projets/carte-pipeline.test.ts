@@ -108,6 +108,18 @@ describe('ligneAnciennete', () => {
       raison: 'Plus de 30 jours à cette étape',
     })
   })
+
+  it('ne compte pas la pause d’un projet repris', () => {
+    expect(ligneAnciennete('2026-10-14', AUJOURDHUI, 9)).toEqual({
+      texte: '9 jours à cette étape',
+      alerte: false,
+    })
+    expect(ligneAnciennete('2026-09-01', AUJOURDHUI, 31)).toEqual({
+      texte: '31 jours à cette étape',
+      alerte: true,
+      raison: 'Plus de 30 jours à cette étape',
+    })
+  })
 })
 
 describe('la valeur d’un projet', () => {

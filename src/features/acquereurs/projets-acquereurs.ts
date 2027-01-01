@@ -10,9 +10,10 @@ import {
   type PageLignes,
   type Resultat,
 } from '../../lib/donnees'
-import { ajouterJours } from '../../lib/dates'
+import { ajouterJours, dateDuJour } from '../../lib/dates'
 import type { Bien } from '../biens/biens'
 import type { Contact } from '../contacts/contacts'
+import { lireJoursEtape } from '../historique/jours-etape'
 import type { Tache } from '../taches/taches'
 import {
   type EtatProjetAcquereur,
@@ -39,6 +40,11 @@ export type ProjetAcquereurAffiche = {
   prochaine: Tache | null
   /** Nombre de biens proposés (sélection en cours). */
   nbProposes: number
+  /**
+   * Les jours passés dans l'étape en cours, pauses déduites, quand elle a été coupée ; `null` :
+   * la date d'entrée dans l'étape suffit.
+   */
+  joursEnCours: number | null
 }
 
 /** Au plus autant de projets dans le tableau du pipeline (en cours et gagnés récents). */
@@ -82,6 +88,9 @@ export async function completerProjetsAcquereurs(
   const ids = projets.map((projet) => projet.id)
   const idsContacts = distincts(projets.flatMap((p) => [p.contact_id, p.co_acquereur_id]))
   const idsBiens = distincts(projets.map((p) => p.bien_origine_id))
+
+  // Lancée tout de suite, attendue à la fin : elle n'allonge pas l'attente.
+  const lectureJours = lireJoursEtape(client, 'projets_acquereurs', projets, dateDuJour())
 
   const contacts = new Map<string, Contact>()
   const lusContacts = await lireParIds(client, 'contacts', idsContacts)
@@ -128,6 +137,7 @@ export async function completerProjetsAcquereurs(
     nombres.set(propose.projet_acquereur_id, (nombres.get(propose.projet_acquereur_id) ?? 0) + 1)
   }
 
+  const joursEtape = await lectureJours
   return {
     ok: true,
     donnees: projets.map((projet) => ({
@@ -140,6 +150,7 @@ export async function completerProjetsAcquereurs(
         projet.bien_origine_id === null ? null : (biens.get(projet.bien_origine_id) ?? null),
       prochaine: prochaines.get(projet.id) ?? null,
       nbProposes: nombres.get(projet.id) ?? 0,
+      joursEnCours: joursEtape.get(projet.id) ?? null,
     })),
   }
 }

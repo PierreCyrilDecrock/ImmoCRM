@@ -134,7 +134,7 @@ export default function SectionProjetsAcquereurs({
                       etapes={etatsEtapes(ETAPES_ACQUEREUR, projet.etape, projet.etat === 'gagne')}
                       anciennete={
                         projet.etat === 'actif'
-                          ? ancienneteFrise(projet.etape_le, aujourdhui)
+                          ? ancienneteFrise(projet.etape_le, aujourdhui, affiche.joursEnCours)
                           : undefined
                       }
                       passage={

@@ -13,14 +13,14 @@ import { libelleTypeMandat, type ProjetVendeur } from './pipeline-vendeur'
 import type { ProjetVendeurAffiche } from './projets-vendeurs'
 import type { ProjetEnLigne } from './TableauEtape'
 
-function ligneEtape(projet: ProjetVendeur, aujourdhui: string) {
+function ligneEtape(projet: ProjetVendeur, aujourdhui: string, joursEnCours: number | null) {
   if (projet.etat === 'gagne' && projet.mandat_le !== null) {
     return {
       texte: `Mandat ${libelleTypeMandat(projet.mandat_type).toLowerCase()} · ${formaterJourCourt(projet.mandat_le, aujourdhui)}`,
       alerte: false,
     }
   }
-  return ligneAnciennete(projet.etape_le, aujourdhui)
+  return ligneAnciennete(projet.etape_le, aujourdhui, joursEnCours)
 }
 
 /**
@@ -45,7 +45,7 @@ export function projetVendeurEnLigne(
       ),
     valeur: valeurVendeur(projet),
     details: [],
-    etape: ligneEtape(projet, aujourdhui),
+    etape: ligneEtape(projet, aujourdhui, affiche.joursEnCours),
     action: actionPipeline(affiche, aujourdhui),
     sansAction: sansAction(affiche),
     // La colonne de l'étape : la fiche passe au projet voisin de cette colonne.

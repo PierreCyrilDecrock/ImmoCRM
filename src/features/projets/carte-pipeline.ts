@@ -84,14 +84,19 @@ export function titresCarteVendeur(
 /**
  * L'ancienneté dans l'étape (« Depuis 40 jours »). Au-delà du seuil (`etapeQuiTraine`), elle
  * passe en orange et porte sa raison, lue par les lecteurs d'écran et en info-bulle : « Plus
- * de 30 jours à cette étape ».
+ * de 30 jours à cette étape ». `joursVecus` : les jours réels d'une étape reprise après une
+ * pause (« 9 jours à cette étape »), qui remplacent l'écart de dates.
  */
 export function ligneAnciennete(
   etapeLe: string,
   aujourdhui: string,
+  joursVecus: number | null = null,
 ): LigneCarte & { raison?: string } {
-  const texte = ancienneteEtape(etapeLe, aujourdhui)
-  return etapeQuiTraine(etapeLe, aujourdhui)
+  const texte =
+    joursVecus === null
+      ? ancienneteEtape(etapeLe, aujourdhui)
+      : `${accorder(joursVecus, 'jour')} à cette étape`
+  return etapeQuiTraine(etapeLe, aujourdhui, joursVecus)
     ? { texte, alerte: true, raison: `Plus de ${JOURS_ETAPE_QUI_TRAINE} jours à cette étape` }
     : { texte, alerte: false }
 }

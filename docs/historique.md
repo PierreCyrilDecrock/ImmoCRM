@@ -531,7 +531,7 @@ Une reprise est une ligne `sortie` dont l'état redevient `actif` : l'ancienne v
 
 - **Aller-retour du même jour** : ignoré, pour une étape comme pour une perte. Le détour seul disparaît : Découverte, Estimation, Suivi, Estimation dans la journée laisse le passage à Estimation.
 - **Étape encore en cours** : comptée jusqu'à aujourd'hui, et signalée (`en_cours`, `terminee: false`).
-- **Projet sorti du pipeline** : le temps s'arrête à la sortie et reprend à la reprise. Dans la frise de la fiche, l'étape en cours d'un projet repris suit la même règle (`joursEnCours`, étape J.12) ; l'alerte « l'étape traîne » et le pipeline comptent toujours depuis l'entrée dans l'étape.
+- **Projet sorti du pipeline** : le temps s'arrête à la sortie et reprend à la reprise. Dans la frise de la fiche, l'étape en cours d'un projet repris suit la même règle (`joursEnCours`, étape J.12) ; l'alerte « l'étape traîne » et le pipeline aussi (`lireJoursEtape`, `src/features/historique/jours-etape.ts`).
 - **Historique commencé après la création** : le début de la première étape est inconnu (`null`), donc sa durée aussi. Si l'étape n'a jamais bougé depuis, la date gardée sur le projet (`etape_le`) sert de début.
 
 ### Lire les reports
