@@ -1,6 +1,6 @@
 # Historique : la référence de la phase J
 
-Version du 31/12/2026 (étape J.0). Ce document est la référence des étapes J.1 à J.12 : chacune le lit avant de commencer. Il se lit seul, sans ouvrir la maquette.
+Version du 31/12/2026 (étape J.0), complétée le 01/01/2027 par les choix d'affichage (étape J.7). Ce document est la référence des étapes J.1 à J.12 : chacune le lit avant de commencer. Il se lit seul, sans ouvrir la maquette.
 
 - **Pour comprendre la phase J** : lisez jusqu'à « Ce qu'on n'enregistre pas », puis les trois dernières parties (oublis, écarts, décisions).
 - **Pour la construire** : les parties « Annexe technique » donnent les tables, les colonnes et les règles de la base.
@@ -43,7 +43,7 @@ Un projet passé mardi de Découverte à Estimation, puis à Suivi, laisse deux 
 
 ## Inventaire : les 57 lignes et leurs étapes
 
-Repris de l'[inventaire](inventaire-historique.md). Chaque ligne apparaît une seule fois dans cette partie. « Rien à noter » veut dire que l'écran se construit avec ce que d'autres lignes enregistrent.
+Repris de l'[inventaire](inventaire-historique.md). Ce qui s'affiche vraiment est décidé plus bas, dans « Choix de l'étape J.7 ». Chaque ligne apparaît une seule fois dans cette partie. « Rien à noter » veut dire que l'écran se construit avec ce que d'autres lignes enregistrent.
 
 ### Contacts
 
@@ -179,6 +179,98 @@ Les propositions, dans l'ordre de la maquette :
   - Environnement : Bruit, Vis-à-vis, Quartier, Trop loin ;
   - Autre.
 - **Motif d'un changement de prix** (ligne 7) : Retours des visites, Bien sans offre depuis longtemps, Nouvelle estimation, Demande du vendeur, Correction d'une erreur, Autre.
+
+## Choix de l'étape J.7 : ce qui s'affiche
+
+Validés par l'utilisateur le 01/01/2027 sur la [maquette](maquettes/historique.html). **Ils l'emportent sur la colonne « Étape qui affiche » de l'inventaire ci-dessus et sur les prompts du plan.** L'idée directrice : peu d'informations sur les fiches, l'historique sert surtout aux graphiques. Tout reste enregistré, affiché ou non.
+
+| Classement | Lignes | Nombre |
+| --- | --- | --- |
+| Affiché sur une page | 2, 6, 7, 10 à 13, 15 à 17, 20, 24, 28, 31, 41, 42, 48, 50, 56 | 19 |
+| Affiché en graphique seulement | 8, 33, 34, 36 à 40 | 8 |
+| Non affiché, gardé pour de futurs graphiques | 1, 3, 18, 19, 21, 23, 25, 27, 30, 32, 35, 43, 47, 51, 52, et les trois listes | 15, plus 3 listes |
+| Non affiché, sans graphique prévu | 4, 5, 9, 14, 22, 26, 29, 44 à 46, 49, 53 à 55, 57 | 15 |
+
+Par rapport à la proposition du 01/01/2027, l'utilisateur a demandé d'afficher sept blocs de plus : frise de vie du bien, durée des étapes d'une vente, échéance qui glisse, date et étape des pertes, durées et pauses d'un achat, évolution de la recherche, dates repoussées d'une vente.
+
+### Règles d'affichage
+
+- Une phrase courte ou une frise, et le détail au toucher, dans la page. Jamais de deuxième défilement ni d'entrée de menu.
+- Sans historique, une fiche n'affiche rien de plus. S'il a commencé après la création de la fiche, le détail dit depuis quelle date.
+- Un changement n'est jamais compté comme un échange.
+
+### J.8 : contacts, biens, projets, Journal
+
+| Écran | Ce qui s'affiche | Lignes |
+| --- | --- | --- |
+| Fiche contact | Suite des accords d'appel et « devient client », dans le « Détail » de la ligne d'accord qui existe déjà | 2, 48 |
+| Fiche bien, Vue d'ensemble | Frise « Vie du bien », une phrase, durée de chaque statut au toucher | 6 |
+| Fiche bien, Vue d'ensemble | Motif et origine dans l'historique des prix, prix effacé ; une correction ne compte pas comme une baisse | 7, 56 |
+| Fiche projet de vente | Durée de chaque étape dans la frise, une phrase, détail avec la période perdue | 10 |
+| Fiche projet de vente | Une phrase sur l'écart entre prix espéré et estimation ; au toucher, graphique, tableau et dates de l'avis de valeur | 12, 50 |
+| Fiche projet de vente | « Repoussée 2 fois, prévue au départ le… » sous l'échéance souhaitée | 13 |
+| Fiche projet d'achat | Durées et pauses dans la frise, détail avec mises de côté et reprises | 15 |
+| Fiche projet d'achat, Sa recherche | Une phrase sur ce qui a changé, versions au toucher | 17 |
+| Projets, onglet Perdus | « Perdu le…, à l'étape… » sur chaque ligne, et « Déjà repris une fois » | 11, 16 |
+| Journal et onglet Activité | Filtre « Changements », **éteint au départ**, puis mémorisé. Il montre les étapes, pertes et reprises, statuts, prix, températures et diagnostics, même si ces informations n'ont pas de bloc à elles | 42 |
+
+### J.9 : mandats, ventes, tâches, prospection, gestion
+
+| Écran | Ce qui s'affiche | Lignes |
+| --- | --- | --- |
+| Offres | « 4 tours en 4 jours », tours au toucher | 20 |
+| Fiche vente, Échéancier | Nombre de jours de retard, « Repoussée 2 fois, prévue au départ le… », dates au toucher | 24 |
+| Tâches | « Reportée 3 fois, prévue au départ le… », à partir de deux reports | 28 |
+| Fiche annonce (pige) | « Prix baissé 2 fois », prix au toucher | 31 |
+
+Rien d'autre à construire dans cette étape : ni mandat, ni honoraires de la vente, ni Commissions, ni alertes, ni campagnes, ni échéances, ni réglages, ni fiches inactives.
+
+### J.10 : tableau de bord, revues et zones
+
+| Écran | Ce qui s'affiche | Lignes |
+| --- | --- | --- |
+| Effort | Chaque semaine face à l'objectif en vigueur | 36, 37 |
+| Transformation | Durée de chaque étape, projets perdus par mois et par étape, vendeurs et acquéreurs séparés | 38, avec 10, 11, 15, 16 |
+| Revenu | Prévu un mois avant, face à l'encaissé | 39 |
+| Hygiène | Trois courbes, semaine après semaine | 40 |
+| Revues passées | Chiffres et objectifs figés ; une ancienne revue dit qu'elle n'en a pas | 41 |
+| Fiche zone | Courbe de progression, avec un repère quand le contour a changé | 33, 34 |
+
+La page Objectifs ne montre pas ses révisions : elles servent seulement au graphique de l'onglet Effort.
+
+### J.11 : carte du secteur
+
+Onglet Prospection : curseur de date, derrière le bouton « À une date » (ligne 8, d'après la ligne 6).
+
+### En réserve, pour de futurs graphiques
+
+Aucune étape de la phase J ne construit ces graphiques. Les données s'accumulent dès maintenant.
+
+| Lignes | Graphique possible |
+| --- | --- |
+| 1 | Contacts qui se réchauffent, par mois |
+| 3 | Contacts laissés sans suite, et combien de temps |
+| 47 | Mandats et ventes selon la source |
+| 18, 51 | Délai pour obtenir un financement ; achats bloqués par une vente |
+| 19, 52 | Effet d'une visite, ou d'une baisse de prix, sur l'intérêt |
+| 21 | Honoraires cédés en négociant |
+| 23 | Ce qui retarde les mises en vente |
+| 25, 43 | Écart entre la première prévision et l'encaissé |
+| 27 | Durée de chaque étape d'une vente |
+| 30 | Alertes les plus repoussées |
+| 32 | Nombre d'appels pour un rendez-vous |
+| 35 | Campagnes : prévu et réalisé |
+| Listes | Motifs de vente ; points négatifs les plus cités ; raisons de refus les plus fréquentes |
+
+### Non affiché, sans graphique prévu
+
+| Lignes | Raison |
+| --- | --- |
+| 4, 9, 14, 26, 44, 46, 54 | La situation actuelle, déjà sur la fiche, suffit |
+| 5, 29, 49 | Rare, ou simple geste corrigé |
+| 22 | Les avenants sont déjà listés |
+| 45, 57 | Un réglage change rarement |
+| 53, 55 | Ce sont surtout des corrections |
 
 ## Ce qu'on n'enregistre pas
 

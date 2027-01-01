@@ -27,9 +27,9 @@ Le travail se fait en **13 étapes, de J.0 à J.12**. Chacune correspond à un p
 | J.5 | Tours de négociation d'une offre | 20 | J.1 |
 | J.6 | Photos régulières des chiffres | 34, 39 à 41 | J.1 |
 | J.7 | Maquette des écrans, sans code | Toutes celles à afficher | J.0 |
-| J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 1 à 7, 9 à 19, 47, 48, 50 à 52, 56 | J.2, J.4, J.7 |
-| J.9 | Affichage : mandats, ventes, tâches, prospection, gestion | 43, et affichage de 20 à 33, 35, 44 à 46, 49, 53 à 55, 57 | J.3, J.5, J.7 |
-| J.10 | Tableau de bord et zones | 36, 38, et affichage de 34, 37, 39 à 41 | J.2, J.3, J.6, J.7 |
+| J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 2, 6, 7, 10 à 13, 15 à 17, 48, 50, 56 | J.2, J.4, J.7 |
+| J.9 | Affichage : mandats, ventes, tâches, prospection, gestion | Affichage de 20, 24, 28, 31 | J.3, J.5, J.7 |
+| J.10 | Tableau de bord et zones | 36, 38, et affichage de 33, 34, 37, 39 à 41 | J.2, J.3, J.6, J.7 |
 | J.11 | Carte du secteur à une date passée | 8 | J.2, J.7 |
 | J.12 | Recette et version 4.3.0 | Toutes | Tout le reste |
 
@@ -270,9 +270,9 @@ Vérifie le rendu et les interactions, puis demande-moi ce que je garde, retire 
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md (dont mes choix de J.7), la maquette de J.7 dans docs/maquettes/, docs/design.md, docs/nouvelle-interface.md et docs/avancement-historique.md. Vérifie que J.2, J.4 et J.7 sont fusionnées, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.8 Affichage dans les fiches et le Journal (ligne 42, et affichage des lignes 1 à 7, 9 à 19, 47, 48, 50 à 52 et 56)
-- Construis les écrans validés : fiche contact, fiche bien, fiche projet de vente, fiche projet d'achat.
-- Journal et onglet Activité des fiches : ajoute les changements aux échanges, regroupés par jour, avec un filtre pour les masquer, mémorisé. Un changement n'est jamais compté comme un échange : ni dans « dernier contact », ni dans l'effort, ni dans les relances.
+ÉTAPE EN COURS : J.8 Affichage dans les fiches et le Journal (ligne 42, et affichage des lignes 2, 6, 7, 10 à 13, 15 à 17, 48, 50 et 56)
+- Construis seulement ce que liste « Choix de l'étape J.7 », partie J.8, dans docs/historique.md : fiche contact, fiche bien, fiche projet de vente, fiche projet d'achat, onglet Perdus. Les autres lignes restent enregistrées, sans être affichées.
+- Journal et onglet Activité des fiches : ajoute les changements aux échanges, regroupés par jour, avec un filtre « Changements » éteint au départ, puis mémorisé. Un changement n'est jamais compté comme un échange : ni dans « dernier contact », ni dans l'effort, ni dans les relances.
 - Chaque changement se lit en français simple : « Température : tiède, puis chaud ». Jamais un nom de colonne.
 - Composants communs et réutilisables par J.9, avec leur exemple dans la page Composants et docs/design.md.
 - Lecture par pages, seulement quand la rubrique s'ouvre. Mesure l'ouverture d'une fiche avec 500 changements.
@@ -281,7 +281,7 @@ Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/histori
 
 À TESTER
 - La fiche d'un bien fictif raconte sa vie, du repérage à la vente.
-- Masquer les changements rend le Journal identique à celui d'aujourd'hui.
+- Filtre éteint, le Journal est identique à celui d'aujourd'hui.
 - Les fiches ne s'ouvrent pas plus lentement.
 
 Applique la procédure de fin d'étape, avec des captures au téléphone et à l'ordinateur. Étape suivante : J.9.
@@ -292,21 +292,18 @@ Applique la procédure de fin d'étape, avec des captures au téléphone et à l
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md (dont mes choix de J.7), la maquette de J.7 dans docs/maquettes/, docs/design.md et docs/avancement-historique.md. Vérifie que J.3, J.5, J.7 et J.8 sont fusionnées, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.9 Affichage dans les dossiers et la gestion (ligne 43, et affichage des lignes 20 à 33, 35, 44 à 46, 49, 53 à 55 et 57)
-Réutilise les composants de J.8.
-- Fiche mandat : honoraires successifs, corrections du contrat, étapes de mise en vente retardées.
+ÉTAPE EN COURS : J.9 Affichage dans les dossiers et la gestion (affichage des lignes 20, 24, 28 et 31)
+Construis seulement ce que liste « Choix de l'étape J.7 », partie J.9, dans docs/historique.md. Réutilise les composants de J.8.
 - Offres : reprends l'affichage des tours fait en J.5, ajuste-le à la maquette si besoin.
-- Fiche vente : dates repoussées dans l'échéancier avec le nombre de jours de retard, première prévision d'honoraires face à la dernière et au réel, pièces et retours en arrière.
-- Tâches et Aujourd'hui : mention discrète du nombre de reports et de la date d'origine, à partir de deux reports. Les reports automatiques ne comptent pas.
-- Pige : baisses de prix et réponse de chaque appel. Campagnes et fiche zone : valeurs de départ et tracés précédents.
-- Commissions et frais : colonne d'écart avec la première prévision, dans l'écran et dans l'export tableur, sans changer les colonnes existantes.
-- Échéances professionnelles, réglages de relance et fiches inactives : la forme validée dans la maquette.
+- Fiche vente : dates repoussées dans l'échéancier avec le nombre de jours de retard et la date prévue au départ.
+- Tâches : mention discrète du nombre de reports et de la date d'origine, à partir de deux reports. Les alertes n'en ont pas. Les reports automatiques ne comptent pas.
+- Pige : baisses de prix de l'annonce.
 - Aucune migration, sauf fonction de lecture nécessaire ; dans ce cas, même procédure que J.1.
 
 À TESTER
 - Une vente fictive dont l'acte a été repoussé deux fois montre les trois dates et le retard total.
 - Une tâche reportée trois fois se repère dans la liste.
-- Les totaux de Commissions et frais n'ont pas changé.
+- Une annonce fictive dont le prix a baissé deux fois le dit sur sa fiche.
 
 Applique la procédure de fin d'étape, avec des captures au téléphone et à l'ordinateur. Étape suivante : J.10.
 ```
@@ -316,14 +313,14 @@ Applique la procédure de fin d'étape, avec des captures au téléphone et à l
 ```text
 Travaille sur le dépôt PierreCyrilDecrock/ImmoCRM. Lis CLAUDE.md, docs/historique.md (dont mes choix de J.7), la maquette de J.7 dans docs/maquettes/, docs/design.md, src/features/tableau-de-bord et docs/avancement-historique.md. Vérifie que J.2, J.3, J.6 et J.7 sont fusionnées, sinon arrête-toi.
 
-ÉTAPE EN COURS : J.10 Tableau de bord et zones (lignes 36 et 38, et affichage des lignes 34, 37 et 39 à 41)
+ÉTAPE EN COURS : J.10 Tableau de bord et zones (lignes 36 et 38, et affichage des lignes 33, 34, 37 et 39 à 41, d'après « Choix de l'étape J.7 » dans docs/historique.md)
 - Transformation : durée médiane de chaque étape, étape où les projets se perdent, pertes par mois, projets repris. Vendeurs et acquéreurs séparés. Un projet encore en cours n'entre pas dans une durée terminée.
 - Effort : chaque semaine est comparée à l'objectif en vigueur cette semaine-là. Avant le début de l'historique, l'objectif connu est montré comme aujourd'hui, avec une mention.
-- Objectifs : révisions de l'année et leur date.
+- Objectifs : la page ne change pas ; les révisions servent seulement au graphique de l'onglet Effort.
 - Revenu : prévisions passées face aux encaissements réels.
 - Hygiène : courbe des trois compteurs. Une semaine sans photo est un trou, pas un zéro.
 - Revues passées : chiffres et objectifs figés. Une ancienne revue dit simplement qu'elle n'en a pas.
-- Zones et fiche zone : progression mois par mois, avec un repère quand le contour a changé.
+- Fiche zone : progression mois par mois, avec un repère quand le contour a changé.
 - Avec moins de cinq dossiers, montre les dossiers plutôt qu'une moyenne. Chaque chiffre mène à la liste qui l'explique, et chaque graphique a son tableau lisible au clavier et par lecteur d'écran.
 - Calculs dans des fonctions pures testées, dont les fuseaux, les années et les données partielles. Mesure les pages avec les dossiers fictifs en volume.
 
