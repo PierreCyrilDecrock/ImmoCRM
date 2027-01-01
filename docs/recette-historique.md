@@ -187,9 +187,9 @@ L'offre gratuite de Supabase permet 500 Mo de base par projet, d'après [sa page
 
 1. Échanges et tâches reliés au bien seul : ils restent quand le propriétaire est supprimé. Ils peuvent parler d'autres personnes ; à vous de les relire.
 2. L'alerte « l'étape traîne » et l'ancienneté ne comptent plus la pause d'un projet repris : la même durée sur la fiche, le pipeline, les fiches Contact et Bien et le mandat (`lireJoursEtape`, testé). Une étape quittée puis reprise additionne ses passages.
-3. Une tâche « Proposer ce bien » est annulée quand le bien passe « Vendu » (migration `0067_tache_proposer_apres_vente`, test `supabase/tests/tache-proposer.sql`). Une tâche écrite à la main reste à faire. **À appliquer** sur le projet de test, puis sur le projet réel avec votre accord.
+3. Une tâche « Proposer ce bien » est annulée quand le bien passe « Vendu » (migration `0067_tache_proposer_apres_vente`, test `supabase/tests/tache-proposer.sql`). Une tâche écrite à la main reste à faire. Appliquée et contrôlée sur les deux projets le 01/01/2027.
 
-**Bon à savoir.** Les migrations `0013`, `0014`, `0015`, `0060`, `0063`, `0064`, `0065` et `0066` ont été passées à la main sur le projet réel : elles y sont, mais pas dans la liste des migrations de Supabase. N'y lancez jamais de mise à jour automatique.
+**Bon à savoir.** Les migrations `0013`, `0014`, `0015`, `0060`, `0063`, `0064`, `0065`, `0066` et `0067` ont été passées à la main sur le projet réel : elles y sont, mais pas dans la liste des migrations de Supabase. N'y lancez jamais de mise à jour automatique.
 
 ## 11. À vérifier par vous, au téléphone
 
