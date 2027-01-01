@@ -53,6 +53,17 @@ describe('vieProjet', () => {
     // L'étape en cours a déjà son ancienneté : pas de durée en double.
     expect(vie?.durees).toEqual({ demande: 10 })
     expect(vie?.periodes.at(-1)).toMatchObject({ nom: 'Qualification', jours: 17, enCours: true })
+    // 10 jours avant la pause, 17 depuis la reprise : la pause de 11 jours ne compte pas.
+    expect(vie?.joursEnCours).toBe(27)
+  })
+
+  it('laisse la date d’entrée compter une étape jamais interrompue', () => {
+    const lignes = [
+      ligneEssai('2027-05-01', 'etape', null, 'demande'),
+      ligneEssai('2027-05-11', 'etape', 'demande', 'qualification'),
+    ]
+    const projet = { etape: 'qualification', etape_le: '2027-05-11', etat: 'actif' }
+    expect(vieProjet('achat', lignes, projet, AUJOURDHUI)?.joursEnCours).toBeNull()
   })
 
   it('arrête le compte d’un projet perdu à sa perte', () => {

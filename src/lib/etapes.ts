@@ -67,6 +67,17 @@ export function depuisEtape(court: string): string {
   return `depuis ${court}`
 }
 
+/** L'ancienneté à la suite du résumé : une date ou un temps cumulé s'écrivent sans « depuis ». */
+export function ancienneteResume(anciennete: {
+  court: string
+  datee?: boolean
+  cumul?: boolean
+}): string {
+  return anciennete.datee === true || anciennete.cumul === true
+    ? anciennete.court
+    : depuisEtape(anciennete.court)
+}
+
 /**
  * Ce que lit un lecteur d'écran sur la frise qu'on touche : « Étape 2 sur 5 : Découverte,
  * depuis 12 jours. Ensuite : Estimation. Voir les étapes ».

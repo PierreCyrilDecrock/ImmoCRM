@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   annonceResume,
+  ancienneteResume,
   depuisEtape,
   etatsEtapes,
   listeCriteres,
@@ -139,6 +140,8 @@ describe('résumé de la frise au téléphone', () => {
 
   it('écrit l’ancienneté et ce que lit un lecteur d’écran', () => {
     expect(depuisEtape('12 j')).toBe('depuis 12 j')
+    expect(ancienneteResume({ court: '12 j' })).toBe('depuis 12 j')
+    expect(ancienneteResume({ court: '9 j', cumul: true })).toBe('9 j')
     const resume = resumeEtapes(etatsEtapes(CINQ, 'decouverte'))
     if (resume === null) throw new Error('résumé attendu')
     expect(annonceResume(resume, 'Depuis 12 jours')).toBe(

@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   annonceResume,
-  depuisEtape,
+  ancienneteResume,
   resumeEtapes,
   type CritereSortie,
   type EtatEtape,
@@ -31,7 +31,7 @@ type Props = {
    * `datee` : `court` est un repère daté (« signé le 8 déc. », fiche de la vente), que le
    * résumé du téléphone ne précède pas de « depuis ».
    */
-  anciennete?: { court: string; texte: string; alerte: boolean; datee?: boolean }
+  anciennete?: { court: string; texte: string; alerte: boolean; datee?: boolean; cumul?: boolean }
   /**
    * Fiche du projet : ce qu'il faut pour passer à l'étape suivante, en liste, chaque critère
    * acquis (coche verte) ou manquant (rond vide), sous le titre « Pour passer à Estimation ».
@@ -173,7 +173,7 @@ export default function BarreEtapes({
                   // Le point reste collé à l'ancienneté : jamais seul en fin de ligne.
                   <span className={`whitespace-nowrap ${anciennete.alerte ? 'text-alerte' : ''}`}>
                     {'\u00a0· '}
-                    {anciennete.datee === true ? anciennete.court : depuisEtape(anciennete.court)}
+                    {ancienneteResume(anciennete)}
                   </span>
                 )}
               </span>
@@ -434,8 +434,7 @@ function ListeEtapes({
                     }`}
                   >
                     Étape en cours
-                    {anciennete !== undefined &&
-                      ` · ${anciennete.datee === true ? anciennete.court : depuisEtape(anciennete.court)}`}
+                    {anciennete !== undefined && ` · ${ancienneteResume(anciennete)}`}
                   </span>
                 )}
                 {etape.critere !== undefined && etape.critere !== '' && (

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   aideEtapeSuivante,
   ancienneteCourte,
+  ancienneteFrise,
   detailEtatProjet,
   ancienneteEtape,
   brouillonPassage,
@@ -467,5 +468,21 @@ describe('ancienneteCourte', () => {
     expect(ancienneteCourte('2023-11-01', '2026-11-24')).toBe('3 ans')
     // Une date dans le futur (horloge décalée) ne donne pas d'ancienneté négative.
     expect(ancienneteCourte('2026-11-30', '2026-11-24')).toBe('0 j')
+  })
+})
+
+describe('ancienneteFrise', () => {
+  it('compte une étape reprise sans sa pause, et garde l’alerte du pipeline', () => {
+    expect(ancienneteFrise('2026-10-01', '2026-11-24', 9)).toEqual({
+      court: '9 j',
+      texte: '9 jours dans cette étape, pauses déduites',
+      alerte: true,
+      cumul: true,
+    })
+    expect(ancienneteFrise('2026-11-12', '2026-11-24', null)).toEqual({
+      court: '12 j',
+      texte: 'Depuis 12 jours',
+      alerte: false,
+    })
   })
 })

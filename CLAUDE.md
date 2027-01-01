@@ -22,6 +22,7 @@ Documents de référence :
 - [docs/inventaire-historique.md](docs/inventaire-historique.md) — l'inventaire de la phase J : les 57 endroits du CRM où garder un historique, avec l'existant et l'évolution, et les listes ajoutées au lot.
 - [docs/historique.md](docs/historique.md) — la référence de la phase J : les règles, les 57 lignes et leurs étapes, les tables et colonnes suivies, le modèle de la table `historique`, ce qu'on n'enregistre pas, les écarts relevés et les décisions à confirmer.
 - [docs/avancement-historique.md](docs/avancement-historique.md) — où en est la phase J, étape par étape.
+- [docs/recette-historique.md](docs/recette-historique.md) — la recette de l'historique (étape J.12, version 4.3.0) : les 57 lignes et les trois listes, le dossier fictif, la vie privée, la sécurité et la restauration, la non-régression, les mesures et la place sur trois ans, ce qui reste à décider et la liste à dérouler au téléphone.
 - [docs/maquettes/README.md](docs/maquettes/README.md) — les maquettes « ImmoCRM, nouvelles maquettes » copiées dans le dépôt (53 écrans, variantes Forêt) : la liste des écrans et le texte visible de chacun, lisibles sans ouvrir l'artefact.
 - [docs/design.md](docs/design.md) — les composants d'interface disponibles, à réutiliser dans chaque écran.
 - [docs/revue-design.md](docs/revue-design.md) — la revue de design du 23/11/2026 : ses 19 corrections (phase E) et les règles d'interface 1 à 8 qui en découlent.

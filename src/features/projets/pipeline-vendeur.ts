@@ -2,7 +2,7 @@ import type { GenreEtiquette } from '../../components/Etiquette'
 import { ajouterJours, ajouterMois, ecartJours, estDateValide, formaterDate } from '../../lib/dates'
 import type { Ligne } from '../../lib/donnees'
 import { listeCriteres, texteRenseigner, type CritereSortie } from '../../lib/etapes'
-import { lireNombre } from '../../lib/nombres'
+import { accorder, lireNombre } from '../../lib/nombres'
 import {
   estVide,
   MOTIFS_VENTE,
@@ -171,11 +171,24 @@ export function ancienneteCourte(etapeLe: string, aujourdhui: string): string {
   return `${ans} an${ans > 1 ? 's' : ''}`
 }
 
-/** L'ancienneté pour la frise des étapes (`BarreEtapes`) : en court, en clair, et si elle traîne. */
+/**
+ * L'ancienneté pour la frise des étapes (`BarreEtapes`) : en court, en clair, et si elle traîne.
+ * `joursVecus` : le temps réel d'une étape reprise après une pause, d'après l'historique ; il
+ * remplace l'écart de dates, sans changer l'alerte, la même que dans le pipeline.
+ */
 export function ancienneteFrise(
   etapeLe: string,
   aujourdhui: string,
-): { court: string; texte: string; alerte: boolean } {
+  joursVecus: number | null = null,
+): { court: string; texte: string; alerte: boolean; cumul?: boolean } {
+  if (joursVecus !== null) {
+    return {
+      court: `${joursVecus} j`,
+      texte: `${accorder(joursVecus, 'jour')} dans cette étape, pauses déduites`,
+      alerte: etapeQuiTraine(etapeLe, aujourdhui),
+      cumul: true,
+    }
+  }
   return {
     court: ancienneteCourte(etapeLe, aujourdhui),
     texte: ancienneteEtape(etapeLe, aujourdhui),

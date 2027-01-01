@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ligneEssai } from '../historique/ligne-essai'
 import type { Objectif } from '../objectifs/objectifs'
-import { objectifsDesSemaines, passageObjectif, totalObjectif } from './objectifs-en-vigueur'
+import {
+  objectifsDesSemaines,
+  passageObjectif,
+  phrasePassage,
+  totalObjectif,
+} from './objectifs-en-vigueur'
 
 const objectif = (annee: number, valeurs: Partial<Objectif> = {}): Objectif => ({
   id: `o${annee}`,
@@ -162,5 +167,17 @@ describe('passageObjectif', () => {
   it('ne dit rien sans changement, ni pour un premier objectif', () => {
     expect(passageObjectif(semaines, [30, 30, 30])).toBeNull()
     expect(passageObjectif(semaines, [null, 30, 30])).toBeNull()
+  })
+})
+
+describe('phrasePassage', () => {
+  it('finit par un seul point, même après un mois abrégé', () => {
+    const passage = { de: 30, vers: 40, semaine: '2026-11-23' }
+    expect(phrasePassage(passage, 'appels', '2027-01-01')).toBe(
+      'Il est passé de 30 à 40 appels la semaine du 23 nov.',
+    )
+    expect(phrasePassage({ ...passage, semaine: '2027-06-14' }, 'appels', '2027-06-18')).toBe(
+      'Il est passé de 30 à 40 appels la semaine du 14 juin.',
+    )
   })
 })

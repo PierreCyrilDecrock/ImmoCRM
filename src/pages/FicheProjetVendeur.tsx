@@ -393,7 +393,9 @@ export default function FicheProjetVendeur() {
           vie?.durees,
         )}
         anciennete={
-          projet.etat === 'actif' ? ancienneteFrise(projet.etape_le, aujourdhui) : undefined
+          projet.etat === 'actif'
+            ? ancienneteFrise(projet.etape_le, aujourdhui, vie?.joursEnCours)
+            : undefined
         }
         passage={
           aide === null

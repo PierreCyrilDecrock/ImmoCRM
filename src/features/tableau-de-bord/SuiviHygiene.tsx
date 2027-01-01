@@ -9,7 +9,7 @@ import { memoriserSansFiltre } from '../contacts/filtres'
 import HistoriqueIllisible from '../historique/HistoriqueIllisible'
 import CarteOnglet from './CarteOnglet'
 import CourbeReleves from './CourbeReleves'
-import { phraseTendance, type CourbesHygiene } from './courbes-hygiene'
+import { phraseSemaineLue, phraseTendance, type CourbesHygiene } from './courbes-hygiene'
 import { LISTES_HYGIENE, type CompteurHygiene } from './hygiene'
 import type { Lecture } from './lecture-gardee'
 
@@ -46,8 +46,8 @@ function Courbes({
   return (
     <div className="flex flex-col gap-4">
       <p aria-hidden="true" className="text-sm text-encre-douce">
-        Semaine {numeroSemaine(semaine)}, du {formaterDateCourte(semaine, aujourdhui)}
-        {sansReleve && ' : pas de relevé'}. Touchez une courbe pour lire une autre semaine.
+        {phraseSemaineLue(semaine, sansReleve, aujourdhui)} Touchez une courbe pour lire une autre
+        semaine.
       </p>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {compteurs.map(({ cle, libelle }) => (

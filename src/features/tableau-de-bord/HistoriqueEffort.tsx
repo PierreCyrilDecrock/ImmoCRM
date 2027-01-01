@@ -16,7 +16,7 @@ import {
   type CleIndicateur,
   type SemaineEffort,
 } from './effort'
-import { passageObjectif, type ObjectifSemaine } from './objectifs-en-vigueur'
+import { passageObjectif, phrasePassage, type ObjectifSemaine } from './objectifs-en-vigueur'
 
 type Props = {
   semaines: readonly SemaineEffort[]
@@ -106,8 +106,7 @@ export default function GraphiqueEffort({
           {atteintes === null
             ? `${formaterDecimal(moyenne)} par semaine en moyenne.`
             : `Objectif atteint ${accorder(atteintes, 'semaine')} sur ${total}, ${formaterDecimal(moyenne)} en moyenne.`}{' '}
-          {passage !== null &&
-            `Il est passé de ${passage.de} à ${passage.vers} ${pluriel} la semaine du ${formaterDateCourte(passage.semaine, aujourdhui)}. `}
+          {passage !== null && `${phrasePassage(passage, pluriel, aujourdhui)} `}
           <Link
             to={lienIndicateur(`effort-${cle}`, '12s')}
             className={`whitespace-nowrap ${CLASSES_LIEN}`}

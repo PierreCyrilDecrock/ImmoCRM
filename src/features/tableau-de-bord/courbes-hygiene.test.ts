@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { courbesHygiene, morceaux, phraseTendance } from './courbes-hygiene'
+import { courbesHygiene, morceaux, phraseSemaineLue, phraseTendance } from './courbes-hygiene'
 
 const photo = (periode: string, sans: number, retard = 0, vendeurs = 0) => ({
   periode,
@@ -52,5 +52,15 @@ describe('phraseTendance', () => {
       'Les contacts sans prochaine action sont au même nombre qu’il y a une semaine : 4.',
     )
     expect(phraseTendance([null, 4])).toBeNull()
+  })
+})
+
+describe('phraseSemaineLue', () => {
+  it('finit par un seul point, même après un mois abrégé', () => {
+    expect(phraseSemaineLue('2026-12-28', false, '2027-01-01')).toBe('Semaine 53, du 28 déc.')
+    expect(phraseSemaineLue('2027-06-14', false, '2027-06-18')).toBe('Semaine 24, du 14 juin.')
+    expect(phraseSemaineLue('2026-12-28', true, '2027-01-01')).toBe(
+      'Semaine 53, du 28 déc. : pas de relevé.',
+    )
   })
 })

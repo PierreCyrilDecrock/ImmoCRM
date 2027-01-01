@@ -128,6 +128,8 @@ Le CRM suit le dossier et crée les tâches ; il ne rédige ni n'envoie rien. Ch
 9. **Financement, acte.** Notez l'accord de prêt, puis l'acte signé : le mandat et le bien passent « Vendus », et la **veille client** démarre pour le vendeur comme pour l'acquéreur : demande d'avis à J+7, de recommandation à J+30, nouvelles à 6 mois et à la date anniversaire (avec le modèle de message adapté).
 10. **Honoraires.** « Passer à Honoraires encaissés » : notez le **montant réellement reçu** (votre part prévue est proposée) et la date ; la vente rejoint les ventes « Vendues » et le montant compte dans le chiffre d'affaires du tableau de bord. Une erreur se corrige par « Corriger l'encaissement » sur la vente.
 
+**Ce que le CRM retient pour vous.** Chaque étape, perte, reprise, prix, date repoussée et accord d'appel est gardé avec sa date, sans rien saisir de plus. Les fiches le disent en une phrase (« Repoussée 2 fois, prévue au départ le… ») ; touchez-la pour le détail. Dans le Journal et l'onglet Activité, la pastille **Changements** les montre au milieu des échanges. Une faute de frappe corrigée le jour même ne laisse pas de trace.
+
 En cours de route : cochez les **pièces du dossier** (identité, titre de propriété, diagnostics…) et la **vigilance sur l'origine des fonds** sur la fiche de la vente. Si la vente échoue, « Annuler la vente » remet le bien en mandat et rouvre le projet d'achat.
 
 ## Commissions et frais
@@ -149,7 +151,7 @@ La famille **Mon activité** regroupe vos obligations personnelles (**Formation 
 
 ## Tri des fiches
 
-- **Le tri du trimestre.** Tous les trois mois, une alerte « Tri des fiches inactives » paraît dans Aujourd'hui. Mon activité → **Fiches inactives** liste les contacts sans échange depuis 3 ans (réglable). Pour chacun : **Relancer** (une relance pour aujourd'hui), **Anonymiser** (nom, coordonnées et notes effacés, statistiques gardées) ou **Supprimer**. Les clients ayant une vente sont à part : on les garde 5 ans après la vente. Rien n'est jamais supprimé tout seul. Terminez par **« J'ai fait le tri »**.
+- **Le tri du trimestre.** Tous les trois mois, une alerte « Tri des fiches inactives » paraît dans Aujourd'hui. Mon activité → **Fiches inactives** liste les contacts sans échange depuis 3 ans (réglable). Pour chacun : **Relancer** (une relance pour aujourd'hui), **Anonymiser** (nom, coordonnées et notes effacés, statistiques gardées) ou **Supprimer**. Les clients ayant une vente sont à part : on les garde 5 ans après la vente. Anonymiser ou supprimer efface aussi les textes de ses dossiers et de leur historique ; un nom écrit dans la note d'une autre fiche, ou dans un échange relié au bien seul, reste à effacer à la main. Rien n'est jamais supprimé tout seul. Terminez par **« J'ai fait le tri »**.
 - **L'usage de Supabase.** Réglages → **Données et sauvegarde** → usage de Supabase montre la place prise par la base et par les fichiers ; un avertissement paraît à 80 % de l'offre gratuite.
 
 ## Agenda du téléphone
@@ -171,7 +173,7 @@ ImmoCRM envoie vos rendez-vous (les tâches qui ont une heure) vers l'agenda du 
 
 ## Vos données : export et sauvegarde
 
-- **Exporter** : Réglages → Données et sauvegarde → « Exporter toutes mes données ». Le fichier contient toutes les fiches, pas les photos. Rangez-le hors de l'appareil.
+- **Exporter** : Réglages → Données et sauvegarde → « Exporter toutes mes données ». Le fichier contient toutes les fiches et leur historique, pas les photos. Rangez-le hors de l'appareil.
 - **Sauvegarde automatique** : chaque lundi, la base réelle est copiée et chiffrée ; elle est gardée 90 jours. Restauration pas à pas : [sauvegarde.md](sauvegarde.md).
 - **Changer d'adresse ou d'hébergeur** : [migration-hebergeur.md](migration-hebergeur.md).
 
