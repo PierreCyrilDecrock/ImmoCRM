@@ -196,3 +196,7 @@ export function dureesEtapes(sejours: readonly SejourEtape[]): DureeEtape[] {
   }
   return [...durees.values()]
 }
+
+/** L'historique suit-il ce projet depuis sa création ? Sinon, son début est inconnu. */
+export const suiviDepuisCreation = (lignes: readonly LigneProjet[]) =>
+  lignes.some((ligne) => ligne.champ === 'etape' && ligne.ancienne === null)

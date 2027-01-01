@@ -374,6 +374,24 @@ La logique est pure et testée (`echange.ts`, qui réunit l'ancien `consigner-ec
 - **« Le dossier » ne garde que ce qui n'est pas une date** : prix, honoraires, financement (« Sans prêt », « Prêt accordé », « Avec prêt, accord attendu »), le motif d'une vente annulée, les notes. Puis les liens, nommés : « Projet de vente de Camille Exemple », « Projet d'achat de Noa Fictif » (`titreLienProjet`), et les notaires.
 - La page « Composants de l'interface » montre l'en-tête, la frise avec le bouton qui dit quand, la même le lendemain du délai, et l'échéancier (`ExemplesVente`).
 
+### Historique dans une fiche (étape J.8)
+
+D'après la maquette [historique.html](maquettes/historique.html). Une phrase courte, le détail au toucher, dans la page. Sans changement, rien ne s'affiche. L'étape J.9 réutilise ces composants ; leurs exemples sont dans la page Composants, « Changements au fil du temps ».
+
+| Composant | Rôle | Propriétés principales |
+| --- | --- | --- |
+| `ResumeHistorique` (`src/components/`) | L'horloge, une phrase grise et un chevron ; au toucher (44 px), le détail se déplie dessous. | `phrase`, `onOuvrir?` (première lecture du détail), contenu |
+| `SuiteChangements` (`src/components/`) | La suite datée, la plus récente d'abord, avec un écart facultatif à droite (« + 61 j »). Douze lignes, puis « Afficher les 8 plus anciennes ». | `lignes` (`jour`, `texte`, `detail?`, `valeur?` ; `jour` à `null` s'écrit « Avant »), `aujourdhui`, `mention?` |
+| `FriseVie` (`src/components/`) | Une vie en bandes proportionnelles à leur durée, puis la liste des périodes. Une pause est hachurée. | `periodes`, `aujourdhui`, `debutHistorique`, `montrer?` (`bande`, `liste`, `tout`) |
+| `ResumeVie` (`src/features/historique/`) | `ResumeHistorique` et `FriseVie` réunis, pour un bien ou un projet. | `vie` (`vieBien`, `vieProjet`), `aujourdhui`, `sansBande?`, `suite?` |
+| `HistoriqueIllisible` (`src/features/historique/`) | « L'historique n'a pas pu être lu. Réessayer ». Le reste de la fiche ne change pas. | `reessayer` |
+| `FiltreChangements` (`src/features/historique/`) | La pastille « Changements » du Journal et de l'onglet Activité : éteinte au départ, puis mémorisée sur l'appareil, la même partout. | aucune |
+| `LigneChangement` (`src/features/historique/`) | Un changement dans `HistoriqueParJour` (`changements`) : une ligne grise, sans carte, qui ne se touche pas. Jamais comptée comme un échange. | `changement` |
+
+- `BarreEtapes` accepte `duree` sur une étape passée : « 14 j » près de son nom sur ordinateur, à droite dans la liste au téléphone.
+- `Information` accepte `suite` : un `ResumeHistorique` sous la valeur, sur toute la largeur.
+- **Les mots.** « Température : tiède, puis chaud » ; jamais un nom de colonne. Un prix ne se coupe pas en fin de ligne (`prixInsecables`).
+
 ### Fenêtre modale
 
 `FenetreModale` : plein écran sur téléphone, centrée au-delà. Se ferme par la croix, la touche Échap ou un clic à côté (commencé sur le fond : relâcher la souris dehors après avoir sélectionné du texte ne ferme rien). Si l'on a tapé quelque chose dans un champ (hors recherche et cases à cocher), ces trois gestes, et le bouton « Retour » du navigateur ou du téléphone (`GardeRetour`), demandent d'abord « Fermer sans enregistrer ? » ; les boutons du pied ferment directement, et `brouillonGarde` supprime la question quand la fenêtre garde un brouillon (`saisie-fenetre.ts`). Les boutons vont dans `pied`, fixé en bas ; mettre l'action principale en premier. `actionEnTete` place un petit geste dans l'en-tête, avant la croix (« Créer autre chose », `AutreCreation`) ; le titre passe alors à la ligne s'il est long, au lieu d'être coupé. Un `ChampSaisie`, un `ChampTexteLong` ou un `ChampRecherche` marqué `autoFocus` reçoit le curseur à l'ouverture (sinon il irait sur la croix) : pour taper aussitôt. Un bloc marqué `data-autofocus` (une rangée de pastilles) donne le curseur à son premier élément. `feuille` : au téléphone, une feuille qui monte du bas, à la hauteur de son contenu, au lieu du plein écran (la liste des étapes de `BarreEtapes`) ; centrée à partir de la tablette.

@@ -28,10 +28,18 @@ import {
   PERIODES,
   type Periode,
 } from '../features/activites/periodes'
+import FiltreChangements from '../features/historique/FiltreChangements'
+import { useFiltreChangements } from '../features/historique/filtre-changements'
+import { DEBUT_HISTORIQUE } from '../features/historique/lecture'
+import { mentionDebut } from '../features/historique/phrases'
+import { useFilChangements } from '../features/historique/use-fil-changements'
 import { dateDuJour } from '../lib/dates'
 import { formaterNombre } from '../lib/nombres'
 import { useListePaginee, type LecteurPage } from '../lib/liste-paginee'
 import { exigerSupabase } from '../lib/supabase'
+
+/** Ce que le Journal raconte en plus des échanges (docs/historique.md, ligne 42). */
+const CHAMPS_CHANGEMENTS = ['temperature', 'statut', 'etape', 'sortie', 'dpe', 'ges', 'prix']
 
 /** Lit une page du journal décrit par la clé (critère, numéro de relecture). */
 const lirePage: LecteurPage<ActiviteAffichee> = (cle, debut, compter) => {
@@ -81,7 +89,17 @@ export default function Journal() {
   const pastilles = filtreTypes(comptes, type)
   const filtre = periode !== 'tout' || type !== ''
 
-  const montrees = joursComplets(journal.lignes, journal.resteALire)
+  // Les changements (étapes, prix, statuts…) se mêlent aux échanges si le filtre est allumé.
+  // Le nombre d'activités, lui, ne compte toujours que les échanges.
+  const [allume] = useFiltreChangements()
+  const mele = useFilChangements(
+    allume
+      ? { champs: CHAMPS_CHANGEMENTS, biens: null, bornes: critereTout.bornes, noms: true }
+      : null,
+    version,
+    journal,
+  )
+  const montrees = allume ? mele.echanges : joursComplets(journal.lignes, journal.resteALire)
 
   return (
     <Page
@@ -115,12 +133,18 @@ export default function Journal() {
       {pastilles !== null && (
         <FiltreTypes pastilles={pastilles} valeur={type} onChange={setType} bord="page" />
       )}
+      <FiltreChangements />
+      {mele.erreur !== null && (
+        <Message genre="erreur">Les changements n'ont pas pu être lus. {mele.erreur}</Message>
+      )}
 
       {journal.chargement ? (
         <EtatChargement libelle="Lecture du journal…" />
       ) : journal.erreur !== null ? (
         <Message genre="erreur">Le journal n'a pas pu être lu. {journal.erreur}</Message>
-      ) : journal.lignes.length === 0 ? (
+      ) : journal.lignes.length === 0 && mele.enAttente ? (
+        <EtatChargement libelle="Lecture du journal…" />
+      ) : journal.lignes.length === 0 && mele.changements.length === 0 ? (
         <EtatVide
           icone="journal"
           titre={filtre ? 'Aucune activité pour ces critères' : 'Le journal est vide'}
@@ -140,6 +164,7 @@ export default function Journal() {
             <div className="-mx-4">
               <FilActivites
                 activites={montrees}
+                changements={mele.changements}
                 aujourdhui={aujourdhui}
                 onChangement={() => setVersion((v) => v + 1)}
               />
@@ -152,13 +177,16 @@ export default function Journal() {
               </p>
             )}
             <SuiteListe
-              resteALire={journal.resteALire}
-              suiteEnCours={journal.suiteEnCours}
-              erreurSuite={journal.erreurSuite}
-              chargerSuite={journal.chargerSuite}
+              resteALire={mele.resteALire}
+              suiteEnCours={mele.suiteEnCours}
+              erreurSuite={mele.erreurSuite}
+              chargerSuite={mele.chargerSuite}
               libelle="Afficher les jours précédents"
               automatique={false}
             />
+            {allume && !mele.resteALire && (critereTout.bornes?.min ?? '') < DEBUT_HISTORIQUE && (
+              <p className="text-sm text-encre-douce">{mentionDebut(DEBUT_HISTORIQUE)}</p>
+            )}
           </div>
         </div>
       )}

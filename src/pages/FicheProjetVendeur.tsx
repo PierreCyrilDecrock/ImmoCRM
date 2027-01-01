@@ -14,6 +14,8 @@ import LienBouton from '../components/LienBouton'
 import type { ElementMenu } from '../components/MenuActions'
 import Onglets from '../components/Onglets'
 import Message from '../components/Message'
+import ResumeHistorique from '../components/ResumeHistorique'
+import SuiteChangements from '../components/SuiteChangements'
 import { useNotifications } from '../components/notifications-contexte'
 import Page from '../components/Page'
 import SectionJournal from '../features/activites/SectionJournal'
@@ -42,7 +44,7 @@ import BandeauDiffusion from '../features/mandats/BandeauDiffusion'
 import CarteMandat from '../features/mandats/CarteMandat'
 import { useMandatsLies } from '../features/mandats/mandats-lies'
 import { useChangementEtape } from '../features/projets/changement-etape'
-import { lignesLeProjet } from '../features/projets/fiche-projet-vendeur'
+import { LIGNE_DELAI, lignesLeProjet } from '../features/projets/fiche-projet-vendeur'
 import FormulaireProjetVendeur from '../features/projets/FormulaireProjetVendeur'
 import {
   aideEtapeSuivante,
@@ -64,6 +66,12 @@ import {
   type ProjetVendeurAffiche,
 } from '../features/projets/projets-vendeurs'
 import SortieProjet from '../features/projets/SortieProjet'
+import EtapesVecues from '../features/historique/EtapesVecues'
+import EvolutionEstimation from '../features/historique/EvolutionEstimation'
+import { suiviDepuisCreation } from '../features/historique/passages'
+import { reportsEcheance } from '../features/historique/suites'
+import { useHistorique } from '../features/historique/use-historique'
+import { avecDurees, vieProjet } from '../features/historique/vie'
 import { lienDeFiche } from '../features/liens/fiche-origine'
 import InviteEchange from '../features/saisie/InviteEchange'
 import { useFenetreEchange } from '../features/saisie/fenetre-echange'
@@ -99,6 +107,15 @@ const TACHES_DANS_ACTIVITE = 3
 
 const ONGLETS = ongletsProjet('vendeur')
 const ANCIENS_ONGLETS = anciensOngletsProjet('vendeur')
+
+const CHAMPS_HISTORIQUE = [
+  'etape',
+  'sortie',
+  'estimation',
+  'prix_espere',
+  'echeance_souhaitee',
+  'avis_remis_le',
+]
 
 const prix = (montant: number | null) => (montant === null ? null : formaterPrix(montant))
 
@@ -147,6 +164,11 @@ export default function FicheProjetVendeur() {
     pret: etat.phase === 'pret',
   })
   useConsultation(etat.phase === 'pret' ? ficheDeProjetVendeur(etat.affiche) : null)
+  // Ses étapes, ses montants et ses dates d'hier : lus après la fiche, qui ne les attend pas.
+  const historique = useHistorique(
+    projetLu === null ? null : { objet: 'projets_vendeurs', ids: [id], champs: CHAMPS_HISTORIQUE },
+    version,
+  )
   // Le mandat du projet : bandeau « Diffusion bloquée » et carte dans l'onglet Détails.
   const mandats = useMandatsLies({ projetId: id }, version)
 
@@ -231,6 +253,9 @@ export default function FicheProjetVendeur() {
   })
   const appel = appelFiche(contact === null ? [] : [contact], 'contact introuvable')
   const portable = contact?.telephones.find(estPortable) ?? contact?.telephones[0]
+  const lignes = historique.phase === 'pret' ? historique.lignes : []
+  const vie = vieProjet('vente', lignes, projet, aujourdhui)
+  const echeance = reportsEcheance(lignes, suiviDepuisCreation(lignes), aujourdhui)
   const horsDuPipeline = (projet.etat === 'a_recontacter' || projet.etat === 'perdu') && !archive
   // « 2 sur 3 dans « Estimation » » : la colonne du pipeline d'où l'on vient.
   const colonne = cleDeLEtat(location.state)
@@ -363,7 +388,10 @@ export default function FicheProjetVendeur() {
   const etapes = dansLePipeline && (
     <div className="rounded-2xl bg-creux/60 p-4 ring-1 ring-bord md:p-5">
       <BarreEtapes
-        etapes={etatsEtapes(ETAPES_VENDEUR, projet.etape, projet.etat === 'gagne')}
+        etapes={avecDurees(
+          etatsEtapes(ETAPES_VENDEUR, projet.etape, projet.etat === 'gagne'),
+          vie?.durees,
+        )}
         anciennete={
           projet.etat === 'actif' ? ancienneteFrise(projet.etape_le, aujourdhui) : undefined
         }
@@ -397,6 +425,7 @@ export default function FicheProjetVendeur() {
               }
         }
       />
+      <EtapesVecues key={projet.id} etat={historique} vie={vie} aujourdhui={aujourdhui} />
     </div>
   )
 
@@ -413,6 +442,7 @@ export default function FicheProjetVendeur() {
           </Information>
         )}
       </dl>
+      <EtapesVecues key={projet.id} etat={historique} vie={vie} aujourdhui={aujourdhui} />
       <div className="mt-4">
         <Bouton variante="secondaire" disabled={envoi} onClick={() => void reprendre()}>
           {envoi ? 'Reprise…' : 'Remettre dans le pipeline'}
@@ -486,12 +516,28 @@ export default function FicheProjetVendeur() {
                 ) : (
                   <dl className="divide-y divide-bord">
                     {leProjet.map(([nom, valeur]) => (
-                      <Information key={nom} nom={nom}>
+                      <Information
+                        key={nom}
+                        nom={nom}
+                        suite={
+                          nom === LIGNE_DELAI && echeance !== null ? (
+                            <ResumeHistorique key={projet.id} phrase={echeance.resume}>
+                              <SuiteChangements lignes={echeance.suite} aujourdhui={aujourdhui} />
+                            </ResumeHistorique>
+                          ) : undefined
+                        }
+                      >
                         {valeur}
                       </Information>
                     ))}
                   </dl>
                 )}
+                <EvolutionEstimation
+                  key={projet.id}
+                  projet={projet}
+                  lignes={lignes}
+                  aujourdhui={aujourdhui}
+                />
               </Carte>
               <DerniersEchanges
                 lien={{ projetVendeurId: projet.id }}

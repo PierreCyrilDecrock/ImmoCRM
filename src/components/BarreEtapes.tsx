@@ -16,8 +16,15 @@ type Props = {
   /**
    * Les étapes dans l'ordre, avec leur état et leur critère de sortie (`etatsEtapes`,
    * `src/lib/etapes.ts`) ; le critère est écrit dans la liste des étapes du téléphone.
+   * `duree` : le temps passé dans une étape quittée (« 14 j »), d'après l'historique.
    */
-  etapes: readonly { valeur: string; libelle: string; etat: EtatEtape; critere?: string }[]
+  etapes: readonly {
+    valeur: string
+    libelle: string
+    etat: EtatEtape
+    critere?: string
+    duree?: string
+  }[]
   /**
    * L'ancienneté dans l'étape, collée à son nom (« Découverte · 12 j ») : `court` s'affiche,
    * `texte` (« Depuis 12 jours ») est lu par les lecteurs d'écran ; `alerte` : elle traîne.
@@ -227,6 +234,12 @@ export default function BarreEtapes({
                     </span>
                   </span>
                 )}
+                {!enCours && etape.duree !== undefined && (
+                  <span className="whitespace-nowrap tabular-nums">
+                    {'\u00a0· '}
+                    {etape.duree}
+                  </span>
+                )}
                 <span className="sr-only">, {ANNONCE[etape.etat]}</span>
               </span>
             </>
@@ -409,6 +422,9 @@ function ListeEtapes({
                 >
                   {etape.libelle}
                   {/* « Étape en cours » est écrit dessous ; les autres états sont lus. */}
+                  {!enCours && etape.duree !== undefined && (
+                    <span className="text-sm text-encre-douce tabular-nums"> · {etape.duree}</span>
+                  )}
                   {!enCours && <span className="sr-only">, {ANNONCE[etape.etat]}</span>}
                 </span>
                 {enCours && (

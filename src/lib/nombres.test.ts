@@ -8,6 +8,7 @@ import {
   formaterSurface,
   fourchetteCourte,
   lireNombre,
+  prixInsecables,
 } from './nombres'
 
 // Le séparateur de milliers français est une espace insécable : on la ramène à une espace.
@@ -100,5 +101,13 @@ describe('montants courts', () => {
   it('écrit les deux unités quand elles diffèrent, un seul montant s’ils sont égaux', () => {
     expect(lisible(fourchetteCourte(850_000, 1_200_000))).toBe('850 k€ – 1,2 M€')
     expect(lisible(fourchetteCourte(300_000, 300_400))).toBe('300 k€')
+  })
+})
+
+describe('prixInsecables', () => {
+  it('garde « € » et « : » avec ce qui précède', () => {
+    expect(prixInsecables('Prix : 289 000 €, puis 279 000 €')).toBe(
+      'Prix\u00a0: 289 000\u00a0€, puis 279 000\u00a0€',
+    )
   })
 })

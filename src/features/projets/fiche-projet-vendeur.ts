@@ -42,6 +42,9 @@ export function sourceEnBref(
   return detail === '' ? source : `${source} · ${detail}`
 }
 
+/** Le nom de la ligne de l'échéance, sous laquelle la fiche dit si elle a été repoussée. */
+export const LIGNE_DELAI = 'Délai'
+
 /**
  * Les lignes de « Le projet » : Motif, Délai, Source, Estimation (ou, sans estimation, le prix
  * espéré). Seules les lignes renseignées ; une liste vide fait dire « Rien de noté ».
@@ -64,7 +67,7 @@ export function lignesLeProjet(
   const lignes: [string, string | null][] = [
     ['Motif', texteMotifVente(projet) || null],
     [
-      'Délai',
+      LIGNE_DELAI,
       projet.echeance_souhaitee === null
         ? null
         : `Vendre avant le ${formaterDate(projet.echeance_souhaitee)}`,

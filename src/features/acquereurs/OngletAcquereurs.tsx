@@ -14,6 +14,7 @@ import {
   type VuePipeline,
 } from '../projets/onglet-projets'
 import { useListePaginee, type LecteurPage } from '../../lib/liste-paginee'
+import { usePhrasesPertes } from '../historique/use-phrases-pertes'
 import { exigerSupabase } from '../../lib/supabase'
 import { nomComplet } from '../contacts/contacts'
 import { useChangementEtapeAcquereur } from './changement-etape-acquereur'
@@ -68,6 +69,12 @@ export function ListeHorsPipeline({
     lirePage,
     TAILLE_PAGE_PROJETS_ACQUEREURS,
   )
+  // « Perdu le 8 juin, à l'étape Suivi » : lu après la liste, qui ne l'attend pas.
+  const pertes = usePhrasesPertes(
+    'projets_acquereurs',
+    etat === 'perdu' ? liste.lignes.map(({ id }) => id) : [],
+    version,
+  )
   if (liste.chargement) return <EtatChargement />
   if (liste.erreur !== null) {
     return <Message genre="erreur">La liste n'a pas pu être lue. {liste.erreur}</Message>
@@ -93,6 +100,10 @@ export function ListeHorsPipeline({
             detail={[resumeRecherche(projet), resumeEtatAcquereur(projet)]
               .filter(Boolean)
               .join(' · ')}
+            sousDetail={
+              // Un contenu, pas un texte : la phrase passe à la ligne au lieu d'être coupée.
+              pertes.phrases.has(id) ? <>{pertes.phrases.get(id)}</> : undefined
+            }
             fin={
               etat === 'gagne' ? undefined : (
                 <Etiquette genre={genreEtatAcquereur(projet.etat)}>
@@ -104,6 +115,11 @@ export function ListeHorsPipeline({
           />
         ))}
       </Liste>
+      {pertes.erreur && (
+        <p role="status" className="text-sm text-encre-douce">
+          La date et l’étape des pertes n’ont pas pu être lues. Rechargez la page pour réessayer.
+        </p>
+      )}
       <SuiteListe
         resteALire={liste.resteALire}
         suiteEnCours={liste.suiteEnCours}

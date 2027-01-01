@@ -3,14 +3,16 @@ import Etiquette from '../../components/Etiquette'
 import Icone from '../../components/Icone'
 import { adresseBien } from '../biens/biens'
 import { nomComplet } from '../contacts/contacts'
+import type { Changement } from '../historique/fil-changements'
+import LigneChangement from '../historique/LigneChangement'
 import {
   horaireActivite,
   iconeTypeActivite,
   libelleTypeActivite,
   lignesCompteRenduVisite,
-  parJour,
   type ActiviteAffichee,
 } from './activites'
+import { parJourMele } from './fil-mele'
 import FormulaireActivite from './FormulaireActivite'
 import {
   liensDeCarte,
@@ -21,6 +23,8 @@ import {
 
 type Props = {
   activites: readonly ActiviteAffichee[]
+  /** Les changements à mêler aux échanges, à leur jour (filtre « Changements » allumé). */
+  changements?: readonly Changement[]
   aujourdhui: string
   /** Lien à ne pas changer dans la fenêtre d'une carte (la fiche affichée). */
   masquer?: 'contact' | 'bien'
@@ -43,6 +47,7 @@ type Props = {
  */
 export default function HistoriqueParJour({
   activites,
+  changements = [],
   aujourdhui,
   masquer,
   propre = masquer,
@@ -54,13 +59,19 @@ export default function HistoriqueParJour({
   return (
     <>
       <ol className="flex flex-col gap-5">
-        {parJour(activites).map((jour) => (
+        {parJourMele(activites, changements).map((jour) => (
           <li key={jour.date} className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold text-encre-douce">
               {titreJourHistorique(jour.date, aujourdhui)}
             </h3>
             <ul className="flex flex-col gap-2">
-              {jour.activites.map((affichee) => {
+              {jour.elements.map((element) => {
+                if (element.genre === 'changement') {
+                  return (
+                    <LigneChangement key={element.changement.id} changement={element.changement} />
+                  )
+                }
+                const affichee = element.echange
                 const { activite, contact, bien } = affichee
                 const pastille = pastilleResultat(activite)
                 // Règle 4 : ni la fiche elle-même, ni son seul bien (ou sa seule personne).

@@ -10,7 +10,7 @@ Ce tableau suit les 13 étapes du [plan de développement de l'historique](plan-
 | --- | --- | --- | --- |
 | Préparer | J.0 | 1 sur 1 | terminée |
 | Enregistrer | J.1 à J.6 | 6 sur 6 | terminée |
-| Montrer | J.7 à J.11 | 1 sur 5 | en cours |
+| Montrer | J.7 à J.11 | 2 sur 5 | en cours |
 | Vérifier | J.12 | 0 sur 1 | à faire |
 
 Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède toutes les étapes qui enregistrent ; J.7 (maquette validée par vous) précède tous les écrans. Les premiers vrais dossiers se saisissent après J.6, une fois les migrations appliquées sur le projet réel.
@@ -27,7 +27,7 @@ Version cible : 4.3.0. Ordre conseillé : celui des numéros. J.1 précède tout
 | J.5 | Tours de négociation d'une offre | 20 | terminée | 31/12/2026 | [#164](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/164) | Migration `0064_tours_negociation`, appliquée sur le projet de test le 31/12/2026, à la main par l'utilisateur dans l'éditeur SQL ; table, contraintes, règles d'accès, fonctions, déclencheurs et droits identiques à ceux de la base locale, aucune offre sans tour, aucune alerte de sécurité nouvelle. Appliquée de la même façon sur le projet réel le 31/12/2026, après accord de l'utilisateur ; structure identique à celle du projet de test, contrôlée sans lire de fiche. Table `offres_tours`, reprise contrôlée des offres et contre-propositions, règles d'un tour, colonnes de l'offre tenues à jour par ses tours, anonymisation et remise à zéro complétées. Sur une base locale montée avec les 64 migrations : `supabase/tests/tours-negociation.sql` 23 vérifications sur 23, `historique.sql` 81 sur 81, `listes-propositions.sql` 21 sur 21, tests de sécurité « OK » partout. Les deux essais de l'étape déroulés dans le navigateur sur cette base : quatre tours puis une vente ouverte au dernier montant ; une offre simple acceptée avec les mêmes gestes qu'avant. Types régénérés depuis le projet de test. Export complet, export d'un contact et données fictives complétés. |
 | J.6 | Photos régulières des chiffres | 34, 39 à 41 | terminée | 31/12/2026 | [#165](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/165) | Migration `0065_photos_chiffres`, appliquée sur le projet de test le 31/12/2026 (structure, règles et fonctions identiques à la base locale), puis sur le projet réel le même jour, après accord (structure identique). Table `photos_chiffres` et colonne `revues.chiffres`. Sur une base locale montée avec les 65 migrations : `supabase/tests/photos-chiffres.sql` 31 vérifications sur 31, `historique.sql` 81 sur 81, `listes-propositions.sql` 21 sur 21, `tours-negociation.sql` 23 sur 23, tests de sécurité « OK » partout ; une restauration redonne les photos à l'identique, périodes passées comprises. Déroulé dans le navigateur sur cette base : première et deuxième ouverture, semaine suivante, deux appareils ensemble, lecture en échec, hors connexion, chiffres comparés au tableau de bord et aux zones, revue refaite après un changement d'objectif. Export complet et remise à zéro complétés. |
 | J.7 | Maquette des écrans, sans code | Toutes celles à afficher | terminée | 01/01/2027 | [#166](https://github.com/PierreCyrilDecrock/ImmoCRM/pull/166) | Maquette interactive [historique.html](maquettes/historique.html) : 24 écrans et la liste du tri, téléphone et ordinateur, clair et sombre, trois états de données. Les 57 lignes et les 3 listes sont classées. Choix validés par l'utilisateur : 19 lignes affichées sur une page, 8 en graphique, 15 et les 3 listes en réserve pour de futurs graphiques, 15 non affichées. Détail par étape dans [historique.md](historique.md), « Choix de l'étape J.7 » ; prompts J.8 à J.10 du plan adaptés. Aucun code applicatif. |
-| J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 2, 6, 7, 10 à 13, 15 à 17, 48, 50, 56 | à faire | | | |
+| J.8 | Affichage : contacts, biens, projets, Journal | 42, et affichage de 2, 6, 7, 10 à 13, 15 à 17, 48, 50, 56 | terminée | 01/01/2027 | PRNUM | Les dix affichages retenus en J.7, sans migration. Sept composants communs, prêts pour J.9, avec leurs exemples. Essais sur une base de données locale et des données fictives (ni le projet de test ni le projet réel n'ont été touchés). Avec 500 changements, la fiche s'ouvre dans le même temps qu'avant (voir « Étape J.8 »). Pastille éteinte, le contenu du Journal et de l'onglet Activité est identique à celui d'avant. |
 | J.9 | Affichage : mandats, ventes, tâches, prospection, gestion | Affichage de 20, 24, 28, 31 | à faire | | | |
 | J.10 | Tableau de bord et zones | 36, 38, et affichage de 33, 34, 37, 39 à 41 | à faire | | | |
 | J.11 | Carte du secteur à une date passée | 8 | à faire | | | |
@@ -104,5 +104,15 @@ Recommandations de l'étape J.0 ; sans réponse, la recommandation s'applique. D
 - La première maquette montrait trop d'informations. L'utilisateur veut des fiches légères et un historique qui serve surtout à des graphiques : le tri a été refait, puis complété par sept blocs à afficher.
 - J.9 s'allège beaucoup : quatre affichages seulement. L'écart avec la première prévision (ligne 43) n'est pas construit.
 - Les futurs graphiques tirés des lignes en réserve n'ont pas d'étape dans la phase J.
+
+**Étape J.8 (01/01/2027).**
+
+- La pastille « Changements » a sa propre ligne, sous les filtres. Un seul réglage vaut pour le Journal et toutes les fiches, sur chaque appareil. Une fiche qui n'a jamais changé ne la montre pas.
+- Le fil d'un contact montre ses changements et ceux de ses projets. Ceux d'un bien se lisent sur la fiche du bien.
+- Le nombre d'activités affiché ne compte toujours que les échanges.
+- Compléter un critère de recherche resté vide n'est pas un changement de recherche.
+- Une vie très mouvementée montre ses douze dernières périodes ; les autres s'ouvrent au toucher.
+- Mesures (ordinateur ralenti quatre fois, réseau de téléphone simulé, 500 changements par fiche, médiane de 8 ouvertures), avant puis après : bien 276 et 282 ms, projet de vente 305 et 298 ms, contact 227 et 223 ms, onglet Activité 393 et 410 ms. L'historique arrive ensuite, vers 0,75 s, sans retenir la fiche.
+- La base n'a pas encore de vraies durées : l'historique commence le 31/12/2026. Les phrases se rempliront avec le temps.
 
 Les 7 écarts relevés à l'étape J.0 (31/12/2026) sont détaillés dans [historique.md](historique.md), « Écarts et points de vigilance relevés dans le plan ».

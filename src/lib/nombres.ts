@@ -17,6 +17,9 @@ export function formaterPrix(euros: number): string {
   return `${formaterNombre(euros)} €`
 }
 
+/** Dans une phrase qui peut passer à la ligne : « € » et « : » restent avec ce qui précède. */
+export const prixInsecables = (phrase: string) => phrase.replace(/ ([€:])/g, '\u00a0$1')
+
 /** Un montant arrondi pour un repère : le nombre et son unité (€, k€ ou M€). */
 function montantArrondi(euros: number): { nombre: string; unite: string } {
   const entier = Math.round(euros)
